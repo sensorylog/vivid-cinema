@@ -104,12 +104,71 @@ export async function requestProfilePin(action, profileId, details = {}) {
   }
 }
 
+const PROFILE_PIN_ITERATIONS = 600000;
+const PROFILE_PIN_BYTES = 32;
+const PROFILE_PIN_SALT_BYTES = 16;
+
+function encodePinBytes(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replaceAll("=", "").replaceAll("+", "-").replaceAll("/", "_");
+}
+
+async function deriveProfilePinHash(pin, salt, iterations = PROFILE_PIN_ITERATIONS) {
+  if (typeof pin !== "string" || !/^\d{4}$/.test(pin)) throw new Error("Enter a four-digit profile PIN.");
+  const material = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({
+    name: "PBKDF2",
+    salt,
+    iterations,
+    hash: "SHA-256"
+  }, material, PROFILE_PIN_BYTES * 8);
+  return encodePinBytes(new Uint8Array(bits));
+}
+
+async function profilePinChallenge(profileId) {
+  return requestProfilePin("challenge", profileId);
+}
+
 export const selectProfile = profileId => requestProfilePin("select", profileId);
-export const verifyProfilePin = (profileId, pin) => requestProfilePin("verify", profileId, { pin });
-export const setProfilePin = (profileId, pin, currentPin = "", openSession = false) =>
-  requestProfilePin("set", profileId, { pin, currentPin, openSession });
-export const removeProfilePin = (profileId, currentPin = "") =>
-  requestProfilePin("remove", profileId, { currentPin });
+
+export async function verifyProfilePin(profileId, pin) {
+  const challenge = await profilePinChallenge(profileId);
+  const pinHash = await deriveProfilePinHash(pin, decodePinSalt(challenge.pinSalt), Number(challenge.iterations));
+  return requestProfilePin("verify", profileId, { pinHash });
+}
+
+function decodePinSalt(value) {
+  const normalized = String(value || "").replace(/-/g, "+").replace(/_/g, "/");
+  const binary = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
+  const bytes = Uint8Array.from(binary, character => character.charCodeAt(0));
+  if (bytes.length !== PROFILE_PIN_SALT_BYTES) throw new Error("Profile PIN security data is invalid. Please retry.");
+  return bytes;
+}
+
+export async function setProfilePin(profileId, pin, currentPin = "", openSession = false) {
+  const salt = crypto.getRandomValues(new Uint8Array(PROFILE_PIN_SALT_BYTES));
+  const pinSalt = encodePinBytes(salt);
+  const pinHash = await deriveProfilePinHash(pin, salt);
+  let currentPinHash;
+  if (currentPin) {
+    const challenge = await profilePinChallenge(profileId);
+    currentPinHash = await deriveProfilePinHash(currentPin, decodePinSalt(challenge.pinSalt), Number(challenge.iterations));
+  }
+  return requestProfilePin("set", profileId, {
+    pinSalt, pinHash, iterations: PROFILE_PIN_ITERATIONS, currentPinHash, openSession
+  });
+}
+
+export async function removeProfilePin(profileId, currentPin = "") {
+  let currentPinHash;
+  if (currentPin) {
+    const challenge = await profilePinChallenge(profileId);
+    currentPinHash = await deriveProfilePinHash(currentPin, decodePinSalt(challenge.pinSalt), Number(challenge.iterations));
+  }
+  return requestProfilePin("remove", profileId, { currentPinHash });
+}
+
 export const resetProfilePin = profileId => requestProfilePin("reset", profileId);
 
 export async function createProfile(details) {
