@@ -111,7 +111,7 @@ const PROFILE_PIN_SALT_BYTES = 16;
 function encodePinBytes(bytes) {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  return btoa(binary).replaceAll("=", "").replaceAll("+", "-").replaceAll("/", "_");
 }
 
 async function deriveProfilePinHash(pin, salt, iterations = PROFILE_PIN_ITERATIONS) {
