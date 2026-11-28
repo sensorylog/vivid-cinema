@@ -276,7 +276,7 @@ export async function createAccountProfile(request, env) {
     if (currentCount >= MAX_PROFILES) {
       throw new AnimePremiumError(409, "profile-limit-reached", "A Vivid account can have up to " + MAX_PROFILES + " profiles.");
     }
-    const reference = profilesRef.doc();
+    const reference = profilesRef.doc(crypto.randomUUID());
     const normalized = cleanProfileInput(reference.id, { ...body, __profileRole: user.profileId });
     const { avatarData, ...metadata } = normalized;
     created = { ...metadata, createdAt: now, updatedAt: now };
