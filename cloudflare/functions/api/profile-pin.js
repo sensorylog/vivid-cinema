@@ -40,28 +40,21 @@ function base64UrlToBytes(value) {
   const binary = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
   return Uint8Array.from(binary, character => character.charCodeAt(0));
 }
-async function hashProfilePin(pin, salt = crypto.getRandomValues(new Uint8Array(PIN_SALT_BYTES))) {
-  const material = await crypto.subtle.importKey("raw", encoder.encode(pin), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: PIN_ITERATIONS, hash: "SHA-256" }, material, PIN_BYTES * 8);
-  return { pinSalt: bytesToBase64Url(salt), pinHash: bytesToBase64Url(new Uint8Array(bits)), iterations: PIN_ITERATIONS };
+function validatePinHash(value) {
+  if (typeof value !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(value)) throw new ProfilePinError(400, "invalid-pin-proof", "The profile PIN proof is invalid. Please retry.");
+  return value;
 }
-async function verifyProfilePinHash(pin, record) {
-  if (typeof pin !== "string" || !PIN_PATTERN.test(pin) || !record ||
-      typeof record.pinSalt !== "string" || typeof record.pinHash !== "string") return false;
-  const iterations = Number(record.iterations);
-  if (!Number.isInteger(iterations) || iterations < 100000 || iterations > 1000000) return false;
-  try {
-    const salt = base64UrlToBytes(record.pinSalt);
-    const expected = base64UrlToBytes(record.pinHash);
-    if (salt.length !== PIN_SALT_BYTES || expected.length !== PIN_BYTES) return false;
-    const material = await crypto.subtle.importKey("raw", encoder.encode(pin), "PBKDF2", false, ["deriveBits"]);
-    const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations, hash: "SHA-256" }, material, PIN_BYTES * 8);
-    const actual = new Uint8Array(bits);
-    let difference = actual.length ^ expected.length;
-    for (let index = 0; index < Math.min(actual.length, expected.length); index++) difference |= actual[index] ^ expected[index];
-    return difference === 0;
-  } catch { return false; }
+function validatePinSalt(value) {
+  if (typeof value !== "string" || !/^[A-Za-z0-9_-]{22}$/.test(value)) throw new ProfilePinError(400, "invalid-pin-salt", "The profile PIN security data is invalid. Please retry.");
+  return value;
 }
+function constantTimeEqual(left, right) {
+  if (typeof left !== "string" || typeof right !== "string" || left.length !== right.length) return false;
+  let difference = 0;
+  for (let index = 0; index < left.length; index++) difference |= left.charCodeAt(index) ^ right.charCodeAt(index);
+  return difference === 0;
+}
+
 function validatePin(pin) {
   if (typeof pin !== "string" || !PIN_PATTERN.test(pin)) throw new ProfilePinError(400, "invalid-pin", "A profile PIN must contain exactly four digits.");
   return pin;
@@ -141,20 +134,21 @@ async function createProfileSession(serviceAccount, profileReference, uid, profi
   });
   return { customToken, sessionId, sessionExpiresAt: expiresAt.toMillis() };
 }
-async function verifyExistingPin(db, pinReference, pin) {
+async function verifyExistingPin(db, pinReference, candidateHash) {
   const snapshot = await pinReference.get();
-  if (!snapshot.exists) return false;
+  if (!snapshot.exists) throw new ProfilePinError(409, "pin-not-set", "This profile no longer has a PIN.");
   const record = snapshot.data() || {};
   const remaining = lockoutRemaining(record);
   if (remaining > 0) throw new ProfilePinError(423, "pin-locked", "Too many incorrect attempts. Try again after the lockout ends.", { retryAfterMs: remaining });
-  if (!await verifyProfilePinHash(pin, record)) {
+  if (!constantTimeEqual(validatePinHash(candidateHash), String(record.pinHash || ""))) {
     const outcome = await recordFailedPin(db, pinReference, record.pinHash);
     if (outcome.locked) throw new ProfilePinError(423, "pin-locked", "Too many incorrect attempts. Try again after the lockout ends.", { retryAfterMs: outcome.retryAfterMs });
     throw new ProfilePinError(401, "incorrect-pin", "That PIN is incorrect.");
   }
   await clearFailedPinAttempts(db, pinReference, record.pinHash);
-  return true;
+  return record.pinHash;
 }
+
 async function requireProfile(db, uid, profileId) {
   const reference = db.collection("users").doc(uid).collection("profiles").doc(profileId);
   const snapshot = await reference.get();
@@ -194,6 +188,16 @@ export async function onRequestPost({ request, env }) {
     operationStage = "profile security rate limit";
     await consumeRateLimit(db, claims.uid, profileId);
 
+    if (action === "challenge") {
+      const challengeSnapshot = await pinReference.get();
+      if (!challengeSnapshot.exists) throw new ProfilePinError(404, "pin-not-set", "This profile does not have a PIN.");
+      const challenge = challengeSnapshot.data() || {};
+      validatePinSalt(challenge.pinSalt);
+      const iterations = Number(challenge.iterations);
+      if (!Number.isInteger(iterations) || iterations < 100000 || iterations > 1000000) throw new ProfilePinError(500, "pin-record-invalid", "The profile PIN security record is invalid.");
+      return json({ ok: true, pinSalt: challenge.pinSalt, iterations }, 200, origin, env);
+    }
+
     if (action === "select" || action === "verify") {
       const profilesCollection = db.collection("users").doc(claims.uid).collection("profiles");
       const targetSnapshot = await profileReference.get();
@@ -214,18 +218,9 @@ export async function onRequestPost({ request, env }) {
         const session = await createProfileSession(serviceAccount, profileReference, claims.uid, profileId);
         return json({ ok: true, ...session }, 200, origin, env);
       }
-      const pin = validatePin(body.pin);
       if (!pinSnapshot.exists) throw new ProfilePinError(409, "pin-not-set", "This profile no longer has a PIN.");
-      const record = pinSnapshot.data() || {};
-      const remaining = lockoutRemaining(record);
-      if (remaining > 0) throw new ProfilePinError(423, "pin-locked", "Too many incorrect attempts. Try again after the lockout ends.", { retryAfterMs: remaining });
-      if (!await verifyProfilePinHash(pin, record)) {
-        const outcome = await recordFailedPin(db, pinReference, record.pinHash);
-        if (outcome.locked) throw new ProfilePinError(423, "pin-locked", "Too many incorrect attempts. Try again after the lockout ends.", { retryAfterMs: outcome.retryAfterMs });
-        throw new ProfilePinError(401, "incorrect-pin", "That PIN is incorrect.");
-      }
-      await clearFailedPinAttempts(db, pinReference, record.pinHash);
-      const session = await createProfileSession(serviceAccount, profileReference, claims.uid, profileId, record.pinHash);
+      const verifiedPinHash = await verifyExistingPin(db, pinReference, validatePinHash(body.pinHash));
+      const session = await createProfileSession(serviceAccount, profileReference, claims.uid, profileId, verifiedPinHash);
       return json({ ok: true, ...session }, 200, origin, env);
     }
 
@@ -271,14 +266,15 @@ export async function onRequestPost({ request, env }) {
 
     if (action === "set") {
       if (profileId === OWNER_PROFILE_ID && claims.profileId !== OWNER_PROFILE_ID) throw new ProfilePinError(403, "parent-authorization-required", "Open the Main Profile before setting its parent PIN.");
-      const pin = validatePin(body.pin);
       const current = await pinReference.get();
-      // PIN security is independent of the legacy library migration. A missing
-      // migration marker must never prevent the owner from securing the account.
+      // PBKDF2 runs in the browser Web Crypto runtime, outside the Cloudflare
+      // request CPU budget. Plaintext PINs are never transmitted or stored.
+      operationStage = "validate client-derived PIN verifier";
+      const hashed = { pinSalt: validatePinSalt(body.pinSalt), pinHash: validatePinHash(body.pinHash), iterations: Number(body.iterations) };
+      if (hashed.iterations !== PIN_ITERATIONS) throw new ProfilePinError(400, "invalid-pin-work-factor", "The profile PIN security settings are invalid.");
+      // PIN security is independent of the legacy library migration.
       operationStage = "existing PIN verification";
-      if (current.exists) await verifyExistingPin(db, pinReference, validatePin(body.currentPin));
-      operationStage = "secure PIN hashing";
-      const hashed = await hashProfilePin(pin);
+      if (current.exists) await verifyExistingPin(db, pinReference, validatePinHash(body.currentPinHash));
       const pinRecord = { ...hashed, failedAttempts: 0, lockedUntil: null, updatedAt: Timestamp.fromMillis(Date.now()) };
       let session = {};
 
@@ -341,7 +337,7 @@ export async function onRequestPost({ request, env }) {
       const current = await pinReference.get();
       if (!current.exists) return json({ ok: true, hasPin: false }, 200, origin, env);
       if (action === "remove") {
-        if (body.currentPin) await verifyExistingPin(db, pinReference, validatePin(body.currentPin));
+        if (body.currentPinHash) await verifyExistingPin(db, pinReference, validatePinHash(body.currentPinHash));
         else if (!isRecentAccountAuth(claims)) throw new ProfilePinError(403, "pin-required", "Enter the current PIN or sign in again to remove it.");
       }
       await pinReference.delete();
