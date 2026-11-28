@@ -273,22 +273,50 @@ export async function onRequestPost({ request, env }) {
       // migration marker must never prevent the owner from securing the account.
       if (current.exists) await verifyExistingPin(db, pinReference, validatePin(body.currentPin));
       const hashed = await hashProfilePin(pin);
-      // Prepare the replacement session before changing the PIN. If token
-      // signing or session creation fails, the previous PIN remains untouched.
-      const session = body.openSession === true
-        ? await createProfileSession(serviceAccount, profileReference, claims.uid, profileId, hashed.pinHash)
-        : {};
-      try {
-        await pinReference.set({ ...hashed, failedAttempts: 0, lockedUntil: null, updatedAt: Timestamp.fromMillis(Date.now()) });
-      } catch (error) {
-        if (session.sessionId) {
-          await profileReference.collection("profileSessions").doc(session.sessionId).delete().catch(() => {});
+      const pinRecord = { ...hashed, failedAttempts: 0, lockedUntil: null, updatedAt: Timestamp.fromMillis(Date.now()) };
+      let session = {};
+
+      // Keep the existing Firebase session alive when a user secures the
+      // profile they are already using. The PIN and session hash are committed
+      // atomically, avoiding a second custom-token exchange during PIN setup.
+      const activeSessionId = String(claims.profileSessionId || "");
+      if (body.openSession === true && PROFILE_ID_PATTERN.test(activeSessionId) && claims.profileId === profileId) {
+        const sessionReference = profileReference.collection("profileSessions").doc(activeSessionId);
+        const now = Date.now();
+        await db.runTransaction(async transaction => {
+          const [currentSnapshot, sessionSnapshot] = await Promise.all([
+            transaction.get(pinReference),
+            transaction.get(sessionReference)
+          ]);
+          if (current.exists) {
+            if (!currentSnapshot.exists || currentSnapshot.data()?.pinHash !== current.data()?.pinHash) {
+              throw new ProfilePinError(409, "pin-changed", "The profile PIN changed. Please try again.");
+            }
+          } else if (currentSnapshot.exists) {
+            throw new ProfilePinError(409, "pin-changed", "A profile PIN was created in another session. Refresh and try again.");
+          }
+          const activeSession = sessionSnapshot.data() || {};
+          const expiresAt = Number(activeSession.expiresAt?.toMillis?.() || 0);
+          const lastActivityAt = Number(activeSession.lastActivityAt?.toMillis?.() || 0);
+          if (!sessionSnapshot.exists || activeSession.uid !== claims.uid || activeSession.profileId !== profileId ||
+              activeSession.revoked === true || expiresAt <= now || lastActivityAt <= now - SESSION_IDLE_TIMEOUT_MS) {
+            throw new ProfilePinError(401, "profile-session-expired", "Your profile session has expired. Open the profile again and retry.");
+          }
+          transaction.set(pinReference, pinRecord);
+          transaction.set(sessionReference, { pinHash: hashed.pinHash, lastActivityAt: Timestamp.fromMillis(now) }, { merge: true });
+        });
+        session = { sessionId: activeSessionId };
+      } else {
+        // If another profile is being secured, do not replace the active profile
+        // session. Create a new session only for an explicit open-session flow.
+        if (body.openSession === true) {
+          session = await createProfileSession(serviceAccount, profileReference, claims.uid, profileId, hashed.pinHash);
         }
-        throw error;
+        await pinReference.set(pinRecord);
       }
-      // Old sessions are invalid as soon as the stored PIN hash changes. Their
-      // deletion is cleanup only and must not turn a successful PIN update into
-      // a reported failure; preserve the freshly-issued session.
+
+      // Superseded sessions are no longer valid after the PIN hash changes.
+      // Cleanup is best-effort and must not turn a successful PIN save into failure.
       await revokeProfileSessions(profileReference, session.sessionId || "").catch(error => {
         console.warn("Could not clean up superseded profile sessions:", error?.code || error?.message || error);
       });
