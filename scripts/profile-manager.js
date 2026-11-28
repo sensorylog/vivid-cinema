@@ -115,7 +115,7 @@ function encodePinBytes(bytes) {
 }
 
 async function deriveProfilePinHash(pin, salt, iterations = PROFILE_PIN_ITERATIONS) {
-  if (typeof pin !== "string" || !/^\\d{4}$/.test(pin)) throw new Error("Enter a four-digit profile PIN.");
+  if (typeof pin !== "string" || !/^\d{4}$/.test(pin)) throw new Error("Enter a four-digit profile PIN.");
   const material = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveBits"]);
   const bits = await crypto.subtle.deriveBits({
     name: "PBKDF2",

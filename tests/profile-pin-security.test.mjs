@@ -135,8 +135,8 @@ test("profile chooser exposes PIN setup, unlock, and recovery without persisting
   assert.match(profilePinProxy, /consumeRateLimit/);
   assert.match(profilePinProxy, /validatePinHash/);
   assert.match(profilePinProxy, /action === "challenge"/);
-  assert.match(manager, /crypto\\.subtle\\.deriveBits/);
-  assert.doesNotMatch(profilePinProxy, /crypto\\.subtle\\.deriveBits/);
+  assert.match(manager, /crypto\.subtle\.deriveBits/);
+  assert.doesNotMatch(profilePinProxy, /crypto\.subtle\.deriveBits/);
   assert.match(profilePinProxy, /createProfileSession/);
   assert.match(profilePinProxy, /action === "restore"/);
   assert.match(profilePinProxy, /action === "validate"/);
