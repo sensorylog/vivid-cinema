@@ -16,12 +16,17 @@ const profilePinProxy = readFileSync(new URL("../cloudflare/functions/api/profil
 const profilesApiProxy = readFileSync(new URL("../cloudflare/functions/api/profiles/index.js", import.meta.url), "utf8");
 const vercelProfilesApi = readFileSync(new URL("../api/profiles.js", import.meta.url), "utf8");
 
-test("PIN changes prepare a replacement session before persisting the new PIN", () => {
+test("PIN setup atomically binds a new PIN to the already-open profile session", () => {
   const setAction = profilePinProxy.slice(profilePinProxy.indexOf('if (action === "set")'), profilePinProxy.indexOf('if (action === "remove" || action === "reset")'));
-  assert.ok(setAction.indexOf("await createProfileSession") < setAction.indexOf("await pinReference.set"));
-  assert.match(profilePinProxy, /async function revokeProfileSessions\(profileReference, exceptSessionId = ""\)/);
-  assert.match(profilePinProxy, /doc\(sessionId\)\.create/);
-  assert.match(profilePinProxy, /revokeProfileSessions\(profileReference, session\.sessionId \|\| ""\)/);
+  assert.match(setAction, /claims\\.profileSessionId/);
+  assert.match(setAction, /transaction\\.get\\(sessionReference\\)/);
+  assert.match(setAction, /transaction\\.set\\(pinReference, pinRecord\\)/);
+  assert.match(setAction, /transaction\\.set\\(sessionReference, \\{ pinHash: hashed\\.pinHash/);
+  assert.match(setAction, /PROFILE_ID_PATTERN\\.test\\(activeSessionId\\)/);
+  assert.match(setAction, /createProfileSession\\(serviceAccount, profileReference, claims\\.uid, profileId, hashed\\.pinHash\\)/);
+  assert.match(profilePinProxy, /async function revokeProfileSessions\\(profileReference, exceptSessionId = ""\\)/);
+  assert.match(profilePinProxy, /doc\\(sessionId\\)\\.create/);
+  assert.match(profilePinProxy, /revokeProfileSessions\\(profileReference, session\\.sessionId \\|\\| ""\\)/);
 });
 
 test("profile PINs are stored as salted PBKDF2 hashes, never plaintext", () => {
