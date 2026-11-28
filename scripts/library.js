@@ -1,5 +1,5 @@
 import { seedLegacyOwnerProfileSnapshot, switchLocalOwner } from "./local-owner.js";
-import { getActiveProfileId, initializeProfileFoundation } from "./profiles.js";
+import { getActiveProfileId, initializeProfileFoundation, OWNER_PROFILE_ID } from "./profiles.js";
 
 const STORAGE_KEY="vivid:library:v2";
 const COLLECTIONS=["favorites","watchLater","history","completed"];
@@ -311,9 +311,17 @@ async function performLibrarySyncForUser(user=null,profileId=null){
   try {
   if(!user?.uid)return readLocal();
   syncStage = "profile authorization and setup";
-  await initializeProfileFoundation(user);
   profileId=profileId||getActiveProfileId(user.uid);
   if(getActiveProfileId(user.uid)!==profileId)throw new Error("The active profile changed before library sync could start.");
+
+  // Legacy account-level data belongs exclusively to the Main Profile. A
+  // secondary/PIN-protected profile must never be forced to read or initialize
+  // the owner's documents just to sync its own library. Firestore rules
+  // correctly deny cross-profile access, so run the one-time foundation and
+  // migration only while the Main Profile is the active signed-in profile.
+  if(profileId===OWNER_PROFILE_ID){
+    await initializeProfileFoundation(user);
+  }
   const auth=await getFirebaseAuth();
   if(!auth?.currentUser)throw new Error("Authentication is unavailable during library sync.");
   if(String(auth.currentUser.uid)!==String(user.uid))throw new Error("The signed-in account changed during library sync. Please retry.");

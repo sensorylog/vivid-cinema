@@ -164,3 +164,21 @@ test("first account visit creates a missing Firestore profile instead of silentl
   assert.match(script, /setDoc\(doc\(db, "users", user\.uid\), profile, \{ merge: true \}\)/);
   assert.match(script, /Your cloud profile could not be created/);
 });
+
+
+test("secondary profile library sync never initializes or migrates the owner profile", () => {
+  const library = readFileSync(new URL("../scripts/library.js", import.meta.url), "utf8");
+  const syncBody = library.slice(
+    library.indexOf("async function performLibrarySyncForUser"),
+    library.indexOf("const syncInFlight")
+  );
+  assert.match(library, /import \{ getActiveProfileId, initializeProfileFoundation, OWNER_PROFILE_ID \} from "\.\/profiles\.js"/);
+  assert.match(syncBody, /profileId=profileId\|\|getActiveProfileId\(user\.uid\)/);
+  assert.match(syncBody, /if\(profileId===OWNER_PROFILE_ID\)\{\s*await initializeProfileFoundation\(user\);\s*\}/);
+  assert.ok(
+    syncBody.indexOf("profileId=profileId||getActiveProfileId(user.uid)") <
+    syncBody.indexOf("if(profileId===OWNER_PROFILE_ID)"),
+    "the active profile must be resolved before deciding whether owner-only migration is allowed"
+  );
+  assert.match(syncBody, /if\(getActiveProfileId\(user\.uid\)!==profileId\)/);
+});
