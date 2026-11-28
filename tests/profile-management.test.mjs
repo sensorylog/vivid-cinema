@@ -28,6 +28,8 @@ test("household profile API stays on the native Cloudflare Firebase service", ()
   assert.match(service, /REDACTED_TOKEN/);
   assert.match(service, /safeValidationIssues/);
   assert.match(service, /validationIssues: safeValidationIssues/);
+  assert.match(service, /profilesRef\.doc\(crypto\.randomUUID\(\)\)/);
+  assert.doesNotMatch(service, /profilesRef\.doc\(\s*\)/);
   assert.match(service, /transaction\.create\(reference, created\)/);
 });
 

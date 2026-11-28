@@ -116,11 +116,12 @@ async function clearFailedPinAttempts(db, pinReference, originalHash) {
     transaction.set(pinReference, { failedAttempts: 0, lockedUntil: null, updatedAt: Timestamp.fromMillis(Date.now()) }, { merge: true });
   });
 }
-async function revokeProfileSessions(profileReference) {
+async function revokeProfileSessions(profileReference, exceptSessionId = "") {
   const snapshot = await profileReference.collection("profileSessions").get();
-  for (let offset = 0; offset < snapshot.docs.length; offset += 400) {
+  const sessions = snapshot.docs.filter(item => item.id !== exceptSessionId);
+  for (let offset = 0; offset < sessions.length; offset += 400) {
     const batch = profileReference.firestore.batch();
-    for (const item of snapshot.docs.slice(offset, offset + 400)) batch.delete(item.ref);
+    for (const item of sessions.slice(offset, offset + 400)) batch.delete(item.ref);
     await batch.commit();
   }
 }
@@ -128,14 +129,16 @@ async function createProfileSession(serviceAccount, profileReference, uid, profi
   const sessionId = crypto.randomUUID();
   const now = Date.now();
   const expiresAt = Timestamp.fromMillis(now + SESSION_TTL_MS);
+  const profileSnapshot = await profileReference.get();
+  // Mint the token before persisting the session. A signing failure must not
+  // leave an unusable session record behind.
+  const customToken = await createFirebaseCustomToken(uid, {
+    profileId, profileSessionId: sessionId, isKids: profileSnapshot.data()?.isKids === true
+  }, serviceAccount);
   await profileReference.collection("profileSessions").doc(sessionId).create({
     uid, profileId, createdAt: Timestamp.fromMillis(now), lastActivityAt: Timestamp.fromMillis(now),
     expiresAt, revoked: false, ...(pinHash ? { pinHash } : {})
   });
-  const profileSnapshot = await profileReference.get();
-  const customToken = await createFirebaseCustomToken(uid, {
-    profileId, profileSessionId: sessionId, isKids: profileSnapshot.data()?.isKids === true
-  }, serviceAccount);
   return { customToken, sessionId, sessionExpiresAt: expiresAt.toMillis() };
 }
 async function verifyExistingPin(db, pinReference, pin) {
@@ -270,9 +273,25 @@ export async function onRequestPost({ request, env }) {
       // migration marker must never prevent the owner from securing the account.
       if (current.exists) await verifyExistingPin(db, pinReference, validatePin(body.currentPin));
       const hashed = await hashProfilePin(pin);
-      await pinReference.set({ ...hashed, failedAttempts: 0, lockedUntil: null, updatedAt: Timestamp.fromMillis(Date.now()) });
-      await revokeProfileSessions(profileReference);
-      const session = body.openSession === true ? await createProfileSession(serviceAccount, profileReference, claims.uid, profileId, hashed.pinHash) : {};
+      // Prepare the replacement session before changing the PIN. If token
+      // signing or session creation fails, the previous PIN remains untouched.
+      const session = body.openSession === true
+        ? await createProfileSession(serviceAccount, profileReference, claims.uid, profileId, hashed.pinHash)
+        : {};
+      try {
+        await pinReference.set({ ...hashed, failedAttempts: 0, lockedUntil: null, updatedAt: Timestamp.fromMillis(Date.now()) });
+      } catch (error) {
+        if (session.sessionId) {
+          await profileReference.collection("profileSessions").doc(session.sessionId).delete().catch(() => {});
+        }
+        throw error;
+      }
+      // Old sessions are invalid as soon as the stored PIN hash changes. Their
+      // deletion is cleanup only and must not turn a successful PIN update into
+      // a reported failure; preserve the freshly-issued session.
+      await revokeProfileSessions(profileReference, session.sessionId || "").catch(error => {
+        console.warn("Could not clean up superseded profile sessions:", error?.code || error?.message || error);
+      });
       return json({ ok: true, hasPin: true, ...session }, 200, origin, env);
     }
 
