@@ -156,3 +156,20 @@ test("every protected page trusts server-issued profile claims and recovers miss
   assert.match(shell, /tokenResult\.claims\.profileSessionId/);
   assert.match(shell, /validateProfileSession\(user, activeId\)/);
 });
+
+
+test("PIN setup serializes Firestore transaction reads for Cloudflare adapter compatibility", () => {
+  const setAction = profilePinProxy.slice(
+    profilePinProxy.indexOf('if (action === "set")'),
+    profilePinProxy.indexOf('if (action === "remove" || action === "reset")')
+  );
+  const transactionBody = setAction.slice(
+    setAction.indexOf("await db.runTransaction"),
+    setAction.indexOf("session = { sessionId: activeSessionId }")
+  );
+  assert.match(transactionBody, /const currentSnapshot = await transaction\.get\(pinReference\);\s*const sessionSnapshot = await transaction\.get\(sessionReference\);/);
+  assert.doesNotMatch(transactionBody, /Promise\.all/);
+  assert.match(profilePinProxy, /operationStage = "atomic PIN and active-session update"/);
+  assert.match(profilePinProxy, /Vivid profile PIN service failure/);
+  assert.match(profilePinProxy, /validationIssues:/);
+});
