@@ -176,6 +176,7 @@ export async function onRequestOptions({ request, env }) {
 
 export async function onRequestPost({ request, env }) {
   const origin = request.headers.get("Origin") || "";
+  let operationStage = "request validation";
   try {
     validateProfileOrigin(request, env);
     const raw = await request.text();
@@ -183,11 +184,14 @@ export async function onRequestPost({ request, env }) {
     let body;
     try { body = JSON.parse(raw); } catch { throw new ProfilePinError(400, "invalid-request", "The PIN request could not be read."); }
     if (!body || typeof body !== "object" || Array.isArray(body)) throw new ProfilePinError(400, "invalid-request", "The PIN request could not be read.");
+    operationStage = "Firebase identity and Firestore service initialization";
     const { db, user: claims, serviceAccount } = await requireProfileUser(request, env);
     const action = String(body.action || "");
     const profileId = validateProfileId(body.profileId);
+    operationStage = "profile document lookup";
     const profileReference = await requireProfile(db, claims.uid, profileId);
     const pinReference = profileReference.collection("profileSecurity").doc("pin");
+    operationStage = "profile security rate limit";
     await consumeRateLimit(db, claims.uid, profileId);
 
     if (action === "select" || action === "verify") {
@@ -271,7 +275,9 @@ export async function onRequestPost({ request, env }) {
       const current = await pinReference.get();
       // PIN security is independent of the legacy library migration. A missing
       // migration marker must never prevent the owner from securing the account.
+      operationStage = "existing PIN verification";
       if (current.exists) await verifyExistingPin(db, pinReference, validatePin(body.currentPin));
+      operationStage = "secure PIN hashing";
       const hashed = await hashProfilePin(pin);
       const pinRecord = { ...hashed, failedAttempts: 0, lockedUntil: null, updatedAt: Timestamp.fromMillis(Date.now()) };
       let session = {};
@@ -283,11 +289,12 @@ export async function onRequestPost({ request, env }) {
       if (body.openSession === true && PROFILE_ID_PATTERN.test(activeSessionId) && claims.profileId === profileId) {
         const sessionReference = profileReference.collection("profileSessions").doc(activeSessionId);
         const now = Date.now();
+        operationStage = "atomic PIN and active-session update";
         await db.runTransaction(async transaction => {
-          const [currentSnapshot, sessionSnapshot] = await Promise.all([
-            transaction.get(pinReference),
-            transaction.get(sessionReference)
-          ]);
+          // Match the sequential document-read pattern used by the working
+          // profile-creation transaction with this Cloudflare Firestore adapter.
+          const currentSnapshot = await transaction.get(pinReference);
+          const sessionSnapshot = await transaction.get(sessionReference);
           if (current.exists) {
             if (!currentSnapshot.exists || currentSnapshot.data()?.pinHash !== current.data()?.pinHash) {
               throw new ProfilePinError(409, "pin-changed", "The profile PIN changed. Please try again.");
@@ -312,11 +319,13 @@ export async function onRequestPost({ request, env }) {
         if (body.openSession === true) {
           session = await createProfileSession(serviceAccount, profileReference, claims.uid, profileId, hashed.pinHash);
         }
+        operationStage = "PIN record persistence";
         await pinReference.set(pinRecord);
       }
 
       // Superseded sessions are no longer valid after the PIN hash changes.
       // Cleanup is best-effort and must not turn a successful PIN save into failure.
+      operationStage = "superseded-session cleanup";
       await revokeProfileSessions(profileReference, session.sessionId || "").catch(error => {
         console.warn("Could not clean up superseded profile sessions:", error?.code || error?.message || error);
       });
@@ -342,7 +351,28 @@ export async function onRequestPost({ request, env }) {
     throw new ProfilePinError(400, "invalid-action", "Choose a valid profile security action.");
   } catch (error) {
     const status = error instanceof AnimePremiumError ? error.status : 500;
-    if (status >= 500) console.error("Profile security request failed:", error?.code || error?.message || error);
+    if (status >= 500) {
+      const message = String(error?.message || "Unknown profile security error.")
+        .replace(/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/gi, "[REDACTED_PRIVATE_KEY]")
+        .replace(/Bearer\s+[A-Za-z0-9._~+/-]+=*/gi, "Bearer [REDACTED]")
+        .replace(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, "[REDACTED_TOKEN]")
+        .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[REDACTED_EMAIL]")
+        .slice(0, 1200);
+      console.error("Vivid profile PIN service failure", JSON.stringify({
+        stage: operationStage,
+        code: String(error?.code || "profile-security-unavailable").slice(0, 100),
+        errorName: String(error?.name || "Error").slice(0, 100),
+        message,
+        validationIssues: Array.isArray(error?.issues) ? error.issues.slice(0, 12).map(issue => ({
+          code: String(issue.code || "validation_error").slice(0, 80),
+          path: Array.isArray(issue.path) ? issue.path.map(part => String(part).slice(0, 80)).slice(0, 8) : [],
+          expected: issue.expected == null ? undefined : String(issue.expected).slice(0, 100),
+          received: issue.received == null ? undefined : String(issue.received).slice(0, 100),
+          message: String(issue.message || "Validation failed.").slice(0, 240)
+        })) : undefined,
+        timestamp: new Date().toISOString()
+      }));
+    }
     return json({
       ok: false,
       code: error?.code || "profile-security-unavailable",
