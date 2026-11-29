@@ -110,6 +110,20 @@ self.addEventListener("message",event=>{
  if(event.data?.type==="SKIP_WAITING"){self.skipWaiting();return;}
  if(event.data?.type==="PRECACHE_OPTIONAL")event.waitUntil(cacheOptionalShell());
 });
+async function cacheFirst(request){
+ const cached=await safeCachedResponse(request);
+ if(cached)return cached;
+ try{
+  const response=await fetchWithoutRedirect(request,{cache:"no-store"});
+  if(response.ok&&response.type==="basic"){
+   const cache=await caches.open(CACHE_NAME);
+   await cache.put(request,response.clone());
+  }
+  return response;
+ }catch{
+  return new Response("",{status:504,statusText:"Offline"});
+ }
+}
 async function networkFirst(request){
  const controller=new AbortController(); const timeout=setTimeout(()=>controller.abort(),6000);
  try{
@@ -185,6 +199,11 @@ const isAuthRuntime=/\/scripts\/(?:auth|firebase|nav-auth|auth-diagnostics|app-s
  if(request.mode==="navigate"){event.respondWith(staleWhileRevalidate(request,event,true));return;}
  const isCodeOrStyle=/\.(?:js|css)$/.test(url.pathname);
  const isHtml=/\.html$/.test(url.pathname);
+ // Immutable media/fonts and explicitly versioned assets are cache-first.
+ // This prevents every repeat view from generating a background origin request.
+ const isLongLivedAsset=/\.(?:avif|gif|ico|jpe?g|png|svg|webp|woff2?|ttf|otf)$/i.test(url.pathname);
+ const isVersionedAsset=url.searchParams.has("v")||url.searchParams.has("version");
+ if(isLongLivedAsset||isVersionedAsset){event.respondWith(cacheFirst(request));return;}
  event.respondWith(isCodeOrStyle?staleWhileRevalidate(request,event):isHtml?networkFirst(request):staleWhileRevalidate(request,event));
 });
 function safeNotificationUrl(value){
