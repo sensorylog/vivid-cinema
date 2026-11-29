@@ -198,7 +198,8 @@ async function getCertification(type, id) {
 }
 
 export async function isTitleAllowed(item = {}, options = {}) {
-  const profile = await getActiveProfile();
+  const profile = options.profile || await getActiveProfile();
+  if (window.vividKidsMode === true && !profile?.isKids) return false;
   if (!profile?.isKids) return true;
 
   const type = item.media_type || item.mediaType || options.type;
@@ -244,7 +245,9 @@ export async function isTitleAllowed(item = {}, options = {}) {
 export async function filterAllowedTitles(items = []) {
   const list = Array.isArray(items) ? items : [];
   const profile = await getActiveProfile();
-  if (!profile?.isKids) return list;
+  // The verified app-shell marker is authoritative during Kids rendering. If
+  // policy data is unavailable or stale, never fall back to adult catalogue data.
+  if (!profile?.isKids) return window.vividKidsMode === true ? [] : list;
 
   const output = new Array(list.length);
   let cursor = 0;
@@ -257,7 +260,7 @@ export async function filterAllowedTitles(items = []) {
         continue;
       }
       try {
-        if (await isTitleAllowed(item)) output[index] = item;
+        if (await isTitleAllowed(item, { profile })) output[index] = item;
       } catch {
         // Fail closed for Kids profiles when policy or title metadata is unavailable.
       }
