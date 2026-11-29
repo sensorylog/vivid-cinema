@@ -128,7 +128,10 @@ function renderHouseholdProfiles(profiles) {
     avatar.className = "account-household-avatar";
     const identity = PROFILE_AVATARS.find(item => item.id === profile.avatarId) || PROFILE_AVATARS[0];
     avatar.dataset.avatarId = identity.id;
-    avatar.textContent = identity.label.replace(/^The /, "").slice(0, 1);
+    const avatarIndex = Math.max(0, PROFILE_AVATARS.findIndex(item => item.id === identity.id));
+    avatar.style.setProperty("--avatar-x", ((avatarIndex % 4) * 100 / 3) + "%");
+    avatar.style.setProperty("--avatar-y", (Math.floor(avatarIndex / 4) * 100 / 3) + "%");
+    avatar.setAttribute("aria-label", identity.label + ". " + identity.personality);
     const copy = document.createElement("span");
     copy.className = "account-household-copy";
     const name = document.createElement("strong");
