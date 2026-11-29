@@ -205,12 +205,12 @@ test("TMDB catalogue requests retry transient failures and retain stale results 
   assert.match(tmdb, /if\(inFlight\.get\(url\)===request\)inFlight\.delete\(url\)/);
 });
 
-test("Home shelves expose a real retry action after an initial catalogue failure", () => {
+test("Home shelves recover automatically after catalogue failures and when connectivity returns", () => {
   const script = read("../script.js");
-  assert.match(script, /function scheduleSectionRecovery\(key\)/);
-  assert.match(script, /Math\.min\(30000,1000\*Math\.pow\(2/);
-  assert.match(script, /window\.addEventListener\("online"/);
+  assert.match(script, /scheduleSectionRecovery\(key\)/);
+  assert.match(script, /Math\.pow\(2,Math\.min\(attempt-1,5\)\)/);
   assert.match(script, /void loadSectionBatch\(\[key\]\)/);
+  assert.match(script, /window\.addEventListener\("online"/);
 });
 
 
@@ -275,6 +275,6 @@ test("public landing page separates the paid full anime catalogue from free Vivi
 
 test("Anime Premium landing assets are included in the updated offline app shell", () => {
   const sw = read("../service-worker.js");
-  assert.match(sw, /vivid-cinema-shell-v406/);
+  assert.match(sw, /vivid-cinema-shell-v407/);
   assert.match(sw, /\.\/styles\/vivid-landing-final\.css/);
 });

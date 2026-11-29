@@ -332,6 +332,7 @@ function render(details, externalCertification = "", externalCertificationNote =
   currentDetails=details;
   media=normalizeMedia(details,route.params.get("type")==="tv"?"tv":"movie");
   recordBehavior("title_opened", media, { surface: "title" });
+  window.dispatchEvent(new CustomEvent("vivid:title-ready", { detail: { title: details, media } }));
   const title=media.title;
   const year=media.year||"—";
   const rating=media.vote_average?media.vote_average.toFixed(1):"—";

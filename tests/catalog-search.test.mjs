@@ -154,7 +154,7 @@ test("intent-aware search combines structured discovery with verified text match
   assert.match(source, /primary_release_date\.gte/);
   assert.match(source, /first_air_date\.gte/);
   assert.match(source, /matchesStructuredSearchIntent\(item, parsed\)/);
-  assert.match(source, /mergeSearchCatalogueResults\(\[discovered, relevantTextItems\]\)/);
+  assert.match(source, /mergeSearchCatalogueResults\(\[discovered, relevantTextItems, adultSearchItems\]\)/);
   const recommendations = readFileSync(new URL("../scripts/recommendations.js", import.meta.url), "utf8");
   assert.match(recommendations, /intent\.decade/);
   assert.match(recommendations, /intent\.country/);

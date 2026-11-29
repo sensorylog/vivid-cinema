@@ -26,8 +26,12 @@ test("Adsterra native banners remain active while intrusive Social Bar is disabl
   const protectedPages = ["watch.html", "live.html", "watch-rooms.html", "login.html", "auth.html"];
   for (const page of protectedPages) {
     const html = await readFile(path.join(root, page), "utf8");
-    assert.doesNotMatch(html, /scripts\/advertising\.js|vivid-advertising\.css/);
+    assert.doesNotMatch(html, /scripts\/advertising\.js/);
+    if (page !== "watch.html") assert.doesNotMatch(html, /adult-advertising|vivid-advertising\.css/);
   }
+  const watch = await readFile(path.join(root, "watch.html"), "utf8");
+  assert.match(watch, /scripts\/adult-advertising\.js/);
+  assert.match(watch, /vivid-advertising\.css/);
   assert.match(advertising, /socialBar: false/);
   assert.match(advertising, /nativeBanner: true/);
   assert.match(advertising, /IntersectionObserver/);

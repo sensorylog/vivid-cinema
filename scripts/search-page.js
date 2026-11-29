@@ -1,5 +1,7 @@
 import { searchIntelligently, getRecentSearches, getRecentSearchOwner, rememberSearch, clearRecentSearches } from "./search.js";
 import { filterAllowedTitles } from "./parental-controls.js";
+import { isExplicitSexualSearchIntent } from "./adult-content-policy.js";
+import { isVerifiedAdultAdsEligible } from "./adult-advertising.js";
 
 const input = document.getElementById("search-page-input");
 const clear = document.getElementById("search-page-clear");
@@ -48,6 +50,7 @@ function renderRecent() {
 }
 
 function renderResults(items, query, canLoadMore = false, notes = currentSearchNotes, similarityTarget = currentSimilarityTarget, personTarget = currentPersonTarget, providerTarget = currentProviderTarget) {
+  const existingAdultSlot = content.querySelector("#vivid-adult-sponsored-search");
   const movies = items.filter(item => item.media_type === "movie");
   const shows = items.filter(item => item.media_type === "tv");
   const people = items.filter(item => item.media_type === "person");
@@ -96,6 +99,7 @@ function renderResults(items, query, canLoadMore = false, notes = currentSearchN
       ? renderGroup("Movies", movies) + renderGroup("TV Shows", shows) + renderGroup("People", people)
       : '<div class="vivid-search-empty-page"><i class="bi bi-search"></i><strong>No matches found</strong><span>Try another title, person, genre, or shorter search.</span></div>') +
     (canLoadMore ? '<div class="vivid-search-load-more-wrap"><button type="button" class="vivid-search-load-more" data-search-load-more>Load more results</button></div>' : '');
+  if (existingAdultSlot) content.append(existingAdultSlot);
   content.querySelector("[data-search-load-more]")?.addEventListener("click", () => {
     void runSearch(query, { append: true });
   });
@@ -126,9 +130,10 @@ async function runSearch(value, { append = false } = {}) {
   }
   const requestedPage = append ? currentPage + 1 : 1;
   try {
-    const result = await searchIntelligently(query, { limit: PAGE_SIZE, page: requestedPage });
+    const includeAdult = isExplicitSexualSearchIntent(query) && await isVerifiedAdultAdsEligible();
+    const result = await searchIntelligently(query, { limit: PAGE_SIZE, page: requestedPage, includeAdult });
     if (query !== currentQuery) return;
-    if (!append) rememberSearch(query, searchOwnerAtStart);
+    if (!append && !isExplicitSexualSearchIntent(query)) rememberSearch(query, searchOwnerAtStart);
     const allowedItems = await filterAllowedTitles(result.items || []);
     const pageItems = window.vividKidsMode === true ? allowedItems.filter(item => item.media_type !== "person") : allowedItems;
     if (query !== currentQuery) return;
@@ -141,6 +146,7 @@ async function runSearch(value, { append = false } = {}) {
     currentItems = [...currentItems, ...newItems];
     currentPage = requestedPage;
     renderResults(currentItems, query, pageItems.length >= PAGE_SIZE, currentSearchNotes, currentSimilarityTarget, currentPersonTarget, currentProviderTarget);
+    window.dispatchEvent(new CustomEvent("vivid:search-results-ready", { detail: { query, items: currentItems } }));
   } catch (error) {
     if (append && currentItems.length) {
       renderResults(currentItems, query, true, currentSearchNotes, currentSimilarityTarget, currentPersonTarget, currentProviderTarget);
