@@ -232,7 +232,7 @@ test("profile identities use stable illustrated cartoon avatars instead of the o
   ]);
   assert.match(selector, /AVATAR_DESIGNS = Object\.freeze/);
   assert.match(selector, /HAIR_SHAPES = Object\.freeze/);
-  assert.match(selector, /data:image\\/svg\\+xml;charset=UTF-8/);
+  assert.ok(selector.includes("data:image/svg+xml;charset=UTF-8"));
   assert.doesNotMatch(selector, /cdn\.prod\.website-files\.com/);
   assert.match(selector, /profile\.avatarData \|\| profile\.avatarUrl \|\| avatarImageUrl\(/);
   assert.match(selector, /avatarImageUrl\(avatar\)/);
