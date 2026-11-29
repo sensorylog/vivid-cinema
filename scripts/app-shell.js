@@ -652,11 +652,10 @@ async function enforceProfileSelectionNow(user) {
     document.documentElement.dataset.vividKids = "true";
     document.body.dataset.vividKids = "true";
     const allowedKidsPages = new Set(["home.html", "search.html", "title.html", "watch.html", "library.html", "profiles.html"]);
-    if (!allowedKidsPages.has(page)) {
+    if (!claimedKids && !allowedKidsPages.has(page)) {
       window.location.replace("home.html");
       return;
     }
-    syncNavigation();
   }
 
   // The Firebase custom-token claim is the server-issued source of truth.
@@ -696,6 +695,7 @@ async function enforceProfileSelectionNow(user) {
     // Network/App Check/edge failures are not evidence of a bad profile.
     // Keep the already-authenticated route instead of bouncing between pages.
     console.warn("Vivid profile verification is temporarily unavailable; preserving the selected route:", error);
+    if (claimedKids) syncNavigation();
     if (claimedKids && page === "search.html") {
       window.location.replace("home.html");
       return;
