@@ -79,7 +79,8 @@ async function mountKidsHome(policy = {}) {
   main.prepend(root);
   const categories = [
     ["kidsFamily", "Animated adventures", "Colourful worlds, imaginative journeys and family-friendly stories."],
-    ["familyMovieNight", "Family favourites", "Stories selected for a shared movie night."]
+    ["familyMovieNight", "Family favourites", "Stories selected for a shared movie night."],
+    ["fantasyAdventures", "Fantasy journeys", "Magical places, brave explorers and imaginative quests."]
   ];
   const shelves = await Promise.all(categories.map(async ([key, title, description]) => {
     try {
