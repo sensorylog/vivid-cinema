@@ -57,12 +57,13 @@ test("native ad presentation does not crop provider creatives", async () => {
   assert.match(advertising, /Sponsored/);
 });
 
-test("Adsterra and HilltopAds script origins are explicitly allowed by the site CSP", async () => {
+test("Adsterra remains allowed while removed ad networks are excluded from CSP", async () => {
   const headers = await readFile(path.join(root, "_headers"), "utf8");
   assert.match(headers, /script-src[^\n]*https:\/\/bancadeltempoidea\.org/);
   assert.match(headers, /connect-src[^\n]*https:\/\/bancadeltempoidea\.org/);
-  assert.match(headers, /script-src[^\n]*https:\/\/watchful-beyond\.com/);
-  assert.match(headers, /connect-src[^\n]*https:\/\/watchful-beyond\.com/);
+  for (const host of ["watchful-beyond.com", "ptekuwiny.pro", "prizefamily.com"]) {
+    assert.doesNotMatch(headers, new RegExp(host.replaceAll(".", "\\\\.")));
+  }
 });
 
 test("browsing pages use cache-busted advertising assets", async () => {
@@ -73,19 +74,11 @@ test("browsing pages use cache-busted advertising assets", async () => {
   }
 });
 
-test("HilltopAds Vivid Cinema Sponsored popunder is conservative and isolated", async () => {
+test("HilltopAds popunder and Prizefamily display provider are fully removed", async () => {
   const advertising = await readFile(path.join(root, "scripts", "advertising.js"), "utf8");
-  const vendor = await readFile(path.join(root, "scripts", "providers", "hilltopads-vivid-cinema-sponsored.js"), "utf8");
-  assert.ok(advertising.includes("./scripts/providers/hilltopads-vivid-cinema-sponsored.js?v=1"));
-  assert.ok(advertising.includes("maxScriptLoadsPerVisitorMs: 24 * 60 * 60 * 1000"));
-  assert.ok(advertising.includes('eligiblePages: Object.freeze(["home", "discover", "collection", "for-you", "anime"])'));
-  assert.ok(advertising.includes("vivid:popunder:last-script-load"));
-  assert.match(advertising, /navigator\.globalPrivacyControl === true \|\| navigator\.doNotTrack === "1"/);
-  assert.ok(advertising.includes("if (!config.eligiblePages.includes(page) || EXCLUDED_PAGES.has(page)) return;"));
-  assert.ok(vendor.includes('"qty":1,"period":86400'));
-  assert.ok(vendor.includes('"under":true'));
-  assert.ok(vendor.includes('"onlyClickable":true'));
-  assert.doesNotMatch(advertising, /aarems\.org/);
+  const worker = await readFile(path.join(root, "service-worker.js"), "utf8");
+  assert.doesNotMatch(advertising, /hilltopads|popunder|watchful-beyond\.com|ptekuwiny\.pro|prizefamily\.com/i);
+  assert.doesNotMatch(worker, /hilltopads-vivid-cinema-sponsored/);
 });
 
 test("Kids profile sessions suppress every ad provider before any provider tag loads", async () => {
@@ -141,17 +134,18 @@ test("new sponsored display pages load the shared ad runtime and responsive styl
   for (const page of ["index.html", "news.html", "person.html", "title.html"]) {
     const html = await readFile(path.join(root, page), "utf8");
     assert.ok(html.includes("vivid-advertising.css?v=3"), `${page} is missing sponsored ad styling`);
-    assert.ok(html.includes("scripts/advertising.js?v=10"), `${page} is missing the shared ad runtime`);
+    assert.ok(html.includes("scripts/advertising.js?v=11"), `${page} is missing the shared ad runtime`);
   }
 });
 
-test("sponsored display vendor is explicitly covered by CSP and service-worker cache", async () => {
+test("Adsterra display provider is covered by CSP and current service-worker cache", async () => {
   const headers = await readFile(path.join(root, "_headers"), "utf8");
   const worker = await readFile(path.join(root, "service-worker.js"), "utf8");
-  assert.ok(headers.includes("script-src") && headers.includes("https://prizefamily.com"));
-  assert.ok(headers.includes("connect-src") && headers.includes("https://prizefamily.com"));
-  assert.ok(worker.includes("vivid-cinema-shell-v404"));
-  assert.ok(worker.includes("vivid-advertising.css?v=3"));
+  assert.ok(headers.includes("https://bancadeltempoidea.org"));
+  assert.ok(!headers.includes("https://prizefamily.com"));
+  assert.ok(worker.includes("vivid-cinema-shell-v405"));
+  assert.ok(worker.includes("scripts/advertising.js?v=11"));
+  assert.ok(!worker.includes("hilltopads-vivid-cinema-sponsored"));
 });
 
 
