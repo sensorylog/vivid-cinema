@@ -115,7 +115,7 @@ async function mountKidsHome(policy = {}) {
     ["familyMovieNight", "Family movie night", "Big-hearted movies and series to enjoy together"],
     ["fantasyAdventures", "Fantasy journeys", "Magical places, brave explorers and imaginative quests"],
     ["comedy", "Funny stories", "Light-hearted laughs and playful characters"],
-    ["sciFi", "Space and discovery", "Curious worlds, friendly robots and big ideas"]
+    ["sciFiThrillers", "Space and discovery", "Curious worlds, friendly robots and big ideas"]
   ];
   const shelves = await Promise.all(categories.map(async ([key, title, description, limit]) => {
     try {
