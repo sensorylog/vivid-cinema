@@ -172,7 +172,7 @@ export async function playDirectStream(video, stream, { startAt = 0, onError = (
   video.playsInline = true;
   video.preload = "metadata";
   video.crossOrigin = "anonymous";
-  video.autoplay = true;
+  video.autoplay = typeof window === "undefined" || window.vividKidsMode !== true || window.vividKidsProfile?.autoplayEnabled === true;
 
   const seekToResumePoint = () => {
     const time = Number(startAt);
