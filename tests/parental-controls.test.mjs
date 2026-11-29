@@ -160,6 +160,7 @@ test("Kids home is isolated from adult shelves, hero, genres and telemetry until
   assert.match(kidsHome, /Top 10 Kids on Vivid/);
   assert.match(kidsHome, /animatedHijinks/);
   assert.match(kidsHome, /makeHero\(featured\)/);
+  assert.match(kidsHome, /card\.dataset\.rank = String\(index \+ 1\)/);
   assert.match(kidsHome, /dataset\.vividProfileGate = "ready"/);
   assert.match(policy, /window\.vividKidsMode === true \? \[\] : list/);
   assert.match(policy, /isTitleAllowed\(item, \{ profile \}\)/);
