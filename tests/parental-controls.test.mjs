@@ -162,7 +162,9 @@ test("Kids home is isolated from adult shelves, hero, genres and telemetry until
   assert.match(kidsHome, /makeHero\(featured\)/);
   assert.match(kidsHome, /card\.dataset\.rank = String\(index \+ 1\)/);
   assert.match(kidsHome, /dataset\.vividProfileGate = "ready"/);
+  assert.match(policy, /await waitForProfileGate\(\)/);
   assert.match(policy, /window\.vividKidsMode === true \? \[\] : list/);
+  assert.match(policy, /if \(window\.vividKidsMode !== true\) output\[index\] = item/);
   assert.match(policy, /isTitleAllowed\(item, \{ profile \}\)/);
   assert.match(advertising, /vividProfileGateReady !== true/);
 });
