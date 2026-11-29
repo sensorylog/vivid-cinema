@@ -131,7 +131,7 @@ async function runSearch(value, { append = false } = {}) {
     const includeAdult = isExplicitSexualSearchIntent(query) && await isVerifiedAdultAdsEligible();
     const result = await searchIntelligently(query, { limit: PAGE_SIZE, page: requestedPage, includeAdult });
     if (query !== currentQuery) return;
-    if (!append) rememberSearch(query, searchOwnerAtStart);
+    if (!append && !isExplicitSexualSearchIntent(query)) rememberSearch(query, searchOwnerAtStart);
     const allowedItems = await filterAllowedTitles(result.items || []);
     const pageItems = window.vividKidsMode === true ? allowedItems.filter(item => item.media_type !== "person") : allowedItems;
     if (query !== currentQuery) return;
