@@ -175,11 +175,11 @@ test("Parent Control Centre retains PIN-backed profile security boundaries", asy
   assert.match(pin, /PIN_RATE_LIMIT = 30/);
   assert.match(pin, /600000/);
   assert.match(cloudPin, /PIN_ATTEMPT_LIMIT = 5/);
-  assert.match(cloudPin, /PIN_LOCKOUT_MS = 15 \\* 60 \\* 1000/);
-  assert.match(cloudPin, /SESSION_TTL_MS = 8 \\* 60 \\* 60 \\* 1000/);
-  assert.match(cloudPin, /SESSION_IDLE_TIMEOUT_MS = 30 \\* 60 \\* 1000/);
-  assert.match(cloudPin, /body\\.pinHash/);
-  assert.doesNotMatch(cloudPin, /body\\.pin\\b/);
+  assert.match(cloudPin, /PIN_LOCKOUT_MS = 15 \* 60 \* 1000/);
+  assert.match(cloudPin, /SESSION_TTL_MS = 8 \* 60 \* 60 \* 1000/);
+  assert.match(cloudPin, /SESSION_IDLE_TIMEOUT_MS = 30 \* 60 \* 1000/);
+  assert.match(cloudPin, /body\.pinHash/);
+  assert.doesNotMatch(cloudPin, /body\.pin\b/);
   assert.match(cloudPin, /kids-parent-pin-required/);
   assert.match(service, /requireUnlockedProfile\(db, user, user\.profileId\)/);
   assert.match(service, /Only the Main Profile can change Kids Mode and parental controls/);
