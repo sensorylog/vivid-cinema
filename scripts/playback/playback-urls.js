@@ -2,6 +2,7 @@ import { VIVID_CONFIG } from "../config.js";
 
 const cleanBase = (value, fallback) => String(value || fallback).replace(/\/+$/, "");
 const isResumePoint = value => Number.isFinite(Number(value)) && Number(value) > 5;
+const autoplayAllowed = () => typeof window === "undefined" || window.vividKidsMode !== true || window.vividKidsProfile?.autoplayEnabled === true;
 const addResume = (query, key, startAt) => {
   if (isResumePoint(startAt)) query.set(key, String(Math.floor(Number(startAt))));
 };
@@ -21,7 +22,7 @@ export function buildVidapiEmbedUrl(params, { startAt = 0 } = {}) {
   const id = standardId(params, "", "");
   if (!id) return "";
   const base = cleanBase(VIVID_CONFIG.api.vidapiEmbedBaseUrl, "https://vaplayer.ru");
-  const query = new URLSearchParams({ autoplay: "1", controls: "1", overlay: "1" });
+  const query = new URLSearchParams({ autoplay: autoplayAllowed() ? "1" : "0", controls: "1", overlay: "1" });
   addResume(query, "resumeAt", startAt);
   const path = params.type === "tv"
     ? "/embed/tv/" + encodeURIComponent(id) + "/" + Math.max(1, Number(params.season) || 1) + "/" + Math.max(1, Number(params.episode) || 1)
@@ -45,7 +46,7 @@ export function buildVidsrcEmbedUrl(params, { tmdbId = "", imdbId = "", startAt 
 export function buildVidlinkEmbedUrl(params, { tmdbId = "", malId = "", anime = false, startAt = 0, track = "sub" } = {}) {
   const base = cleanBase(VIVID_CONFIG.api.vidlinkEmbedBaseUrl, "https://vidlink.pro");
   // Vivid's server-picker tap is the user's play intent; ask the provider to begin playback.
-  const query = new URLSearchParams({ primaryColor: "e50914", secondaryColor: "1b1b1b", iconColor: "ffffff", title: "false", poster: "false", autoplay: "true" });
+  const query = new URLSearchParams({ primaryColor: "e50914", secondaryColor: "1b1b1b", iconColor: "ffffff", title: "false", poster: "false", autoplay: autoplayAllowed() ? "true" : "false" });
   addResume(query, "startAt", startAt);
   if (anime) {
     if (!/^\d+$/.test(String(malId || ""))) return "";
@@ -63,7 +64,7 @@ export function buildVidlinkEmbedUrl(params, { tmdbId = "", malId = "", anime = 
 
 export function buildVidplusEmbedUrl(params, { tmdbId = "", aniListId = "", anime = false, startAt = 0, track = "sub" } = {}) {
   const base = cleanBase(VIVID_CONFIG.api.vidplusEmbedBaseUrl, "https://player.vidplus.to");
-  const query = new URLSearchParams({ autoplay: "true", primarycolor: "e50914", secondarycolor: "171717", iconcolor: "ffffff" });
+  const query = new URLSearchParams({ autoplay: autoplayAllowed() ? "true" : "false", primarycolor: "e50914", secondarycolor: "171717", iconcolor: "ffffff" });
   if (anime) {
     if (!/^\d+$/.test(String(aniListId || ""))) return "";
     query.set("dub", String(track === "dub"));
@@ -81,7 +82,7 @@ export function buildVidplusEmbedUrl(params, { tmdbId = "", aniListId = "", anim
 export function buildVidkingEmbedUrl(params, { tmdbId = "", startAt = 0 } = {}) {
   const id = tmdbOnlyId(params, tmdbId);
   if (!id) return "";
-  const query = new URLSearchParams({ color: "e50914", autoPlay: "true" });
+  const query = new URLSearchParams({ color: "e50914", autoPlay: autoplayAllowed() ? "true" : "false" });
   // VidKing documents progress as a timestamp in seconds.
   addResume(query, "progress", startAt);
   const path = params.type === "tv"
@@ -102,7 +103,7 @@ function movieTvPath(params, id, prefix = "/embed") {
 }
 export function buildEmbedWaveUrl(params, { tmdbId = "" } = {}) {
   const id = tmdbOnlyId(params, tmdbId);
-  return id ? "https://embedwave.cc" + movieTvPath(params, id) + "?autoplay=true" : "";
+  return id ? "https://embedwave.cc" + movieTvPath(params, id) + "?autoplay=" + (autoplayAllowed() ? "true" : "false") : "";
 }
 export function buildVidFastUrl(params, { tmdbId = "", imdbId = "" } = {}) {
   const id = movieTvId(params, tmdbId, imdbId);
