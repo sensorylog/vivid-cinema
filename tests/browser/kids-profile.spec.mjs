@@ -19,7 +19,7 @@ export async function signInWithCustomToken(_auth, token) {
   _auth.currentUser = {
     uid: "browser-test-user",
     isAnonymous: false,
-    getIdTokenResult: async () => ({ claims: { profileId, isKids: profileId === "kid-1" } })
+    getIdTokenResult: async () => ({ claims: { profileId, isKids: profileId === "kid-1", profileSessionId: "browser-test-session" } })
   };
   return { user: _auth.currentUser };
 }
@@ -29,6 +29,8 @@ const profilesMock = `
 export const OWNER_PROFILE_ID = "owner";
 export async function ensureOwnerProfile() {}
 export async function initializeProfileFoundation() {}
+export async function restoreProfileSession(user) { return user; }
+export function clearStoredProfileSession() {}
 export function getActiveProfileId() { return window.__activeProfileId || "owner"; }
 export function setActiveProfileId(_uid, id) { window.__activeProfileId = id; }
 export function clearActiveProfileId() { window.__activeProfileId = ""; }
