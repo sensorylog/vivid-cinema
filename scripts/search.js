@@ -5,7 +5,7 @@ import { parseIntent } from "./intent-parser.js";
 import { getTasteProfile } from "./intelligence.js";
 import { getProviderCountry } from "./provider-region.js";
 import { filterAllowedTitles } from "./parental-controls.js";
-import { isExplicitSexualSearchIntent } from "./adult-content-policy.js";
+import { isExplicitSexualSearchIntent, isExplicitlyAdultTitle } from "./adult-content-policy.js";
 
 const RECENT_KEY_PREFIX = "vivid:search:recent:v2:";
 const LEGACY_RECENT_KEY = "vivid:search:recent:v1";
@@ -647,6 +647,12 @@ async function searchIntelligentlyRaw(query, options = {}) {
     ranked = await rankSearchResults(items, titleSearchQuery, options);
   } catch {
     ranked = items.slice(0, Number(options.limit || 8));
+  }
+  if (adultSearchItems.length) {
+    const adultKeys = new Set(adultSearchItems.map(item => String(item.media_type) + ":" + String(item.id)));
+    const adultFirst = adultSearchItems.filter(isExplicitlyAdultTitle);
+    ranked = [...adultFirst, ...ranked.filter(item => !adultKeys.has(String(item.media_type) + ":" + String(item.id)))]
+      .slice(0, Number(options.limit || 8));
   }
   const filters = providerIntent
     ? {
