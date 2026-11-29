@@ -29,9 +29,13 @@ function retryDelay(error,attempt){
 
 async function fetchTmdbWithRetry(url,timeoutMs){
   let lastError;
+  const deadline=Date.now()+timeoutMs+1200;
   for(let attempt=0;attempt<3;attempt++){
+    const remaining=deadline-Date.now();
+    if(remaining<=0)throw lastError||new Error("TMDB request timed out");
+    const attemptTimeout=Math.max(1000,Math.min(timeoutMs,remaining));
     const controller=new AbortController();
-    const timeout=setTimeout(()=>controller.abort(),timeoutMs);
+    const timeout=setTimeout(()=>controller.abort(),attemptTimeout);
     try{
       const response=await fetch(url,{signal:controller.signal,cache: "default",headers:{Accept:"application/json"}});
       if(!response.ok){
@@ -52,8 +56,8 @@ async function fetchTmdbWithRetry(url,timeoutMs){
         lastError=new Error("TMDB request timed out");
         lastError.code="TMDB_TIMEOUT";
       }
-      if(attempt>=2||!isTransientTmdbError(lastError))throw lastError;
-      await new Promise(resolve=>setTimeout(resolve,retryDelay(lastError,attempt)));
+      if(attempt>=2||Date.now()>=deadline||!isTransientTmdbError(lastError))throw lastError;
+      await new Promise(resolve=>setTimeout(resolve,Math.min(retryDelay(lastError,attempt),Math.max(0,deadline-Date.now()))));
     }finally{
       clearTimeout(timeout);
     }
