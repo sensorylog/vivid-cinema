@@ -224,7 +224,7 @@ test("profile selector assets are network refreshed and accessible from the acco
 
 
 
-test("profile identities use stable illustrated cartoon avatars instead of the old sprite sheet", async () => {
+test("profile identities use distinct locally rendered Vivid cartoon portraits", async () => {
   const [selector, styles, page] = await Promise.all([
     read("../scripts/profile-selector.js"),
     read("../styles/vivid-profile-selector.css"),
@@ -239,7 +239,7 @@ test("profile identities use stable illustrated cartoon avatars instead of the o
   assert.match(styles, /\.avatar-choice>img/);
   assert.match(styles, /\.profile-avatar-preview-art img/);
   assert.match(styles, /\.avatar-choice-fallback/);
-  assert.match(page, /profile-selector\.js\?v=cartoon-openpeeps-2/);
+  assert.match(page, /profile-selector\.js\?v=profile-kids-disabled-1/);
 });
 
 
