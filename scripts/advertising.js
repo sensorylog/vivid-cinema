@@ -7,12 +7,12 @@ const AD_CONFIG = Object.freeze({
   maxNativeRequestsPerSession: 8,
   maxNativePlacementsPerPage: 2,
   socialBarSrc: "https://bancadeltempoidea.org/14/51cedddacdb3782114144ec932519319",
-  // Best-effort browser-side cap: load the provider tag at most once per
-  // browser profile every 24 hours. This limits tag loads, not impressions
-  // generated internally by the provider after the tag has loaded.
+  // HilltopAds zone: Vivid Cinema Sponsored. Load only on browsing surfaces,
+  // with a strict 24-hour browser-side cap. Provider-side frequency is also
+  // configured conservatively in the vendor wrapper.
   popunder: Object.freeze({
     enabled: true,
-    src: "https://aarems.org/1/afc16a6f6fd987b460882c312398d244",
+    src: "./scripts/providers/hilltopads-vivid-cinema-sponsored.js?v=1",
     maxScriptLoadsPerVisitorMs: 24 * 60 * 60 * 1000,
     eligiblePages: Object.freeze(["home", "discover", "collection", "for-you", "anime"])
   }),
@@ -252,7 +252,7 @@ async function initVividAdvertising() {
     // Remove any provider nodes left by a previous document/session script.
     document.querySelectorAll(
       '[data-vivid-ad-slot], [data-vivid-social-bar], [data-vivid-popunder], ' +
-      'script[src*="bancadeltempoidea.org"], script[src*="aarems.org"]'
+      'script[src*="bancadeltempoidea.org"], script[src*="watchful-beyond.com"], script[src*="ptekuwiny.pro"], script[src*="hilltopads-vivid-cinema-sponsored.js"]'
     ).forEach(node => node.remove());
     return;
   }
