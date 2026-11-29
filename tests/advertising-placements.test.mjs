@@ -165,3 +165,57 @@ test("premium sponsored display anchors exist at the intended low-disruption pos
   assert.ok(advertising.includes('news: Object.freeze({ selector: "#news-feed", position: "after" })'));
   assert.ok(advertising.includes('landing: Object.freeze({ selector: ".landing-footer", position: "before" })'));
 });
+
+
+import { isExplicitSexualSearchIntent, isExplicitlyAdultTitle } from "../scripts/adult-content-policy.js";
+
+test("adult inventory requires an explicit adult-catalogue query, not a broad maturity rating", () => {
+  for (const query of ["adult films", "erotic movies", "XXX cinema"]) {
+    assert.equal(isExplicitSexualSearchIntent(query), true, query);
+  }
+  for (const query of ["R-rated movies", "NC-17 dramas", "violent thrillers", "romantic movies"]) {
+    assert.equal(isExplicitSexualSearchIntent(query), false, query);
+  }
+});
+
+test("only the source adult flag qualifies a title for adult inventory", () => {
+  assert.equal(isExplicitlyAdultTitle({ adult: true }), true);
+  assert.equal(isExplicitlyAdultTitle({ raw: { adult: true } }), true);
+  assert.equal(isExplicitlyAdultTitle({ adult: false, certification: "NC-17" }), false);
+  assert.equal(isExplicitlyAdultTitle({ certification: "R", genres: [{ name: "Romance" }] }), false);
+  assert.equal(isExplicitlyAdultTitle({ overview: "mature themes" }), false);
+});
+
+test("adult Adsterra creative is isolated behind a server-issued age claim", async () => {
+  const adultAds = await readFile(path.join(root, "scripts", "adult-advertising.js"), "utf8");
+  const search = await readFile(path.join(root, "scripts", "search.js"), "utf8");
+  const searchPage = await readFile(path.join(root, "scripts", "search-page.js"), "utf8");
+  assert.match(adultAds, /claims\?\.adultAdsEligible === true/);
+  assert.match(adultAds, /getIdTokenResult\(true\)/);
+  assert.match(adultAds, /window\.vividKidsMode === true/);
+  assert.match(adultAds, /navigator\.globalPrivacyControl === true/);
+  assert.match(adultAds, /isExplicitlyAdultTitle/);
+  assert.match(search, /options\.includeAdult === true && isExplicitSexualSearchIntent\(q\)/);
+  assert.match(searchPage, /isExplicitSexualSearchIntent\(query\) && await isVerifiedAdultAdsEligible\(\)/);
+  assert.doesNotMatch(adultAds, /localStorage.*adultAdsEligible/);
+});
+
+test("adult creative is wired only to search, title and ordinary watch pages", async () => {
+  const [searchHtml, titleHtml, watchHtml, adultAds] = await Promise.all([
+    readFile(path.join(root, "search.html"), "utf8"),
+    readFile(path.join(root, "title.html"), "utf8"),
+    readFile(path.join(root, "watch.html"), "utf8"),
+    readFile(path.join(root, "scripts", "adult-advertising.js"), "utf8")
+  ]);
+  assert.match(searchHtml, /scripts\/search-page\.js/);
+  assert.match(titleHtml, /scripts\/adult-advertising\.js/);
+  assert.match(watchHtml, /scripts\/adult-advertising\.js/);
+  assert.match(adultAds, /params\.get\("roomMode"\) === "1"/);
+  assert.match(adultAds, /\["search", "title", "watch"\]/);
+});
+
+test("adult creative frame is permitted by the existing Adsterra CSP origin", async () => {
+  const headers = await readFile(path.join(root, "_headers"), "utf8");
+  assert.match(headers, /frame-src[^\n]*https:\/\/bancadeltempoidea\.org/);
+  assert.match(headers, /script-src[^\n]*https:\/\/bancadeltempoidea\.org/);
+});
