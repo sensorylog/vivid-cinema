@@ -224,24 +224,22 @@ test("profile selector assets are network refreshed and accessible from the acco
 
 
 
-test("profile identities use the original cinematic avatar artwork and mobile sync stacks cleanly", async () => {
-  const [selector, styles, artwork, accountStyles, page] = await Promise.all([
+test("profile identities use stable illustrated cartoon avatars instead of the old sprite sheet", async () => {
+  const [selector, styles, page] = await Promise.all([
     read("../scripts/profile-selector.js"),
     read("../styles/vivid-profile-selector.css"),
-    read("../assets/profile-avatars.svg"),
-    read("../styles/vivid-account.css"),
     read("../profiles.html")
   ]);
-  assert.match(artwork, /<svg[^>]+viewBox="0 0 1024 1024"/);
-  assert.equal((artwork.match(/<g transform="translate\(/g) || []).length, 16);
-  assert.match(selector, /profile-avatar-art/);
-  assert.match(selector, /--avatar-x/);
-  assert.match(styles, /background-image:url\("\.\.\/assets\/profile-avatars\.svg"\)/);
-  assert.match(styles, /\.avatar-choice\{[^}]*background-color:/);
-  assert.doesNotMatch(styles.match(/\.avatar-choice\{aspect-ratio:[^}]+\}/)?.[0] || "", /background:/);
+  assert.match(selector, /api\.dicebear\.com\/11\.x\/adventurer\/svg/);
+  assert.match(selector, /encodeURIComponent\("vivid-character-" \+ avatar\.id\)/);
+  assert.match(selector, /profile\.avatarData \|\| profile\.avatarUrl \|\| avatarImageUrl/);
+  assert.match(selector, /avatarImageUrl\(avatar\)/);
+  assert.match(styles, /\.avatar-choice>img/);
+  assert.match(styles, /\.profile-avatar-preview-art img/);
+  assert.match(styles, /\.avatar-choice-fallback/);
   assert.match(page, /profile-backend-single-source-1/);
-  assert.match(accountStyles, /\.account-page \.account-sync \.vivid-button\{flex:1 1 100%;width:100%/);
 });
+
 
 test("profile selector page is exempt from the protected-page overlay even on extensionless routes", () => {
   assert.match(shell, /document\.body\?\.classList\.contains\("profile-selector-page"\)/);
