@@ -70,8 +70,11 @@ test("parental controls cover every discovery, saved-library and playback entry 
 
 
 test("Kids mode has a restricted route boundary and dedicated navigation", async () => {
-  const shell = await read("../scripts/app-shell.js");
-  const kidsStyle = await read("../styles/vivid-kids-mode.css");
+  const [shell, kidsHome, kidsStyle] = await Promise.all([
+    read("../scripts/app-shell.js"),
+    read("../scripts/kids-home.js"),
+    read("../styles/vivid-kids-mode.css")
+  ]);
   assert.match(shell, /const claimedKids = tokenResult\.claims\.isKids === true/);
   assert.match(shell, /allowedKidsPages = new Set\(\["home\.html", "search\.html", "title\.html", "watch\.html", "library\.html", "profiles\.html"\]\)/);
   assert.match(shell, /window\.location\.replace\("home\.html"\)/);
