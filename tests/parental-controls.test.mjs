@@ -157,6 +157,7 @@ test("Kids autoplay is opt-in and parent controls persist on the server", async 
   assert.match(parentScript, /claims\.profileId !== "owner"/);
   assert.match(parentScript, /kidsAutoplayEnabled: \$\("parent-autoplay-enabled"\)\.checked/);
   assert.match(parentScript, /allowUnrated: false/);
+  assert.match(parentScript, /Blocked titles must use movie:ID or tv:ID/);
   assert.match(shell, /page === "parent-controls\.html" && claimedProfileId !== "owner"/);
   assert.match(shell, /page === "parent-controls\.html" && activeProfile\.isOwner !== true/);
   assert.match(watch, /getParentalPlaybackPreferences/);
