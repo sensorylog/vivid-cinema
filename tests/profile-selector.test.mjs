@@ -237,7 +237,7 @@ test("profile identities use stable illustrated cartoon avatars instead of the o
   assert.match(styles, /\.avatar-choice>img/);
   assert.match(styles, /\.profile-avatar-preview-art img/);
   assert.match(styles, /\.avatar-choice-fallback/);
-  assert.match(page, /profile-backend-single-source-1/);
+  assert.match(page, /profile-selector\.js\?v=cartoon-openpeeps-1/);
 });
 
 
