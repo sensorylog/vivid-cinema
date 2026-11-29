@@ -155,3 +155,14 @@ test("Firebase service-account project ID is normalized before strict adapter va
   assert.match(firebaseService, /project_id: projectId/);
   assert.match(firebaseService, /serviceAccountJson: normalizedServiceAccountJson/);
 });
+
+
+test("profile session restoration never overwrites a freshly selected profile with stale storage", async () => {
+  const profiles = await read("../scripts/profiles.js");
+  assert.match(profiles, /const hasLiveProfileClaim =/);
+  assert.match(profiles, /existing\.claims\.profileId !== stored\.profileId/);
+  assert.match(profiles, /existing\.claims\.profileSessionId !== stored\.sessionId/);
+  assert.match(profiles, /if \(hasLiveProfileClaim\) \{/);
+  assert.match(profiles, /profileSessionId: existing\.claims\.profileSessionId/);
+  assert.match(profiles, /Restoring that stale entry here would silently switch the account back/);
+});
