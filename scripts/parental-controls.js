@@ -106,7 +106,7 @@ async function getActiveProfile() {
         blockedTitles: cachedTitles,
         allowUnrated: false
       };
-    } else if (token.claims.isKids === false || profileId === "owner") {
+    } else if (profileId === "owner") {
       currentProfile = { id: profileId, isKids: false };
     } else if (cached?.id === profileId && cached.isKids === true) {
       const cachedGenres = Array.isArray(cached.blockedGenreIds) ? cached.blockedGenreIds.map(Number).filter(Number.isInteger) : [];
