@@ -35,5 +35,5 @@ html[data-vivid-kids="true"] .vivid-kids-empty,html[data-vivid-kids="true"] .viv
 @media(prefers-reduced-motion:reduce){html[data-vivid-kids="true"] .vivid-kids-card img{transition:none}}
 
 
-html[data-vivid-kids="true"] main > :not(.vivid-kids-catalogue){display:none!important}
+html[data-vivid-kids="true"] body[data-vivid-page="home"] main > :not(.vivid-kids-catalogue){display:none!important}
 html[data-vivid-kids="true"] .vivid-kids-catalogue{display:block!important}
