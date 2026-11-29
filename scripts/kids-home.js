@@ -57,7 +57,7 @@ function makeHero(item) {
   return section;
 }
 
-function makeShelf(label, description, items) {
+function makeShelf(label, description, items, ranked = false) {
   const section = document.createElement("section");
   section.className = "vivid-kids-shelf";
   const heading = document.createElement("div");
@@ -69,7 +69,11 @@ function makeShelf(label, description, items) {
   heading.append(title, copy);
   const rail = document.createElement("div");
   rail.className = "vivid-kids-rail";
-  items.forEach(item => rail.append(makeCard(item)));
+  items.forEach((item, index) => {
+    const card = makeCard(item);
+    if (ranked) card.dataset.rank = String(index + 1);
+    rail.append(card);
+  });
   if (!items.length) {
     const empty = document.createElement("p");
     empty.className = "vivid-kids-empty";
@@ -121,7 +125,7 @@ async function mountKidsHome(policy = {}) {
     try {
       const result = await getCuratedPage(key, 1);
       const safeItems = Array.isArray(result.items) ? result.items : [];
-      return { shelf: makeShelf(title, description, limit ? safeItems.slice(0, limit) : safeItems), items: safeItems };
+      return { shelf: makeShelf(title, description, limit ? safeItems.slice(0, limit) : safeItems, Boolean(limit)), items: safeItems };
     } catch (error) {
       console.warn("Kids catalogue shelf unavailable:", key, error);
       return { shelf: makeShelf(title, description, []), items: [] };
