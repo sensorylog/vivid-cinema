@@ -401,6 +401,29 @@ function syncMobileNavigation() {
 
 function syncKidsNavigation() {
   const page = currentPage();
+  if (!document.querySelector('link[data-vivid-kids-styles]')) {
+    const style = document.createElement("link");
+    style.rel = "stylesheet";
+    style.href = "./styles/vivid-kids-mode.css?v=1";
+    style.dataset.vividKidsStyles = "true";
+    document.head.append(style);
+  }
+  if (page === "home" && !document.querySelector(".vivid-kids-welcome")) {
+    const main = document.querySelector("main");
+    if (main) {
+      const welcome = document.createElement("section");
+      welcome.className = "vivid-kids-welcome";
+      welcome.setAttribute("aria-label", "Kids home welcome");
+      const eyebrow = document.createElement("small");
+      eyebrow.textContent = "YOUR STORY SPACE";
+      const heading = document.createElement("h1");
+      heading.textContent = "Big adventures start here.";
+      const copy = document.createElement("p");
+      copy.textContent = "Discover a world of stories picked for your viewing space.";
+      welcome.append(eyebrow, heading, copy);
+      main.prepend(welcome);
+    }
+  }
   const links = [
     navLink("home.html", "bi-house-fill", "Home", page === "home"),
     navLink("search.html", "bi-search", "Find a story", page === "search"),
