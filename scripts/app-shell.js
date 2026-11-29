@@ -672,11 +672,12 @@ async function enforceProfileSelection(user) {
     return;
   }
 
-  if (activeProfile.isKids === true) {
-    window.vividKidsProfile = {
-      ageBand: activeProfile.kidsAgeBand || "younger",
+  if (claimedKids || activeProfile.isKids === true) {
+    const kidsPolicyConfirmed = claimedKids === (activeProfile.isKids === true);
+    window.vividKidsProfile = kidsPolicyConfirmed ? {
+      ageBand: activeProfile.kidsAgeBand || "older",
       searchEnabled: activeProfile.kidsSearchEnabled === true
-    };
+    } : { ageBand: "little", searchEnabled: false };
     window.vividKidsProfileReady = true;
     syncNavigation();
     if (page === "search.html" && !window.vividKidsProfile.searchEnabled) {
