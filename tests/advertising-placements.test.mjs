@@ -117,3 +117,37 @@ test("adult analytics and Vivid Pulse are not globally disabled by transient pro
   assert.match(analytics, /if \(window\.vividKidsMode === true\) return;/);
   assert.match(pulse, /if \(window\.vividKidsMode === true \|\| !/);
 });
+
+
+test("premium sponsored display placements are limited to landing, newsroom, cast and title pages", async () => {
+  const advertising = await readFile(path.join(root, "scripts", "advertising.js"), "utf8");
+  const style = await readFile(path.join(root, "styles", "vivid-advertising.css"), "utf8");
+  const approved = ["landing", "news", "person", "title"];
+  for (const page of approved) {
+    assert.match(advertising, new RegExp(page + ': Object\\.freeze\\(\\{ selector:'));
+  }
+  assert.match(advertising, /maxLoadsPerSession: 4/);
+  assert.match(advertising, /rootMargin: "360px 0px"/);
+  assert.match(advertising, /referrerPolicy = "no-referrer-when-downgrade"/);
+  assert.match(advertising, /page !== "landing" && window\.vividProfileGateReady !== true/);
+  assert.match(advertising, /socialBar: false/);
+  assert.match(style, /vivid-sponsored-display-slot/);
+  assert.doesNotMatch(style, /vivid-sponsored-display-slot[^}]*overflow:\\s*hidden/s);
+});
+
+test("new sponsored display pages load the shared ad runtime and responsive styling", async () => {
+  for (const page of ["index.html", "news.html", "person.html", "title.html"]) {
+    const html = await readFile(path.join(root, page), "utf8");
+    assert.match(html, /vivid-advertising\\.css\\?v=3/);
+    assert.match(html, /scripts\\/advertising\\.js\\?v=10/);
+  }
+});
+
+test("sponsored display vendor is explicitly covered by CSP and service-worker cache", async () => {
+  const headers = await readFile(path.join(root, "_headers"), "utf8");
+  const worker = await readFile(path.join(root, "service-worker.js"), "utf8");
+  assert.match(headers, /script-src[^\\n]*https:\\/\\/prizefamily\\.com/);
+  assert.match(headers, /connect-src[^\\n]*https:\\/\\/prizefamily\\.com/);
+  assert.match(worker, /vivid-cinema-shell-v404/);
+  assert.match(worker, /vivid-advertising\\.css\\?v=3/);
+});
