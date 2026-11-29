@@ -8,6 +8,11 @@ test("account is a navigable profile hub and links to the dedicated achievement 
   const html = read("account.html");
   assert.match(html, /class="account-dashboard"/);
   assert.match(html, /class="account-rail-links"/);
+  assert.match(html, /id="household-section"/);
+  assert.match(html, /id="household-profile-count"/);
+  assert.match(html, /id="household-kids-count"/);
+  assert.match(html, /id="household-protected-count"/);
+  assert.match(html, /id="household-parent-controls"/);
   for (const section of ["profile-section", "preferences-section", "activity-section", "achievements-section", "security-section"]) {
     assert.match(html, new RegExp('href="#' + section + '"'));
   }
@@ -33,4 +38,17 @@ test("each catalog achievement has its own art treatment and gallery uses the li
   assert.match(js, /getAchievementSnapshot/);
   assert.match(js, /vivid:achievements-changed/);
   assert.match(js, /showModal\(\)/);
+});
+
+
+test("account household summary is loaded only for the verified Main Profile", () => {
+  const js = read("scripts/account.js");
+  assert.match(js, /import \{ fetchProfiles, PROFILE_AVATARS \} from "\.\/profile-manager\.js"/);
+  assert.match(js, /claims\.profileId === "owner" && claims\.isKids !== true/);
+  assert.match(js, /if \(isMainProfile\) void loadHouseholdProfiles\(\)/);
+  assert.match(js, /fetchProfiles\(\)/);
+  assert.match(js, /household-profile-count/);
+  assert.match(js, /household-kids-count/);
+  assert.match(js, /household-protected-count/);
+  assert.match(js, /assets\/profile-avatars\.svg/);
 });
