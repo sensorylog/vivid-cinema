@@ -122,7 +122,8 @@ test("premium sponsored display placements are limited to landing, newsroom, cas
     assert.ok(advertising.includes(`${page}: Object.freeze({ selector:`), `missing sponsored placement for ${page}`);
   }
   assert.match(advertising, /maxLoadsPerSession: 4/);
-  assert.match(advertising, /page === "title"[\\s\\S]*?event\.detail\?\.title\?\.adult === true/);
+  assert.ok(advertising.includes('if (page === "title")'));
+  assert.ok(advertising.includes("if (event.detail?.title?.adult === true) return;"));
   assert.match(advertising, /rootMargin: "360px 0px"/);
   assert.match(advertising, /referrerPolicy = "no-referrer-when-downgrade"/);
   assert.ok(advertising.includes('navigator.globalPrivacyControl === true || navigator.doNotTrack === "1"'));
