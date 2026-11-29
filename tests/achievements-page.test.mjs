@@ -50,5 +50,7 @@ test("account household summary is loaded only for the verified Main Profile", (
   assert.match(js, /household-profile-count/);
   assert.match(js, /household-kids-count/);
   assert.match(js, /household-protected-count/);
-  assert.match(js, /assets\/profile-avatars\.svg/);
+  const css = read("styles/vivid-account-cinematic.css");
+  assert.match(css, /assets\\/profile-avatars\\.svg/);
+  assert.match(css, /account-household-list/);
 });
