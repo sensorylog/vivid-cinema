@@ -753,6 +753,7 @@ async function startProfileAuthObserver() {
         $("profile-signout").hidden = true;
         $("profile-heading").textContent = "A parent is needed";
         $("profile-subheading").textContent = "Ask a parent to enter the Main Profile PIN to switch profiles.";
+        renderProfiles();
       }
       if (active?.hasPin) {
         if (!await validateProfileSession(user, active.id)) {
