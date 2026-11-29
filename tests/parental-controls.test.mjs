@@ -84,3 +84,19 @@ test("Kids mode has a restricted route boundary and dedicated navigation", async
   assert.match(kidsStyle, /vivid-kids-welcome/);
   assert.match(kidsStyle, /vivid-kids-navigation/);
 });
+
+
+test("Kids sessions do not initialize analytics or product telemetry", async () => {
+  const [analytics, googleTag, pulse] = await Promise.all([
+    read("../scripts/analytics.js"),
+    read("../scripts/google-tag.js"),
+    read("../scripts/vivid-pulse.js")
+  ]);
+  assert.match(analytics, /token\.claims\?\.isKids === true/);
+  assert.match(analytics, /window\.vividKidsMode === true/);
+  assert.match(googleTag, /token\.claims\?\.isKids === true/);
+  assert.match(googleTag, /if \(window\.vividKidsMode === true \|\| window\.__vividGtagLoaded\) return/);
+  assert.match(pulse, /token\.claims\?\.isKids === true/);
+  assert.match(pulse, /window\.vividKidsMode === true \|\|/);
+  assert.match(pulse, /Tracking paused while profile mode is verified/);
+});
