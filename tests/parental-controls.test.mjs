@@ -148,6 +148,7 @@ test("Kids home is isolated from adult shelves, hero, genres and telemetry until
     read("../scripts/parental-controls.js"),
     read("../scripts/advertising.js")
   ]);
+  assert.match(shell, /const routeSegment = location\.pathname/);
   assert.match(shell, /const activeIsKids = claimedKids \|\| activeProfile\.isKids === true/);
   assert.match(shell, /window\.vividKidsMode = true/);
   assert.match(shell, /finishVividProfileGate\(\)/);
