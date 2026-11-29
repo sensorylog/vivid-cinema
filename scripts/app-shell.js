@@ -604,6 +604,10 @@ async function enforceProfileSelection(user) {
 async function enforceProfileSelectionNow(user) {
   if (!user?.uid) return;
   const page = location.pathname.split("/").filter(Boolean).pop() || "home.html";
+  if (!KIDS_MODE_ENABLED && page === "parent-controls.html") {
+    window.location.replace("profiles.html");
+    return;
+  }
   if (["profiles.html", "auth.html", "login.html", "forgot-password.html", "auth-diagnostics.html", "verify-email.html", "anime-premium-return.html"].includes(page)) return;
   const redirectToProfiles = () => {
     rememberProfileReturnRoute();
