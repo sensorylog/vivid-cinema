@@ -602,6 +602,7 @@ photoInput.addEventListener("change",async() => {
     const label = document.createElement("span"); label.textContent = "Custom photo ready";
     photoPreview.append(img,label);
     photoPreview.hidden = false;
+    renderAvatarPreview();
     editorStatus.textContent = "";
   } catch(error) { editorStatus.textContent = error.message; photoInput.value = ""; }
 });
