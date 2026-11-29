@@ -9,7 +9,7 @@ test("static SEO build emits canonical metadata, structured data and a curated s
   const directory = await mkdtemp(path.join(os.tmpdir(), "vivid-seo-"));
   try {
     await mkdir(path.join(directory, "icons"), { recursive: true });
-    await writeFile(path.join(directory, "index.html"), '<!doctype html><html><head><title>Old title</title><meta name="description" content="Old description"><script type="application/ld+json">{}</script></head><body><footer>Footer</footer></body></html>');
+    await writeFile(path.join(directory, "index.html"), '<!doctype html><html><head><title>Old title</title><meta name="description" content="Old description"><meta name="8f3af84b3a0e1d88083b89f774399b67c837559a" content="8f3af84b3a0e1d88083b89f774399b67c837559a"><script type="application/ld+json">{}</script></head><body><footer>Footer</footer></body></html>');
     await writeFile(path.join(directory, "home.html"), '<!doctype html><html><head><title>Old home</title></head><body></body></html>');
     await writeFile(path.join(directory, "title.html"), '<!doctype html><html><head><title>Dynamic title</title></head><body></body></html>');
     await writeFile(path.join(directory, "library.html"), '<!doctype html><html><head><title>Library</title></head><body></body></html>');
@@ -35,6 +35,7 @@ test("static SEO build emits canonical metadata, structured data and a curated s
     assert.match(index, /rel="canonical" href="https:\/\/cinema\.example\//);
     assert.match(index, /name="twitter:card" content="summary_large_image"/);
     assert.match(index, /application\/ld\+json/);
+    assert.match(index, /name="8f3af84b3a0e1d88083b89f774399b67c837559a" content="8f3af84b3a0e1d88083b89f774399b67c837559a"/);
     assert.match(home, /Discover Movies, TV Shows & Anime/);
     assert.match(title, /Dynamic title/);
     assert.doesNotMatch(title, /noindex/);
