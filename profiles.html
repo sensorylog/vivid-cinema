@@ -35,6 +35,10 @@
     <label class="profile-field"><span>Profile name</span><input id="profile-name" name="name" type="text" maxlength="48" autocomplete="off" placeholder="Give this profile a name" required></label>
     <div class="profile-avatar-heading"><span>Choose an avatar</span><small>Meet the character behind your profile</small></div>
     <div id="avatar-gallery" class="avatar-gallery" role="radiogroup" aria-label="Vivid avatars"></div>
+    <section id="profile-avatar-preview" class="profile-avatar-preview" aria-live="polite" aria-label="Live profile character preview">
+      <span id="profile-avatar-preview-art" class="profile-avatar-preview-art profile-avatar-art" aria-hidden="true"></span>
+      <span class="profile-avatar-preview-copy"><small>YOUR PROFILE CHARACTER</small><strong id="profile-avatar-preview-name">Your profile</strong><span id="profile-avatar-preview-personality">Choose a character to reveal its personality</span></span>
+    </section>
     <div class="profile-upload-row"><div><strong>Use a photo</strong><small>Upload a custom profile picture</small></div><label class="profile-upload-button" for="profile-photo"><i class="bi bi-camera"></i> Choose photo</label><input id="profile-photo" type="file" accept="image/jpeg,image/png,image/webp,image/avif" hidden></div>
     <div id="profile-photo-preview" class="profile-photo-preview" hidden></div>
     <button id="profile-use-google" type="button" class="profile-google-photo" hidden>Use my Google account photo</button>
