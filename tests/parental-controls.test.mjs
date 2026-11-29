@@ -165,6 +165,8 @@ test("Kids autoplay is opt-in and parent controls persist on the server", async 
   assert.match(shell, /page === "parent-controls\.html" && claimedProfileId !== "owner"/);
   assert.match(shell, /page === "parent-controls\.html" && activeProfile\.isOwner !== true/);
   assert.match(watch, /getParentalPlaybackPreferences/);
+  assert.match(watch, /if \(!parentalPolicyReady \|\| !parentalPolicyAllowed\) return/);
+  assert.match(watch, /Checking viewing permissions/);
   assert.match(watch, /window\.vividKidsProfile\?\.autoplayEnabled !== true/);
   assert.match(parental, /Kids custom-token claim is never downgraded/);
   assert.match(parental, /token\.claims\.isKids === true && currentProfile\.isKids !== true/);
