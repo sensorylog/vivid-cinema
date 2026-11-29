@@ -56,7 +56,8 @@ async function mountKidsHome(policy = {}) {
   document.documentElement.dataset.vividKids = "true";
   const main = document.querySelector("main");
   if (!main) return;
-  document.querySelectorAll("main .vivid-hero, main .vivid-rails, main .vivid-home-breathe, main .vivid-support-feature, main .vivid-home-editorial, footer, [data-vivid-share]").forEach(node => { node.hidden = true; });
+  [...main.children].filter(node => node !== root).forEach(node => { node.hidden = true; });
+  document.querySelectorAll("footer, [data-vivid-share]").forEach(node => { node.hidden = true; });
   document.querySelectorAll(".vivid-mobile-nav a[href='discover.html'], .vivid-mobile-nav a[href='news.html'], .vivid-mobile-nav a[href='downloads.html'], .vivid-mobile-nav a[data-search-trigger]").forEach(node => node.remove());
   const root = document.createElement("div");
   root.className = "vivid-kids-catalogue";
