@@ -130,11 +130,11 @@ test("premium sponsored display placements are limited to landing, newsroom, cas
   assert.match(advertising, /maxLoadsPerSession: 4/);
   assert.match(advertising, /rootMargin: "360px 0px"/);
   assert.match(advertising, /referrerPolicy = "no-referrer-when-downgrade"/);
-  assert.match(advertising, /navigator.globalPrivacyControl === true \\|\\| navigator.doNotTrack === "1"/);
-  assert.match(advertising, /page !== "landing" && window\\.vividProfileGateReady !== true/);
+  assert.ok(advertising.includes('navigator.globalPrivacyControl === true || navigator.doNotTrack === "1"'));
+  assert.ok(advertising.includes('page !== "landing" && window.vividProfileGateReady !== true'));
   assert.match(advertising, /socialBar: false/);
   assert.match(style, /vivid-sponsored-display-slot/);
-  assert.doesNotMatch(style, /overflow:\\s*hidden/);
+  assert.ok(!style.includes("overflow: hidden"));
 });
 
 test("new sponsored display pages load the shared ad runtime and responsive styling", async () => {
