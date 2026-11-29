@@ -71,6 +71,8 @@ export function normalizeAvatarData(value) {
 export function normalizeProfile(profileId, data = {}) {
   const id = normalizeProfileId(profileId);
   const isKids = id !== OWNER_PROFILE_ID && data.isKids === true;
+  const kidsAgeBand = isKids && Object.hasOwn(KIDS_AGE_BANDS, data.kidsAgeBand) ? data.kidsAgeBand : (isKids ? "younger" : "");
+  const kidsPreset = KIDS_AGE_BANDS[kidsAgeBand] || KIDS_AGE_BANDS.younger;
   return {
     id,
     name: normalizeProfileName(data.name, id === OWNER_PROFILE_ID ? "Main Profile" : "Vivid Profile"),
@@ -80,10 +82,10 @@ export function normalizeProfile(profileId, data = {}) {
     avatarSource: ["auto","google","collection","upload"].includes(data.avatarSource) ? data.avatarSource : (data.avatarData ? "upload" : data.avatarUrl ? "google" : id === OWNER_PROFILE_ID ? "auto" : "collection"),
     isKids,
     maturityLevel: isKids ? "kids" : "adult",
-    kidsAgeBand: isKids && Object.hasOwn(KIDS_AGE_BANDS, data.kidsAgeBand) ? data.kidsAgeBand : (isKids ? "younger" : ""),
+    kidsAgeBand,
     kidsSearchEnabled: isKids ? (data.kidsSearchEnabled == null ? (KIDS_AGE_BANDS[data.kidsAgeBand]?.searchEnabled ?? true) : data.kidsSearchEnabled === true) : true,
-    movieRatingLimit: MOVIE_RATING_LIMITS.includes(data.movieRatingLimit) ? data.movieRatingLimit : (isKids ? "PG" : "NC-17"),
-    tvRatingLimit: TV_RATING_LIMITS.includes(data.tvRatingLimit) ? data.tvRatingLimit : (isKids ? "TV-PG" : "TV-MA"),
+    movieRatingLimit: MOVIE_RATING_LIMITS.includes(data.movieRatingLimit) ? data.movieRatingLimit : (isKids ? kidsPreset.movieRatingLimit : "NC-17"),
+    tvRatingLimit: TV_RATING_LIMITS.includes(data.tvRatingLimit) ? data.tvRatingLimit : (isKids ? kidsPreset.tvRatingLimit : "TV-MA"),
     blockedGenreIds: [...new Set((Array.isArray(data.blockedGenreIds) ? data.blockedGenreIds : (isKids ? DEFAULT_KIDS_BLOCKED_GENRES : [])).map(Number).filter(id => Number.isInteger(id) && id > 0 && id < 100000))].slice(0,30),
     blockedTitles: [...new Set((Array.isArray(data.blockedTitles) ? data.blockedTitles : []).map(value => String(value || "").trim().toLowerCase()).filter(value => /^(movie|tv):[1-9][0-9]{0,11}$/.test(value)))].slice(0,100),
     allowUnrated: isKids ? false : data.allowUnrated !== false,
