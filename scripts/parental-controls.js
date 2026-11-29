@@ -66,6 +66,22 @@ async function getActiveProfile() {
     const result = await listProfileSummaries(user);
     currentProfile = result.profiles.find(profile => profile.id === profileId) || null;
     if (!currentProfile) throw new Error("The active profile could not be validated.");
+    // A Kids custom-token claim is never downgraded by stale or conflicting
+    // profile metadata. Mismatches use the strictest built-in Kids policy.
+    if (token.claims.isKids === true && currentProfile.isKids !== true) {
+      currentProfile = {
+        ...currentProfile,
+        isKids: true,
+        kidsAgeBand: "little",
+        kidsSearchEnabled: false,
+        kidsAutoplayEnabled: false,
+        movieRatingLimit: "G",
+        tvRatingLimit: "TV-Y",
+        blockedGenreIds: [...new Set([...(currentProfile.blockedGenreIds || []), 27, 53, 80, 10752])],
+        blockedTitles: currentProfile.blockedTitles || [],
+        allowUnrated: false
+      };
+    }
     try { localStorage.setItem(cacheKey, JSON.stringify(currentProfile)); } catch {}
   } catch (error) {
     let cached = null;
