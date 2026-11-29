@@ -198,6 +198,8 @@ test("adult Adsterra creative is isolated behind a server-issued age claim", asy
   assert.match(search, /options\.includeAdult === true && isExplicitSexualSearchIntent\(q\)/);
   assert.match(searchPage, /isExplicitSexualSearchIntent\(query\) && await isVerifiedAdultAdsEligible\(\)/);
   assert.match(searchPage, /if \(!append && !isExplicitSexualSearchIntent\(query\)\) rememberSearch/);
+  assert.match(searchPage, /existingAdultSlot = content\.querySelector/);
+  assert.match(searchPage, /if \(existingAdultSlot\) content\.append\(existingAdultSlot\)/);
   assert.doesNotMatch(adultAds, /localStorage.*adultAdsEligible/);
 });
 
