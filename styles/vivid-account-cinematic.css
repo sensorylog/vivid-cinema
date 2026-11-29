@@ -78,7 +78,7 @@
 .account-household-stats span{margin-top:3px;color:#9299a5;font-size:.72rem}
 .account-household-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .account-household-profile{display:flex;align-items:center;gap:11px;min-width:0;padding:11px 12px;border:1px solid rgba(255,255,255,.07);border-radius:15px;background:rgba(255,255,255,.025)}
-.account-household-avatar{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#596477,#222a38);color:#fff;font-weight:800;font-size:1rem}
+.account-household-avatar{display:block;flex:0 0 42px;width:42px;height:42px;border-radius:13px;background-color:#222a38;background-image:url("../assets/profile-avatars.svg");background-size:400% 400%;background-position:var(--avatar-x,0%) var(--avatar-y,0%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
 .account-household-avatar[data-avatar-id="ember"],.account-household-avatar[data-avatar-id="comet"]{background:linear-gradient(145deg,#8b5141,#382321)}
 .account-household-avatar[data-avatar-id="nebula"],.account-household-avatar[data-avatar-id="ripple"]{background:linear-gradient(145deg,#477b82,#1d303b)}
 .account-household-avatar[data-avatar-id="prism"],.account-household-avatar[data-avatar-id="vortex"]{background:linear-gradient(145deg,#76518d,#30213f)}
