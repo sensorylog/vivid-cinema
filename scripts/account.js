@@ -366,6 +366,13 @@ async function startAccountAuthObserver() {
       window.location.replace("login.html");
       return;
     }
+    const parentControlsLink = $("parent-controls-link");
+    if (parentControlsLink) {
+      try {
+        const claims = (await user.getIdTokenResult()).claims;
+        parentControlsLink.hidden = claims.profileId !== "owner" || claims.isKids === true;
+      } catch { parentControlsLink.hidden = true; }
+    }
     // Keep the account usable while Firestore restores or fetches profile data.
     renderSignedInIdentity(user);
     setSyncStatus("Library on this device", "Your account is signed in; cloud details are loading.", "idle");
