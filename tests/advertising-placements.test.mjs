@@ -153,3 +153,20 @@ test("sponsored display vendor is explicitly covered by CSP and service-worker c
   assert.ok(worker.includes("vivid-cinema-shell-v404"));
   assert.ok(worker.includes("vivid-advertising.css?v=3"));
 });
+
+
+test("premium sponsored display anchors exist at the intended low-disruption positions", async () => {
+  const placements = [
+    ["index.html", 'class="landing-footer"'],
+    ["news.html", 'id="news-feed"'],
+    ["person.html", 'class="vivid-footer"'],
+    ["title.html", 'class="vivid-footer"']
+  ];
+  for (const [page, anchor] of placements) {
+    const html = await readFile(path.join(root, page), "utf8");
+    assert.ok(html.includes(anchor), `${page} is missing sponsored placement anchor ${anchor}`);
+  }
+  const advertising = await readFile(path.join(root, "scripts", "advertising.js"), "utf8");
+  assert.ok(advertising.includes('news: Object.freeze({ selector: "#news-feed", position: "after" })'));
+  assert.ok(advertising.includes('landing: Object.freeze({ selector: ".landing-footer", position: "before" })'));
+});
