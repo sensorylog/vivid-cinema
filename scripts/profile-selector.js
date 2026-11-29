@@ -145,6 +145,28 @@ function selectCollectionAvatar(avatarId, restoreFocus = false) {
   renderGallery();
   if (restoreFocus) gallery.querySelector('[data-avatar-id="' + avatarId + '"]')?.focus();
 }
+function renderAvatarPreview() {
+  const avatar = PROFILE_AVATARS.find(item => item.id === selectedAvatar) || PROFILE_AVATARS[0];
+  const art = $("profile-avatar-preview-art");
+  art.replaceChildren();
+  art.className = "profile-avatar-preview-art";
+  if (selectedAvatarData || selectedAvatarUrl) {
+    const image = document.createElement("img");
+    image.src = selectedAvatarData || selectedAvatarUrl;
+    image.alt = "";
+    image.referrerPolicy = "no-referrer";
+    art.append(image);
+  } else {
+    art.classList.add("profile-avatar-art");
+    art.style.setProperty("--avatar-x", ((PROFILE_AVATARS.indexOf(avatar) % 4) * 100 / 3) + "%");
+    art.style.setProperty("--avatar-y", (Math.floor(PROFILE_AVATARS.indexOf(avatar) / 4) * 100 / 3) + "%");
+  }
+  $("profile-avatar-preview-name").textContent = nameInput.value.trim() || "Your profile";
+  $("profile-avatar-preview-personality").textContent = avatar.label + " · " + avatar.personality;
+}
+
+nameInput.addEventListener("input", renderAvatarPreview);
+
 function renderGallery() {
   gallery.replaceChildren();
   const selectedIndex = PROFILE_AVATARS.findIndex(avatar =>
@@ -183,6 +205,7 @@ function renderGallery() {
     });
     gallery.append(button);
   });
+  renderAvatarPreview();
 }
 function openEditor(profile = null) {
   editingId = profile?.id || null;
