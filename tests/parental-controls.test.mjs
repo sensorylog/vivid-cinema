@@ -159,6 +159,7 @@ test("Kids home is isolated from adult shelves, hero, genres and telemetry until
   assert.doesNotMatch(home, /src="scripts\/home-optional-resources\.js/);
   assert.match(kidsHome, /Top 10 Kids on Vivid/);
   assert.match(kidsHome, /animatedHijinks/);
+  assert.doesNotMatch(kidsHome, /a\[data-search-trigger\]/);
   assert.match(kidsHome, /makeHero\(featured\)/);
   assert.match(kidsHome, /card\.dataset\.rank = String\(index \+ 1\)/);
   assert.match(kidsHome, /dataset\.vividProfileGate = "ready"/);
