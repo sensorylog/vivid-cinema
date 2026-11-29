@@ -205,11 +205,12 @@ test("TMDB catalogue requests retry transient failures and retain stale results 
   assert.match(tmdb, /if\(inFlight\.get\(url\)===request\)inFlight\.delete\(url\)/);
 });
 
-test("Home shelves expose a real retry action after an initial catalogue failure", () => {
+test("Home shelves recover automatically after catalogue failures and when connectivity returns", () => {
   const script = read("../script.js");
-  assert.match(script, /data-retry-section/);
+  assert.match(script, /function scheduleSectionRecovery\(key\)/);
+  assert.match(script, /Math\.pow\(2,Math\.min\(attempt-1,5\)\)/);
   assert.match(script, /void loadSectionBatch\(\[key\]\)/);
-  assert.match(script, /Retry section/);
+  assert.match(script, /window\.addEventListener\("online"/);
 });
 
 
