@@ -1,6 +1,6 @@
 // Bump this version whenever the precached app shell changes.
 const HLS_LIBRARY_URL = "https://cdn.jsdelivr.net/npm/hls.js@1.7.3/dist/hls.min.js";
-const CACHE_NAME = "vivid-cinema-shell-v405";
+const CACHE_NAME = "vivid-cinema-shell-v406";
 const APP_SHELL = [
   HLS_LIBRARY_URL,
   "./","./index.html","./home.html","./african-stories.html","./downloads.html","./my-downloads.html","./for-you.html",
@@ -188,6 +188,9 @@ self.addEventListener("fetch",event=>{
   return;
  }
  if(url.origin!==self.location.origin)return;
+ // Keep account, profile, payment, and other dynamic API responses out of the
+ // offline cache entirely; the browser must always reach the live API.
+ if(/^\/api(?:\/|$)/.test(url.pathname))return;
  // Authentication must not depend on stale cached documents or SDK bundles.
  // Always try the network first for auth pages, auth modules and Firebase config.
  const isAuthDocument=/\/(?:login|auth|forgot-password|verify-email|auth-diagnostics|account|profiles)\.html$/.test(url.pathname);
