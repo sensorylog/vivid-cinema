@@ -193,3 +193,20 @@ test("home hero has immediate fallback content and uses bounded, cached TMDB req
   assert.match(js, /loadMovieFallback\(\)/);
   assert.doesNotMatch(js, /await tmdbApi\.trending\("movie", "day", 1/);
 });
+
+
+test("TMDB catalogue requests retry transient failures and retain stale results during outages", () => {
+  const tmdb = read("../scripts/tmdb.js");
+  assert.match(tmdb, /async function fetchTmdbWithRetry/);
+  assert.match(tmdb, /attempt<3/);
+  assert.match(tmdb, /status===429 \|\| status>=500/);
+  assert.match(tmdb, /staleEntry\?\.data&&isTransientTmdbError\(error\)/);
+  assert.match(tmdb, /if\(inFlight\.get\(url\)===request\)inFlight\.delete\(url\)/);
+});
+
+test("Home shelves expose a real retry action after an initial catalogue failure", () => {
+  const script = read("../script.js");
+  assert.match(script, /data-retry-section/);
+  assert.match(script, /void loadSectionBatch\(\[key\]\)/);
+  assert.match(script, /Retry section/);
+});
