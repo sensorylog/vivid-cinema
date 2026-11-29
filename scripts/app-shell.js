@@ -554,7 +554,19 @@ function bindProfileActivity(user, profileId) {
   });
 }
 
+const profileEnforcementInFlight = new Map();
 async function enforceProfileSelection(user) {
+  const uid=String(user?.uid||"");
+  if(!uid)return;
+  if(profileEnforcementInFlight.has(uid))return profileEnforcementInFlight.get(uid);
+  const task=enforceProfileSelectionNow(user).finally(()=>{
+    if(profileEnforcementInFlight.get(uid)===task)profileEnforcementInFlight.delete(uid);
+  });
+  profileEnforcementInFlight.set(uid,task);
+  return task;
+}
+
+async function enforceProfileSelectionNow(user) {
   if (!user?.uid) return;
   const page = location.pathname.split("/").filter(Boolean).pop() || "home.html";
   if (["profiles.html", "auth.html", "login.html", "forgot-password.html", "auth-diagnostics.html", "verify-email.html", "anime-premium-return.html"].includes(page)) return;
