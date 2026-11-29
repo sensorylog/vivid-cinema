@@ -2,6 +2,9 @@ import { auth } from "./firebase.js";
 import { onAuthStateChanged, signOut, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import { clearActiveProfileId, ensureOwnerProfile, initializeProfileFoundation, getActiveProfileId, setActiveProfileId, validateProfileSession, withProfileTimeout, OWNER_PROFILE_ID } from "./profiles.js";
 import { normalizeAvatarUrl } from "./profile-schema.js";
+
+// Temporary product switch: Kids Mode remains implemented, but is not offered in Vivid.
+const KIDS_MODE_ENABLED = false;
 import { fetchProfiles, createProfile, updateProfile, deleteProfile, compressProfileImage, selectProfile, verifyProfilePin, setProfilePin, removeProfilePin, resetProfilePin, PROFILE_AVATARS, MAX_PROFILES } from "./profile-manager.js";
 
 const $ = id => document.getElementById(id);
@@ -100,7 +103,9 @@ function avatarNode(profile, large = false) {
 function renderProfiles() {
   grid.replaceChildren();
   grid.classList.toggle("is-managing", manageMode);
-  for (const profile of profiles) {
+  // Existing Kids profiles stay stored and protected server-side, but are hidden while the feature is paused.
+  const visibleProfiles = profiles.filter(profile => KIDS_MODE_ENABLED || !profile.isKids);
+  for (const profile of visibleProfiles) {
     const card = document.createElement("button");
     card.type = "button";
     card.className = "profile-card";
@@ -132,7 +137,7 @@ function renderProfiles() {
     card.addEventListener("click", () => manageMode ? openEditor(profile) : chooseProfile(profile));
     grid.append(card);
   }
-  if (profiles.length < MAX_PROFILES && window.vividKidsMode !== true) {
+  if (visibleProfiles.length < MAX_PROFILES && window.vividKidsMode !== true) {
     const add = document.createElement("button");
     add.type = "button";
     add.className = "profile-card profile-add";
@@ -152,7 +157,7 @@ function renderProfiles() {
     add.addEventListener("click", () => openEditor());
     grid.append(add);
   }
-  $("profile-count").textContent = profiles.length + " of " + MAX_PROFILES + " profiles";
+  $("profile-count").textContent = visibleProfiles.length + " of " + MAX_PROFILES + " profiles";
 }
 function selectCollectionAvatar(avatarId, restoreFocus = false) {
   selectedAvatar = avatarId;
@@ -233,7 +238,7 @@ function renderGallery() {
   renderAvatarPreview();
 }
 function openEditor(profile = null) {
-  if (window.vividKidsMode === true) return;
+  if (window.vividKidsMode === true || (!KIDS_MODE_ENABLED && profile?.isKids)) return;
   editingId = profile?.id || null;
   selectedAvatar = profile?.avatarId || "aurora";
   selectedAvatarData = profile?.avatarData || "";
@@ -642,7 +647,7 @@ form.addEventListener("submit",async event => {
   if (!name || name.length > 48) { editorStatus.textContent = "Enter a profile name between 1 and 48 characters."; nameInput.focus(); return; }
   saving = true; saveButton.disabled = true; editorStatus.textContent = "Saving profile…";
   try {
-    const isKids = $("profile-is-kids").checked;
+    const isKids = KIDS_MODE_ENABLED && $("profile-is-kids").checked;
     if (isKids && !profiles.find(item => item.isOwner)?.hasPin) throw new Error("Set a PIN on the Main Profile before enabling Kids Mode.");
     const blockedTitles = $("profile-blocked-titles").value.split(",").map(value => value.trim().toLowerCase()).filter(Boolean);
     if (blockedTitles.some(value => !/^(movie|tv):[1-9][0-9]{0,11}$/.test(value))) throw new Error("Use movie:ID or tv:ID for blocked titles.");
