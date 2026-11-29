@@ -58,6 +58,7 @@ async function getActiveProfile() {
     currentProfile &&
     currentUid === user.uid &&
     currentProfile.id === profileId &&
+    (token.claims.isKids !== true || currentProfile.isKids === true) &&
     Date.now() - loadedAt < PROFILE_CACHE_TTL_MS
   ) return currentProfile;
 
