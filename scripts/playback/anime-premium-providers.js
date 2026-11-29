@@ -37,7 +37,7 @@ export function buildAnimePremiumProviderUrl(providerId, {
   season = 1, episode = 1, track = "sub"
 } = {}) {
   const provider = PROVIDERS.find(item => item.id === providerId);
-  if (!provider) return "";
+  if (!provider || !["movie", "tv"].includes(mediaType)) return "";
   const tmdb = cleanId(tmdbId);
   const ani = cleanId(aniListId);
   const mal = cleanId(malId);
@@ -92,9 +92,8 @@ export function buildAnimePremiumProviderUrl(providerId, {
 }
 
 export function resolveAnimePremiumProviderOptions(args = {}) {
-  return PROVIDERS.map(provider => ({
-    ...provider,
-    url: buildAnimePremiumProviderUrl(provider.id, args),
-    available: Boolean(buildAnimePremiumProviderUrl(provider.id, args))
-  }));
+  return PROVIDERS.map(provider => {
+    const url = buildAnimePremiumProviderUrl(provider.id, args);
+    return { ...provider, url, available: Boolean(url) };
+  });
 }
