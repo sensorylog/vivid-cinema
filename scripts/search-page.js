@@ -50,6 +50,7 @@ function renderRecent() {
 }
 
 function renderResults(items, query, canLoadMore = false, notes = currentSearchNotes, similarityTarget = currentSimilarityTarget, personTarget = currentPersonTarget, providerTarget = currentProviderTarget) {
+  const existingAdultSlot = content.querySelector("#vivid-adult-sponsored-search");
   const movies = items.filter(item => item.media_type === "movie");
   const shows = items.filter(item => item.media_type === "tv");
   const people = items.filter(item => item.media_type === "person");
@@ -98,6 +99,7 @@ function renderResults(items, query, canLoadMore = false, notes = currentSearchN
       ? renderGroup("Movies", movies) + renderGroup("TV Shows", shows) + renderGroup("People", people)
       : '<div class="vivid-search-empty-page"><i class="bi bi-search"></i><strong>No matches found</strong><span>Try another title, person, genre, or shorter search.</span></div>') +
     (canLoadMore ? '<div class="vivid-search-load-more-wrap"><button type="button" class="vivid-search-load-more" data-search-load-more>Load more results</button></div>' : '');
+  if (existingAdultSlot) content.append(existingAdultSlot);
   content.querySelector("[data-search-load-more]")?.addEventListener("click", () => {
     void runSearch(query, { append: true });
   });
