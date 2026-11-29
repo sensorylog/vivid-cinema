@@ -10,9 +10,10 @@ const addResume = (query, key, startAt) => {
 };
 
 function standardId(params, tmdbId, imdbId) {
+  if (!isMediaType(params)) return "";
   const routeId = String(params?.id || "").trim();
-  if (/^tt\d+$/i.test(routeId)) return routeId;
-  return String(tmdbId || imdbId || routeId).trim();
+  const candidate = String(tmdbId || imdbId || routeId).trim();
+  return /^tt\\d{1,12}$/i.test(candidate) || /^\\d{1,12}$/.test(candidate) ? candidate : "";
 }
 
 function tmdbOnlyId(params, tmdbId) {
@@ -40,7 +41,7 @@ export function buildVidsrcEmbedUrl(params, { tmdbId = "", imdbId = "", startAt 
   if (!id) return "";
   const base = cleanBase(VIVID_CONFIG.api.vidsrcEmbedBaseUrl, "https://vidsrc.sh");
   const path = params.type === "tv"
-    ? "/embed/tv/" + encodeURIComponent(id) + "/" + Math.max(1, Number(params.season) || 1) + "/" + Math.max(1, Number(params.episode) || 1)
+    ? "/embed/tv/" + encodeURIComponent(id) + "/" + positiveRouteNumber(params.season, 100) + "/" + positiveRouteNumber(params.episode, 10000)
     : "/embed/movie/" + encodeURIComponent(id);
   const query = new URLSearchParams({ ds_lang: "en" });
   addResume(query, "startAt", startAt);
@@ -57,12 +58,12 @@ export function buildVidlinkEmbedUrl(params, { tmdbId = "", malId = "", anime = 
     if (!/^\d+$/.test(String(malId || ""))) return "";
     query.set("fallback", "true");
     const audio = track === "dub" ? "dub" : "sub";
-    return base + "/anime/" + encodeURIComponent(String(malId)) + "/" + Math.max(1, Number(params.episode) || 1) + "/" + audio + "?" + query;
+    return base + "/anime/" + encodeURIComponent(String(malId)) + "/" + positiveRouteNumber(params.episode, 10000) + "/" + audio + "?" + query;
   }
   const id = tmdbOnlyId(params, tmdbId);
   if (!id) return "";
   const path = params.type === "tv"
-    ? "/tv/" + encodeURIComponent(id) + "/" + Math.max(1, Number(params.season) || 1) + "/" + Math.max(1, Number(params.episode) || 1)
+    ? "/tv/" + encodeURIComponent(id) + "/" + positiveRouteNumber(params.season, 100) + "/" + positiveRouteNumber(params.episode, 10000)
     : "/movie/" + encodeURIComponent(id);
   return base + path + "?" + query;
 }
@@ -74,13 +75,13 @@ export function buildVidplusEmbedUrl(params, { tmdbId = "", aniListId = "", anim
   if (anime) {
     if (!/^\d+$/.test(String(aniListId || ""))) return "";
     query.set("dub", String(track === "dub"));
-    return base + "/embed/anime/" + encodeURIComponent(String(aniListId)) + "/" + Math.max(1, Number(params.episode) || 1) + "?" + query;
+    return base + "/embed/anime/" + encodeURIComponent(String(aniListId)) + "/" + positiveRouteNumber(params.episode, 10000) + "?" + query;
   }
   const id = tmdbOnlyId(params, tmdbId);
   if (!id) return "";
   addResume(query, "progress", startAt);
   const path = params.type === "tv"
-    ? "/embed/tv/" + encodeURIComponent(id) + "/" + Math.max(1, Number(params.season) || 1) + "/" + Math.max(1, Number(params.episode) || 1)
+    ? "/embed/tv/" + encodeURIComponent(id) + "/" + positiveRouteNumber(params.season, 100) + "/" + positiveRouteNumber(params.episode, 10000)
     : "/embed/movie/" + encodeURIComponent(id);
   return base + path + "?" + query;
 }
@@ -93,7 +94,7 @@ export function buildVidkingEmbedUrl(params, { tmdbId = "", startAt = 0 } = {}) 
   // VidKing documents progress as a timestamp in seconds.
   addResume(query, "progress", startAt);
   const path = params.type === "tv"
-    ? "/embed/tv/" + encodeURIComponent(id) + "/" + Math.max(1, Number(params.season) || 1) + "/" + Math.max(1, Number(params.episode) || 1)
+    ? "/embed/tv/" + encodeURIComponent(id) + "/" + positiveRouteNumber(params.season, 100) + "/" + positiveRouteNumber(params.episode, 10000)
     : "/embed/movie/" + encodeURIComponent(id);
   return "https://www.vidking.net" + path + "?" + query;
 }
@@ -105,7 +106,7 @@ function movieTvId(params, tmdbId = "", imdbId = "") {
 function movieTvPath(params, id, prefix = "/embed") {
   if (!id) return "";
   return params.type === "tv"
-    ? prefix + "/tv/" + encodeURIComponent(id) + "/" + Math.max(1, Number(params.season) || 1) + "/" + Math.max(1, Number(params.episode) || 1)
+    ? prefix + "/tv/" + encodeURIComponent(id) + "/" + positiveRouteNumber(params.season, 100) + "/" + positiveRouteNumber(params.episode, 10000)
     : prefix + "/movie/" + encodeURIComponent(id);
 }
 export function buildEmbedWaveUrl(params, { tmdbId = "" } = {}) {
@@ -133,7 +134,7 @@ export function buildMoviesApiUrl(params, { tmdbId = "", imdbId = "", startAt = 
   const id = movieTvId(params, tmdbId, imdbId);
   if (!id) return "";
   const path = params.type === "tv"
-    ? "/tv/" + encodeURIComponent(id) + "/" + Math.max(1, Number(params.season) || 1) + "/" + Math.max(1, Number(params.episode) || 1)
+    ? "/tv/" + encodeURIComponent(id) + "/" + positiveRouteNumber(params.season, 100) + "/" + positiveRouteNumber(params.episode, 10000)
     : "/movie/" + encodeURIComponent(id);
   const query = new URLSearchParams({ theme: "e50914" });
   addResume(query, "t", startAt);
