@@ -2,6 +2,12 @@ export const PROFILE_SCHEMA_VERSION = 1;
 export const MOVIE_RATING_LIMITS = Object.freeze(["G","PG","PG-13","R","NC-17"]);
 export const TV_RATING_LIMITS = Object.freeze(["TV-Y","TV-Y7","TV-G","TV-PG","TV-14","TV-MA"]);
 export const DEFAULT_KIDS_BLOCKED_GENRES = Object.freeze([27,53,80,10752]);
+export const KIDS_AGE_BANDS = Object.freeze({
+  little: Object.freeze({ label: "Little Kids · 0–5", movieRatingLimit: "G", tvRatingLimit: "TV-Y", searchEnabled: false }),
+  younger: Object.freeze({ label: "Younger Kids · 6–8", movieRatingLimit: "PG", tvRatingLimit: "TV-Y7", searchEnabled: true }),
+  older: Object.freeze({ label: "Older Kids · 9–12", movieRatingLimit: "PG", tvRatingLimit: "TV-PG", searchEnabled: true }),
+  teens: Object.freeze({ label: "Teens · 13–17", movieRatingLimit: "PG-13", tvRatingLimit: "TV-14", searchEnabled: true })
+});
 export const OWNER_PROFILE_ID = "owner";
 export const MAX_PROFILES = 5;
 export const MAX_AVATAR_DATA_LENGTH = 180000;
@@ -74,6 +80,9 @@ export function normalizeProfile(profileId, data = {}) {
     avatarSource: ["auto","google","collection","upload"].includes(data.avatarSource) ? data.avatarSource : (data.avatarData ? "upload" : data.avatarUrl ? "google" : id === OWNER_PROFILE_ID ? "auto" : "collection"),
     isKids,
     maturityLevel: isKids ? "kids" : "adult",
+    kidsAgeBand: isKids && Object.hasOwn(KIDS_AGE_BANDS, data.kidsAgeBand) ? data.kidsAgeBand : (isKids ? "younger" : ""),
+    kidsSearchEnabled: isKids ? data.kidsSearchEnabled === true : true,
+    kidsAutoplayEnabled: isKids ? data.kidsAutoplayEnabled === true : false,
     movieRatingLimit: MOVIE_RATING_LIMITS.includes(data.movieRatingLimit) ? data.movieRatingLimit : (isKids ? "PG" : "NC-17"),
     tvRatingLimit: TV_RATING_LIMITS.includes(data.tvRatingLimit) ? data.tvRatingLimit : (isKids ? "TV-PG" : "TV-MA"),
     blockedGenreIds: [...new Set((Array.isArray(data.blockedGenreIds) ? data.blockedGenreIds : (isKids ? DEFAULT_KIDS_BLOCKED_GENRES : [])).map(Number).filter(id => Number.isInteger(id) && id > 0 && id < 100000))].slice(0,30),
