@@ -125,3 +125,58 @@
 .avatar-choice-fallback,.profile-avatar-fallback{display:grid;place-items:center;background:linear-gradient(145deg,#b6e3f4,#c0aede 58%,#ffd5dc);color:#26334c;font-size:2rem;font-weight:950}
 .profile-avatar-preview-art{background-image:none!important;background:linear-gradient(145deg,#b6e3f4,#c0aede 58%,#ffd5dc);overflow:hidden}
 .profile-avatar-preview-art img{display:block;width:100%;height:100%;object-fit:contain;padding:3px;box-sizing:border-box}
+
+
+/* Temporary Kids Mode pause + readable avatar identity cards.
+   Keep portrait art and personality copy in separate layout rows. */
+.profile-kids-panel[hidden]{display:none!important}
+.avatar-gallery{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.avatar-choice{
+  display:grid;
+  grid-template-rows:minmax(132px,1fr) auto;
+  align-content:stretch;
+  justify-items:center;
+  gap:9px;
+  min-width:0;
+  min-height:194px;
+  aspect-ratio:auto;
+  padding:12px 10px 13px;
+  border:1px solid rgba(255,255,255,.13);
+  border-radius:18px;
+  background:linear-gradient(155deg,rgba(31,39,56,.98),rgba(12,16,25,.98));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 12px 28px rgba(0,0,0,.22);
+}
+.avatar-choice::after{display:none}
+.avatar-choice>img{
+  width:100%;
+  height:clamp(124px,17vw,166px);
+  object-fit:contain;
+  padding:0;
+  align-self:center;
+  filter:drop-shadow(0 10px 14px rgba(0,0,0,.22));
+}
+.avatar-choice-identity{
+  position:static;
+  display:grid;
+  justify-items:center;
+  gap:4px;
+  width:100%;
+  min-width:0;
+  text-align:center;
+}
+.avatar-choice-identity strong{font-size:.84rem;line-height:1.2;letter-spacing:-.015em}
+.avatar-choice-identity small{max-width:22ch;font-size:.68rem;line-height:1.35;color:#aeb8ca}
+.avatar-choice[aria-checked=true]{outline:2px solid #e3eaff;outline-offset:2px;background:linear-gradient(155deg,#29354d,#121a29)}
+.avatar-choice:hover{transform:translateY(-2px)}
+@media(max-width:760px){
+  .avatar-gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+  .avatar-choice{min-height:188px;padding:10px 8px 12px}
+  .avatar-choice>img{height:clamp(118px,34vw,150px)}
+  .avatar-choice-identity strong{font-size:.82rem}
+  .avatar-choice-identity small{font-size:.65rem}
+}
+@media(max-width:360px){
+  .avatar-gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .avatar-choice{min-height:176px;padding:8px 6px 10px}
+  .avatar-choice>img{height:116px}
+}
