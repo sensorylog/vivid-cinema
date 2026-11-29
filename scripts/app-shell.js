@@ -433,7 +433,7 @@ function syncKidsNavigation() {
   if (!document.querySelector('link[data-vivid-kids-styles]')) {
     const style = document.createElement("link");
     style.rel = "stylesheet";
-    style.href = "./styles/vivid-kids-mode.css?v=1";
+    style.href = "./styles/vivid-kids-mode.css?v=2";
     style.dataset.vividKidsStyles = "true";
     document.head.append(style);
   }
@@ -537,7 +537,8 @@ function showProfileGateNotice() {
 }
 
 function rememberProfileReturnRoute() {
-  const page = location.pathname.split("/").filter(Boolean).pop() || "home.html";
+  const routeSegment = location.pathname.split("/").filter(Boolean).pop() || "home.html";
+  const page = routeSegment.toLowerCase().endsWith(".html") ? routeSegment.toLowerCase() : routeSegment.toLowerCase() + ".html";
   const isProfileSelector = document.body?.classList.contains("profile-selector-page") ||
     document.body?.dataset?.vividPage === "profiles" ||
     ["profiles", "profiles.html"].includes(page);
