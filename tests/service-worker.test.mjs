@@ -216,7 +216,7 @@ test("app shell includes current versioned assets without dropping existing cach
     "./script.js?v=home-adult-gate-3",
     "./scripts/advertising.js?v=10",
     "./scripts/profile-selector.js?v=cartoon-openpeeps-1",
-    "./styles/vivid-profile-selector.css?v=cartoon-openpeeps-1",
+    "./styles/vivid-profile-selector.css?v=profile-kids-disabled-1",
     "./styles/vivid-kids-mode.css?v=3"
   ]) assert.ok(source.includes(JSON.stringify(current)), "Missing current asset: " + current);
 
