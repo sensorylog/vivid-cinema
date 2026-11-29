@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { readFileSync } from "node:fs";
 
 const authMock = `
 export const auth = {
@@ -298,4 +299,43 @@ test("Little Kids preset disables search and applies the strictest built-in rati
     movieRatingLimit: "G",
     tvRatingLimit: "TV-Y"
   });
+});
+
+
+test("Kids home on an extensionless route never boots the adult hero or Top 10 and does not redirect-loop", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__profileClaims = { profileId: "kid-1", isKids: true, profileSessionId: "browser-test-session" };
+    window.__activeProfileId = "kid-1";
+    window.__parentalPolicy = {
+      id: "kid-1", isKids: true, hasPin: false, kidsAgeBand: "older",
+      kidsSearchEnabled: true, kidsAutoplayEnabled: false,
+      movieRatingLimit: "PG", tvRatingLimit: "TV-PG",
+      blockedGenreIds: [27, 53, 80, 10752], blockedTitles: [], allowUnrated: false
+    };
+  });
+  await mockProfileRuntime(page);
+  await page.route("**/scripts/content.js", route => route.fulfill({
+    status: 200,
+    contentType: "text/javascript",
+    body: "export async function getCuratedPage() { return { items: [{ id: 901, title: 'Kids Safe Story', media_type: 'movie', adult: false, genre_ids: [10751], certification: 'G', poster_path: null, backdrop_path: null, overview: 'A cheerful family adventure.' }] }; }"
+  }));
+  const homeHtml = readFileSync(new URL("../../home.html", import.meta.url), "utf8");
+  await page.route("**/home", route => route.fulfill({ status: 200, contentType: "text/html", body: homeHtml }));
+  const adultHomeRequests = [];
+  page.on("request", request => {
+    if (new URL(request.url()).pathname === "/script.js") adultHomeRequests.push(request.url());
+  });
+
+  await page.goto("/home", { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => document.documentElement.dataset.vividKidsHomeReady === "true");
+  await expect(page).toHaveURL(/\/home$/);
+  await expect(page.locator("html")).toHaveAttribute("data-vivid-kids", "true");
+  await expect(page.getByText("Top 10 Kids on Vivid")).toBeVisible();
+  await expect(page.locator(".vivid-kids-card[data-rank='1']")).toBeVisible();
+  await expect(page.getByText("Kids Safe Story").first()).toBeVisible();
+  await expect(page.locator("#hero")).toBeHidden();
+  await expect(page.locator(".vivid-feature-strip")).toBeHidden();
+  await expect(page.locator(".vivid-download-promo")).toBeHidden();
+  await expect(page.getByText("Street Fighter")).toHaveCount(0);
+  expect(adultHomeRequests).toEqual([]);
 });
