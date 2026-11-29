@@ -133,6 +133,8 @@ test("leaving an active Kids profile requires the Main Profile PIN and only then
   await mockProfileRuntime(page);
   await page.goto("/profiles.html", { waitUntil: "domcontentloaded" });
   await expect(page.locator("#profile-pin-dialog")).toBeVisible();
+  await expect(page.locator("#manage-toggle")).toBeHidden();
+  await expect(page.locator("#profile-signout")).toBeHidden();
   await expect(page.locator("#profile-pin-description")).toContainText("Main Profile");
 
   await page.locator("#profile-pin-input").fill("1111");
