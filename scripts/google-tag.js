@@ -13,11 +13,11 @@ async function loadGoogleTag() {
       }
     }
   } catch (error) {
-    // Fail closed: do not initialize third-party analytics if profile mode
-    // cannot be verified for a signed-in session.
-    if (auth.currentUser) return;
-    console.warn("Vivid Google Analytics stayed disabled because auth could not be verified.", error);
-    return;
+    // Kids Mode is explicitly marked by app-shell before optional telemetry
+    // modules load. A transient token refresh error is not a Kids signal and
+    // must not disable Google Analytics for all adult profiles.
+    if (window.vividKidsMode === true) return;
+    console.warn("Vivid Google Analytics profile refresh unavailable; using verified app-shell mode:", error);
   }
   if (window.vividKidsMode === true || window.__vividGtagLoaded) return;
   window.__vividGtagLoaded = true;

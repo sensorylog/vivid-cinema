@@ -108,12 +108,13 @@ onAuthStateChanged(auth, async user => {
         return;
       }
     } catch (error) {
-      // Do not collect product analytics if a signed-in profile cannot be classified.
+      // Do not infer Kids Mode from a token transport failure. The app-shell
+      // has already established the active profile marker before Pulse loads.
       uid = null;
       started = false;
       activeIdentityKey = null;
-      console.warn("[Vivid Pulse] Tracking paused while profile mode is verified.", error);
-      return;
+      if (window.vividKidsMode === true) return;
+      console.warn("[Vivid Pulse] Profile token refresh unavailable; using verified app-shell mode:", error);
     }
     if (window.vividKidsMode === true) return;
     beginTracking(user, db, false);

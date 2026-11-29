@@ -222,17 +222,30 @@ async function isKidsProfileSession() {
     const token = await user.getIdTokenResult();
     return token.claims?.isKids === true;
   } catch (error) {
-    // If a signed-in session cannot be classified, suppress ads rather than
-    // risk showing one to a child. Anonymous visitors retain normal ads.
-    console.warn("Vivid advertising stayed disabled because profile eligibility could not be verified.", error);
-    return true;
+    // Do not turn an auth/token transport failure into a site-wide ad ban.
+    // The profile gate is the authority for Kids eligibility; it sets this
+    // marker before allowing a Kids experience to render. Only an explicit
+    // Kids signal suppresses advertising here. Adult/owner sessions retain
+    // the normal placements when an optional token refresh is unavailable.
+    console.warn("Vivid advertising could not refresh profile claims; using the verified app-shell Kids marker.", error);
+    return window.vividKidsMode === true ||
+      document.documentElement?.dataset?.vividKids === "true" ||
+      document.body?.dataset?.vividKids === "true";
   }
 }
 
 async function initVividAdvertising() {
   const page = currentPage();
   if (EXCLUDED_PAGES.has(page)) return;
-  if (await isKidsProfileSession()) {
+  // Never initialize an ad provider while the active profile mode is unknown.
+  // Kids sessions stay ad-free even if Firebase token refresh is temporarily slow.
+  if (window.vividProfileGateReady !== true) {
+    await new Promise(resolve => {
+      if (window.vividProfileGateReady === true) return resolve();
+      window.addEventListener("vivid:profile-gate-ready", resolve, { once: true });
+    });
+  }
+  if (window.vividKidsMode === true || await isKidsProfileSession()) {
     window.vividKidsMode = true;
     document.documentElement.dataset.vividKids = "true";
     document.body?.setAttribute("data-vivid-kids", "true");

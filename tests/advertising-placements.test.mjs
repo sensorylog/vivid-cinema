@@ -69,7 +69,7 @@ test("browsing pages use cache-busted advertising assets", async () => {
   for (const page of ["home.html", "discover.html", "collection.html", "anime.html", "for-you.html"]) {
     const html = await readFile(path.join(root, page), "utf8");
     assert.match(html, /styles\/vivid-advertising\.css\?v=2/);
-    assert.match(html, /scripts\/advertising\.js\?v=5/);
+    assert.match(html, new RegExp("scripts/advertising\\.js\\?v=" + (page === "home.html" ? "7" : "6")));
   }
 });
 
@@ -100,5 +100,20 @@ test("Kids profile sessions suppress every Adsterra placement before any provide
   assert.match(advertising, /return;\s*}\s*createNativePlacements\(\)/);
   assert.match(advertising, /script\[src\*="bancadeltempoidea\.org"\]/);
   assert.match(advertising, /script\[src\*="aarems\.org"\]/);
-  assert.match(advertising, /If a signed-in session cannot be classified, suppress ads/);
+  assert.ok(advertising.includes("Only an explicit"));
+  assert.ok(advertising.includes("Kids signal suppresses advertising here."));
+  assert.match(advertising, /return window\.vividKidsMode === true \|\|/);
+  assert.doesNotMatch(advertising, /profile eligibility could not be verified\.[\s\S]*?return true;/);
+});
+
+
+test("adult analytics and Vivid Pulse are not globally disabled by transient profile-token failures", async () => {
+  const analytics = await readFile(path.join(root, "scripts", "analytics.js"), "utf8");
+  const googleTag = await readFile(path.join(root, "scripts", "google-tag.js"), "utf8");
+  const pulse = await readFile(path.join(root, "scripts", "vivid-pulse.js"), "utf8");
+  assert.match(analytics, /if \(window\.vividKidsMode === true\) return null;[\s\S]*?getAnalytics\(app\)/);
+  assert.match(googleTag, /if \(window\.vividKidsMode === true\) return;[\s\S]*?window\.__vividGtagLoaded = true/);
+  assert.match(pulse, /if \(window\.vividKidsMode === true\) return;[\s\S]*?beginTracking\(user, db, false\)/);
+  assert.match(analytics, /if \(window\.vividKidsMode === true\) return;/);
+  assert.match(pulse, /if \(window\.vividKidsMode === true \|\| !/);
 });

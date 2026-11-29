@@ -125,7 +125,10 @@ test("Home defers fonts, icon CSS, ambient effects and hero video until after fi
   assert.equal(home.includes('rel="stylesheet" href="https://fonts.googleapis.com/css2'), false);
   assert.equal(home.includes('rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons'), false);
   assert.doesNotMatch(home, /scripts\/(?:atmosphere|home-breathe|tflix-hero|pwa)\.js/);
-  assert.match(home, /scripts\/home-optional-resources\.js/);
+  const shell = await read("scripts/app-shell.js");
+  assert.match(home, /scripts\/app-shell\.js/);
+  assert.match(shell, /import\("\.\/home-optional-resources\.js"\)/);
+  assert.match(shell, /afterVividProfileGate\(/);
   assert.match(loader, /requestAnimationFrame/);
   assert.match(loader, /requestIdleCallback/);
   assert.match(loader, /fonts\.googleapis\.com\/css2/);
@@ -262,4 +265,18 @@ test("Home poster rails delegate card interactions once instead of binding handl
   assert.doesNotMatch(wire, /c\.addEventListener/);
   assert.match(wire, /data-coming-reminder/);
   assert.match(wire, /openHomeCard\(card\)/);
+});
+
+
+test("dynamic Home starts after DOMContentLoaded and recovers catalogue failures automatically", async () => {
+  const source = await read("script.js");
+  const shell = await read("scripts/app-shell.js");
+  assert.ok(shell.includes('import("../script.js?v=home-adult-gate-3")'));
+  assert.ok(source.includes("function startHomeExperience()"));
+  assert.ok(source.includes('if(document.readyState==="loading")'));
+  assert.ok(source.includes("startHomeExperience();"));
+  assert.ok(source.includes("window.__vividHomeExperienceStarted===true"));
+  assert.ok(source.includes("scheduleSectionRecovery(key)"));
+  assert.ok(source.includes('window.addEventListener("online"'));
+  assert.ok(!source.includes("data-retry-section"));
 });

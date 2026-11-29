@@ -101,7 +101,7 @@ test("Kids sessions do not initialize analytics or product telemetry", async () 
   assert.match(googleTag, /if \(window\.vividKidsMode === true \|\| window\.__vividGtagLoaded\) return/);
   assert.match(pulse, /token\.claims\?\.isKids === true/);
   assert.match(pulse, /window\.vividKidsMode === true \|\|/);
-  assert.match(pulse, /Tracking paused while profile mode is verified/);
+  assert.match(pulse, /if \(window\.vividKidsMode === true\) return;/);
 });
 
 test("Kids age bands normalize to explicit safe defaults", () => {
@@ -134,11 +134,41 @@ test("Kids experience preferences are server-persisted and search is route-gated
   assert.match(service, /kidsAgeBand: body\.kidsAgeBand/);
   assert.match(shell, /page === "search\.html" && !window\.vividKidsProfile\.searchEnabled/);
   assert.match(shell, /window\.vividKidsProfile\?\.searchEnabled === false/);
-  assert.match(kidsHome, /\["kidsFamily", "Animated adventures"/);
+  assert.match(kidsHome, /\["kidsFamily", "Top 10 Kids on Vivid"/);
   assert.match(kidsHome, /getCuratedPage\(key, 1\)/);
   assert.match(home, /scripts\/kids-home\.js/);
 });
 
+
+test("Kids home is isolated from adult shelves, hero, genres and telemetry until profile verification", async () => {
+  const [shell, kidsHome, home, policy, advertising] = await Promise.all([
+    read("../scripts/app-shell.js"),
+    read("../scripts/kids-home.js"),
+    read("../home.html"),
+    read("../scripts/parental-controls.js"),
+    read("../scripts/advertising.js")
+  ]);
+  assert.match(shell, /const routeSegment = location\.pathname/);
+  assert.match(shell, /const activeIsKids = claimedKids \|\| activeProfile\.isKids === true/);
+  assert.match(shell, /window\.vividKidsMode = true/);
+  assert.match(shell, /finishVividProfileGate\(\)/);
+  assert.match(shell, /afterVividProfileGate\(\(\) => \{ void import\("\.\/analytics\.js"/);
+  assert.match(shell, /loadAdultHomeExperience\(\)/);
+  assert.match(home, /data-vivid-profile-gate="pending"/);
+  assert.doesNotMatch(home, /src="script\.js/);
+  assert.doesNotMatch(home, /src="scripts\/home-optional-resources\.js/);
+  assert.match(kidsHome, /Top 10 Kids on Vivid/);
+  assert.match(kidsHome, /animatedHijinks/);
+  assert.doesNotMatch(kidsHome, /a\[data-search-trigger\]/);
+  assert.match(kidsHome, /makeHero\(featured\)/);
+  assert.match(kidsHome, /card\.dataset\.rank = String\(index \+ 1\)/);
+  assert.match(kidsHome, /dataset\.vividProfileGate = "ready"/);
+  assert.match(policy, /await waitForProfileGate\(\)/);
+  assert.match(policy, /window\.vividKidsMode === true \? \[\] : list/);
+  assert.match(policy, /if \(window\.vividKidsMode !== true\) output\[index\] = item/);
+  assert.match(policy, /isTitleAllowed\(item, \{ profile \}\)/);
+  assert.match(advertising, /vividProfileGateReady !== true/);
+});
 
 test("Kids autoplay is opt-in and parent controls persist on the server", async () => {
   const defaultKids = normalizeProfile("kids-default", { isKids: true });

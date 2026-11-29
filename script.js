@@ -246,15 +246,6 @@ function wireRails(){
  // Reading scrollWidth/clientWidth on every rail scroll adds avoidable layout work.
  window.addEventListener("resize",()=>document.querySelectorAll(".vivid-rail").forEach(updateRailControls),{passive:true});
  document.addEventListener("click",e=>{
-   const retry=e.target.closest("[data-retry-section]");
-   if(retry){
-     e.preventDefault();
-     const key=retry.dataset.retrySection;
-     retry.disabled=true;
-     retry.textContent="Retrying…";
-     void loadSectionBatch([key]).finally(()=>{if(retry.isConnected){retry.disabled=false;retry.textContent="Retry section";}});
-     return;
-   }
    const button=e.target.closest("[data-load-section]");
    if(!button)return;
    e.preventDefault();
@@ -269,25 +260,58 @@ function updateRailControls(rail){
  if(controls)controls.hidden=!(rail.scrollWidth>rail.clientWidth+8);
 }
 
+const initialSectionLoads=new Set();
+const sectionRetryTimers=new Map();
+const sectionRetryAttempts=new Map();
+
+function scheduleSectionRecovery(key){
+  if(sectionRetryTimers.has(key))return;
+  const attempt=(sectionRetryAttempts.get(key)||0)+1;
+  sectionRetryAttempts.set(key,attempt);
+  const delay=Math.min(30000,1000*Math.pow(2,Math.min(attempt-1,5)));
+  const timer=window.setTimeout(()=>{
+    sectionRetryTimers.delete(key);
+    void loadSectionBatch([key]);
+  },delay);
+  sectionRetryTimers.set(key,timer);
+}
+
+window.addEventListener("online",()=>{
+  for(const [key,timer] of sectionRetryTimers){
+    window.clearTimeout(timer);
+    sectionRetryTimers.delete(key);
+    void loadSectionBatch([key]);
+  }
+});
+
 async function loadSectionBatch(keys){
   await Promise.all(keys.map(async key=>{
-    const railId=SECTION_RAIL_IDS[key];if(!railId)return;
+    const railId=SECTION_RAIL_IDS[key];if(!railId||initialSectionLoads.has(key))return;
+    initialSectionLoads.add(key);
     try{
       const data=await getHomeSectionPage(key,1);
       renderRail(railId,data.items,{signal:sectionSignal(key),rankStart:key==="top10"?1:0});
+      sectionRetryAttempts.delete(key);
+      const pendingTimer=sectionRetryTimers.get(key);
+      if(pendingTimer)window.clearTimeout(pendingTimer);
+      sectionRetryTimers.delete(key);
       sectionState[key]={page:data.page,totalPages:data.totalPages};
       const button=document.querySelector('[data-load-section="'+key+'"]');
       if(button)button.hidden=data.page>=data.totalPages;
       updateRailControls($(railId));
       if(key==="trending"){initFeatureStrip(data.items);window.dispatchEvent(new CustomEvent("vivid:home-trending-ready",{detail:data.items}));}
     }catch(error){
-      console.warn("Vivid home section failed:",key,error);
-      const el=$(railId);if(el)el.innerHTML='<div class="vivid-empty" role="status">This shelf could not load right now.<br><button type="button" class="vivid-rail-retry" data-retry-section="'+key+'">Retry section</button></div>';
+      console.warn("Vivid home section failed; keeping the loading state and retrying automatically:",key,error);
+      // Never make a viewer manually restart catalogue loading. Keep the
+      // existing skeleton visible and recover in the background/on reconnect.
+      scheduleSectionRecovery(key);
       if(key==="trending")try{
         const fallback=await tmdbApi.trending("all","week");
         const fallbackItems=normalizeResults(fallback.results||[]).filter(item=>item.backdrop_path||item.poster_path).slice(0,12);
         initFeatureStrip(fallbackItems);window.dispatchEvent(new CustomEvent("vivid:home-trending-ready",{detail:fallbackItems}));
       }catch(fallbackError){console.warn("Vivid featured artwork fallback unavailable:",fallbackError);}
+    }finally{
+      initialSectionLoads.delete(key);
     }
   }));
 }
@@ -736,7 +760,9 @@ window.addEventListener("scroll", () => {
   if (homeTopbarScrollFrame) return;
   homeTopbarScrollFrame = window.requestAnimationFrame(syncHomeTopbarScroll);
 }, { passive: true });
-document.addEventListener("DOMContentLoaded",()=>{
+function startHomeExperience(){
+  if(window.__vividHomeExperienceStarted===true)return;
+  window.__vividHomeExperienceStarted=true;
   syncHomeTopbarScroll();
   startCinemaReminderLoop();
   // Keep a browser that already allowed notifications registered (no prompt).
@@ -762,7 +788,16 @@ document.addEventListener("DOMContentLoaded",()=>{
     }catch{}
     if(needsColdStart)document.body.classList.remove("vivid-onboarding-active");
   })();
-});
+}
+
+if(document.readyState==="loading"){
+  document.addEventListener("DOMContentLoaded",startHomeExperience,{once:true});
+}else{
+  // Home is imported dynamically after the profile gate. DOMContentLoaded may
+  // already have fired, so start immediately instead of leaving every shelf
+  // permanently stuck in its skeleton state.
+  startHomeExperience();
+}
 
 let searchHistoryOwner = null;
 window.addEventListener("vivid:search-history-ready", event => {

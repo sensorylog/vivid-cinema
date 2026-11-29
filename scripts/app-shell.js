@@ -16,6 +16,35 @@ let profileActivityProfileId = "";
 let profileActivityPingAt = 0;
 
 const NAV_STACK_KEY = "vivid:navigation-stack:v1";
+window.vividProfileGateReady = false;
+document.documentElement.dataset.vividProfileGate = "pending";
+
+function finishVividProfileGate() {
+  document.documentElement.dataset.vividProfileGate = "ready";
+  window.vividProfileGateReady = true;
+  window.dispatchEvent(new CustomEvent("vivid:profile-gate-ready"));
+  if (window.vividKidsMode !== true) loadAdultHomeExperience();
+}
+
+function afterVividProfileGate(callback) {
+  const run = () => { if (window.vividKidsMode !== true) callback(); };
+  if (window.vividProfileGateReady === true) { run(); return; }
+  window.addEventListener("vivid:profile-gate-ready", run, { once: true });
+}
+
+let adultHomeExperienceLoaded = false;
+function loadAdultHomeExperience() {
+  if (adultHomeExperienceLoaded || currentPage() !== "home" || window.vividKidsMode === true) return;
+  adultHomeExperienceLoaded = true;
+  void import("../script.js?v=home-adult-gate-3").catch(error => console.warn("Vivid home catalogue unavailable:", error));
+  void import("./home-optional-resources.js").catch(error => console.warn("Vivid home enhancements unavailable:", error));
+  for (const src of ["./scripts/vivid-social-invite.js", "./scripts/mascot-autoplay.js?v=2"]) {
+    const script = document.createElement("script");
+    script.src = src;
+    script.defer = true;
+    document.body.append(script);
+  }
+}
 
 function currentRoute() {
   return location.pathname + location.search + location.hash;
@@ -404,7 +433,7 @@ function syncKidsNavigation() {
   if (!document.querySelector('link[data-vivid-kids-styles]')) {
     const style = document.createElement("link");
     style.rel = "stylesheet";
-    style.href = "./styles/vivid-kids-mode.css?v=1";
+    style.href = "./styles/vivid-kids-mode.css?v=3";
     style.dataset.vividKidsStyles = "true";
     document.head.append(style);
   }
@@ -508,7 +537,8 @@ function showProfileGateNotice() {
 }
 
 function rememberProfileReturnRoute() {
-  const page = location.pathname.split("/").filter(Boolean).pop() || "home.html";
+  const routeSegment = location.pathname.split("/").filter(Boolean).pop() || "home.html";
+  const page = routeSegment.toLowerCase().endsWith(".html") ? routeSegment.toLowerCase() : routeSegment.toLowerCase() + ".html";
   const isProfileSelector = document.body?.classList.contains("profile-selector-page") ||
     document.body?.dataset?.vividPage === "profiles" ||
     ["profiles", "profiles.html"].includes(page);
@@ -559,7 +589,10 @@ async function enforceProfileSelection(user) {
   const uid=String(user?.uid||"");
   if(!uid)return;
   if(profileEnforcementInFlight.has(uid))return profileEnforcementInFlight.get(uid);
-  const task=enforceProfileSelectionNow(user).finally(()=>{
+  document.documentElement.dataset.vividProfileGate = "pending";
+  const task=enforceProfileSelectionNow(user).then(() => {
+    if (document.documentElement.dataset.vividProfileGate !== "blocked") finishVividProfileGate();
+  }).finally(() => {
     if(profileEnforcementInFlight.get(uid)===task)profileEnforcementInFlight.delete(uid);
   });
   profileEnforcementInFlight.set(uid,task);
@@ -593,6 +626,7 @@ async function enforceProfileSelectionNow(user) {
     activeUser = await restoreProfileSession(user);
   } catch (error) {
     console.warn("Vivid could not restore the selected profile session:", error);
+    document.documentElement.dataset.vividProfileGate = "blocked";
     showProfileGateNotice();
     return;
   }
@@ -604,6 +638,8 @@ async function enforceProfileSelectionNow(user) {
     // A temporary token refresh failure must not send a signed-in viewer into
     // a selector loop. The next navigation/auth event can retry validation.
     console.warn("Vivid could not refresh the active profile token:", error);
+    document.documentElement.dataset.vividProfileGate = "blocked";
+    showProfileGateNotice();
     return;
   }
 
@@ -620,7 +656,6 @@ async function enforceProfileSelectionNow(user) {
       window.location.replace("home.html");
       return;
     }
-    syncNavigation();
   }
 
   // The Firebase custom-token claim is the server-issued source of truth.
@@ -660,6 +695,7 @@ async function enforceProfileSelectionNow(user) {
     // Network/App Check/edge failures are not evidence of a bad profile.
     // Keep the already-authenticated route instead of bouncing between pages.
     console.warn("Vivid profile verification is temporarily unavailable; preserving the selected route:", error);
+    if (claimedKids) syncNavigation();
     if (claimedKids && page === "search.html") {
       window.location.replace("home.html");
       return;
@@ -692,7 +728,13 @@ async function enforceProfileSelectionNow(user) {
     return;
   }
 
-  if (claimedKids || activeProfile.isKids === true) {
+  const activeIsKids = claimedKids || activeProfile.isKids === true;
+  if (activeIsKids) {
+    // Establish the Kids boundary before dispatching any page-specific event.
+    // The signed token claim wins; mismatched profile metadata gets the strictest policy.
+    window.vividKidsMode = true;
+    document.documentElement.dataset.vividKids = "true";
+    document.body.dataset.vividKids = "true";
     const kidsPolicyConfirmed = claimedKids === (activeProfile.isKids === true);
     window.vividKidsProfile = kidsPolicyConfirmed ? {
       ageBand: activeProfile.kidsAgeBand || "older",
@@ -700,23 +742,18 @@ async function enforceProfileSelectionNow(user) {
       autoplayEnabled: activeProfile.kidsAutoplayEnabled === true
     } : { ageBand: "little", searchEnabled: false, autoplayEnabled: false };
     window.vividKidsProfileReady = true;
-    syncNavigation();
+
+    const allowedKidsPages = new Set(["home.html", "search.html", "title.html", "watch.html", "library.html", "profiles.html"]);
+    if (!claimedKids && !allowedKidsPages.has(page)) {
+      window.location.replace("home.html");
+      return;
+    }
     if (page === "search.html" && !window.vividKidsProfile.searchEnabled) {
       window.location.replace("home.html");
       return;
     }
-    window.dispatchEvent(new CustomEvent("vivid:kids-profile-ready", { detail: window.vividKidsProfile }));
-  }
-  if (activeProfile.isKids === true) {
-    window.vividKidsMode = true;
-    document.documentElement.dataset.vividKids = "true";
-    document.body.dataset.vividKids = "true";
-    const allowedKidsPages = new Set(["home.html", "search.html", "title.html", "watch.html", "library.html", "profiles.html"]);
-    if (!allowedKidsPages.has(page)) {
-      window.location.replace("home.html");
-      return;
-    }
     syncNavigation();
+    window.dispatchEvent(new CustomEvent("vivid:kids-profile-ready", { detail: window.vividKidsProfile }));
   }
   if (activeProfile.hasPin) {
     if (typeof tokenResult.claims.profileSessionId !== "string") {
@@ -775,6 +812,7 @@ function syncAccountNavigation() {
         });
         window.vividAuthUser = user || null;
         window.vividAuthResolved = true;
+        if (!user) finishVividProfileGate();
         window.dispatchEvent(new CustomEvent("vivid:auth-ready", { detail: user || null }));
         if (user) void enforceProfileSelection(user);
       });
@@ -1132,11 +1170,11 @@ function initAppShell() {
       else window.setTimeout(callback, Math.min(timeout, 900));
     };
     scheduleIdle(() => { syncAccountNavigation(); }, 1200);
-    scheduleIdle(() => { void import("./google-tag.js").catch(() => {}); }, 1800);
-    scheduleIdle(() => { void import("./achievements.js").catch(error => console.warn("Vivid achievements could not initialize:", error)); }, 2200);
+    scheduleIdle(() => { afterVividProfileGate(() => { void import("./google-tag.js").catch(() => {}); }); }, 1800);
+    scheduleIdle(() => { afterVividProfileGate(() => { void import("./achievements.js").catch(error => console.warn("Vivid achievements could not initialize:", error)); }); }, 2200);
     scheduleIdle(() => { void import("./pwa.js").catch(error => console.warn("Vivid offline support could not initialize:", error)); }, 2400);
-    scheduleIdle(() => { void import("./analytics.js").catch(() => {}); }, 3000);
-    scheduleIdle(() => { void import("./vivid-pulse.js").catch(error => console.warn("Vivid background telemetry unavailable:", error)); }, 3800);
+    scheduleIdle(() => { afterVividProfileGate(() => { void import("./analytics.js").catch(() => {}); }); }, 3000);
+    scheduleIdle(() => { afterVividProfileGate(() => { void import("./vivid-pulse.js").catch(error => console.warn("Vivid background telemetry unavailable:", error)); }); }, 3800);
   });
 }
 

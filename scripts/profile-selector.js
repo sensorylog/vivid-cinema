@@ -5,6 +5,26 @@ import { normalizeAvatarUrl } from "./profile-schema.js";
 import { fetchProfiles, createProfile, updateProfile, deleteProfile, compressProfileImage, selectProfile, verifyProfilePin, setProfilePin, removeProfilePin, resetProfilePin, PROFILE_AVATARS, MAX_PROFILES } from "./profile-manager.js";
 
 const $ = id => document.getElementById(id);
+// Open Peeps by Pablo Stanley, public-domain CC0 artwork (commercial use permitted).
+const AVATAR_IMAGE_URLS = Object.freeze({
+  aurora: "https://cdn.prod.website-files.com/5e51c674258ffe10d286d30a/5e535637d87131637b0e4379_peep-39.svg",
+  ember: "https://cdn.prod.website-files.com/5e51c674258ffe10d286d30a/5e5354e49588e03c817d03a4_peep-33.svg",
+  nebula: "https://cdn.prod.website-files.com/5e51c674258ffe10d286d30a/5e53523cf3aa4b6f462b2ec0_peep-17.svg",
+  eclipse: "https://cdn.prod.website-files.com/5e51c674258ffe10d286d30a/5e53591a7371bbb43a9f9d5d_peep-64.svg",
+  nova: "https://cdn.prod.website-files.com/5e51c674258ffe10d286d30a/5e535421d399233b9b529696_peep-28.svg",
+  prism: "https://cdn.prod.website-files.com/5e51c674258ffe10d286d30a/5e535c225197058c80a6eabc_peep-90.svg",
+  orbit: "https://cdn.prod.website-files.com/5e51c674258ffe10d286d30a/5e535367f5fa1a2eedf59e1d_peep-23.svg",
+  titan: "https://cdn.prod.website-files.com/5e51c674258ffe10d286d30a/5e535a489588e0fbe97f7fd8_peep-74.svg",
+  ripple: "https://cdn.prod.website-files.com/5e51c674258ffe10d286d30a/5e53566767293a5a435c41a7_peep-41.svg",
+  halo: "https://cdn.prod.website-files.com/5e51c674258ffe10d286d30a/5e5354762b568a35a017730e_peep-30.svg",
+  flux: "https://cdn.prod.website-files.com/5e51c674258ffe10d286d30a/5e53560d9b55b04007535350_peep-38.svg",
+  onyx: "https://cdn.prod.website-files.com/5e51c674258ffe10d286d30a/5e535720d39923630d5487d7_peep-47.svg",
+  solstice: "https://cdn.prod.website-files.com/5e51c674258ffe10d286d30a/5e5358c38e249393f1066ab8_peep-61.svg",
+  comet: "https://cdn.prod.website-files.com/5e51c674258ffe10d286d30a/5e5354c88e249320e005285e_peep-32.svg",
+  vortex: "https://cdn.prod.website-files.com/5e51c674258ffe10d286d30a/5e5358707371bb635d9f3338_peep-58.svg",
+  lumen: "https://cdn.prod.website-files.com/5e51c674258ffe10d286d30a/5e532a2aeba259dc7140a0e2_peep-1.svg"
+});
+const avatarImageUrl = avatar => AVATAR_IMAGE_URLS[avatar?.id] || AVATAR_IMAGE_URLS.aurora;
 const grid = $("profile-grid");
 const status = $("profile-status");
 const dialog = $("profile-editor");
@@ -62,21 +82,19 @@ function avatarNode(profile, large = false) {
   wrapper.className = "profile-avatar";
   wrapper.style.setProperty("--avatar-x", ((avatarIndex % 4) * 100 / 3) + "%");
   wrapper.style.setProperty("--avatar-y", (Math.floor(avatarIndex / 4) * 100 / 3) + "%");
-  if (profile.avatarData || profile.avatarUrl) {
-    const image = document.createElement("img");
-    image.src = profile.avatarData || profile.avatarUrl;
-    image.alt = "";
-    image.referrerPolicy = "no-referrer";
-    image.addEventListener("error", () => {
-      image.remove();
-      wrapper.classList.add("profile-avatar-art");
-      wrapper.setAttribute("aria-hidden", "true");
-    }, { once:true });
-    wrapper.append(image);
-  } else {
-    wrapper.classList.add("profile-avatar-art");
+  const image = document.createElement("img");
+  image.src = profile.avatarData || profile.avatarUrl || avatarImageUrl(avatarIdentity || PROFILE_AVATARS[0]);
+  image.alt = "";
+  image.loading = "lazy";
+  image.decoding = "async";
+  image.referrerPolicy = "no-referrer";
+  image.addEventListener("error", () => {
+    image.remove();
+    wrapper.classList.add("profile-avatar-fallback");
+    wrapper.textContent = (avatarIdentity?.label || "V").slice(0, 1);
     wrapper.setAttribute("aria-hidden", "true");
-  }
+  }, { once:true });
+  wrapper.append(image);
   return wrapper;
 }
 function renderProfiles() {
@@ -150,17 +168,12 @@ function renderAvatarPreview() {
   const art = $("profile-avatar-preview-art");
   art.replaceChildren();
   art.className = "profile-avatar-preview-art";
-  if (selectedAvatarData || selectedAvatarUrl) {
-    const image = document.createElement("img");
-    image.src = selectedAvatarData || selectedAvatarUrl;
-    image.alt = "";
-    image.referrerPolicy = "no-referrer";
-    art.append(image);
-  } else {
-    art.classList.add("profile-avatar-art");
-    art.style.setProperty("--avatar-x", ((PROFILE_AVATARS.indexOf(avatar) % 4) * 100 / 3) + "%");
-    art.style.setProperty("--avatar-y", (Math.floor(PROFILE_AVATARS.indexOf(avatar) / 4) * 100 / 3) + "%");
-  }
+  const image = document.createElement("img");
+  image.src = selectedAvatarData || selectedAvatarUrl || avatarImageUrl(avatar);
+  image.alt = "";
+  image.decoding = "async";
+  image.referrerPolicy = "no-referrer";
+  art.append(image);
   $("profile-avatar-preview-name").textContent = nameInput.value.trim() || "Your profile";
   $("profile-avatar-preview-personality").textContent = avatar.label + " · " + avatar.personality;
 }
@@ -184,6 +197,18 @@ function renderGallery() {
     button.setAttribute("role","radio");
     button.setAttribute("aria-checked",String(selectedAvatarSource === "collection" && selectedAvatar === avatar.id));
     button.setAttribute("aria-label", avatar.label + ". " + avatar.personality);
+    const image = document.createElement("img");
+    image.src = avatarImageUrl(avatar);
+    image.alt = "";
+    image.loading = "lazy";
+    image.decoding = "async";
+    image.referrerPolicy = "no-referrer";
+    image.addEventListener("error", () => {
+      image.remove();
+      button.classList.add("avatar-choice-fallback");
+      button.textContent = avatar.label.slice(0, 1);
+    }, { once:true });
+    button.append(image);
     const identity = document.createElement("span");
     identity.className = "avatar-choice-identity";
     const name = document.createElement("strong");
