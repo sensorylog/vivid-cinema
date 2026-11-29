@@ -112,6 +112,14 @@ async function getActiveProfile() {
   return currentProfile;
 }
 
+export async function getParentalPlaybackPreferences() {
+  const profile = await getActiveProfile();
+  return {
+    isKids: profile?.isKids === true,
+    autoplayEnabled: profile?.isKids === true && profile?.kidsAutoplayEnabled === true
+  };
+}
+
 async function getTitleMetadata(type, id) {
   const key = type + ":" + id;
   if (titleMetadataCache.has(key)) return titleMetadataCache.get(key);
