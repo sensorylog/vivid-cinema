@@ -256,7 +256,7 @@ export async function filterAllowedTitles(items = []) {
       const index = cursor++;
       const item = list[index];
       if (item?.media_type === "person") {
-        output[index] = item;
+        if (window.vividKidsMode !== true) output[index] = item;
         continue;
       }
       try {
