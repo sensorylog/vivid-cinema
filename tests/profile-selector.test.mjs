@@ -230,9 +230,9 @@ test("profile identities use stable illustrated cartoon avatars instead of the o
     read("../styles/vivid-profile-selector.css"),
     read("../profiles.html")
   ]);
-  assert.match(selector, /api\.dicebear\.com\/11\.x\/adventurer\/svg/);
-  assert.match(selector, /encodeURIComponent\("vivid-character-" \+ avatar\.id\)/);
-  assert.match(selector, /profile\.avatarData \|\| profile\.avatarUrl \|\| avatarImageUrl/);
+  assert.match(selector, /cdn\.prod\.website-files\.com/);
+  assert.match(selector, /AVATAR_IMAGE_URLS = Object\.freeze/);
+  assert.match(selector, /profile\.avatarData \|\| profile\.avatarUrl \|\| avatarImageUrl\(/);
   assert.match(selector, /avatarImageUrl\(avatar\)/);
   assert.match(styles, /\.avatar-choice>img/);
   assert.match(styles, /\.profile-avatar-preview-art img/);
