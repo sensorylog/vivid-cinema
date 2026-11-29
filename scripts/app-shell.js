@@ -600,6 +600,7 @@ async function enforceProfileSelection(user) {
   const claimedKids = tokenResult.claims.isKids === true;
   if (claimedKids) {
     window.vividKidsMode = true;
+    window.vividKidsProfile = { ageBand: "little", searchEnabled: false };
     document.documentElement.dataset.vividKids = "true";
     document.body.dataset.vividKids = "true";
     const allowedKidsPages = new Set(["home.html", "search.html", "title.html", "watch.html", "library.html", "profiles.html"]);
@@ -643,6 +644,10 @@ async function enforceProfileSelection(user) {
     // Network/App Check/edge failures are not evidence of a bad profile.
     // Keep the already-authenticated route instead of bouncing between pages.
     console.warn("Vivid profile verification is temporarily unavailable; preserving the selected route:", error);
+    if (claimedKids && page === "search.html") {
+      window.location.replace("home.html");
+      return;
+    }
     if (typeof tokenResult.claims.profileSessionId === "string") {
       try {
         if (!await validateProfileSession(activeUser, activeId)) {
@@ -666,9 +671,9 @@ async function enforceProfileSelection(user) {
   if (activeProfile.isKids === true) {
     window.vividKidsProfile = {
       ageBand: activeProfile.kidsAgeBand || "younger",
-      searchEnabled: activeProfile.kidsSearchEnabled === true,
-      autoplayEnabled: activeProfile.kidsAutoplayEnabled === true
+      searchEnabled: activeProfile.kidsSearchEnabled === true
     };
+    syncNavigation();
     if (page === "search.html" && !window.vividKidsProfile.searchEnabled) {
       window.location.replace("home.html");
       return;
