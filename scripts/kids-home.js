@@ -81,7 +81,8 @@ function makeShelf(label, description, items) {
 }
 
 async function mountKidsHome(policy = {}) {
-  const page = location.pathname.split("/").filter(Boolean).pop() || "home.html";
+  const routeSegment = location.pathname.split("/").filter(Boolean).pop() || "home.html";
+  const page = routeSegment.toLowerCase().endsWith(".html") ? routeSegment.toLowerCase() : routeSegment.toLowerCase() + ".html";
   if (window.__vividKidsHomeMounted || page !== "home.html") return;
   window.__vividKidsHomeMounted = true;
   document.documentElement.dataset.vividKids = "true";
