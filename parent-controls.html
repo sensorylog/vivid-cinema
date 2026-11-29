@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08090b">
+<meta name="description" content="Manage family viewing limits and Kids profile safety.">
+<title>Parent Control Centre · Vivid Cinema</title>
+<link rel="icon" href="icons/vivid-icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles/vivid-foundation.css">
+<link rel="stylesheet" href="styles/vivid-system.css">
+<link rel="stylesheet" href="styles/vivid-shell.css">
+<link rel="stylesheet" href="styles/vivid-atmosphere.css">
+<link rel="stylesheet" href="styles/vivid-liquid-glass.css?v=lg5">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.9.1/font/bootstrap-icons.css">
+<link rel="stylesheet" href="styles/vivid-parent-controls.css">
+</head>
+<body class="vivid-atmosphere parent-controls-page" data-vivid-page="parent-controls">
+<header class="vivid-unified-header"><nav class="vivid-nav vivid-unified-nav" aria-label="Primary"><a class="vivid-brand" href="home.html">Vivid<span>Cinema</span></a><div class="vivid-navlinks"><a href="home.html"><i class="bi bi-house-fill" aria-hidden="true"></i><span>Home</span></a><a href="profiles.html"><i class="bi bi-people" aria-hidden="true"></i><span>Profiles</span></a><a href="account.html"><i class="bi bi-person-circle" aria-hidden="true"></i><span>Account</span></a></div></nav></header>
+<main class="parent-controls-shell">
+<a class="vivid-page-back" href="account.html"><i class="bi bi-chevron-left" aria-hidden="true"></i><span>Back to account</span></a>
+<header class="parent-controls-heading"><span class="parent-controls-kicker">HOUSEHOLD SAFETY</span><h1>Parent Control Centre</h1><p>Set the boundaries for each Kids profile. Changes are saved to your Vivid household.</p></header>
+<section class="parent-controls-summary" aria-label="Parent controls overview">
+<div><span class="parent-controls-summary-icon"><i class="bi bi-shield-check"></i></span><div><strong>Parent-managed settings</strong><p>Only the unlocked Main Profile can change these controls.</p></div></div>
+<div><span class="parent-controls-summary-icon"><i class="bi bi-lock"></i></span><div><strong>Kids profiles stay protected</strong><p>Children cannot open this centre, change restrictions or manage household profiles.</p></div></div>
+</section>
+<section class="parent-controls-card" aria-labelledby="child-profile-title">
+<div class="parent-controls-card-heading"><div><span class="parent-controls-kicker">VIEWING PROFILE</span><h2 id="child-profile-title">Choose a Kids profile</h2></div><a href="profiles.html">Manage profile PINs <i class="bi bi-arrow-up-right"></i></a></div>
+<label class="parent-controls-field"><span>Kids profile</span><select id="parent-child-profile" disabled><option>Loading household…</option></select></label>
+<p id="parent-profile-meta" class="parent-controls-help">Your Kids profiles will appear here.</p>
+</section>
+<form id="parent-controls-form" class="parent-controls-form" hidden>
+<section class="parent-controls-card">
+<div class="parent-controls-card-heading"><div><span class="parent-controls-kicker">AGE & DISCOVERY</span><h2>Viewing boundaries</h2></div><span class="parent-controls-card-icon"><i class="bi bi-sliders"></i></span></div>
+<label class="parent-controls-field"><span>Age group</span><select id="parent-age-band"><option value="little">Little Kids · 0–5</option><option value="younger">Younger Kids · 6–8</option><option value="older">Older Kids · 9–12</option><option value="teens">Teens · 13–17</option></select><small>Changing the age group sets sensible rating defaults. You can then make the limits stricter or more permissive.</small></label>
+<div class="parent-controls-two-col">
+<label class="parent-controls-field"><span>Maximum movie rating</span><select id="parent-movie-rating"><option>G</option><option>PG</option><option>PG-13</option><option>R</option><option>NC-17</option></select></label>
+<label class="parent-controls-field"><span>Maximum TV rating</span><select id="parent-tv-rating"><option>TV-Y</option><option>TV-Y7</option><option>TV-G</option><option>TV-PG</option><option>TV-14</option><option>TV-MA</option></select></label>
+</div>
+<label class="parent-controls-toggle"><span><strong>Allow title search</strong><small>Search results remain subject to the same viewing restrictions.</small></span><input id="parent-search-enabled" type="checkbox"></label>
+<label class="parent-controls-toggle"><span><strong>Allow autoplay</strong><small>Let the selected player start playback automatically when the provider supports it.</small></span><input id="parent-autoplay-enabled" type="checkbox"></label>
+</section>
+<section class="parent-controls-card">
+<div class="parent-controls-card-heading"><div><span class="parent-controls-kicker">CONTENT FILTERS</span><h2>Block genres and titles</h2></div><span class="parent-controls-card-icon"><i class="bi bi-eye-slash"></i></span></div>
+<label class="parent-controls-field"><span>Blocked genres</span><select id="parent-blocked-genres" multiple size="7">
+<option value="28">Action</option><option value="12">Adventure</option><option value="16">Animation</option><option value="35">Comedy</option><option value="80">Crime</option><option value="99">Documentary</option><option value="18">Drama</option><option value="10751">Family</option><option value="14">Fantasy</option><option value="36">History</option><option value="27">Horror</option><option value="10402">Music</option><option value="9648">Mystery</option><option value="10749">Romance</option><option value="878">Science fiction</option><option value="10770">TV movie</option><option value="53">Thriller</option><option value="10752">War</option><option value="37">Western</option>
+</select><small>Select every genre you want to keep out of this profile. Use Ctrl/Command for multiple selections.</small></label>
+<label class="parent-controls-field"><span>Blocked titles</span><textarea id="parent-blocked-titles" rows="3" maxlength="1800" placeholder="movie:123, tv:456"></textarea><small>Enter TMDB title IDs separated by commas. Use movie: or tv: before each ID.</small></label>
+<div class="parent-controls-policy-note"><i class="bi bi-shield-lock-fill" aria-hidden="true"></i><span>Unrated, unknown-rated and unverifiable titles remain blocked in Kids Mode. This setting cannot be relaxed.</span></div>
+</section>
+<div class="parent-controls-actions"><p id="parent-controls-status" role="status" aria-live="polite"></p><button id="parent-controls-save" class="vivid-button vivid-button--primary" type="submit" disabled>Save parental controls</button></div>
+</form>
+<section id="parent-controls-empty" class="parent-controls-card parent-controls-empty" hidden><i class="bi bi-people"></i><h2>No Kids profiles yet</h2><p>Create a Kids profile from the Main Profile, then return here to set its viewing boundaries.</p><a class="vivid-button vivid-button--secondary" href="profiles.html">Open profiles</a></section>
+</main>
+<script type="module" src="scripts/app-shell.js"></script>
+<script type="module" src="scripts/parent-controls.js"></script>
+<script type="module" src="scripts/atmosphere.js"></script>
+</body>
+</html>

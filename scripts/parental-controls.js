@@ -58,6 +58,7 @@ async function getActiveProfile() {
     currentProfile &&
     currentUid === user.uid &&
     currentProfile.id === profileId &&
+    (token.claims.isKids === true ? currentProfile.isKids === true : token.claims.isKids === false ? currentProfile.isKids !== true : true) &&
     Date.now() - loadedAt < PROFILE_CACHE_TTL_MS
   ) return currentProfile;
 
@@ -66,6 +67,22 @@ async function getActiveProfile() {
     const result = await listProfileSummaries(user);
     currentProfile = result.profiles.find(profile => profile.id === profileId) || null;
     if (!currentProfile) throw new Error("The active profile could not be validated.");
+    // A Kids custom-token claim is never downgraded by stale or conflicting
+    // profile metadata. Mismatches use the strictest built-in Kids policy.
+    if (token.claims.isKids === true && currentProfile.isKids !== true) {
+      currentProfile = {
+        ...currentProfile,
+        isKids: true,
+        kidsAgeBand: "little",
+        kidsSearchEnabled: false,
+        kidsAutoplayEnabled: false,
+        movieRatingLimit: "G",
+        tvRatingLimit: "TV-Y",
+        blockedGenreIds: [...new Set([...(currentProfile.blockedGenreIds || []), 27, 53, 80, 10752])],
+        blockedTitles: currentProfile.blockedTitles || [],
+        allowUnrated: false
+      };
+    }
     try { localStorage.setItem(cacheKey, JSON.stringify(currentProfile)); } catch {}
   } catch (error) {
     let cached = null;
@@ -89,7 +106,11 @@ async function getActiveProfile() {
         blockedTitles: cachedTitles,
         allowUnrated: false
       };
-    } else if (token.claims.isKids === false || profileId === "owner") {
+    } else if (token.claims.isKids === false) {
+      // A signed non-Kids claim is authoritative for this profile ID. Do not
+      // let an old cached Kids policy follow a user into an adult profile.
+      currentProfile = { id: profileId, isKids: false };
+    } else if (profileId === "owner") {
       currentProfile = { id: profileId, isKids: false };
     } else if (cached?.id === profileId && cached.isKids === true) {
       const cachedGenres = Array.isArray(cached.blockedGenreIds) ? cached.blockedGenreIds.map(Number).filter(Number.isInteger) : [];
@@ -110,6 +131,25 @@ async function getActiveProfile() {
   currentUid = user.uid;
   loadedAt = Date.now();
   return currentProfile;
+}
+
+export async function getParentalPlaybackPreferences() {
+  const profile = await getActiveProfile();
+  let claimedKids = false;
+  try {
+    const { auth } = await import("./firebase.js");
+    const token = await auth.currentUser?.getIdTokenResult();
+    claimedKids = token?.claims?.isKids === true;
+  } catch {
+    // The validated profile record remains a second, restrictive signal.
+  }
+  const isKids = claimedKids || profile?.isKids === true;
+  return {
+    isKids,
+    autoplayEnabled: isKids
+      ? profile?.isKids === true && profile?.kidsAutoplayEnabled === true
+      : true
+  };
 }
 
 async function getTitleMetadata(type, id) {

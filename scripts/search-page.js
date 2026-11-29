@@ -129,7 +129,8 @@ async function runSearch(value, { append = false } = {}) {
     const result = await searchIntelligently(query, { limit: PAGE_SIZE, page: requestedPage });
     if (query !== currentQuery) return;
     if (!append) rememberSearch(query, searchOwnerAtStart);
-    const pageItems = await filterAllowedTitles(result.items || []);
+    const allowedItems = await filterAllowedTitles(result.items || []);
+    const pageItems = window.vividKidsMode === true ? allowedItems.filter(item => item.media_type !== "person") : allowedItems;
     if (query !== currentQuery) return;
     currentSearchNotes = result.intent?.filters?.unsupported || [];
     currentSimilarityTarget = result.intent?.similarityTarget || null;

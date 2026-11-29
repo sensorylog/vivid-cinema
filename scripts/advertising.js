@@ -210,18 +210,48 @@ function loadPopunder(page) {
   document.head.append(script);
 }
 
-function initVividAdvertising() {
+async function isKidsProfileSession() {
+  try {
+    const { auth } = await import("./firebase.js");
+    // Wait until Firebase has restored the persisted session before deciding
+    // whether advertising is eligible. Loading an ad while auth is unresolved
+    // can leak a paid placement into a Kids session.
+    if (typeof auth.authStateReady === "function") await auth.authStateReady();
+    const user = auth.currentUser;
+    if (!user || user.isAnonymous) return false;
+    const token = await user.getIdTokenResult();
+    return token.claims?.isKids === true;
+  } catch (error) {
+    // If a signed-in session cannot be classified, suppress ads rather than
+    // risk showing one to a child. Anonymous visitors retain normal ads.
+    console.warn("Vivid advertising stayed disabled because profile eligibility could not be verified.", error);
+    return true;
+  }
+}
+
+async function initVividAdvertising() {
   const page = currentPage();
   if (EXCLUDED_PAGES.has(page)) return;
+  if (await isKidsProfileSession()) {
+    window.vividKidsMode = true;
+    document.documentElement.dataset.vividKids = "true";
+    document.body?.setAttribute("data-vivid-kids", "true");
+    // Remove any provider nodes left by a previous document/session script.
+    document.querySelectorAll(
+      '[data-vivid-ad-slot], [data-vivid-social-bar], [data-vivid-popunder], ' +
+      'script[src*="bancadeltempoidea.org"], script[src*="aarems.org"]'
+    ).forEach(node => node.remove());
+    return;
+  }
   createNativePlacements();
   loadPopunder(page);
   loadSocialBar();
 }
 
 if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", initVividAdvertising, { once: true });
+  document.addEventListener("DOMContentLoaded", () => { void initVividAdvertising(); }, { once: true });
 } else {
-  initVividAdvertising();
+  void initVividAdvertising();
 }
 
 export { AD_CONFIG, initVividAdvertising };

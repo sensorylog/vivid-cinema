@@ -399,12 +399,54 @@ function syncMobileNavigation() {
   nav.classList.add("vivid-v2-mobile-nav");
 }
 
+function syncKidsNavigation() {
+  const page = currentPage();
+  if (!document.querySelector('link[data-vivid-kids-styles]')) {
+    const style = document.createElement("link");
+    style.rel = "stylesheet";
+    style.href = "./styles/vivid-kids-mode.css?v=1";
+    style.dataset.vividKidsStyles = "true";
+    document.head.append(style);
+  }
+  const links = [
+    navLink("home.html", "bi-house-fill", "Home", page === "home"),
+    ...(window.vividKidsProfile?.searchEnabled === false ? [] : [navLink("search.html", "bi-search", "Find a story", page === "search")]),
+    navLink("library.html", "bi-bookmark-fill", "My library", page === "library"),
+    navLink("profiles.html", "bi-person-circle", "Switch profile", false)
+  ].join("");
+  const desktop = document.querySelector(".vivid-nav, .vivid-unified-nav");
+  if (desktop) {
+    desktop.replaceChildren();
+    const brand = document.createElement("a");
+    brand.className = "vivid-brand";
+    brand.href = "home.html";
+    brand.textContent = "Vivid Kids";
+    desktop.append(brand);
+    const menu = document.createElement("div");
+    menu.className = "vivid-navlinks";
+    menu.innerHTML = links;
+    desktop.append(menu);
+  }
+  let mobile = document.querySelector(".vivid-mobile-nav");
+  if (!mobile) {
+    mobile = document.createElement("nav");
+    mobile.className = "vivid-mobile-nav";
+    mobile.setAttribute("aria-label", "Kids navigation");
+    document.body.append(mobile);
+  }
+  mobile.innerHTML = links;
+  mobile.classList.add("vivid-v2-mobile-nav", "vivid-kids-navigation");
+  document.querySelectorAll(".vivid-native-more-menu").forEach(item => item.remove());
+  document.querySelectorAll("#release-alert-button, .vivid-notification-button, [data-vivid-language], .vivid-language-selector").forEach(item => item.remove());
+}
+
 function syncNavigation() {
-  // The household selector is a required step before entering the app. Do not
-  // render global navigation there: its links are protected by the profile
-  // guard and would immediately send an unselected viewer back to this page.
   if (currentPage() === "profiles") {
     document.querySelectorAll(".vivid-mobile-nav, .vivid-native-more-menu").forEach(item => item.remove());
+    return;
+  }
+  if (window.vividKidsMode === true) {
+    syncKidsNavigation();
     return;
   }
   syncDesktopNavigation();
@@ -553,6 +595,22 @@ async function enforceProfileSelection(user) {
     return;
   }
 
+  // Profile mode comes only from the server-issued custom-token claim. Apply
+  // the Kids route boundary before loading any page-specific experience.
+  const claimedKids = tokenResult.claims.isKids === true;
+  if (claimedKids) {
+    window.vividKidsMode = true;
+    window.vividKidsProfile = { ageBand: "little", searchEnabled: false, autoplayEnabled: false };
+    document.documentElement.dataset.vividKids = "true";
+    document.body.dataset.vividKids = "true";
+    const allowedKidsPages = new Set(["home.html", "search.html", "title.html", "watch.html", "library.html", "profiles.html"]);
+    if (!allowedKidsPages.has(page)) {
+      window.location.replace("home.html");
+      return;
+    }
+    syncNavigation();
+  }
+
   // The Firebase custom-token claim is the server-issued source of truth.
   // Browser storage is only a convenience and can be unavailable or evicted
   // by Safari; never bounce a valid profile session back to the selector just
@@ -563,6 +621,10 @@ async function enforceProfileSelection(user) {
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(claimedProfileId)) {
     clearActiveProfileId(activeUser.uid);
     redirectToProfiles();
+    return;
+  }
+  if (page === "parent-controls.html" && claimedProfileId !== "owner") {
+    window.location.replace("profiles.html");
     return;
   }
   clearProfileGateRedirect(activeUser.uid);
@@ -586,6 +648,14 @@ async function enforceProfileSelection(user) {
     // Network/App Check/edge failures are not evidence of a bad profile.
     // Keep the already-authenticated route instead of bouncing between pages.
     console.warn("Vivid profile verification is temporarily unavailable; preserving the selected route:", error);
+    if (claimedKids && page === "search.html") {
+      window.location.replace("home.html");
+      return;
+    }
+    if (claimedKids && page === "home.html") {
+      window.vividKidsProfileReady = true;
+      window.dispatchEvent(new CustomEvent("vivid:kids-profile-ready", { detail: window.vividKidsProfile }));
+    }
     if (typeof tokenResult.claims.profileSessionId === "string") {
       try {
         if (!await validateProfileSession(activeUser, activeId)) {
@@ -604,6 +674,37 @@ async function enforceProfileSelection(user) {
     clearActiveProfileId(activeUser.uid);
     redirectToProfiles();
     return;
+  }
+  if (page === "parent-controls.html" && activeProfile.isOwner !== true) {
+    window.location.replace("profiles.html");
+    return;
+  }
+
+  if (claimedKids || activeProfile.isKids === true) {
+    const kidsPolicyConfirmed = claimedKids === (activeProfile.isKids === true);
+    window.vividKidsProfile = kidsPolicyConfirmed ? {
+      ageBand: activeProfile.kidsAgeBand || "older",
+      searchEnabled: activeProfile.kidsSearchEnabled === true,
+      autoplayEnabled: activeProfile.kidsAutoplayEnabled === true
+    } : { ageBand: "little", searchEnabled: false, autoplayEnabled: false };
+    window.vividKidsProfileReady = true;
+    syncNavigation();
+    if (page === "search.html" && !window.vividKidsProfile.searchEnabled) {
+      window.location.replace("home.html");
+      return;
+    }
+    window.dispatchEvent(new CustomEvent("vivid:kids-profile-ready", { detail: window.vividKidsProfile }));
+  }
+  if (activeProfile.isKids === true) {
+    window.vividKidsMode = true;
+    document.documentElement.dataset.vividKids = "true";
+    document.body.dataset.vividKids = "true";
+    const allowedKidsPages = new Set(["home.html", "search.html", "title.html", "watch.html", "library.html", "profiles.html"]);
+    if (!allowedKidsPages.has(page)) {
+      window.location.replace("home.html");
+      return;
+    }
+    syncNavigation();
   }
   if (activeProfile.hasPin) {
     if (typeof tokenResult.claims.profileSessionId !== "string") {

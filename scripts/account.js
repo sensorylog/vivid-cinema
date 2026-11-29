@@ -2,6 +2,8 @@ import { auth, db } from "./firebase.js";
 import { EmailAuthProvider, GoogleAuthProvider, onAuthStateChanged, reauthenticateWithCredential, reauthenticateWithPopup, sendPasswordResetEmail, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import { doc, getDoc, serverTimestamp, setDoc } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { getLocalLibrary, syncLibraryForUser } from "./library.js";
+import { fetchProfiles } from "./profile-manager.js";
+import { PROFILE_AVATARS } from "./profile-schema.js";
 
 const $ = (id) => document.getElementById(id);
 const statusEl = $("account-status");
@@ -99,6 +101,92 @@ function refreshSaveState() {
 function snapshotForm() {
   initialValues = getFormValues();
   refreshSaveState();
+}
+
+function renderHouseholdProfiles(profiles) {
+  const list = $("household-profile-list");
+  const profileCount = $("household-profile-count");
+  const kidsCount = $("household-kids-count");
+  const protectedCount = $("household-protected-count");
+  const status = $("household-status");
+  if (!list) return;
+  const safeProfiles = Array.isArray(profiles) ? profiles : [];
+  if (profileCount) profileCount.textContent = String(safeProfiles.length);
+  if (kidsCount) kidsCount.textContent = String(safeProfiles.filter(profile => profile.isKids).length);
+  if (protectedCount) protectedCount.textContent = String(safeProfiles.filter(profile => profile.hasPin).length);
+  list.replaceChildren();
+  if (!safeProfiles.length) {
+    const empty = document.createElement("p");
+    empty.className = "account-household-loading";
+    empty.textContent = "No profiles found yet. Create separate spaces for everyone in your household.";
+    list.append(empty);
+    return;
+  }
+  for (const profile of safeProfiles) {
+    const row = document.createElement("div");
+    row.className = "account-household-profile";
+    const avatar = document.createElement("span");
+    avatar.className = "account-household-avatar";
+    const identity = PROFILE_AVATARS.find(item => item.id === profile.avatarId) || PROFILE_AVATARS[0];
+    avatar.dataset.avatarId = identity.id;
+    const avatarIndex = Math.max(0, PROFILE_AVATARS.findIndex(item => item.id === identity.id));
+    avatar.style.setProperty("--avatar-x", ((avatarIndex % 4) * 100 / 3) + "%");
+    avatar.style.setProperty("--avatar-y", (Math.floor(avatarIndex / 4) * 100 / 3) + "%");
+    avatar.setAttribute("aria-label", identity.label + ". " + identity.personality);
+    const copy = document.createElement("span");
+    copy.className = "account-household-copy";
+    const name = document.createElement("strong");
+    name.textContent = profile.name;
+    const detail = document.createElement("small");
+    detail.textContent = profile.isOwner
+      ? "Main Profile · Account owner"
+      : profile.isKids
+        ? "Kids Profile · " + ({"little":"0–5","younger":"6–8","older":"9–12","teens":"13–17"}[profile.kidsAgeBand] || "9–12")
+        : identity.label + " · " + identity.personality;
+    copy.append(name, detail);
+    const badges = document.createElement("span");
+    badges.className = "account-household-badges";
+    if (profile.isKids) {
+      const kids = document.createElement("span");
+      kids.className = "account-household-badge";
+      kids.textContent = "Kids";
+      badges.append(kids);
+    }
+    if (profile.hasPin) {
+      const pin = document.createElement("span");
+      pin.className = "account-household-badge is-protected";
+      pin.textContent = "PIN";
+      badges.append(pin);
+    }
+    if (!badges.childElementCount) {
+      const type = document.createElement("span");
+      type.className = "account-household-badge";
+      type.textContent = profile.isOwner ? "Owner" : "Standard";
+      badges.append(type);
+    }
+    row.append(avatar, copy, badges);
+    list.append(row);
+  }
+  if (status) status.textContent = safeProfiles.length + " of 5 household profiles in use.";
+}
+
+async function loadHouseholdProfiles() {
+  const list = $("household-profile-list");
+  const status = $("household-status");
+  try {
+    const result = await withTimeout(fetchProfiles(), 18000, "Household profiles took too long to load.");
+    renderHouseholdProfiles(result.profiles);
+  } catch (error) {
+    console.warn("Vivid household profile summary unavailable:", error);
+    if (list) {
+      list.replaceChildren();
+      const message = document.createElement("p");
+      message.className = "account-household-loading";
+      message.textContent = "Household details are temporarily unavailable. You can still manage profiles securely.";
+      list.append(message);
+    }
+    if (status) status.textContent = "Could not load profile counts. Retry from Manage profiles.";
+  }
 }
 
 function renderCounts(library) {
@@ -366,6 +454,20 @@ async function startAccountAuthObserver() {
       window.location.replace("login.html");
       return;
     }
+    const parentControlsLink = $("parent-controls-link");
+    const householdParentLink = $("household-parent-controls");
+    let isMainProfile = false;
+    try {
+      const claims = (await user.getIdTokenResult()).claims;
+      isMainProfile = claims.profileId === "owner" && claims.isKids !== true;
+    } catch {}
+    if (parentControlsLink) parentControlsLink.hidden = !isMainProfile;
+    if (householdParentLink) householdParentLink.hidden = !isMainProfile;
+    const householdSection = $("household-section");
+    if (householdSection) householdSection.hidden = !isMainProfile;
+    const householdNav = $("household-nav");
+    if (householdNav) householdNav.hidden = !isMainProfile;
+    if (isMainProfile) void loadHouseholdProfiles();
     // Keep the account usable while Firestore restores or fetches profile data.
     renderSignedInIdentity(user);
     setSyncStatus("Library on this device", "Your account is signed in; cloud details are loading.", "idle");

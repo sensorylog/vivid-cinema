@@ -47,7 +47,7 @@ function safeDetails(details = {}) {
   return safe;
 }
 export async function trackPulseEvent(event, details = {}) {
-  if (!/^[a-z][a-z0-9_]{1,59}$/.test(event) || !uid || !started) return false;
+  if (window.vividKidsMode === true || !/^[a-z][a-z0-9_]{1,59}$/.test(event) || !uid || !started) return false;
   try {
     await addDoc(collection(activeDb, "analyticsEvents"), {
       event, platform, userId: uid, sessionId: getSessionId(),
@@ -95,9 +95,27 @@ function beginTracking(user, targetDb, anonymous) {
     }
   }
 }
-onAuthStateChanged(auth, user => {
+onAuthStateChanged(auth, async user => {
   if (user && !user.isAnonymous) {
     preferredIdentity = "account";
+    try {
+      const token = await user.getIdTokenResult();
+      if (token.claims?.isKids === true) {
+        window.vividKidsMode = true;
+        uid = null;
+        started = false;
+        activeIdentityKey = null;
+        return;
+      }
+    } catch (error) {
+      // Do not collect product analytics if a signed-in profile cannot be classified.
+      uid = null;
+      started = false;
+      activeIdentityKey = null;
+      console.warn("[Vivid Pulse] Tracking paused while profile mode is verified.", error);
+      return;
+    }
+    if (window.vividKidsMode === true) return;
     beginTracking(user, db, false);
     return;
   }

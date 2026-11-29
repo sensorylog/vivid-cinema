@@ -55,7 +55,10 @@ function say(message, error = false) {
 }
 function avatarNode(profile, large = false) {
   const avatarIndex = Math.max(0, PROFILE_AVATARS.findIndex(avatar => avatar.id === profile.avatarId));
+  const avatarIdentity = PROFILE_AVATARS[avatarIndex];
   const wrapper = document.createElement("span");
+  wrapper.dataset.avatarId = avatarIdentity?.id || "aurora";
+  wrapper.title = avatarIdentity ? avatarIdentity.label + " — " + avatarIdentity.personality : "Vivid character";
   wrapper.className = "profile-avatar";
   wrapper.style.setProperty("--avatar-x", ((avatarIndex % 4) * 100 / 3) + "%");
   wrapper.style.setProperty("--avatar-y", (Math.floor(avatarIndex / 4) * 100 / 3) + "%");
@@ -83,7 +86,8 @@ function renderProfiles() {
     const card = document.createElement("button");
     card.type = "button";
     card.className = "profile-card";
-    card.setAttribute("aria-label", (manageMode ? "Edit " : "Choose ") + profile.name);
+    const avatarIdentity = PROFILE_AVATARS.find(item => item.id === profile.avatarId) || PROFILE_AVATARS[0];
+    card.setAttribute("aria-label", (manageMode ? "Edit " : "Choose ") + profile.name + ". " + avatarIdentity.label + ". " + avatarIdentity.personality);
     const avatar = avatarNode(profile);
     if (manageMode) {
       const edit = document.createElement("span");
@@ -102,12 +106,15 @@ function renderProfiles() {
     }
     const meta = document.createElement("span");
     meta.className = "profile-card-meta";
-    meta.textContent = profile.isOwner ? "Account owner" : profile.isKids ? "Kids profile" : profile.hasPin ? "PIN protected" : "Vivid profile";
-    card.append(avatar,name,meta);
+    meta.textContent = profile.isOwner ? "Account owner" : profile.isKids ? "Kids · " + ({ little: "0–5", younger: "6–8", older: "9–12", teens: "13–17" }[profile.kidsAgeBand] || "9–12") : profile.hasPin ? "PIN protected" : "Vivid profile";
+    const personality = document.createElement("span");
+    personality.className = "profile-card-personality";
+    personality.textContent = avatarIdentity.label + " · " + avatarIdentity.personality;
+    card.append(avatar,name,meta,personality);
     card.addEventListener("click", () => manageMode ? openEditor(profile) : chooseProfile(profile));
     grid.append(card);
   }
-  if (profiles.length < MAX_PROFILES) {
+  if (profiles.length < MAX_PROFILES && window.vividKidsMode !== true) {
     const add = document.createElement("button");
     add.type = "button";
     add.className = "profile-card profile-add";
@@ -138,6 +145,28 @@ function selectCollectionAvatar(avatarId, restoreFocus = false) {
   renderGallery();
   if (restoreFocus) gallery.querySelector('[data-avatar-id="' + avatarId + '"]')?.focus();
 }
+function renderAvatarPreview() {
+  const avatar = PROFILE_AVATARS.find(item => item.id === selectedAvatar) || PROFILE_AVATARS[0];
+  const art = $("profile-avatar-preview-art");
+  art.replaceChildren();
+  art.className = "profile-avatar-preview-art";
+  if (selectedAvatarData || selectedAvatarUrl) {
+    const image = document.createElement("img");
+    image.src = selectedAvatarData || selectedAvatarUrl;
+    image.alt = "";
+    image.referrerPolicy = "no-referrer";
+    art.append(image);
+  } else {
+    art.classList.add("profile-avatar-art");
+    art.style.setProperty("--avatar-x", ((PROFILE_AVATARS.indexOf(avatar) % 4) * 100 / 3) + "%");
+    art.style.setProperty("--avatar-y", (Math.floor(PROFILE_AVATARS.indexOf(avatar) / 4) * 100 / 3) + "%");
+  }
+  $("profile-avatar-preview-name").textContent = nameInput.value.trim() || "Your profile";
+  $("profile-avatar-preview-personality").textContent = avatar.label + " · " + avatar.personality;
+}
+
+nameInput.addEventListener("input", renderAvatarPreview);
+
 function renderGallery() {
   gallery.replaceChildren();
   const selectedIndex = PROFILE_AVATARS.findIndex(avatar =>
@@ -154,7 +183,15 @@ function renderGallery() {
     button.style.setProperty("--avatar-y", (Math.floor(index / 4) * 100 / 3) + "%");
     button.setAttribute("role","radio");
     button.setAttribute("aria-checked",String(selectedAvatarSource === "collection" && selectedAvatar === avatar.id));
-    button.setAttribute("aria-label",avatar.label);
+    button.setAttribute("aria-label", avatar.label + ". " + avatar.personality);
+    const identity = document.createElement("span");
+    identity.className = "avatar-choice-identity";
+    const name = document.createElement("strong");
+    name.textContent = avatar.label;
+    const personality = document.createElement("small");
+    personality.textContent = avatar.personality;
+    identity.append(name, personality);
+    button.append(identity);
     button.addEventListener("click",() => selectCollectionAvatar(avatar.id, true));
     button.addEventListener("keydown", event => {
       let nextIndex = index;
@@ -168,8 +205,10 @@ function renderGallery() {
     });
     gallery.append(button);
   });
+  renderAvatarPreview();
 }
 function openEditor(profile = null) {
+  if (window.vividKidsMode === true) return;
   editingId = profile?.id || null;
   selectedAvatar = profile?.avatarId || "aurora";
   selectedAvatarData = profile?.avatarData || "";
@@ -177,6 +216,8 @@ function openEditor(profile = null) {
   selectedAvatarSource = profile?.avatarSource || (selectedAvatarData ? "upload" : selectedAvatarUrl ? "google" : "collection");
   nameInput.value = profile?.name || "";
   $("profile-is-kids").checked = profile?.isKids === true;
+  $("profile-kids-age-band").value = profile?.kidsAgeBand || "older";
+  $("profile-kids-search").checked = profile?.kidsSearchEnabled ?? ($("profile-kids-age-band").value !== "little");
   $("profile-movie-rating").value = profile?.movieRatingLimit || (profile?.isKids ? "PG" : "NC-17");
   $("profile-tv-rating").value = profile?.tvRatingLimit || (profile?.isKids ? "TV-PG" : "TV-MA");
   const blockedGenres = new Set((profile?.blockedGenreIds || (profile?.isKids ? [27,53,80,10752] : [])).map(String));
@@ -341,6 +382,7 @@ $("profile-signout").addEventListener("click",async() => {
   catch(error) { button.disabled = false; say(error.message || "Could not sign out. Please try again.",true); }
 });
 $("manage-toggle").addEventListener("click",() => {
+  if (window.vividKidsMode === true) return;
   manageMode = !manageMode;
   $("manage-toggle").textContent = manageMode ? "Done" : "Manage profiles";
   $("profile-heading").textContent = manageMode ? "Manage profiles" : "Who's watching?";
@@ -564,6 +606,7 @@ photoInput.addEventListener("change",async() => {
     const label = document.createElement("span"); label.textContent = "Custom photo ready";
     photoPreview.append(img,label);
     photoPreview.hidden = false;
+    renderAvatarPreview();
     editorStatus.textContent = "";
   } catch(error) { editorStatus.textContent = error.message; photoInput.value = ""; }
 });
@@ -580,7 +623,15 @@ form.addEventListener("submit",async event => {
     if (blockedTitles.some(value => !/^(movie|tv):[1-9][0-9]{0,11}$/.test(value))) throw new Error("Use movie:ID or tv:ID for blocked titles.");
     const payload = { name, avatarId: selectedAvatar, avatarData: selectedAvatarData, avatarUrl: selectedAvatarUrl, avatarSource: selectedAvatarSource };
     const editingProfile = profiles.find(item => item.id === editingId);
-    if (isKids || editingProfile?.isKids) Object.assign(payload, { isKids, movieRatingLimit: $("profile-movie-rating").value, tvRatingLimit: $("profile-tv-rating").value, blockedGenreIds: [...$("profile-blocked-genres").selectedOptions].map(option => Number(option.value)), blockedTitles });
+    if (isKids || editingProfile?.isKids) Object.assign(payload, {
+      isKids,
+      kidsAgeBand: $("profile-kids-age-band").value,
+      kidsSearchEnabled: $("profile-kids-search").checked,
+      movieRatingLimit: $("profile-movie-rating").value,
+      tvRatingLimit: $("profile-tv-rating").value,
+      blockedGenreIds: [...$("profile-blocked-genres").selectedOptions].map(option => Number(option.value)),
+      blockedTitles
+    });
     if (editingId) await updateProfile(editingId,payload);
     else await createProfile(payload);
     await refreshProfiles();
@@ -602,7 +653,28 @@ deleteButton.addEventListener("click",async() => {
   } catch(error) { editorStatus.textContent = error.message || "Could not delete this profile."; }
   finally { saving = false; deleteButton.disabled = false; }
 });
-$("profile-is-kids").addEventListener("change", () => { const enabled=$("profile-is-kids").checked; $("profile-kids-settings").hidden=!enabled; if(enabled){if($("profile-movie-rating").value==="NC-17")$("profile-movie-rating").value="PG";if($("profile-tv-rating").value==="TV-MA")$("profile-tv-rating").value="TV-PG";if(!$("profile-blocked-genres").selectedOptions.length)[...$("profile-blocked-genres").options].forEach(option=>option.selected=["27","53","80","10752"].includes(option.value));} });
+function applyKidsAgeBandPreset() {
+  const preset = {
+    little: { movie: "G", tv: "TV-Y", search: false },
+    younger: { movie: "PG", tv: "TV-Y7", search: true },
+    older: { movie: "PG", tv: "TV-PG", search: true },
+    teens: { movie: "PG-13", tv: "TV-14", search: true }
+  }[$("profile-kids-age-band").value] || { movie: "PG", tv: "TV-PG", search: true };
+  $("profile-movie-rating").value = preset.movie;
+  $("profile-tv-rating").value = preset.tv;
+  $("profile-kids-search").checked = preset.search;
+}
+$("profile-kids-age-band").addEventListener("change", applyKidsAgeBandPreset);
+$("profile-is-kids").addEventListener("change", () => {
+  const enabled = $("profile-is-kids").checked;
+  $("profile-kids-settings").hidden = !enabled;
+  if (enabled) {
+    applyKidsAgeBandPreset();
+    if (!$("profile-blocked-genres").selectedOptions.length) {
+      [...$("profile-blocked-genres").options].forEach(option => option.selected = ["27","53","80","10752"].includes(option.value));
+    }
+  }
+});
 function showProfileLoadError(error) {
   grid.replaceChildren();
   const panel = document.createElement("div");
@@ -673,6 +745,16 @@ async function startProfileAuthObserver() {
         "Your Vivid sign-in is taking too long to verify. Check your connection and retry."
       );
       const active = profiles.find(item => item.id === String(tokenResult.claims.profileId || ""));
+      window.vividKidsMode = tokenResult.claims.isKids === true || active?.isKids === true;
+      if (window.vividKidsMode) {
+        document.documentElement.dataset.vividKids = "true";
+        document.body.dataset.vividKids = "true";
+        $("manage-toggle").hidden = true;
+        $("profile-signout").hidden = true;
+        $("profile-heading").textContent = "A parent is needed";
+        $("profile-subheading").textContent = "Ask a parent to enter the Main Profile PIN to switch profiles.";
+        renderProfiles();
+      }
       if (active?.hasPin) {
         if (!await validateProfileSession(user, active.id)) {
           await chooseProfile(active);
