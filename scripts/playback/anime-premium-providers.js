@@ -20,7 +20,7 @@ const PROVIDERS = Object.freeze([
   { id: "vidrift", label: "VidRift", origin: "https://embed.vidrift.net", kind: "either-tmdb", events: true, note: "TMDB/AniList · multi-server automatic failover" }
 ]);
 
-const cleanId = value => /^\\d{1,12}$/.test(String(value || "").trim()) ? String(value).trim() : "";
+const cleanId = value => /^\d{1,12}$/.test(String(value || "").trim()) ? String(value).trim() : "";
 const positive = (value, max) => Math.min(max, Math.max(1, Math.trunc(Number(value) || 1)));
 
 export function listAnimePremiumProviders() {
