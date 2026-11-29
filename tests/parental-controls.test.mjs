@@ -167,6 +167,8 @@ test("Kids autoplay is opt-in and parent controls persist on the server", async 
   assert.match(watch, /getParentalPlaybackPreferences/);
   assert.match(watch, /window\.vividKidsProfile\?\.autoplayEnabled !== true/);
   assert.match(parental, /Kids custom-token claim is never downgraded/);
+  assert.match(parental, /token\.claims\.isKids === true && currentProfile\.isKids !== true/);
+  assert.match(parental, /else if \(profileId === "owner"\)/);
   assert.match(parental, /kidsAutoplayEnabled: false/);
 });
 
@@ -190,5 +192,8 @@ test("Parent Control Centre retains PIN-backed profile security boundaries", asy
   assert.match(cloudPin, /kids-parent-pin-required/);
   assert.match(service, /requireUnlockedProfile\(db, user, user\.profileId\)/);
   assert.match(service, /Only the Main Profile can change Kids Mode and parental controls/);
+  assert.match(service, /profile-mode-changed/);
+  assert.match(service, /profileModeChanged/);
+  assert.match(service, /Could not revoke profile sessions after a viewing-mode change/);
   assert.match(parentScript, /claims\.profileId !== "owner"/);
 });
