@@ -34,7 +34,9 @@ export async function isVerifiedAdultAdsEligible() {
       return false;
     }
   })();
-  return eligibilityPromise;
+  const eligible = await eligibilityPromise;
+  if (!eligible) eligibilityPromise = null;
+  return eligible;
 }
 
 function hasPrivacyOptOut() {
@@ -42,6 +44,7 @@ function hasPrivacyOptOut() {
 }
 
 function mountAdultBanner(surface) {
+  if (activePlacement && !activePlacement.isConnected) activePlacement = null;
   if (activePlacement || hasPrivacyOptOut()) return;
   const page = document.body?.dataset.vividPage || "";
   if (!["search", "title", "watch"].includes(page)) return;
