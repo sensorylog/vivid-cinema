@@ -31,6 +31,8 @@ const MOVIESAPI_ORIGINS = new Set(["https://moviesapi.to", "https://www.moviesap
 try { VIDSRC_ORIGINS.add(new URL(VIVID_CONFIG.api.vidsrcEmbedBaseUrl || "https://vidsrc.sh").origin); } catch { /* Keep the known HTTPS provider allowlist. */ }
 let media = null;
 let details = null;
+let parentalPolicyReady = false;
+let parentalPolicyAllowed = false;
 let watchRoomScreeningValidated = false;
 let roomOpenPlayerWindow = null;
 let roomPlayerLayout = null;
@@ -317,6 +319,7 @@ function updateSourceLabel() {
 }
 
 function setPlayerSource(source, params, startAt = 0) {
+  if (!parentalPolicyReady || !parentalPolicyAllowed) return;
   const player = $("vidapi-player");
   const directPlayer = $("vivid-direct-player");
   if (!player || !params) return;
@@ -1105,6 +1108,13 @@ function renderShell(params) {
   let playerHasOpened = false;
   const openPlayerWindow = () => {
     if (!overlay) return;
+    if (!parentalPolicyReady || !parentalPolicyAllowed) {
+      if (status) {
+        status.textContent = "Checking viewing permissions. Playback will be available once this title is approved.";
+        status.hidden = false;
+      }
+      return;
+    }
     const restoringMiniPlayer = !isWatchRoomCinemaMode && overlay.classList.contains("is-minimized") && playerHasOpened;
     overlay.classList.remove("is-minimized");
     document.body.classList.remove("vivid-watch-room-player-minimized");
@@ -1632,11 +1642,18 @@ async function load() {
   renderShell(currentParams);
   try {
     details = currentParams.type === "tv" ? await tmdbApi.tvDetails(currentParams.id) : await tmdbApi.movieDetails(currentParams.id);
-    if (!await isTitleAllowed({ ...details, id: currentParams.id, media_type: currentParams.type })) { renderParentalBlock($("watch-content"), details?.name || details?.title || "This title"); return; }
+    if (!await isTitleAllowed({ ...details, id: currentParams.id, media_type: currentParams.type })) {
+      parentalPolicyReady = true;
+      parentalPolicyAllowed = false;
+      renderParentalBlock($("watch-content"), details?.name || details?.title || "This title");
+      return;
+    }
     const playbackPolicy = await getParentalPlaybackPreferences();
     window.vividKidsMode = playbackPolicy.isKids === true;
     window.vividKidsPlaybackPolicy = playbackPolicy;
     window.vividKidsProfile = { ...(window.vividKidsProfile || {}), autoplayEnabled: playbackPolicy.autoplayEnabled };
+    parentalPolicyAllowed = true;
+    parentalPolicyReady = true;
     if (isWatchRoomCinemaMode && watchRoomScreeningValidated) roomOpenPlayerWindow?.();
     media = normalizeMedia(details, currentParams.type);
     if (isLikelyAnime() && !isAnimePlayback()) {
