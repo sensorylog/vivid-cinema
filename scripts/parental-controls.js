@@ -114,9 +114,20 @@ async function getActiveProfile() {
 
 export async function getParentalPlaybackPreferences() {
   const profile = await getActiveProfile();
+  let claimedKids = false;
+  try {
+    const { auth } = await import("./firebase.js");
+    const token = await auth.currentUser?.getIdTokenResult();
+    claimedKids = token?.claims?.isKids === true;
+  } catch {
+    // The validated profile record remains a second, restrictive signal.
+  }
+  const isKids = claimedKids || profile?.isKids === true;
   return {
-    isKids: profile?.isKids === true,
-    autoplayEnabled: profile?.isKids === true && profile?.kidsAutoplayEnabled === true
+    isKids,
+    autoplayEnabled: isKids
+      ? profile?.isKids === true && profile?.kidsAutoplayEnabled === true
+      : true
   };
 }
 
