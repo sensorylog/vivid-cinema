@@ -26,6 +26,37 @@ function makeCard(item) {
   return link;
 }
 
+function makeHero(item) {
+  const section = document.createElement("section");
+  section.className = "vivid-kids-hero";
+  const link = document.createElement("a");
+  link.className = "vivid-kids-hero-link";
+  link.href = "title.html?id=" + encodeURIComponent(item.id) + "&type=" + (item.media_type === "tv" ? "tv" : "movie");
+  const image = document.createElement("img");
+  image.className = "vivid-kids-hero-art";
+  image.alt = "";
+  image.loading = "eager";
+  image.decoding = "async";
+  image.src = item.backdrop_path
+    ? "https://image.tmdb.org/t/p/w1280" + item.backdrop_path
+    : item.poster_path ? "https://image.tmdb.org/t/p/w780" + item.poster_path : "icons/vivid-icon.svg";
+  const copy = document.createElement("span");
+  copy.className = "vivid-kids-hero-copy";
+  const kicker = document.createElement("small");
+  kicker.textContent = "PICKED FOR YOUR ADVENTURE";
+  const title = document.createElement("strong");
+  title.textContent = item.title || "Your next adventure";
+  const overview = document.createElement("span");
+  overview.textContent = String(item.overview || "A new story is waiting to be discovered.").slice(0, 180);
+  const action = document.createElement("span");
+  action.className = "vivid-kids-hero-action";
+  action.textContent = "Explore story";
+  copy.append(kicker, title, overview, action);
+  link.append(image, copy);
+  section.append(link);
+  return section;
+}
+
 function makeShelf(label, description, items) {
   const section = document.createElement("section");
   section.className = "vivid-kids-shelf";
@@ -78,21 +109,29 @@ async function mountKidsHome(policy = {}) {
   root.append(loading);
   main.prepend(root);
   const categories = [
-    ["kidsFamily", "Animated adventures", "Colourful worlds, imaginative journeys and family-friendly stories."],
-    ["familyMovieNight", "Family favourites", "Stories selected for a shared movie night."],
-    ["fantasyAdventures", "Fantasy journeys", "Magical places, brave explorers and imaginative quests."]
+    ["kidsFamily", "Top 10 Kids on Vivid", "The most-loved family and animation picks for your age group", 10],
+    ["animatedHijinks", "Animated adventures", "Colourful worlds, funny characters and imaginative journeys"],
+    ["familyMovieNight", "Family movie night", "Big-hearted movies and series to enjoy together"],
+    ["fantasyAdventures", "Fantasy journeys", "Magical places, brave explorers and imaginative quests"],
+    ["comedy", "Funny stories", "Light-hearted laughs and playful characters"],
+    ["sciFi", "Space and discovery", "Curious worlds, friendly robots and big ideas"]
   ];
-  const shelves = await Promise.all(categories.map(async ([key, title, description]) => {
+  const shelves = await Promise.all(categories.map(async ([key, title, description, limit]) => {
     try {
       const result = await getCuratedPage(key, 1);
-      return makeShelf(title, description, result.items || []);
+      const safeItems = Array.isArray(result.items) ? result.items : [];
+      return { shelf: makeShelf(title, description, limit ? safeItems.slice(0, limit) : safeItems), items: safeItems };
     } catch (error) {
       console.warn("Kids catalogue shelf unavailable:", key, error);
-      return makeShelf(title, description, []);
+      return { shelf: makeShelf(title, description, []), items: [] };
     }
   }));
   loading.remove();
-  shelves.forEach(shelf => root.append(shelf));
+  const featured = shelves[0]?.items?.[0];
+  if (featured) root.insertBefore(makeHero(featured), shelves[0].shelf);
+  shelves.forEach(entry => root.append(entry.shelf));
+  document.documentElement.dataset.vividProfileGate = "ready";
+  document.documentElement.dataset.vividKidsHomeReady = "true";
 }
 
 window.addEventListener("vivid:kids-profile-ready", event => { void mountKidsHome(event.detail || {}); });
