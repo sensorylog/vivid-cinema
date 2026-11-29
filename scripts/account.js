@@ -5,9 +5,10 @@ import { doc, getDoc, serverTimestamp, setDoc } from "https://www.gstatic.com/fi
 import { getLocalLibrary, syncLibraryForUser } from "./library.js";
 import { fetchProfiles } from "./profile-manager.js";
 
+import { PROFILE_AVATARS } from "./profile-schema.js";
+
 // Kids Mode is temporarily unavailable in the product UI; keep its implementation for a future re-enable.
 const KIDS_MODE_ENABLED = false;
-import { PROFILE_AVATARS } from "./profile-schema.js";
 
 const $ = (id) => document.getElementById(id);
 const statusEl = $("account-status");
