@@ -253,3 +253,27 @@ test("TMDB serves a previous successful response during a temporary network outa
     clearTmdbCache();
   }
 });
+
+
+test("public landing page separates the paid full anime catalogue from free Vivid features", () => {
+  const landing = read("../index.html");
+  const css = stripComments(read("../styles/vivid-landing-final.css"));
+  const section = landing.slice(landing.indexOf('id="anime-premium"'), landing.indexOf('id="why-vivid"'));
+  assert.ok(section.includes("VIVID ANIME PREMIUM"));
+  assert.ok(section.includes("SUBSCRIPTION"));
+  assert.ok(section.includes("full anime catalogue"));
+  assert.ok(section.includes('href="anime-premium.html"'));
+  assert.ok(section.includes('href="anime-premium-membership.html"'));
+  assert.ok(section.includes("Vivid Cinema stays free."));
+  assert.ok(section.includes("Movies, TV discovery"));
+  assert.match(css, /\.landing-anime-premium-section/);
+  assert.match(css, /@media\(max-width:760px\)/);
+  assert.match(css, /prefers-reduced-motion:reduce/);
+});
+
+
+test("Anime Premium landing assets are included in the updated offline app shell", () => {
+  const sw = read("../service-worker.js");
+  assert.match(sw, /vivid-cinema-shell-v401/);
+  assert.match(sw, /\.\/styles\/vivid-landing-final\.css/);
+});

@@ -29,3 +29,15 @@ test("Player 2 publishes its selected provider identity without changing server 
   assert.match(source, /new CustomEvent\("vivid:player-adapter-selected",\s*\{ detail: \{ playerId: "player2", providerId: serverId \} \}\)/);
   assert.match(source, /buildTflixSecondaryServerUrl\(serverId, playbackParams\)/);
 });
+
+
+test("Player 2 recovers from a remembered server blocked for the current title", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const player = await readFile(new URL("../scripts/playback/tflix-secondary-player.js", import.meta.url), "utf8");
+  assert.match(player, /if \(blockedServers\.has\(selectedServer\)\)/);
+  assert.match(player, /SERVERS\.find\(server => !blockedServers\.has\(server\.id\)\)/);
+  assert.match(player, /rememberServer\(selectedServer\)/);
+  assert.match(player, /episodeListRequest/);
+  assert.match(player, /request !== episodeListRequest/);
+  assert.match(player, /episodeListRequest\+\+/);
+});

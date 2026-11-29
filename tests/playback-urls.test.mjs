@@ -85,3 +85,10 @@ test("Kids autoplay stays disabled across supported embed providers", () => {
     else globalThis.window = originalWindow;
   }
 });
+
+
+test("primary player URL builders reject malformed media routes and clamp episode coordinates", () => {
+  assert.equal(buildVidapiEmbedUrl({ id: "550", type: "person" }), "");
+  assert.equal(buildVidapiEmbedUrl({ id: "1234567890123", type: "movie" }), "");
+  assert.equal(buildVidapiEmbedUrl({ id: "1399", type: "tv", season: 101, episode: 10001 }), "https://vaplayer.ru/embed/tv/1399/100/10000?autoplay=1&controls=1&overlay=1");
+});

@@ -70,3 +70,10 @@ test("provider event capability is explicit so only event-capable sources use au
     assert.equal(providers[id].events, false, id + " should use manual fallback");
   }
 });
+
+
+test("Premium provider routes reject unsupported media types and clamp episode coordinates", () => {
+  assert.equal(buildAnimePremiumProviderUrl("vidapi", { ...episode, mediaType: "person" }), "");
+  assert.equal(buildAnimePremiumProviderUrl("vidapi", { ...episode, tmdbId: "1234567890123" }), "");
+  assert.equal(buildAnimePremiumProviderUrl("vidapi", { ...episode, season: 101, episode: 10001 }), "https://vaplayer.ru/embed/tv/12345/100/10000?autoplay=1&controls=1&overlay=1");
+});

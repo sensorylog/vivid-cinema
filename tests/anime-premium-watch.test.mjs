@@ -113,3 +113,13 @@ test("profile changes leave premium anime playback before loading another profil
   assert.match(script, /vivid:profile-changed/);
   assert.match(script, /window\.location\.replace\("home\.html"\)/);
 });
+
+
+test("switching Premium providers does not treat the about:blank reset as provider navigation", () => {
+  const start = script.indexOf("function activateProvider(providerId)");
+  const end = script.indexOf("function fallbackToNextPlaybackServer", start);
+  const activation = script.slice(start, end);
+  assert.doesNotMatch(activation, /frame\.src = "about:blank"/);
+  assert.match(activation, /frame\.src = provider\.url/);
+  assert.match(activation, /generation === providerRequestId/);
+});

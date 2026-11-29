@@ -20,8 +20,8 @@ const PROVIDERS = Object.freeze([
   { id: "vidrift", label: "VidRift", origin: "https://embed.vidrift.net", kind: "either-tmdb", events: true, note: "TMDB/AniList · multi-server automatic failover" }
 ]);
 
-const cleanId = value => /^\d+$/.test(String(value || "").trim()) ? String(value).trim() : "";
-const positive = value => Math.max(1, Math.trunc(Number(value) || 1));
+const cleanId = value => /^\d{1,12}$/.test(String(value || "").trim()) ? String(value).trim() : "";
+const positive = (value, max) => Math.min(max, Math.max(1, Math.trunc(Number(value) || 1)));
 
 export function listAnimePremiumProviders() {
   return PROVIDERS.map(item => ({ ...item }));
@@ -37,12 +37,12 @@ export function buildAnimePremiumProviderUrl(providerId, {
   season = 1, episode = 1, track = "sub"
 } = {}) {
   const provider = PROVIDERS.find(item => item.id === providerId);
-  if (!provider) return "";
+  if (!provider || !["movie", "tv"].includes(mediaType)) return "";
   const tmdb = cleanId(tmdbId);
   const ani = cleanId(aniListId);
   const mal = cleanId(malId);
-  const ep = positive(episode);
-  const s = positive(season);
+  const ep = positive(episode, 10000);
+  const s = positive(season, 100);
   const audio = track === "dub" ? "dub" : "sub";
   const isMovie = mediaType === "movie";
 
@@ -92,9 +92,8 @@ export function buildAnimePremiumProviderUrl(providerId, {
 }
 
 export function resolveAnimePremiumProviderOptions(args = {}) {
-  return PROVIDERS.map(provider => ({
-    ...provider,
-    url: buildAnimePremiumProviderUrl(provider.id, args),
-    available: Boolean(buildAnimePremiumProviderUrl(provider.id, args))
-  }));
+  return PROVIDERS.map(provider => {
+    const url = buildAnimePremiumProviderUrl(provider.id, args);
+    return { ...provider, url, available: Boolean(url) };
+  });
 }
