@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { tmdb, clearTmdbCache } from "../scripts/tmdb.js";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
@@ -209,4 +210,46 @@ test("Home shelves expose a real retry action after an initial catalogue failure
   assert.match(script, /data-retry-section/);
   assert.match(script, /void loadSectionBatch\(\[key\]\)/);
   assert.match(script, /Retry section/);
+});
+
+
+test("TMDB retries a transient upstream failure before returning catalogue data", async () => {
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls += 1;
+    if (calls === 1) return { ok: false, status: 503, headers: { get: () => null } };
+    return { ok: true, status: 200, json: async () => ({ results: [{ id: 42 }] }) };
+  };
+  try {
+    const result = await tmdb("test/retry", { q: "resilience" }, { cache: false, timeoutMs: 1500 });
+    assert.equal(calls, 2);
+    assert.equal(result.results[0].id, 42);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("TMDB serves a previous successful response during a temporary network outage", async () => {
+  const originalFetch = globalThis.fetch;
+  const originalNow = Date.now;
+  let calls = 0;
+  clearTmdbCache();
+  globalThis.fetch = async () => {
+    calls += 1;
+    if (calls === 1) return { ok: true, status: 200, json: async () => ({ results: [{ id: 77 }] }) };
+    throw new TypeError("Network unavailable");
+  };
+  try {
+    const cached = await tmdb("test/stale", { q: "fallback" });
+    Date.now = () => originalNow() + 6 * 60 * 1000;
+    const fallback = await tmdb("test/stale", { q: "fallback" });
+    assert.equal(fallback.results[0].id, 77);
+    assert.equal(calls, 4);
+    assert.equal(cached.results[0].id, 77);
+  } finally {
+    Date.now = originalNow;
+    globalThis.fetch = originalFetch;
+    clearTmdbCache();
+  }
 });
