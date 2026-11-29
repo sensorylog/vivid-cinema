@@ -80,6 +80,7 @@ test("HilltopAds Vivid Cinema Sponsored popunder is conservative and isolated", 
   assert.ok(advertising.includes("maxScriptLoadsPerVisitorMs: 24 * 60 * 60 * 1000"));
   assert.ok(advertising.includes('eligiblePages: Object.freeze(["home", "discover", "collection", "for-you", "anime"])'));
   assert.ok(advertising.includes("vivid:popunder:last-script-load"));
+  assert.match(advertising, /navigator\.globalPrivacyControl === true \|\| navigator\.doNotTrack === "1"/);
   assert.ok(advertising.includes("if (!config.eligiblePages.includes(page) || EXCLUDED_PAGES.has(page)) return;"));
   assert.ok(vendor.includes('"qty":1,"period":86400'));
   assert.ok(vendor.includes('"under":true'));
