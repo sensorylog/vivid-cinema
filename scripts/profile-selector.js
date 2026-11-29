@@ -218,7 +218,6 @@ function openEditor(profile = null) {
   $("profile-is-kids").checked = profile?.isKids === true;
   $("profile-kids-age-band").value = profile?.kidsAgeBand || "younger";
   $("profile-kids-search").checked = profile?.kidsSearchEnabled ?? ($("profile-kids-age-band").value !== "little");
-  $("profile-kids-autoplay").checked = profile?.kidsAutoplayEnabled === true;
   $("profile-movie-rating").value = profile?.movieRatingLimit || (profile?.isKids ? "PG" : "NC-17");
   $("profile-tv-rating").value = profile?.tvRatingLimit || (profile?.isKids ? "TV-PG" : "TV-MA");
   const blockedGenres = new Set((profile?.blockedGenreIds || (profile?.isKids ? [27,53,80,10752] : [])).map(String));
@@ -628,7 +627,6 @@ form.addEventListener("submit",async event => {
       isKids,
       kidsAgeBand: $("profile-kids-age-band").value,
       kidsSearchEnabled: $("profile-kids-search").checked,
-      kidsAutoplayEnabled: $("profile-kids-autoplay").checked,
       movieRatingLimit: $("profile-movie-rating").value,
       tvRatingLimit: $("profile-tv-rating").value,
       blockedGenreIds: [...$("profile-blocked-genres").selectedOptions].map(option => Number(option.value)),
