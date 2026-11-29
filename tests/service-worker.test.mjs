@@ -206,12 +206,12 @@ test("app shell includes current versioned assets without dropping existing cach
     "./scripts/tflix-hero.js?v=hero-fast-fallback-1",
     "./scripts/mascot-autoplay.js?v=2",
     "./scripts/app-shell.js?v=kids-gate-3",
-    "./scripts/kids-home.js?v=kids-catalogue-4",
+    "./scripts/kids-home.js?v=kids-catalogue-5",
     "./script.js?v=home-adult-gate-2",
     "./scripts/advertising.js?v=7",
     "./scripts/profile-selector.js?v=cartoon-openpeeps-1",
     "./styles/vivid-profile-selector.css?v=cartoon-openpeeps-1",
-    "./styles/vivid-kids-mode.css?v=2"
+    "./styles/vivid-kids-mode.css?v=3"
   ]) assert.ok(source.includes(JSON.stringify(current)), "Missing current asset: " + current);
 
   // Preserve older entries until all runtime consumers have been verified;
