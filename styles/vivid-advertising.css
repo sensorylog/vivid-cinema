@@ -49,3 +49,47 @@
 @media (prefers-reduced-motion: reduce) {
   .vivid-ad-slot__loading { background: rgba(255,255,255,.2); }
 }
+
+/* Premium editorial display placements: restrained chrome, clear disclosure,
+   responsive width, and no fixed-height clipping of provider creatives. */
+.vivid-sponsored-display-slot {
+  width: min(calc(100% - 36px), 760px);
+  margin: clamp(24px, 3.2vw, 42px) auto;
+  contain: layout style;
+}
+.vivid-sponsored-display-slot .vivid-ad-slot__label {
+  margin-left: 4px;
+  color: rgba(218, 226, 241, .54);
+  font-size: 9px;
+  letter-spacing: .19em;
+}
+.vivid-sponsored-display-slot__surface {
+  min-height: 0;
+  padding: clamp(8px, 1.4vw, 14px);
+  border: 1px solid rgba(180, 194, 220, .09);
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(255,255,255,.035), rgba(255,255,255,.012));
+  box-shadow: 0 12px 36px rgba(0,0,0,.12);
+}
+.vivid-sponsored-display-slot__surface > script { display: none !important; }
+.vivid-sponsored-display-slot__surface iframe,
+.vivid-sponsored-display-slot__surface img,
+.vivid-sponsored-display-slot__surface video {
+  display: block;
+  max-width: 100%;
+  margin-inline: auto;
+  border: 0;
+}
+.vivid-sponsored-display-slot:not(.is-loaded) .vivid-sponsored-display-slot__surface {
+  min-height: 4px;
+}
+@media (max-width: 640px) {
+  .vivid-sponsored-display-slot {
+    width: calc(100% - 28px);
+    margin: 22px auto 26px;
+  }
+  .vivid-sponsored-display-slot__surface {
+    padding: 6px;
+    border-radius: 12px;
+  }
+}
