@@ -141,6 +141,7 @@ function createNativePlacement(page, placement, index) {
 
     const script = document.createElement("script");
     script.async = true;
+    script.settings = {};
     script.setAttribute("fetchpriority", "low");
     script.dataset.cfasync = "false";
     script.src = unit.src;
@@ -329,7 +330,16 @@ async function initVividAdvertising() {
     return;
   }
   createNativePlacements();
-  createSponsoredDisplayPlacement(page);
+  if (page === "title") {
+    // Wait for title metadata so explicit-adult titles do not receive both
+    // the standard editorial banner and the separately gated adult creative.
+    window.addEventListener("vivid:title-ready", event => {
+      if (event.detail?.title?.adult === true) return;
+      createSponsoredDisplayPlacement(page);
+    }, { once: true });
+  } else {
+    createSponsoredDisplayPlacement(page);
+  }
   loadSocialBar();
 }
 
