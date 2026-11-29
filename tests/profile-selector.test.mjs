@@ -23,6 +23,8 @@ test("successful sign-in opens the Who's Watching profile selector by default", 
   assert.match(page, /id="profile-grid"/);
   assert.match(page, /Meet the character behind your profile/);
   assert.match(selector, /avatar-choice-identity/);
+  assert.match(selector, /function renderAvatarPreview/);
+  assert.match(page, /profile-avatar-preview-art/);
   assert.match(selector, /profile-card-personality/);
   assert.match(styles, /Vivid character collection/);
   assert.match(page, /profile-selector-watchdog\.js/);
