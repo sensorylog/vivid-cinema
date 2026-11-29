@@ -106,6 +106,10 @@ async function getActiveProfile() {
         blockedTitles: cachedTitles,
         allowUnrated: false
       };
+    } else if (token.claims.isKids === false) {
+      // A signed non-Kids claim is authoritative for this profile ID. Do not
+      // let an old cached Kids policy follow a user into an adult profile.
+      currentProfile = { id: profileId, isKids: false };
     } else if (profileId === "owner") {
       currentProfile = { id: profileId, isKids: false };
     } else if (cached?.id === profileId && cached.isKids === true) {
