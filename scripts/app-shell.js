@@ -649,6 +649,7 @@ async function enforceProfileSelection(user) {
       return;
     }
     if (claimedKids && page === "home.html") {
+      window.vividKidsProfileReady = true;
       window.dispatchEvent(new CustomEvent("vivid:kids-profile-ready", { detail: window.vividKidsProfile }));
     }
     if (typeof tokenResult.claims.profileSessionId === "string") {
@@ -676,6 +677,7 @@ async function enforceProfileSelection(user) {
       ageBand: activeProfile.kidsAgeBand || "younger",
       searchEnabled: activeProfile.kidsSearchEnabled === true
     };
+    window.vividKidsProfileReady = true;
     syncNavigation();
     if (page === "search.html" && !window.vividKidsProfile.searchEnabled) {
       window.location.replace("home.html");
