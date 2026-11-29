@@ -135,3 +135,45 @@ test("Kids experience preferences are server-persisted and search is route-gated
   assert.match(kidsHome, /getCuratedPage\(key, 1\)/);
   assert.match(home, /scripts\/kids-home\.js/);
 });
+
+
+test("Kids autoplay is opt-in and parent controls persist on the server", async () => {
+  const defaultKids = normalizeProfile("kids-default", { isKids: true });
+  const enabledKids = normalizeProfile("kids-enabled", { isKids: true, kidsAutoplayEnabled: true });
+  assert.equal(defaultKids.kidsAutoplayEnabled, false);
+  assert.equal(enabledKids.kidsAutoplayEnabled, true);
+  const [schema, service, parentPage, parentScript, shell, watch] = await Promise.all([
+    read("../scripts/profile-schema.js"),
+    read("../cloudflare/functions/lib/profile-service.js"),
+    read("../parent-controls.html"),
+    read("../scripts/parent-controls.js"),
+    read("../scripts/app-shell.js"),
+    read("../scripts/watch.js")
+  ]);
+  assert.match(schema, /kidsAutoplayEnabled: isKids \? data\.kidsAutoplayEnabled === true : true/);
+  assert.match(service, /kidsAutoplayEnabled: body\.kidsAutoplayEnabled \?\? existing\.kidsAutoplayEnabled/);
+  assert.match(service, /"kidsSearchEnabled","kidsAutoplayEnabled"/);
+  assert.match(parentPage, /id="parent-autoplay-enabled"/);
+  assert.match(parentScript, /claims\.profileId !== "owner"/);
+  assert.match(parentScript, /kidsAutoplayEnabled: \$\("parent-autoplay-enabled"\)\.checked/);
+  assert.match(parentScript, /allowUnrated: false/);
+  assert.match(shell, /page === "parent-controls\.html" && claimedProfileId !== "owner"/);
+  assert.match(shell, /page === "parent-controls\.html" && activeProfile\.isOwner !== true/);
+  assert.match(watch, /getParentalPlaybackPreferences/);
+  assert.match(watch, /window\.vividKidsProfile\?\.autoplayEnabled !== true/);
+});
+
+test("Parent Control Centre retains PIN-backed profile security boundaries", async () => {
+  const [pin, service, parentScript] = await Promise.all([
+    read("../api/profile-pin.js"),
+    read("../cloudflare/functions/lib/profile-service.js"),
+    read("../scripts/parent-controls.js")
+  ]);
+  assert.match(pin, /PIN_ATTEMPT_LIMIT = 5/);
+  assert.match(pin, /PIN_LOCKOUT_MS = 15 \* 60 \* 1000/);
+  assert.match(pin, /PIN_RATE_LIMIT = 30/);
+  assert.match(pin, /600000/);
+  assert.match(service, /requireUnlockedProfile\(db, user, user\.profileId\)/);
+  assert.match(service, /Only the Main Profile can change Kids Mode and parental controls/);
+  assert.match(parentScript, /claims\.profileId !== "owner"/);
+});
