@@ -137,7 +137,7 @@ function renderProfiles() {
     card.addEventListener("click", () => manageMode ? openEditor(profile) : chooseProfile(profile));
     grid.append(card);
   }
-  if (visibleProfiles.length < MAX_PROFILES && window.vividKidsMode !== true) {
+  if (profiles.length < MAX_PROFILES && window.vividKidsMode !== true) {
     const add = document.createElement("button");
     add.type = "button";
     add.className = "profile-card profile-add";
