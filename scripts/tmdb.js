@@ -33,7 +33,7 @@ async function fetchTmdbWithRetry(url,timeoutMs){
     const controller=new AbortController();
     const timeout=setTimeout(()=>controller.abort(),timeoutMs);
     try{
-      const response=await fetch(url,{signal:controller.signal,cache:"default",headers:{Accept:"application/json"}});
+      const response=await fetch(url,{signal:controller.signal,cache: "default",headers:{Accept:"application/json"}});
       if(!response.ok){
         const error=new Error("TMDB request failed: "+response.status);
         error.status=response.status;
