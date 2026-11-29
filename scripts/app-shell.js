@@ -36,7 +36,7 @@ let adultHomeExperienceLoaded = false;
 function loadAdultHomeExperience() {
   if (adultHomeExperienceLoaded || currentPage() !== "home" || window.vividKidsMode === true) return;
   adultHomeExperienceLoaded = true;
-  void import("../script.js?v=home-adult-gate-2").catch(error => console.warn("Vivid home catalogue unavailable:", error));
+  void import("../script.js?v=home-adult-gate-3").catch(error => console.warn("Vivid home catalogue unavailable:", error));
   void import("./home-optional-resources.js").catch(error => console.warn("Vivid home enhancements unavailable:", error));
   for (const src of ["./scripts/vivid-social-invite.js", "./scripts/mascot-autoplay.js?v=2"]) {
     const script = document.createElement("script");
