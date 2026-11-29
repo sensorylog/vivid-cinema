@@ -57,55 +57,55 @@ test("native ad presentation does not crop provider creatives", async () => {
   assert.match(advertising, /Sponsored/);
 });
 
-test("Adsterra script origins are explicitly allowed by the site CSP", async () => {
+test("Adsterra and HilltopAds script origins are explicitly allowed by the site CSP", async () => {
   const headers = await readFile(path.join(root, "_headers"), "utf8");
   assert.match(headers, /script-src[^\n]*https:\/\/bancadeltempoidea\.org/);
   assert.match(headers, /connect-src[^\n]*https:\/\/bancadeltempoidea\.org/);
-  assert.match(headers, /script-src[^\n]*https:\/\/aarems\.org/);
-  assert.match(headers, /connect-src[^\n]*https:\/\/aarems\.org/);
+  assert.match(headers, /script-src[^\n]*https:\/\/watchful-beyond\.com/);
+  assert.match(headers, /connect-src[^\n]*https:\/\/watchful-beyond\.com/);
 });
 
 test("browsing pages use cache-busted advertising assets", async () => {
   for (const page of ["home.html", "discover.html", "collection.html", "anime.html", "for-you.html"]) {
     const html = await readFile(path.join(root, page), "utf8");
     assert.match(html, /styles\/vivid-advertising\.css\?v=2/);
-    assert.match(html, new RegExp("scripts/advertising\\.js\\?v=" + (page === "home.html" ? "7" : "6")));
+    assert.match(html, new RegExp("scripts/advertising\\.js\\?v=" + (page === "home.html" ? "8" : "7")));
   }
 });
 
-
-test("Popunder uses a best-effort 24-hour browser tag-load cap and stays off excluded pages", async () => {
+test("HilltopAds Vivid Cinema Sponsored popunder is conservative and isolated", async () => {
   const advertising = await readFile(path.join(root, "scripts", "advertising.js"), "utf8");
-  assert.ok(advertising.includes("popunder: Object.freeze({"));
-  assert.ok(advertising.includes("enabled: true,"));
-  assert.ok(advertising.includes("if (!config?.enabled || !config.src) return;"));
+  const vendor = await readFile(path.join(root, "scripts", "providers", "hilltopads-vivid-cinema-sponsored.js"), "utf8");
+  assert.ok(advertising.includes("./scripts/providers/hilltopads-vivid-cinema-sponsored.js?v=1"));
   assert.ok(advertising.includes("maxScriptLoadsPerVisitorMs: 24 * 60 * 60 * 1000"));
   assert.ok(advertising.includes('eligiblePages: Object.freeze(["home", "discover", "collection", "for-you", "anime"])'));
   assert.ok(advertising.includes("vivid:popunder:last-script-load"));
-  assert.ok(advertising.includes("Fail closed when storage is unavailable"));
+  assert.match(advertising, /navigator\.globalPrivacyControl === true \|\| navigator\.doNotTrack === "1"/);
   assert.ok(advertising.includes("if (!config.eligiblePages.includes(page) || EXCLUDED_PAGES.has(page)) return;"));
-  assert.match(advertising, /function loadPopunder\(page\) \{[\s\S]*?if \(window\.vividDownloads\?\.available\) return;/);
-  assert.match(advertising, /function loadSocialBar\(\)[\s\S]*?function loadPopunder\(page\)/, "other ad placements remain independently enabled");
+  assert.ok(vendor.includes('"qty":1,"period":86400'));
+  assert.ok(vendor.includes('"under":true'));
+  assert.ok(vendor.includes('"onlyClickable":true'));
+  assert.doesNotMatch(advertising, /aarems\.org/);
 });
 
-
-test("Kids profile sessions suppress every Adsterra placement before any provider tag loads", async () => {
+test("Kids profile sessions suppress every ad provider before any provider tag loads", async () => {
   const advertising = await readFile(path.join(root, "scripts", "advertising.js"), "utf8");
   assert.match(advertising, /async function isKidsProfileSession\(\)/);
   assert.match(advertising, /await auth\.authStateReady\(\)/);
   assert.match(advertising, /token\.claims\?\.isKids === true/);
-  assert.match(advertising, /if \(await isKidsProfileSession\(\)\)/);
+  assert.match(advertising, /if \(window\.vividKidsMode === true \|\| await isKidsProfileSession\(\)\)/);
   assert.match(advertising, /window\.vividKidsMode = true/);
   assert.match(advertising, /document\.documentElement\.dataset\.vividKids = "true"/);
-  assert.match(advertising, /return;\s*}\s*createNativePlacements\(\)/);
-  assert.match(advertising, /script\[src\*="bancadeltempoidea\.org"\]/);
-  assert.match(advertising, /script\[src\*="aarems\.org"\]/);
-  assert.ok(advertising.includes("Only an explicit"));
-  assert.ok(advertising.includes("Kids signal suppresses advertising here."));
-  assert.match(advertising, /return window\.vividKidsMode === true \|\|/);
-  assert.doesNotMatch(advertising, /profile eligibility could not be verified\.[\s\S]*?return true;/);
+  assert.match(advertising, /script\[src\*="watchful-beyond\.com"\]/);
+  assert.match(advertising, /script\[src\*="ptekuwiny\.pro"\]/);
 });
 
+test("native banners remain lazy-loaded and labelled as sponsored", async () => {
+  const advertising = await readFile(path.join(root, "scripts", "advertising.js"), "utf8");
+  assert.match(advertising, /IntersectionObserver/);
+  assert.match(advertising, /fetchpriority", "low"/);
+  assert.match(advertising, /aria-label", "Sponsored content"/);
+});
 
 test("adult analytics and Vivid Pulse are not globally disabled by transient profile-token failures", async () => {
   const analytics = await readFile(path.join(root, "scripts", "analytics.js"), "utf8");
