@@ -16,6 +16,35 @@ let profileActivityProfileId = "";
 let profileActivityPingAt = 0;
 
 const NAV_STACK_KEY = "vivid:navigation-stack:v1";
+window.vividProfileGateReady = false;
+document.documentElement.dataset.vividProfileGate = "pending";
+
+function finishVividProfileGate() {
+  document.documentElement.dataset.vividProfileGate = "ready";
+  window.vividProfileGateReady = true;
+  window.dispatchEvent(new CustomEvent("vivid:profile-gate-ready"));
+  if (window.vividKidsMode !== true) loadAdultHomeExperience();
+}
+
+function afterVividProfileGate(callback) {
+  const run = () => { if (window.vividKidsMode !== true) callback(); };
+  if (window.vividProfileGateReady === true) { run(); return; }
+  window.addEventListener("vivid:profile-gate-ready", run, { once: true });
+}
+
+let adultHomeExperienceLoaded = false;
+function loadAdultHomeExperience() {
+  if (adultHomeExperienceLoaded || currentPage() !== "home" || window.vividKidsMode === true) return;
+  adultHomeExperienceLoaded = true;
+  void import("../script.js?v=home-adult-gate-2").catch(error => console.warn("Vivid home catalogue unavailable:", error));
+  void import("./home-optional-resources.js").catch(error => console.warn("Vivid home enhancements unavailable:", error));
+  for (const src of ["./scripts/vivid-social-invite.js", "./scripts/mascot-autoplay.js?v=2"]) {
+    const script = document.createElement("script");
+    script.src = src;
+    script.defer = true;
+    document.body.append(script);
+  }
+}
 
 function currentRoute() {
   return location.pathname + location.search + location.hash;
@@ -561,10 +590,7 @@ async function enforceProfileSelection(user) {
   if(profileEnforcementInFlight.has(uid))return profileEnforcementInFlight.get(uid);
   document.documentElement.dataset.vividProfileGate = "pending";
   const task=enforceProfileSelectionNow(user).then(() => {
-    if (document.documentElement.dataset.vividProfileGate !== "blocked" &&
-        window.vividKidsMode !== true) {
-      document.documentElement.dataset.vividProfileGate = "ready";
-    }
+    if (document.documentElement.dataset.vividProfileGate !== "blocked") finishVividProfileGate();
   }).finally(() => {
     if(profileEnforcementInFlight.get(uid)===task)profileEnforcementInFlight.delete(uid);
   });
@@ -785,7 +811,7 @@ function syncAccountNavigation() {
         });
         window.vividAuthUser = user || null;
         window.vividAuthResolved = true;
-        if (!user) document.documentElement.dataset.vividProfileGate = "ready";
+        if (!user) finishVividProfileGate();
         window.dispatchEvent(new CustomEvent("vivid:auth-ready", { detail: user || null }));
         if (user) void enforceProfileSelection(user);
       });
@@ -1143,11 +1169,11 @@ function initAppShell() {
       else window.setTimeout(callback, Math.min(timeout, 900));
     };
     scheduleIdle(() => { syncAccountNavigation(); }, 1200);
-    scheduleIdle(() => { void import("./google-tag.js").catch(() => {}); }, 1800);
-    scheduleIdle(() => { void import("./achievements.js").catch(error => console.warn("Vivid achievements could not initialize:", error)); }, 2200);
+    scheduleIdle(() => { afterVividProfileGate(() => { void import("./google-tag.js").catch(() => {}); }); }, 1800);
+    scheduleIdle(() => { afterVividProfileGate(() => { void import("./achievements.js").catch(error => console.warn("Vivid achievements could not initialize:", error)); }); }, 2200);
     scheduleIdle(() => { void import("./pwa.js").catch(error => console.warn("Vivid offline support could not initialize:", error)); }, 2400);
-    scheduleIdle(() => { void import("./analytics.js").catch(() => {}); }, 3000);
-    scheduleIdle(() => { void import("./vivid-pulse.js").catch(error => console.warn("Vivid background telemetry unavailable:", error)); }, 3800);
+    scheduleIdle(() => { afterVividProfileGate(() => { void import("./analytics.js").catch(() => {}); }); }, 3000);
+    scheduleIdle(() => { afterVividProfileGate(() => { void import("./vivid-pulse.js").catch(error => console.warn("Vivid background telemetry unavailable:", error)); }); }, 3800);
   });
 }
 
