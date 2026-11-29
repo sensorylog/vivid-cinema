@@ -67,3 +67,20 @@ test("parental controls cover every discovery, saved-library and playback entry 
   assert.match(pin, /kids-parent-pin-required/);
   assert.match(pin, /isKids: profileSnapshot\.data\(\)\?\.isKids === true/);
 });
+
+
+test("Kids mode has a restricted route boundary and dedicated navigation", async () => {
+  const shell = await read("../scripts/app-shell.js");
+  const kidsStyle = await read("../styles/vivid-kids-mode.css");
+  assert.match(shell, /const claimedKids = tokenResult\.claims\.isKids === true/);
+  assert.match(shell, /allowedKidsPages = new Set\(\["home\.html", "search\.html", "title\.html", "watch\.html", "library\.html", "profiles\.html"\]\)/);
+  assert.match(shell, /window\.location\.replace\("home\.html"\)/);
+  assert.match(shell, /function syncKidsNavigation\(\)/);
+  assert.match(shell, /Switch profile/);
+  assert.match(shell, /Find a story/);
+  assert.match(shell, /My library/);
+  assert.match(shell, /vivid-kids-welcome/);
+  assert.match(kidsStyle, /data-vivid-kids="true"/);
+  assert.match(kidsStyle, /vivid-kids-welcome/);
+  assert.match(kidsStyle, /vivid-kids-navigation/);
+});
