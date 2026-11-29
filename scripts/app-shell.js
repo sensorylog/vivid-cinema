@@ -648,6 +648,9 @@ async function enforceProfileSelection(user) {
       window.location.replace("home.html");
       return;
     }
+    if (claimedKids && page === "home.html") {
+      window.dispatchEvent(new CustomEvent("vivid:kids-profile-ready", { detail: window.vividKidsProfile }));
+    }
     if (typeof tokenResult.claims.profileSessionId === "string") {
       try {
         if (!await validateProfileSession(activeUser, activeId)) {
