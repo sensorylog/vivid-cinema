@@ -426,7 +426,7 @@ function syncKidsNavigation() {
   }
   const links = [
     navLink("home.html", "bi-house-fill", "Home", page === "home"),
-    navLink("search.html", "bi-search", "Find a story", page === "search"),
+    ...(window.vividKidsProfile?.searchEnabled === false ? [] : [navLink("search.html", "bi-search", "Find a story", page === "search")]),
     navLink("library.html", "bi-bookmark-fill", "My library", page === "library"),
     navLink("profiles.html", "bi-person-circle", "Switch profile", false)
   ].join("");
@@ -689,6 +689,7 @@ async function enforceProfileSelection(user) {
       window.location.replace("home.html");
       return;
     }
+    window.dispatchEvent(new CustomEvent("vivid:kids-profile-ready", { detail: window.vividKidsProfile }));
   }
   if (activeProfile.isKids === true) {
     window.vividKidsMode = true;
