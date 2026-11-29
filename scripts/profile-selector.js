@@ -5,6 +5,7 @@ import { normalizeAvatarUrl } from "./profile-schema.js";
 import { fetchProfiles, createProfile, updateProfile, deleteProfile, compressProfileImage, selectProfile, verifyProfilePin, setProfilePin, removeProfilePin, resetProfilePin, PROFILE_AVATARS, MAX_PROFILES } from "./profile-manager.js";
 
 const $ = id => document.getElementById(id);
+// Open Peeps by Pablo Stanley, public-domain CC0 artwork (commercial use permitted).
 const AVATAR_IMAGE_URLS = Object.freeze({
   aurora: "https://cdn.prod.website-files.com/5e51c674258ffe10d286d30a/5e535637d87131637b0e4379_peep-39.svg",
   ember: "https://cdn.prod.website-files.com/5e51c674258ffe10d286d30a/5e5354e49588e03c817d03a4_peep-33.svg",
@@ -21,7 +22,7 @@ const AVATAR_IMAGE_URLS = Object.freeze({
   solstice: "https://cdn.prod.website-files.com/5e51c674258ffe10d286d30a/5e5358c38e249393f1066ab8_peep-61.svg",
   comet: "https://cdn.prod.website-files.com/5e51c674258ffe10d286d30a/5e5354c88e249320e005285e_peep-32.svg",
   vortex: "https://cdn.prod.website-files.com/5e51c674258ffe10d286d30a/5e5358707371bb635d9f3338_peep-58.svg",
-  lumen: "https://cdn.prod.website-files.com/5e51c674258ffe10d286d30a/5e51c69e3373099212f05aaf_peep-1.png"
+  lumen: "https://cdn.prod.website-files.com/5e51c674258ffe10d286d30a/5e532a2aeba259dc7140a0e2_peep-1.svg"
 });
 const avatarImageUrl = avatar => AVATAR_IMAGE_URLS[avatar?.id] || AVATAR_IMAGE_URLS.aurora;
 const grid = $("profile-grid");
