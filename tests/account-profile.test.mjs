@@ -182,3 +182,17 @@ test("secondary profile library sync never initializes or migrates the owner pro
   );
   assert.match(syncBody, /if\(getActiveProfileId\(user\.uid\)!==profileId\)/);
 });
+
+
+test("Library startup waits for the first real cloud reconciliation and exposes retryable sync status", () => {
+  const library = readFileSync(new URL("../scripts/library.js", import.meta.url), "utf8");
+  const page = readFileSync(new URL("../scripts/library-page.js", import.meta.url), "utf8");
+  assert.match(library, /let authSyncReady=null/);
+  assert.match(library, /sync\.then\(resolve,reject\)/);
+  assert.match(library, /publishLibrarySyncStatus\("synced",user\)/);
+  assert.match(library, /publishLibrarySyncStatus\("error",user,error\)/);
+  assert.match(page, /await syncLibraryForUser\(auth\.currentUser\)/);
+  assert.match(page, /Your library is synced across profiles and devices/);
+  assert.match(page, /Cloud sync needs attention/);
+  assert.match(page, /library-sync-retry/);
+});
