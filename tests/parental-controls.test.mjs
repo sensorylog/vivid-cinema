@@ -164,8 +164,9 @@ test("Kids autoplay is opt-in and parent controls persist on the server", async 
 });
 
 test("Parent Control Centre retains PIN-backed profile security boundaries", async () => {
-  const [pin, service, parentScript] = await Promise.all([
+  const [pin, cloudPin, service, parentScript] = await Promise.all([
     read("../api/profile-pin.js"),
+    read("../cloudflare/functions/api/profile-pin.js"),
     read("../cloudflare/functions/lib/profile-service.js"),
     read("../scripts/parent-controls.js")
   ]);
@@ -173,6 +174,13 @@ test("Parent Control Centre retains PIN-backed profile security boundaries", asy
   assert.match(pin, /PIN_LOCKOUT_MS = 15 \* 60 \* 1000/);
   assert.match(pin, /PIN_RATE_LIMIT = 30/);
   assert.match(pin, /600000/);
+  assert.match(cloudPin, /PIN_ATTEMPT_LIMIT = 5/);
+  assert.match(cloudPin, /PIN_LOCKOUT_MS = 15 \\* 60 \\* 1000/);
+  assert.match(cloudPin, /SESSION_TTL_MS = 8 \\* 60 \\* 60 \\* 1000/);
+  assert.match(cloudPin, /SESSION_IDLE_TIMEOUT_MS = 30 \\* 60 \\* 1000/);
+  assert.match(cloudPin, /body\\.pinHash/);
+  assert.doesNotMatch(cloudPin, /body\\.pin\\b/);
+  assert.match(cloudPin, /kids-parent-pin-required/);
   assert.match(service, /requireUnlockedProfile\(db, user, user\.profileId\)/);
   assert.match(service, /Only the Main Profile can change Kids Mode and parental controls/);
   assert.match(parentScript, /claims\.profileId !== "owner"/);
