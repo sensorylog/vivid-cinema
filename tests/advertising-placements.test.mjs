@@ -105,3 +105,14 @@ test("native banners remain lazy-loaded and labelled as sponsored", async () => 
   assert.match(advertising, /fetchpriority", "low"/);
   assert.match(advertising, /aria-label", "Sponsored content"/);
 });
+
+test("adult analytics and Vivid Pulse are not globally disabled by transient profile-token failures", async () => {
+  const analytics = await readFile(path.join(root, "scripts", "analytics.js"), "utf8");
+  const googleTag = await readFile(path.join(root, "scripts", "google-tag.js"), "utf8");
+  const pulse = await readFile(path.join(root, "scripts", "vivid-pulse.js"), "utf8");
+  assert.match(analytics, /if \(window\.vividKidsMode === true\) return null;[\s\S]*?getAnalytics\(app\)/);
+  assert.match(googleTag, /if \(window\.vividKidsMode === true\) return;[\s\S]*?window\.__vividGtagLoaded = true/);
+  assert.match(pulse, /if \(window\.vividKidsMode === true\) return;[\s\S]*?beginTracking\(user, db, false\)/);
+  assert.match(analytics, /if \(window\.vividKidsMode === true\) return;/);
+  assert.match(pulse, /if \(window\.vividKidsMode === true \|\| !/);
+});
