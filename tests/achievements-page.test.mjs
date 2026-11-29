@@ -41,7 +41,7 @@ test("each catalog achievement has its own art treatment and gallery uses the li
 });
 
 
-test("account household summary is loaded only for the verified Main Profile", () => {
+test("household summary stays disabled while Kids Mode is paused", () => {
   const js = read("scripts/account.js");
   assert.match(js, /import \{ fetchProfiles \} from "\.\/profile-manager\.js"/);
   assert.match(js, /import \{ PROFILE_AVATARS \} from "\.\/profile-schema\.js"/);
