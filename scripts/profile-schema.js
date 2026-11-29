@@ -71,7 +71,7 @@ export function normalizeAvatarData(value) {
 export function normalizeProfile(profileId, data = {}) {
   const id = normalizeProfileId(profileId);
   const isKids = id !== OWNER_PROFILE_ID && data.isKids === true;
-  const kidsAgeBand = isKids && Object.hasOwn(KIDS_AGE_BANDS, data.kidsAgeBand) ? data.kidsAgeBand : (isKids ? "younger" : "");
+  const kidsAgeBand = isKids && Object.hasOwn(KIDS_AGE_BANDS, data.kidsAgeBand) ? data.kidsAgeBand : (isKids ? "older" : "");
   const kidsPreset = KIDS_AGE_BANDS[kidsAgeBand] || KIDS_AGE_BANDS.younger;
   return {
     id,
