@@ -121,7 +121,7 @@ function createWorkerHarness(fetchImpl, initialCache = new Map()) {
     Set,
     Error
   };
-  runInNewContext(source + "\nglobalThis.__worker = { networkFirst, staleWhileRevalidate, safeCachedResponse, cacheAssetsWithConcurrency, cacheShell, cacheOptionalShell };", context);
+  runInNewContext(source + "\nglobalThis.__worker = { networkFirst, staleWhileRevalidate, safeCachedResponse, cacheAssetsWithConcurrency, cacheShell, cacheOptionalShell, cacheFirst };", context);
   return { worker: context.__worker, cacheEntries, cacheKey, handlers };
 }
 
@@ -168,7 +168,7 @@ test("legacy MediaForge entry points are absent from the offline shell", async (
   await assert.rejects(access(path.join(root, "styles", "vivid-mediaforge.css")));
 });
 test("PWA registration does not bulk-precache optional assets after every page load", async () => {
-  const pwa = await read("scripts/pwa.js");
+  const pwa = await readFile(path.join(root, "scripts/pwa.js"), "utf8");
   assert.doesNotMatch(pwa, /postMessage\(\{ type: "PRECACHE_OPTIONAL" \}\)/);
   assert.match(pwa, /Remaining routes and feature assets are cached on demand/);
 });
