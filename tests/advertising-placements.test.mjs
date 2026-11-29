@@ -117,3 +117,56 @@ test("adult analytics and Vivid Pulse are not globally disabled by transient pro
   assert.match(analytics, /if \(window\.vividKidsMode === true\) return;/);
   assert.match(pulse, /if \(window\.vividKidsMode === true \|\| !/);
 });
+
+
+
+test("premium sponsored display placements are limited to landing, newsroom, cast and title pages", async () => {
+  const advertising = await readFile(path.join(root, "scripts", "advertising.js"), "utf8");
+  const style = await readFile(path.join(root, "styles", "vivid-advertising.css"), "utf8");
+  const approved = ["landing", "news", "person", "title"];
+  for (const page of approved) {
+    assert.ok(advertising.includes(`${page}: Object.freeze({ selector:`), `missing sponsored placement for ${page}`);
+  }
+  assert.match(advertising, /maxLoadsPerSession: 4/);
+  assert.match(advertising, /rootMargin: "360px 0px"/);
+  assert.match(advertising, /referrerPolicy = "no-referrer-when-downgrade"/);
+  assert.ok(advertising.includes('navigator.globalPrivacyControl === true || navigator.doNotTrack === "1"'));
+  assert.ok(advertising.includes('page !== "landing" && window.vividProfileGateReady !== true'));
+  assert.match(advertising, /socialBar: false/);
+  assert.match(style, /vivid-sponsored-display-slot/);
+  assert.ok(!style.includes("overflow: hidden"));
+});
+
+test("new sponsored display pages load the shared ad runtime and responsive styling", async () => {
+  for (const page of ["index.html", "news.html", "person.html", "title.html"]) {
+    const html = await readFile(path.join(root, page), "utf8");
+    assert.ok(html.includes("vivid-advertising.css?v=3"), `${page} is missing sponsored ad styling`);
+    assert.ok(html.includes("scripts/advertising.js?v=10"), `${page} is missing the shared ad runtime`);
+  }
+});
+
+test("sponsored display vendor is explicitly covered by CSP and service-worker cache", async () => {
+  const headers = await readFile(path.join(root, "_headers"), "utf8");
+  const worker = await readFile(path.join(root, "service-worker.js"), "utf8");
+  assert.ok(headers.includes("script-src") && headers.includes("https://prizefamily.com"));
+  assert.ok(headers.includes("connect-src") && headers.includes("https://prizefamily.com"));
+  assert.ok(worker.includes("vivid-cinema-shell-v404"));
+  assert.ok(worker.includes("vivid-advertising.css?v=3"));
+});
+
+
+test("premium sponsored display anchors exist at the intended low-disruption positions", async () => {
+  const placements = [
+    ["index.html", 'class="landing-footer"'],
+    ["news.html", 'id="news-feed"'],
+    ["person.html", 'class="vivid-footer"'],
+    ["title.html", 'class="vivid-footer"']
+  ];
+  for (const [page, anchor] of placements) {
+    const html = await readFile(path.join(root, page), "utf8");
+    assert.ok(html.includes(anchor), `${page} is missing sponsored placement anchor ${anchor}`);
+  }
+  const advertising = await readFile(path.join(root, "scripts", "advertising.js"), "utf8");
+  assert.ok(advertising.includes('news: Object.freeze({ selector: "#news-feed", position: "after" })'));
+  assert.ok(advertising.includes('landing: Object.freeze({ selector: ".landing-footer", position: "before" })'));
+});

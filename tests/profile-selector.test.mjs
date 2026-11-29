@@ -260,7 +260,7 @@ test("Kids Mode is paused in the product UI without deleting its implementation"
   assert.match(page, /id="profile-is-kids" type="checkbox" disabled/);
   assert.match(selector, /Parent verification is required to leave Kids Mode/);
   assert.match(styles, /Temporary Kids Mode pause/);
-  assert.match(worker, /vivid-cinema-shell-v400/);
+  assert.match(worker, /vivid-cinema-shell-v\d+/);
   assert.match(page, /profile-selector\.js\?v=profile-kids-disabled-1/);
   assert.match(page, /vivid-profile-selector\.css\?v=profile-kids-disabled-1/);
 });
@@ -279,7 +279,7 @@ test("paused Kids sessions are redirected to profile selection before Kids navig
   assert.match(shell, /redirectToProfiles\(\);\s*return;/);
   assert.match(selector, /if \(tokenResult\.claims\.isKids === true \|\| active\?\.isKids\)/);
   assert.match(page, /app-shell\.js\?v=kids-mode-paused-1/);
-  assert.match(worker, /vivid-cinema-shell-v400/);
+  assert.match(worker, /vivid-cinema-shell-v\d+/);
   assert.match(worker, /app-shell\.js\?v=kids-mode-paused-1/);
 });
 
