@@ -106,7 +106,7 @@ function renderProfiles() {
     }
     const meta = document.createElement("span");
     meta.className = "profile-card-meta";
-    meta.textContent = profile.isOwner ? "Account owner" : profile.isKids ? "Kids profile" : profile.hasPin ? "PIN protected" : "Vivid profile";
+    meta.textContent = profile.isOwner ? "Account owner" : profile.isKids ? "Kids · " + ({ little: "0–5", younger: "6–8", older: "9–12", teens: "13–17" }[profile.kidsAgeBand] || "9–12") : profile.hasPin ? "PIN protected" : "Vivid profile";
     const personality = document.createElement("span");
     personality.className = "profile-card-personality";
     personality.textContent = avatarIdentity.label + " · " + avatarIdentity.personality;
