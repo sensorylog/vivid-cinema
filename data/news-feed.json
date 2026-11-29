@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-29T02:35:00.213Z",
+  "generatedAt": "2026-11-29T02:48:00.646Z",
   "source": "Google News RSS search feeds",
   "count": 120,
   "failedQueries": 0,
@@ -32,19 +32,6 @@
       "imageFallbackUrl": "https://cdn.media.bluedot.so/bluedot.kentertechhub/2026/11/2nf1n3_202611290215.jpg"
     },
     {
-      "id": "es0j58",
-      "headline": "Danny Trejo Says Lawsuit Threat Kept Him in ICE Film",
-      "publisher": "Limapagi",
-      "publisherUrl": "https://www.limapagi.id",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE1NaklQTnlkMXFmeXNUeTA2a2NfaDIzWWJpdzFUaU9RQjBUdWRvR19rSGNmb2xNZEhfcWpWVFdPaktsZ0Q3dXJ2VEstR3VsLU52eDZON1lTbk8waHlrbmRCaFpMR3lNZzA?oc=5",
-      "publishedAt": "2026-11-29T02:18:08.000Z",
-      "region": "hollywood",
-      "category": "film",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
       "id": "cj2unt",
       "headline": "Universal Studios Hollywood lower lot floods after 5.0 earthquake hits Los Angeles",
       "publisher": "Los Angeles Times",
@@ -56,6 +43,19 @@
       "summary": "A burst pipe flooded Universal Studios Hollywood's lower lot Saturday after a magnitude 5.0 earthquake and aftershocks hit L.A. The park stayed open.",
       "imageUrl": "./data/news-thumbnails/cj2unt.jpg",
       "imageFallbackUrl": "https://ca-times.brightspotcdn.com/dims4/default/7f7ec21/2147483647/strip/true/crop/5729x3008+0+406/resize/1200x630!/quality/75/?url=https%3A%2F%2Fcalifornia-times-brightspot.s3.amazonaws.com%2F86%2F3f%2Fe28c84e348679cf3a7ab97de0432%2F1553369-oly-la-venues-2028-olympics-universal-eat-00115.jpg"
+    },
+    {
+      "id": "1v7rgkn",
+      "headline": "UK Plans BBC Licence Fee for Major Streaming Services",
+      "publisher": "Demokratis.co.id",
+      "publisherUrl": "https://demokratis.co.id",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE5yZFdNRTBIcmRDWkN6Ym9wNjR1a2w4M09GeHJwOHFLZ1ZKb2Q3QURzaXprMFdxNlczVVlJZEpzNl9iMUI2QVUtUjJPLUlJbmxTZm51LU5fSkR5YndTb2xfd2lseUd2UlU?oc=5",
+      "publishedAt": "2026-11-29T02:08:11.000Z",
+      "region": "hollywood",
+      "category": "streaming",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
     },
     {
       "id": "19ez0j",
@@ -162,14 +162,14 @@
       "imageFallbackUrl": "https://uknip.co.uk/wp-content/uploads/2026/04/dedicated-2351022-why-these-entertainment-trends-are-replacing-traditional-tv-in-the-uk-economy-2-1.png"
     },
     {
-      "id": "9e4h6o",
-      "headline": "'Scene' box office collection day 23 vs 'Mookuthi Amman 2': Suriya's film records 86.8% Saturday jump; wo",
-      "publisher": "The Times of India",
-      "publisherUrl": "https://timesofindia.indiatimes.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMi9AJBVV95cUxNRTU4ZGlXcVpjendYZlEwNDdRR0xjeWU4X210ZUcwdUZEMzVXYmpudWVZMFRCX1F6SUFrNkxINzU4Q3IyQm5IR2pSelZNYlQ5bWdsbEs3MmUyZUNtd0hWN0MzejRpT1IzN2NkektQWVg0QU5TXy1vMWUwaDQzYjZYR2lVRUoxbkQ2TlY1VmI3YWdBUWVWczVIOWlsb0Rac2dhNVlyMUJFNWlPMTNIX2hoSmQtU1dlcGxpcTczYWVzeUJkUW56dFd1a3NrclF5Wlk4eG1YQ2EtX1dmT0ctV01KM3FDcEJJeld6NExGUDVLa1lyX3VHdGlOaE5CbkVNX3NWYkJoOWdBbFJ5anJFdlRrTVVFbTVOa0NsUHBfMXMxVG85djVQR2hnZVQ3ZGdiNm5POUY3WTRUM0FodFFNbTRGZnFyNUxZanA1MzRyTG9wMGhvdUtUX1AzVzlybUM1LWJRaFdRY3llb2pESFdkM2R6SGY5RDHSAfoCQVVfeXFMTzdORTJlc2V6NDJRb0lmZXlaX2h6QjNFdXdZa2o1ODhNSVlPYnhNOGVCaUxWYTVyZnA1ZkdoVjlpbTRrZHZCWHhjV0ptUVpORW9tYnJsUmVMZ3lBWTFRMkhKNFNJRXlOcVRnc21vSEZaVXZMNTZhcUxfRkgxNHQxNmkwTW1SakM1cFFFdGxGSWRqZmxXUGtHMjI3VGJ2S0RiNWhKbmt5cmZHSE5rcUNYVHhjWlR4NkxWa21jbktVbWNNVk53d2ZPOVpwSjZRZ3djUTJqcVNxdjhWX0hVSlhpVWpzSU04b3V0dVV0NDZUbW4tX2JRMDVNUmxzSlo4emNuNGFTbHUzc1dxeGM0X0FlNTVLejBjdlkwRVBodmhERU5maFZWR3lWVzFDWm5uYmRLeUpTTjZnRktid3lhLUJ5S21tNkJSdWFoM3R3M2JabzJfLWFYRTBvU0gtUko1X1g3UzBRMDdUUEFtV29qdTdjdVVESFg2SnFjbmZB?oc=5",
-      "publishedAt": "2026-11-29T01:17:00.000Z",
-      "region": "global",
-      "category": "box-office",
+      "id": "ka0bl9",
+      "headline": "Sitcom Stars Face Career Changes Across Three Television Shows",
+      "publisher": "cwibc.co.id",
+      "publisherUrl": "https://cwibc.co.id",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE1pUUIwRGd2ZnFvTldhRkRyOTFaWHVJOENfWXRUVnhhWXdhUHhWWmhFWmluZTlqQTRhcy14RjZWU1ZQMzRiUHEtVGNReFZoZmRNTmZZU1l6eVE0dFY0VXpJ?oc=5",
+      "publishedAt": "2026-11-29T01:17:46.000Z",
+      "region": "hollywood",
+      "category": "television",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -196,45 +196,6 @@
       "publishedAt": "2026-11-29T01:06:39.000Z",
       "region": "asia",
       "category": "television",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "157idrg",
-      "headline": "Reble Singer: Dhurandhar Rapper Hit by Drone During Guwahati Performance, Video Goes Viral",
-      "publisher": "theopenpress.in",
-      "publisherUrl": "https://theopenpress.in",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMijwFBVV95cUxPUEgzVW9TNVNNd0Z1OGlTZXFBQmZmQlU2OVROUVFqUF9oNktneFFYcFY1bVhzMkFYV1ctSWUwLWxPUy1nbVA2ODdMeG1vUHk5RHJCQWQxRnFWbXpLY2lXMXBUQU9KdkoyeldKUmRRUWJ4Qm1pbnhKeHo5S2VfemtWT2haZUZhVXV1c284LXJydw?oc=5",
-      "publishedAt": "2026-11-29T01:02:31.000Z",
-      "region": "india",
-      "category": "music",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "1rht6pp",
-      "headline": "2026: A Year Death Dealt Deadly Blows To Nollywood",
-      "publisher": "New Telegraph",
-      "publisherUrl": "https://newtelegraphng.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMigwFBVV95cUxQeUV5TDBSNGpwTXRvNzRjWTdBLWdpQm54YThGWUI2RFVoSTFTVGJmb2IxTGNQdnZyRDJjZEJtc1JDUDdrd1cwSEplbWIyc1pmTGhaMTZmUTh4ek9DYXpXclFTYjNTbFMtQ0dXTkJ4b0NqMzFUMGMzakhIYXp3aHpQWFV4cw?oc=5",
-      "publishedAt": "2026-11-29T00:49:19.000Z",
-      "region": "africa",
-      "category": "film",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "mklqtu",
-      "headline": "'Yeh Prem Mol Liya’ box office collection Day 2: Ayushmann Khurrana and Sharvari's latest film gains trac",
-      "publisher": "The Times of India",
-      "publisherUrl": "https://timesofindia.indiatimes.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMi_AJBVV95cUxNQlMteUtZTzhjbGlzd3YzVXJBYTRzOG9BVVVDMF91OVA0RllUN2pzSldGaEtEelNycDBwN0hqZjRJNUN3eldPUUprWk1Kbk0yd3RremlxX3ZGZmRMeDQ2a3dNYnRabGdvM3ZpdDRpT1RnMWU5emFpVVo2VHpWcjVsdEE3ZTdSai1WNEJlTkNfanRrQlBKYmE5QUw5Q1VEcmd5Z0s0TFE2Rk42LVkzNk9jQ0w4emJHZEZobUxZanE0ZXJOYmVtLWJnZjAxb1hkRmNhdzRQLXRFT2lyR3dzdTU2enoySWFqemNaNmRvVk5EYXdIQllpc1ROUHkyUU9qS0RUaEEwX0VxRmtIR1kwNUVYMkQ5OHZLQ2tLeXUwWEp4Rl9xYVc0TVd4OHM2V0x6SzZsLUY4NXBod1BGX3l1b3pScnhmNWdwdGhZdlVvWDJyVnlNd3hrWnB4a1N2Y19RQW11TVEwc2xmWFNUZHk4bGt6QXBJSHlpR0tUZFBWR9IBggNBVV95cUxPY1FFN0Fma0pmdWtmbjZEYTNmYTYwclEyQ3lIS2dSdlB5YnNIV3lraWN2M3JlM3BIeFNEQ3ppZXpuZkduam1XSnVfQzFSSkMtN1lOQld6QjVMTUV3NmRkYUk4NW52bVR1ZWpjWVhwZ1k4Tk5JSTNnMnNjcGJWU2c5eU1xbDhsRWRsXzdMazlxWlM1ZEVBOW1Obko3RnhYWnItZDRjN0laSFJCanIza0lEYU53bnlMN2JxcFhnVlpGcEp1Z05fS0g4czRMTVFiYjIzWktFUy1aMWZEcEpUdnRDNEUzLW1OUE5xeEktWmI1aXVObVhEeUtUTTJuRWRUOEl3YmMxOTgxMElZUzVFVG9maG9PdURwWUNvVkIxMGtGWXZYQTFMUTlqMWNzWHllMEhoc1IxT1QyRE1JWE5haE5qeXV3eFc2RDlSdnFqRnhwbEx2TzVRc1R0NWN6UEFVbTdKdTNuaVBlVTJIYzFyS1Z4cHBaakt2RUk3MXZtMkt5NGkzQQ?oc=5",
-      "publishedAt": "2026-11-29T00:48:00.000Z",
-      "region": "global",
-      "category": "box-office",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -331,6 +292,19 @@
       "imageFallbackUrl": ""
     },
     {
+      "id": "pb7yai",
+      "headline": "What’s Trending on Streaming - November 22-November 28: Peacock Subscribers Dig Their Latest Comedy, The Hunting Wives and Blade Runner 2099 Blocked from #1 Debuts, Dancing with the Stars Finale Dazzles",
+      "publisher": "The TV Ratings Guide",
+      "publisherUrl": "https://www.thetvratingsguide.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMijwFBVV95cUxNdkRnemd2djJQX3JaWnlHaGhQelVXdFJWNmR6YWtqZEg5Z2lfOXFCTjllc1NhajZMRVRNaFJtQ2ZFamJOYkhuU1BGYXdFWHZSUGdJNVYyMW4xSTRXU3V6OGZmYWd0NVRxX3pxOURzbUxOMkhtS1M0aHFCWE8waVdNa3hjWXlfM3BuUjhNM3B0aw?oc=5",
+      "publishedAt": "2026-11-28T23:36:00.000Z",
+      "region": "hollywood",
+      "category": "streaming",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
       "id": "8exqwa",
       "headline": "Rockstar Games Releases Grand Theft Auto VI",
       "publisher": "Wisevoter",
@@ -409,6 +383,19 @@
       "imageFallbackUrl": ""
     },
     {
+      "id": "157idrg",
+      "headline": "Reble Singer: Dhurandhar Rapper Hit by Drone During Guwahati Performance, Video Goes Viral",
+      "publisher": "theopenpress.in",
+      "publisherUrl": "https://theopenpress.in",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMijwFBVV95cUxPUEgzVW9TNVNNd0Z1OGlTZXFBQmZmQlU2OVROUVFqUF9oNktneFFYcFY1bVhzMkFYV1ctSWUwLWxPUy1nbVA2ODdMeG1vUHk5RHJCQWQxRnFWbXpLY2lXMXBUQU9KdkoyeldKUmRRUWJ4Qm1pbnhKeHo5S2VfemtWT2haZUZhVXV1c284LXJydw?oc=5",
+      "publishedAt": "2026-11-28T22:03:00.000Z",
+      "region": "india",
+      "category": "music",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
       "id": "1gtjfg7",
       "headline": "You can still shop Black Friday streaming deals from Disney+, Hulu, Peacock, HBO Max, and more",
       "publisher": "Business Insider",
@@ -456,19 +443,6 @@
       "publishedAt": "2026-11-28T21:30:00.000Z",
       "region": "hollywood",
       "category": "streaming",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "s8ej1l",
-      "headline": "Tragic Fire Engulfs NBA Legend Chris Bosh’s $4.8 Million Mansion Days After Probe in Palisades Retrial",
-      "publisher": "Yahoo Sports",
-      "publisherUrl": "https://sports.yahoo.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxNWDJQOWlyd1pHRWl3bkVVdW15VHVCUHNrQzVvbXAwNVpHTVcxelNkS0lyRWNhNmxWM3FTNnhvdDBPM21iNWJ6RVlVazROV0dPR2VsRzRtcndfUVJnalptWTZCMDZiSDZrcUxVVnltM2JCNUNGdHIxZnBjU3ZhWVdhUmwyaE1ReHlib1pV?oc=5",
-      "publishedAt": "2026-11-28T21:25:22.000Z",
-      "region": "hollywood",
-      "category": "celebrity",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -526,6 +500,19 @@
       "imageFallbackUrl": ""
     },
     {
+      "id": "1hc7e1i",
+      "headline": "Disney+ and Hulu Black Friday deal 2026: Get a full year for $4.99/month",
+      "publisher": "Mashable",
+      "publisherUrl": "https://mashable.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMijAFBVV95cUxPSk1VbExXd3BhM1M2cXpFT2hBM25BeEU5Y2UwZ29kelk3VlhMaTAyWDg4OWpvSFI3dzh0Q0lOOTdBVXNWbDVJemtQaEJGTEpFQXk2RFhuVGo2dU92Nkotd0RFUnA4NkJseDBjaEdhVEswNlZ4NEJWa2RGY0MzQW45aTBfR0pPc3kyQUdvOA?oc=5",
+      "publishedAt": "2026-11-28T20:33:34.000Z",
+      "region": "hollywood",
+      "category": "streaming",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
       "id": "13q3j2r",
       "headline": "Glambot Challenge Accepted! 'Holiday Ever After: A Disney World Wish Come True' Cast Takes on Tower of Terror",
       "publisher": "WDW News Today",
@@ -539,14 +526,14 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "1xd8leb",
-      "headline": "Matt Damon reunites with Ford for a new GT41 Hypercar film directed by Zack Snyder",
-      "publisher": "Yahoo",
-      "publisherUrl": "https://www.yahoo.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMinAFBVV95cUxNa3NEMl9jSUs3NXZLdHMxeGREclVqV3FqUGFJMnRSekJoblFWakl4YlVOLXdDcnpIVWNZMHlJQVg1OWoxOGJBWHFLd2RTX2llZHo1andKTnVWeldBMmxUSHlFLTE0WlhqN0hndmNVVXg5bWFPMTlRYldsY0Y0R2E2N0gtTlRfZUZyYW1SNmhxUFZjRG5sLWdtNmwteEw?oc=5",
-      "publishedAt": "2026-11-28T20:15:07.000Z",
+      "id": "168wlly",
+      "headline": "Ron Howard wishes he had met this Hollywood legend: ‘It sounds crazy’",
+      "publisher": "AOL.co.uk",
+      "publisherUrl": "https://www.aol.co.uk",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMie0FVX3lxTE9OeWpSM0lzSDBFY1FMb0Uwb2t2T0ZKN3BkN3JBaUFJWGdpMDMzNXlPa25QU085Uk84Z2d4MThINWlIN1plcEF0ZXh6Q0ZGenY3SlVydVpRNTJrNXN3R0RUVlBpU3JkWDZhUl8zMnh0M2F0a01oUTZiUjl3Zw?oc=5",
+      "publishedAt": "2026-11-28T20:00:00.000Z",
       "region": "hollywood",
-      "category": "film",
+      "category": "celebrity",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -565,6 +552,19 @@
       "imageFallbackUrl": ""
     },
     {
+      "id": "1t99wk9",
+      "headline": "How to watch WWE Survivor Series: WarGames 2026: live streams, TV channels & preview",
+      "publisher": "TechRadar",
+      "publisherUrl": "https://www.techradar.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMijAFBVV95cUxPN24zVmVSVXZTTXVLdm1wZ21uOUFTMjNsR1F0ZFpiVEE0NXMxZXU2ckVjM3JpMk80b2U4VVVWWmcxM084NWFUZ2owOEw3Zi1jSnBxNnhrbXVxaHBMR09FcHBJeGhNREtwN05qX0lWLWlnbkI0QlEwLV9PelJMY3NaUVUydGVIMU9sSjdqXw?oc=5",
+      "publishedAt": "2026-11-28T20:00:00.000Z",
+      "region": "europe",
+      "category": "television",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
       "id": "f3i1kk",
       "headline": "Ron Howard reveals the one Hollywood legend he wishes he could sit down with: ‘It sounds crazy’",
       "publisher": "Entertainment Weekly",
@@ -573,6 +573,58 @@
       "publishedAt": "2026-11-28T20:00:00.000Z",
       "region": "hollywood",
       "category": "film",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "terl5p",
+      "headline": "Scene Box Office Collection Day 23",
+      "publisher": "Sacnilk",
+      "publisherUrl": "https://www.sacnilk.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMifkFVX3lxTFBrVGp2THJJbmp6RnBOZ3NKeV9OMWNIT3p6ZGdSZWhaQ1Bfa0FzUGhYRldvUkozWHV1OW1GaHFpU3ZmUGFlaU90RDNpcEh5TmR5YTRFVFNoNXVqS01CQkFZTjF6NDIzM0ZRUG1iM1dHSE1xOVgtSExUQTZUV1lPUQ?oc=5",
+      "publishedAt": "2026-11-28T19:57:20.000Z",
+      "region": "global",
+      "category": "box-office",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "v31d2v",
+      "headline": "O.M Operation Mole Box Office Collection Day 9",
+      "publisher": "Sacnilk",
+      "publisherUrl": "https://www.sacnilk.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMikAFBVV95cUxQb0tXdXM0YnVNcHcxNkNVZy1DblJzWHJENFppMHNCT2RRaEppZktjVFZPMmc5V1hoMzFvRFNncEZKWHZyUFgyZWpQSDRQb1p3anJtT0xMa0xISHNrT3Etc0ExT3lwdHBGN2I5bTZoZ2l4UEtuaTMzN1RBcGk2Z2ZqdW14UDZ2UGM3aDhTa0NiYks?oc=5",
+      "publishedAt": "2026-11-28T19:42:13.000Z",
+      "region": "global",
+      "category": "box-office",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "z7ry3j",
+      "headline": "Watch Palmeiras vs Estudiantes for FREE: Live stream Copa Libertadores Final",
+      "publisher": "TechRadar",
+      "publisherUrl": "https://www.techradar.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiswFBVV95cUxOUEVBU0x4RDNuYVRDSkJ4ZlZMMWV5SmZveHF4Sm1hcm9xbkpLdmpOU2ZpTzJEaDR0R2trMHdSaHU1cFFYN3NfeWwwWDZsR29jSG9HbUE5ejhkMHhILUdZU3JnU0hhcEJwcXFqNFlLYWNKMl9naVg5aTZJcUNUOHZQNVlBbU5KZU1tUU1ZTlVMd2dwUFdlRW9zYU55V2ZTRnNpMUFKMHFfd2RETHRESjljdW5icw?oc=5",
+      "publishedAt": "2026-11-28T19:20:17.000Z",
+      "region": "europe",
+      "category": "television",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "dmolo1",
+      "headline": "Mckenna Grace’s New Sci-Fi Movie Hits Second Big Box Office Milestone In 4 Days",
+      "publisher": "TechnoSports Media Group",
+      "publisherUrl": "https://technosports.co.in",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE9Wa0dOd0NnZEpMWVFHTFJNSGl2MDEzR3d3czZWLS14Z19sRzFzNlhfLURFcTYyaW50VW0zZUpnNDl2ODhFcGxEZ2ZRVVRPclZ1WEdMeVJRWklKOUlwWWZUbzY3b0k?oc=5",
+      "publishedAt": "2026-11-28T18:52:42.000Z",
+      "region": "global",
+      "category": "box-office",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -669,6 +721,19 @@
       "imageFallbackUrl": ""
     },
     {
+      "id": "u2sl3k",
+      "headline": "California earthquake LIVE: Southern California shakes as tremors rock LA",
+      "publisher": "Daily Express",
+      "publisherUrl": "https://www.express.co.uk",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMinwFBVV95cUxNcDJZMTNoQVpRWTF0OUNWejhSMk5VU0JMZjlCTXdOeDIydVBuWkgya0lpYjd6RTY1X3pwU0w4VFVoSVVXWWVlSnlTMWgzY2VXNVY2SW1jTE1ORFpoYTRXcU5QUW5xNGRPLWlONEh1WXBMdkQzR1dFOTdRY2lHVU8zWEJFTW1nc1psenBaMGZLcy1TZm1lTkVuRU9YZmExTk3SAZ8BQVVfeXFMTXAyWTEzaEFaUVkxdDlDVno4UjJOVVNCTGY5Qk13TngyMnVQblpIMmtJaWI3ekU2NV96cFNMOFRVaElVV1llZUp5UzFoM2NlVzVWNkltY0xNTkRaaGE0V3FOUFFucTRkTy1pTjRIdVlwTHZEM0dXRTk3UWNpR1VPM1hCRU1tZ3NabHpwWjBmS3MtU2ZtZU5FbkVPWGZhMU5N?oc=5",
+      "publishedAt": "2026-11-28T17:40:00.000Z",
+      "region": "europe",
+      "category": "television",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
       "id": "1yp46x6",
       "headline": "Rhell Wins Regional Game Republic Award as Console Versions Are Announced",
       "publisher": "mxdwn Games",
@@ -721,6 +786,19 @@
       "imageFallbackUrl": ""
     },
     {
+      "id": "aatisa",
+      "headline": "Stephen Baldwin says Hollywood is seeing ‘mind-blowing’ shift as more celebrities embrace Christianity",
+      "publisher": "WWBL",
+      "publisherUrl": "https://www.wwbl.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMizgFBVV95cUxNa09hS25YS3hiczRFTl9tTlNzR3drZk9CbEJFSGtZUEQxNVNhRTNCTEVSU0hIVXVWTjh2M2R5MEk0VzAtYWRzRm11OVQwUTdXYzZEQjJWcDNKazRMWkFacUpQcXlRUVBuUlRCM3Z3dE5heE9RTjNEYnExcDBfeXMxT0F3Qlk2SEQ1bmRMQUxDcmdaSDFLNXpfdl9JOGxQWTI5V1p0VTREMWw3WXdocV9JeXF6VEplWXRSLWpHLVRwQXF1UW9XT1BBX1U1Njh2Zw?oc=5",
+      "publishedAt": "2026-11-28T17:05:30.000Z",
+      "region": "hollywood",
+      "category": "celebrity",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
       "id": "icyja9",
       "headline": "Streamers are betting big on short videos to stay relevant with Gen Z",
       "publisher": "Business Insider",
@@ -753,8 +831,8 @@
       "publisherUrl": "https://www.hindustantimes.com",
       "sourceUrl": "https://news.google.com/rss/articles/CBMiqgJBVV95cUxOajJWWFBXWVU1Q2tlRjN4OVdVMEMwQU0zanpsOWhhSTdGT2ZPVXdKQTBTRkNYaXF4V0QwdUNiM0l6aDEwYk1Ud2Q3U1RHUXBvRlBudzBQS3h4dkllSE00MWxZTzNCQXloNE5YTlQzODk3QmdBU1o1Yjc4aEh1N1RCM3RGQnhlcVdmT1ptQzJEY20yc0p2TnQ0MG5hb0NsZDU3M0VmUldxMFlLS1lSSGNRSWNwbEMtQ1BTUVRwd3VXTmFZQXJwcWp1eldRaTZYZ2VnUElUS1g3Q19JZlljZlRSd3hGcS1qMEo4ZmdxMkFwOFZyZ182NE9rT1dNZlpzcDZlX2s0a2htWWM5STF6ekNidlN1OElrZ0J1azluTmE5bDJYRFYteU5tTUhn0gGvAkFVX3lxTE5tSnB1LU9JclRwclFNUzVsV0k0Ul8wZDQtWkJ3dDh0QndBZ0xnb3EyMFpGMGF6VDRpcW9aYzVHM3YwWXcwdkgxZTdEYWlMVDdFaFJBNklqZTl5RkQ0NHp5dzMtRVZDZnd5QkxvelRmOHdxUnhJeW5fREpnR3ZieHRfZ0FYNlF0TnVHbXdGQ0FWVTEyWmV1OXBXbEhBM3k2Tm5PblB3dG9wZE9zX0FhYUZ0bjFOT2hqd3Y3dUd0WXJsVE9QNDVsU3ZpUzFVLWVYaS0tN3ZlVjJFNTNtYVJ6VGQ5TWRxX1ZRWDRlcnRQYU5qc1JPR0ZwZmRQWDZVMWF0WkNwS1ctdGhQWkRMVnpobVpQZWxLT3Z0cTUtaFFaenlBXzN1ZGJReHRjNXVkLTNtbw?oc=5",
       "publishedAt": "2026-11-28T16:44:04.000Z",
-      "region": "global",
-      "category": "box-office",
+      "region": "india",
+      "category": "film",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -812,6 +890,19 @@
       "imageFallbackUrl": ""
     },
     {
+      "id": "1qw0lsk",
+      "headline": "Vishwak Sen's ENE Repeat Crosses ₹51 Crore Worldwide Milestone",
+      "publisher": "Zoom TV",
+      "publisherUrl": "https://www.zoomtventertainment.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMisAFBVV95cUxNS05sbmRwOW9MOUtxZ1lBWUppa0gwVS1OV0E2dnRLQVdTcUs5aGRZVWg4YWI2TmtkSlM5b3JPSnNuMWZLd2xVRDRQMVRaT2JPby1qSG85VGw3QklhRHQ0TjFUV2wwV1ZjbjlWejFHWGxGbUk0NXJqa1VENVZFbks0YUZtWE00SW1JaWp5SmxDSHZXanF0T2lFQUpDdkxrdk1Tc0Y2VjNmRWV0UzZGQlE5YQ?oc=5",
+      "publishedAt": "2026-11-28T16:34:43.000Z",
+      "region": "global",
+      "category": "box-office",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
       "id": "lm6hyz",
       "headline": "Netflix Launches Global ‘Home of Anime’ Hub in 190+ Countries Alongside New Monthly Anime Top 10 Rankings",
       "publisher": "OtakuKart",
@@ -820,19 +911,6 @@
       "publishedAt": "2026-11-28T16:10:43.000Z",
       "region": "asia",
       "category": "anime",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "v20dxc",
-      "headline": "Stephen Baldwin says Hollywood is seeing 'mind-blowing' shift as more celebrities embrace Christianity",
-      "publisher": "Fox News",
-      "publisherUrl": "https://www.foxnews.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMitgFBVV95cUxPYTlVWXIxNkhvRjQ3Y0FMSFFyamdKdnZIaXdvMTNraEJYMEZINUhMLUIweExnVDZ1Z3N0MzQ3ZGt0QWRfSGNnSnNFRW5HVl9vd3MtSFdXb1RqZENMcEpmRE56UmdsSmEwb2pJeDBIOC1Sc3VIX1hHUmdPRXJZeHJtaXRTWWhXMU44U0RpWEdPRzE3VXBBOG5SNlR4UE1NV3pSVnpNR3BPRkp0cHdzbzlMZzB2dTRoUdIBuwFBVV95cUxOclpBT2NsOS02dXpnWGtZcTgyQ0hKQmhGb0ROVi1XOVUwOGJrcEN6RlVVbWJ0VW9aU2NvWXlJVmlwYXZ1T19zZGtFNmhVTnZ6UDNDRlVqMldTQ1prWjdSSEsyU0FGSFNlMFVtMnJtQ2NhaVRKdkpyZ0FqTENCcmxxM1ZBUmxVZTlDN0tHSDR4ai1NMFJDSDQwZWpCRWVyUnA3eDNrYTlITkNUWXpFZTU2MDdwUWJxcElTZHJJ?oc=5",
-      "publishedAt": "2026-11-28T16:00:46.000Z",
-      "region": "hollywood",
-      "category": "celebrity",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -877,12 +955,51 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "1fbwyhy",
-      "headline": "15 classic movies that originally had very different endings",
-      "publisher": "Entertainment Weekly",
-      "publisherUrl": "https://ew.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiekFVX3lxTE0zZ0F1TTBjZmdBWnk1dW1HM2N0UjU3anZ4cFdtRVFEQTBrLXpWblFwejlZWDBoMmh2UkJRMU5qUEpIOEJ5Q0xTOEFteGQxR0k1Y3RLNHhFTzRpQUFKcHBLWTRrY1JrZ1hSLUl6bXh2VG9RNm1rbXQ3YlpB?oc=5",
-      "publishedAt": "2026-11-28T15:30:00.000Z",
+      "id": "5jimw5",
+      "headline": "Shudder December 2026 Schedule: New Movies & TV Shows - Film-Book.com",
+      "publisher": "Film-Book.com",
+      "publisherUrl": "https://film-book.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMigwFBVV95cUxOTkRnVDdGaThtbjFjTk56ZzhGNHV6dWVYUElSRmhrY2EyakFzSkd4eXlQQVEzRHpkUmRNRWJUZlZTTEFON3NkekNXWnBsZjdEYlpyMkNrYXlFY09rcGlpRjQ3c2dJeFdiaFR2eHpjYzEtOU4zWnpZVWZyazdDaU1KSVoxMNIBgwFBVV95cUxOTkRnVDdGaThtbjFjTk56ZzhGNHV6dWVYUElSRmhrY2EyakFzSkd4eXlQQVEzRHpkUmRNRWJUZlZTTEFON3NkekNXWnBsZjdEYlpyMkNrYXlFY09rcGlpRjQ3c2dJeFdiaFR2eHpjYzEtOU4zWnpZVWZyazdDaU1KSVoxMA?oc=5",
+      "publishedAt": "2026-11-28T15:30:39.000Z",
+      "region": "hollywood",
+      "category": "streaming",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "qu2kpm",
+      "headline": "Nigerian female celebrities you didn't know lost their husbands",
+      "publisher": "Legit.ng",
+      "publisherUrl": "https://www.legit.ng",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMimwFBVV95cUxOS2JMZGdpenFqRW1MVkV2OENBYW1vQ3YyTnhIdkYxQ3laR0szR1p6U2ZydkxhOG5Vdk5mMkx1bE93Znp1clk4c0pBVE1pY25wNHpJMWNkOS02VGRoaU1ZOThPLWRLZk9rT09SMXRha2Y3UzNxT0JnSjNaM3FTWVVyZ1djX3B4SEFiTG5BWVR2c1BSMUttQVdmRk1jYw?oc=5",
+      "publishedAt": "2026-11-28T15:14:59.000Z",
+      "region": "africa",
+      "category": "film",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "1qespwb",
+      "headline": "ENE Repeat Telugu States Box Office Day 9: Vishwak Sen's Film Nears ₹28 Crore, Worldwide Gross Hits ₹51 Crore",
+      "publisher": "Filmibeat",
+      "publisherUrl": "https://www.filmibeat.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMi6wFBVV95cUxOdlJHUlg5MmtnUmhnclNKU1FDM1BNZE1PT0hieUw4MWU5UFV0dHUwQmw4LXZseVhEU3NCSUFKbEdDNEFJZjJGTDQ2QXp2SVBydjRkQmtBWGZmSGZONW9ueEF6TklRN2ZrMG5DNWVwRmd6ejc3Tk9yd1l2R2FVbW1BbWdZcmZvRjY2Z3JfcVcweFhxNTlBWVd2ZGpkWTZIYTZ0a09nSmp1anZCbkctRXMyTVh4NGpLY053SlE1c3Y2R2tGV3c5aFBjOTJFTm15SmdfS0lWQlRvLWxtTi1EZksyYTRMa3d6YU13aklr?oc=5",
+      "publishedAt": "2026-11-28T15:11:17.000Z",
+      "region": "global",
+      "category": "box-office",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "nu706l",
+      "headline": "Ana de Armas Faces Two Major Film Updates in 2026",
+      "publisher": "Demokratis.co.id",
+      "publisherUrl": "https://demokratis.co.id",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiY0FVX3lxTFBYWktwMzJ4VXZEQlJTbUthNUVGRU5WaWFMNUZ1NVJ4ZWRoeTMyX1IwYW1vZ2ZrSDdBVjhlVU5CMDQ3U2pRbm9zUjA0aGo3NTZRcmdjZmVIUTd0Q2dpazdPazAzUQ?oc=5",
+      "publishedAt": "2026-11-28T15:01:17.000Z",
       "region": "hollywood",
       "category": "film",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
@@ -968,6 +1085,19 @@
       "imageFallbackUrl": ""
     },
     {
+      "id": "mz79gh",
+      "headline": "IFFI 2026 closing ceremony LIVE: Vishal Chaturvedi's ‘Hanuman Ansh’ wins Best Debut Director award",
+      "publisher": "Mathrubhumi English",
+      "publisherUrl": "https://english.mathrubhumi.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMi6wFBVV95cUxOYmV5SGN2cURoNUZlLS1ZcU5nMTF5aUFRbVoyVm5QVWRscFhLOHZ5UXh0Zk9Ddy11Z3ZKY1dfTUJQRlNQOFFtdlFlWTQzUEY3NVNaU1R2ckdtcHpzWk8zakZmY202MjdUZ0Nrb1ZfcWFpdmI0WmVGVXhiRXE4Vk80NkowTWQ2UEVQMWhFQ01lMVRRMWc1NjRNLTgzZHROdjA1a2RwMFlUemZSQ3FGNWluLW9McnhQbW1XdU1fOU5zalAyN0p1dHlzcGE2Y1BzZFBtTEFmUURDMmFpd3FsZEhPS3h5RTdZUE9rckIw0gHwAUFVX3lxTE1Ncm95OXZkV01GdXpldXZWWDQ1ckJVSnBuaWFNWktNVV9RVzNmUkJSc1JwRjE3aHFya2JiaUpXUDkwM3V1SUxfTEpKSFZ2MVJEakZ3LVVPbFpKTnBadzNTdUhyS0QzTVVOVFEtbVdHanlXeGRjQ1hscHNzLW4zdGZaMWtDSVQzLVpaeVZNNzVRRGEzZGtwY2NCZjJEWGlKX1ZhalloVEZPRzNFaUZwUmtfcHBFQXdqUzRsUWUxLW9XMnVuaGxGN1BHR04zamIyUTY5SWJRY0ZYalVoa0lDWXBKc2FRaEphY3hKOUJHaHZNLQ?oc=5",
+      "publishedAt": "2026-11-28T13:35:44.000Z",
+      "region": "india",
+      "category": "music",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
       "id": "cyo1wn",
       "headline": "Henry Winkler reveals his favorite role after more than 50 years in Hollywood",
       "publisher": "Entertainment Weekly",
@@ -975,7 +1105,7 @@
       "sourceUrl": "https://news.google.com/rss/articles/CBMiggFBVV95cUxPODNFU0Riam9YUkJJNzhaTVFVeVZROF83YVdmTUkzamJHLVVOUkgyY0FJNHlyNk5nbjV5T2F4dW1icF9NV2lTSnl3STRkZ0N0bjlBWkFWZWxmZDRXY1prZ3k5d1owRnl1YmhYSldrVFhhYTRlT3NDVUhuazhFNWRkVS13?oc=5",
       "publishedAt": "2026-11-28T13:30:00.000Z",
       "region": "hollywood",
-      "category": "film",
+      "category": "celebrity",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -994,19 +1124,6 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "1v8de30",
-      "headline": "Mona Singh questions Bollywood's sequel craze and urges filmmakers to look at Indian folklore instead of",
-      "publisher": "The Times of India",
-      "publisherUrl": "https://timesofindia.indiatimes.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiqwNBVV95cUxPdVdLc1IzdEpNSzBfVTVHR0J4azF0SFJrYVR3c25nV2ZrLXVUU05qVk9nemJENDNHZy0wWlBGZDVJQXV1TWtMU1FxUHdDRS1KWlA5dmNFeFNpOF9iNFA5cWlrRVFrc2h1TmZSUGc3d3FYX1Z1blN6UW5jNWlJb3hacEMtVGVSR1FKSmUwSUVxWm1yX2N6ZGZOWjFRZF9rREpQTmtHRGtrMndhbGhWaFdvX3Bqc3FsdjVQQV94N3hlb1Q5MkVRc0VVbjloTzNkMUNhcF9TZ2Z6dzJEM2REMFNYVFZhbFRoODA3NlNVd0h0ekZydW5uVEhIWG9maWk5dFI1VGhJTUpPejNkclh6UEdTRjVuX1lmS3VRYzFhS1l2ZlI5TVFzLU00cG90Qms2REFocTBVcDlIS0dUaFJheEdmN3lFVTNsLWhqUEs3eFRvM21Ib3dOZk9VUTJTckJNeDFYQmVpZnJRZGd1YVR4a2JOYlhkQVdqNndiaDZJUWR6OC1EQXlKRms3Z24wQ3dWRkJQaWxmZlhzaDF1SHJlWG82WFk4aVNPdFNVU3lr0gGwA0FVX3lxTE9KcXNkQUtBTUFycjljV2RFQ2tFcF9MWlZyR3EyV0dKU1JSVzM0dS13RnBBZm5QSlNqRVhOUm90VG9XbzFsOWFhdmZ3TVZyZzM4b1NDeEJweEpQYmJjQWJlbjFFS1k5bjRXdGhXeWJvVUE3amlQN1ktUVdpczN5MEZLNzRyWEFoR3B3Z3pSVXo2UGVLVFE2ZWZ4cDdxV1dfVDBCS1JiQVJSTFJ3d2RJalRySFpqNHZfYnFXVWRiZkt6cEFSd1MyclRrSko0MGtkLUJSMDVBYkJEczNYOEVGWU9JMlllVlA5bW50Z0RxcG54bTQta0ZQSUZZWWcxUlhVWDh3VFIzcS0ySkFUdEdWdThtcEhuTXdqVlJYc3ZLMWtTQm9GZnJKVUhneEtTRnAxcFpSZktkV2ZqZUtnMFdlWGRJSWctZUpmMjRmeGFkMXFDUUd1blFaelhjTHVnYll4THFwZHZPUEdhSWtLRlFzU0N1T280VW9ULUk5RXJFb0JmdmpCX3FNcjFjVEQtbndjbmZkSzJkaElJbkVlVjdGM2d1MEVtZDdBVkNsNHBTN19DRg?oc=5",
-      "publishedAt": "2026-11-28T13:11:00.000Z",
-      "region": "india",
-      "category": "film",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
       "id": "1d439n1",
       "headline": "Torino Film Festival 44: Travolta, awards and restored cinema at the Regio",
       "publisher": "Foro3D",
@@ -1020,14 +1137,14 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "k61k11",
-      "headline": "Oscar-winning producer who worked with Spielberg and helped launch ‘Mormon cinema’ boom dies",
-      "publisher": "The Salt Lake Tribune",
-      "publisherUrl": "https://www.sltrib.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMihwFBVV95cUxPRmVOdjVKbEh3Ym1LS2x2WHkySm1GNy1oLURmMV9ta1pMY0h5TV80Q2YxaDRDOTY0NXZ5WkJsQXVDa1dvNWJIb3hJc2NLR3RRcHc4OVpLQW9nMUxIcXFSOE1fT1RLMGVkSXJUcnJ1d0tCdE9fTXhrck9UYmhpWk8ydkN1VElCR1U?oc=5",
-      "publishedAt": "2026-11-28T13:02:30.000Z",
-      "region": "hollywood",
-      "category": "film",
+      "id": "t87sp5",
+      "headline": "How to watch Mosconi Cup 2026: live streams, schedule for the 'Ryder Cup of pool'",
+      "publisher": "Tom's Guide",
+      "publisherUrl": "https://www.tomsguide.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMijgFBVV95cUxNT2ExR0Z3Q3M4dG5PVEZNUzc2bDhKcUVVUFFVR2R3ektoaGlLbF85Z1lJOGdISUpxa2xqd2hWeVdKRnhTdXB3RDRjZ3dwcTRxNWxUY3ZBejBueERZWkYzbllhTDNfdTlpb1V5bExVSndsWUlacGFqcUsxVE5RNnpKZWpQa1VxWlVzOUlWY253?oc=5",
+      "publishedAt": "2026-11-28T12:55:28.000Z",
+      "region": "europe",
+      "category": "television",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -1072,19 +1189,6 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "rd0f2s",
-      "headline": "Why Dune’s Cinematography Makes Arrakis Feel Vast and Alive",
-      "publisher": "Dadasaheb Phalke International Film Festival | DPIFF",
-      "publisherUrl": "https://dpiff.in",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE1lMHBRYmRyVTdQNEQ1Q2hqNGFxV2MwcWZHS0dDN0RwWERZaldIUkJwRjlmdzg3WnFseDM3cnppbGhTV0VPYWx3REhsQnJYSDNISGxYU2tfREg2dExXNGlwcGl6UFBBQQ?oc=5",
-      "publishedAt": "2026-11-28T11:49:41.000Z",
-      "region": "global",
-      "category": "awards",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
       "id": "1eb0wsp",
       "headline": "Cologne gets its first queer documentary festival, doq, this December",
       "publisher": "Flicker Magazine",
@@ -1106,19 +1210,6 @@
       "publishedAt": "2026-11-28T11:21:03.000Z",
       "region": "global",
       "category": "music",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "9cstiw",
-      "headline": "‘Widow’s Bay’ Season 2 Will Undergo Surprise Changes After Shocking Onscreen Deaths",
-      "publisher": "Us Weekly",
-      "publisherUrl": "https://www.usmagazine.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxPa0dxSXJ6Z2dlWk9WSHRFUmt2OElqc0RZOTFrWkJ0QU5Xb2d2Z05uSWlZM2k0cGdoUHdEaXUyV3ZISVJoTFFwQWlRTmhzNVVDQmtuU09QcWt1V25WNHdQcDh0UzE4eTBBVlFzQ0dwc0E1RU83WGVvR2JGRDVXSllvUmZ4S3dGeVI2bWdkXzJXczdPNFNFbG5HbGE1cEtzSzVyMEhaVUhOU08?oc=5",
-      "publishedAt": "2026-11-28T11:17:50.000Z",
-      "region": "hollywood",
-      "category": "television",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -1150,19 +1241,6 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "1ojlom0",
-      "headline": "Sandeep Reddy Vanga says Mammootty and Kamal Haasan are greater than Hollywood legends",
-      "publisher": "Onmanorama",
-      "publisherUrl": "https://www.onmanorama.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxNTjg2eGtWekpuOEloTFlMazhNR2tEQW9zc2RvV1lWVDVZWFkwaUdYaU9DR3JnQXNyTHVxd0xUYzNLMXhfQW9Lck5QZE9wQ0laLWlWc2Ric29zMXAwTkZ2NklMUGVrZEJlcjdtSFBhQmI5SFlmdzJ3bDdydEJPZFo5ZG5iekllWHBEQjNaYlZwZjlkNmhQWmFfSGpPOWtJWW5iMVVVRWhfMl8yaXRTeXBSUS1JSTViMGpaX3hhLTJkWV8wRnp1cnAycWNQZmRHbGRCVnpGak9n?oc=5",
-      "publishedAt": "2026-11-28T11:08:24.000Z",
-      "region": "hollywood",
-      "category": "film",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
       "id": "1cwa7it",
       "headline": "Celebrities who had nose jobs – see the before-and-after pictures",
       "publisher": "HELLO!",
@@ -1189,19 +1267,6 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "1zsd2l",
-      "headline": "Rumer Willis shares sweet snap with dad Bruce Willis on Thanksgiving amid dementia battle",
-      "publisher": "Daily Express US",
-      "publisherUrl": "https://www.the-express.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMirAFBVV95cUxOemQyQUMybDVodkowa3NvQ3FRRUYxRVRKdzdhQk16bm0wQUZleXdaN2xPcWFJUzk0RE1wMlY4TzNTck52ekdiT3ZFV3NxQVE1R2YxMlhlSDhKR0NhTEd2dDlKekpMX3d2azkwM3VNcVhaY2Z2MXVVWEtWQWlxQ09jT3hBeTdFaHN1eUp5bmwyM3hwanF0bDVhLUhPQVJTMHNSN1plZlFXUDQ0Nmo10gGsAUFVX3lxTE56ZDJBQzJsNWh2SjBrc29DcVFFRjFFVEp3N2FCTXpubTBBRmV5d1o3bE9xYUlTOTRETXAyVjhPM1NyTnZ6R2JPdkVXc3FBUTVHZjEyWGVIOEpHQ2FMR3Z0OUp6Skxfd3ZrOTAzdU1xWFpjZnYxdVVYS1ZBaXFDT2NPeEF5N0Voc3V5SnlubDIzeHBqcXRsNWEtSE9BUlMwc1I3WmVmUVdQNDQ2ajU?oc=5",
-      "publishedAt": "2026-11-28T10:13:56.000Z",
-      "region": "hollywood",
-      "category": "celebrity",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
       "id": "1n0n8nb",
       "headline": "Javed Akhtar reacts to Salman Khan's 'Teri Sexy Beauty' song from 'Maatrubumi' amid debate on falling lyr",
       "publisher": "The Times of India",
@@ -1210,6 +1275,19 @@
       "publishedAt": "2026-11-28T10:13:00.000Z",
       "region": "india",
       "category": "film",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "1uwxyro",
+      "headline": "Where to watch Brighton and Hove Albion today? Live football streams and TV channels for upcoming games",
+      "publisher": "Goal.com",
+      "publisherUrl": "https://www.goal.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMikAFBVV95cUxNTndyMHVxdHJlMjBBcjh2bEk0VjJjTEFGVy1JaXpwYzZQVnVlOFVfOTgxVTRzMC1fREdxVEstLVUyM3dscjJHcWF3a1BoMTVsQmZENHRLeUEtSE1oNDJuQ1MydTdXMjg5NlhRcEkyNmhGY1ZhUWk3SHNpbUdacWhlWnhZeDU3ME5UTXNkVUpuYlU?oc=5",
+      "publishedAt": "2026-11-28T10:06:09.000Z",
+      "region": "europe",
+      "category": "television",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -1241,11 +1319,24 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "a8xgzb",
+      "id": "wj7yqw",
+      "headline": "O.M Operation Mole Box Office Collection Day 8",
+      "publisher": "Sacnilk",
+      "publisherUrl": "https://www.sacnilk.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMikAFBVV95cUxQV0RkaDRCVTk5TjZfeTZ2YW5QMVVnelN3RzFyblVuX3VlZ1dCcGM2eEJ4ZHlwWktKYktqS0Q5dlprd1JsSE5wYzRzOWw5bU81RXZFbTdrdWVoZThxb2YyRDhoVWswNVlSOUdMSGg2TDZRTUVqUzNONUVSbG5BUThYMzFFaTF2d0VDNmZvN2xvN04?oc=5",
+      "publishedAt": "2026-11-28T10:00:49.000Z",
+      "region": "global",
+      "category": "box-office",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "53fv6v",
       "headline": "Saudi blockbuster 7 Dogs lands in China as cultural ties grow",
       "publisher": "South China Morning Post",
-      "publisherUrl": "https://amp.scmp.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiswFBVV95cUxPXzVUWVNEb1lfSER0ZEJJUElGVE1QOC01WW5mM0J0a0lEYlY4QWtZRzNRekRFRXVvQjl5WXdUM1h6T1V6MHhpeE8wdTFZUmpVaXlfQmhGQkxKQ1p4QXFzOC1lRzFQclBUUjFCTjRabW5QZk05T0dMM2pPamtON0tRdFk2QlhWaDY1QVRxUGFOU08tNVpsbDBTMTNPQXVTemZubXcxemFIdm9Ubl9MZ2t5Nk5qUdIBswFBVV95cUxPXzVUWVNEb1lfSER0ZEJJUElGVE1QOC01WW5mM0J0a0lEYlY4QWtZRzNRekRFRXVvQjl5WXdUM1h6T1V6MHhpeE8wdTFZUmpVaXlfQmhGQkxKQ1p4QXFzOC1lRzFQclBUUjFCTjRabW5QZk05T0dMM2pPamtON0tRdFk2QlhWaDY1QVRxUGFOU08tNVpsbDBTMTNPQXVTemZubXcxemFIdm9Ubl9MZ2t5Nk5qUQ?oc=5",
+      "publisherUrl": "https://www.scmp.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiswFBVV95cUxPLVlTQ1UzV2hKUG5IR3dVZzUwSDlVWjJPdGZiNUlCbTQwMjc3RGthTVJ6NzlHVUtJSEI5WEs1clo2Vldnd3JkcHhtMzVGNTJXZWduRENxSHpYNGNVQ253NnRhWWZvaDZDTEpSamZjVVlCMEJhbEEwTDhlSjFEZWIza016OUV0ZXBrXzlad3JqRDdnNnZOMjE0cWJYTTgzNWl3RDFaQkU1RlhNS1B6SThjT3F4Y9IBswFBVV95cUxPXzVUWVNEb1lfSER0ZEJJUElGVE1QOC01WW5mM0J0a0lEYlY4QWtZRzNRekRFRXVvQjl5WXdUM1h6T1V6MHhpeE8wdTFZUmpVaXlfQmhGQkxKQ1p4QXFzOC1lRzFQclBUUjFCTjRabW5QZk05T0dMM2pPamtON0tRdFk2QlhWaDY1QVRxUGFOU08tNVpsbDBTMTNPQXVTemZubXcxemFIdm9Ubl9MZ2t5Nk5qUQ?oc=5",
       "publishedAt": "2026-11-28T10:00:14.000Z",
       "region": "middle-east",
       "category": "film",
@@ -1254,52 +1345,13 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "cl2cs2",
-      "headline": "'Ramayana: Part 1' box office collection day 23: The Ranbir Kapoor, Yash, Sai Pallavi starrer touches Rs",
-      "publisher": "The Times of India",
-      "publisherUrl": "https://timesofindia.indiatimes.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMi7AJBVV95cUxQRFV3SnNXMDdEMnF2ZnVEOVpkci1mTkJ5cVFVYlVPN3k3WlhlUnd6QzRFWkVKMFc3bDAxUTZ6YjNZbXZYSGVvMWpWc096RDR3b3VLYnRQMnozVHJrT2JfUGRFU3ZVV0dNcTRZcTZlRndURS1JaXh4SU1IQjk1ejZaQ0JudlhETkNGYXAzWFlTUjQwbGtGVXhCNEVMcWlLaVdzODE1c1dhaEQ5cGJZNUxwcnNoMFlPV1NYY2xic19fQ2UwMmFSTFI0SlJ5Vk9wQkpTNWdMM3pMUFVvZUhVbEdKR0J0YnVESnM1OTJsLXh1WXU3NTZIWmJPS2R0bXRvbHFNLVAwblRlZXlwV2ZuX2dueDVpQkgxX2dkaVVKLXlBMWxpTU5lY1ZmYUoyR2VveTNQcnhWOWNNUzZFTTVBSVVHZVN5Mjg3MkpOYmRfbWZ1WS11bFd6WTI4WThOdXNSUmI2WURRVUFpc1JBcWc10gHyAkFVX3lxTFBOQmFPYlVlWWc0VTBONzNOaklwVVRxMjlxUjY1VEZFNGV5ZFBqVWotRXk3VGJsR0tFSjZiV2xqczV6NkZ3TlZ0OUtCZldLTXhNb29zU3RUOHJuZWxJdjd5dFBQU1U5YnNQV3dtb1dVTzZhVXFwaHRtYktEbjREcS10RU1KUkJJV1B3bC1YaWlWdVdma2ZXX1hfMXF1NnppN1dFa2lTekRYV04tUFN5VFNoaXU0ZjI2SmlQOUkwamJDRFYtMW5YZk81Q1dZeVFnOXZjVDVNZkl6ai1keGQ4RTZvZzlwa0VWc3pMX1RfTm9RUVhUbmUyeTlZV1NnaHNhYy1LMkdicGVqMzl5M3A1ZWtDNGx2VnNfOTM1dm5hZGZCQjVkSGREWURkU1lIdm9wdWsxeHYtWFpyd21nX1hkeGhMb0hFLU14ajVNSXNYSnByV0hWdzIwYllYUmRTcWQ0SVNsNGVraUtvT1JkcXVNNnVpeFE?oc=5",
-      "publishedAt": "2026-11-28T09:52:00.000Z",
-      "region": "india",
-      "category": "film",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "19i92c5",
-      "headline": "Shreenathji: First Poster of Sanjay Bhatt’s Upcoming Bollywood Film Released",
-      "publisher": "NewsX",
-      "publisherUrl": "https://www.newsx.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMisgFBVV95cUxPMXVld3ZhcWhNWWN0MFlqZXpzNDBPN2dIWVhwVVd2WUtHMFljUWh0a0steXQ2UENLMklRaW9JcVY3WFN3RnBTQXJncmMzMnFKQXFBMExlYjRWa243N2JYUnpBODFRb3g3RE1INUp3Z2RqRmVZM1lWZWV0TDZRek54TUh2ZnhuZFZEU2RPeE5Tb0lraEktR0R1RFltX3JmdWFkV1M5MXc1Y1ZJcTVVNXA3OS1n0gG3AUFVX3lxTE10MUk4U0tyeVFmWHcyMTlabi1YTkhOb2pyako5bDhlYXA2RnJwczhydEk3WXdBdl9scHQyMzZQOW5xR0hJZ3B6dV9pSkdHQ19TSklEYlNSUERRNER3RUo3cEViQWxGYUUwMVV6MXZ2U05MT080azdhRjU5T3FkZm9WbC1iSGpvRU1UYThndUNpb1NYQ1dOWnR1TlZZTWw3TmY1TUFIU05RS1FpZ21GRjdJQ1pmOHZwdw?oc=5",
-      "publishedAt": "2026-11-28T09:47:14.000Z",
-      "region": "india",
-      "category": "film",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "1u4yuyi",
-      "headline": "'Ramayana' box office collection Day 24: Ranbir Kapoor, Sai Pallavi, and Yash starrer crosses Rs 1012 cro",
-      "publisher": "The Times of India",
-      "publisherUrl": "https://timesofindia.indiatimes.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMizAJBVV95cUxOSFJFVk9vTEVpeUEtUWp0OXZJeEFwLThyZlpoa002cm5QazE3YTY3Y0FPMS1CY0cxMnRkX244dWs1ckRZajlWa0NMOFBZZUNvczhIRWhaTlZScnBWLVdoTGk4ajhVdU5RWmdkSlpwZlJyZUJpd2xnTU9uVW1PVlRFQWV0UW4yNHVFQl95TGk1MFJJUEVmUDJ1TmVsS0o5NlVYU1dpeGsxM002QnctTmxNenBfRTExS1h4Qm0zQTRpWHFUaHdZcXRTeUJXcHhHSjMwWVUtTXJOTW80QkdIWXREX2hGMFdNeVlzanl1Q2dYQy1PZTNnZmh1NV8xTFNqSkFhX2dDbkZPMktRRFJKUWE3akJlNWpMaWRUWDRVMWVJM0tpeGVjR1ZzOEdIRjBYcnRoNXVrUnkyZWdlY3BuMl9WLTVINzZIMmlLVnQ0ctIB0gJBVV95cUxQRzUxUGxjRUJUUTJiSUs5R2l4OTJlVUtlZExfZlFqY0xPd1ZPanF0SHpkdkh4RXJ5Yndual82OHlJRExYRWQ4ZjkwVFp6MHIyTTZyV19QWDdaeHZZQkxFZWxyQzh5amJTbmhMYkFVNEI5YlFhc1ZoUU15SUM0Yi1wZXVWRnZKbVhZdXp3YUtRdVVQeXBDMWptc0czNk91V3FxVUVqalNKbXhrRk0zMnFoUGtWanM2bVlWSW02N3luT1pKcUxpVnI1RXFrRWU5NFFDbWtWUnVsaFkyRmk5V2d4OTEtQzJYVm5udVQzRHNDa2ZJU082UDlKRnc2VFpaeWQwTFRQWENkOHdONnVHYW5lTVFNSkc1RVFIMV9rUDdSQ29hVWcxVm9fTTVxQmVMSkc2UEZDVTN3WE8wSUpORy04dXAwSEg0Q3FzdUhndzlIRHA3UQ?oc=5",
-      "publishedAt": "2026-11-28T09:46:00.000Z",
-      "region": "global",
-      "category": "box-office",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "pej3q4",
-      "headline": "100 Days Of Deception Episode 15 Release Time Today: When & Where Will Ep 15 Premiere? What To Expect?",
-      "publisher": "Filmibeat",
-      "publisherUrl": "https://www.filmibeat.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMi3AFBVV95cUxPbmZkbkRzbzBNRk1BVjZlR3BtdWVWYWRrdExubTY5cjhpX1pLY2o1QS04elR3U285TDltU1otTmlLU1hUY3M4U1drNGltTktRM2xzdl9VSlJXb3lpcjhRUTAyUjAxWV9NdlJGbENYTm1WenJlbEJwdEtvQW1qTVkyMWhwaWVLSG44ZmdOdy03WjhIaWNfczBjdTFuRzdaTlZGalR3a0VFTXpWQmFmdV9pZHBVWUVxX0laZTdyMGFkRTZIMGk5ek9RUnpHeWlQMGNqLWt5dU02WkVqak9j?oc=5",
-      "publishedAt": "2026-11-28T09:05:34.000Z",
-      "region": "asia",
+      "id": "8e4apr",
+      "headline": "ITVX - The Streaming Home For All Of ITV And So Much More!",
+      "publisher": "ITVX",
+      "publisherUrl": "https://www.itv.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiN0FVX3lxTE1GNFBYaDJOdjV5bW1lUnFjbVdRQlVMb2FadmZnTG93aTlVX3JVaVVLRFZBZTVpS00?oc=5",
+      "publishedAt": "2026-11-28T09:58:32.000Z",
+      "region": "europe",
       "category": "television",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
@@ -1319,14 +1371,27 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "x71j8b",
-      "headline": "Javed Akhtar Links Teri Sexy Beauty Backlash To Declining Language Standards In Bollywood",
-      "publisher": "Outlook India",
-      "publisherUrl": "https://www.outlookindia.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxNa3d0Y09IRm1iLWJtYlZETTd6WE83cnU5c08wVnV2eVpmaTk5TEVUOExSUlphZkVmSU51Z2FxNzF3UGtiSVdrWE1OSlROZkd2c1kxVlVHS3NvMmJ3OFhkUlpCZXF0dzVSOXJaZlZEZnNaRll5LUU0OXBVYzBOYmlQU2NkLUs4UzNCQTNmSVpUc2Y2LTJJNWRZYVMtNDM3ZkVVaG5VdHRKX21LSVhJalpHd29GeF91VWxqcjVtWlhXNU9vYnlDNW9xMVYtcFlPSFFkSXfSAd8BQVVfeXFMUHFFM3NNdjF2aFZCeEJCcnRrOVhFY2RVUzBwUXRxYWp1Y1hpdWVVaU9ReGd4V1h5UHFoSl9Zb2JMTUxxV3lULUlGX3VDbElHM09ZbmRVT3ZkMFpUeExxVGM4Qm9UMThCZnloMHBwNkxZSWtHMUxZRXdFZ0c0QTlvTnVienpLVFVSeUp1RC1mRDNWbk5VYXRITUs2aWFmUWRCc25TYVVsN1lYQ0FQZ2ZXeHdXZUptR09HaGEwVTFzaHlfQUt2cWlsbXBUNXNKclpFNWJMZzliTC1od1Rnd0l6UQ?oc=5",
-      "publishedAt": "2026-11-28T08:20:41.000Z",
-      "region": "india",
-      "category": "music",
+      "id": "zccm23",
+      "headline": "Indian actor Aamir Khan says new movie is woman-centric",
+      "publisher": "Yeni Safak English",
+      "publisherUrl": "https://en.yenisafak.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMimAFBVV95cUxNNVQ5ZldIbDMtY2h3MGRabEw3NkNaelVzalhXcXE3QTFTUDctdVlhQXY0YkNJdnRGelFfZnhYSHhoVDBIX1N2WDljam1naXdsZWFmZWpqVW1abXRiRzZKaTZhbjFzZTF1OW14YjVsdm5oRVRrMXh5WHNNNy1sTk9wT1l1NmVtQmVYMVJWak1xN252U3FpSlZ4cw?oc=5",
+      "publishedAt": "2026-11-28T07:56:48.000Z",
+      "region": "middle-east",
+      "category": "film",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "132e99x",
+      "headline": "PJ Gallagher: Comedian and TV presenter dies aged 51",
+      "publisher": "The Independent",
+      "publisherUrl": "https://www.independent.co.uk",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMinwFBVV95cUxPbGJDVk1aeGVGanpCMjJKS1VoRlFhaWczR2ZrNWQxZWk3VlJrUFNVWk9uYXdKMkhCU3UtUkNNYkhaOFZEQWYwa3dyb1VVRVBUWjkwRmFqMXVGRDBrcHBndDFpbHhhbmpwR280eXdsOTRwR0FXMGs1VTFndUFvSVdCNU10TjlCRHA4b1F6YVlKaDRmcHZ5bmJSTWpoeHdJVXM?oc=5",
+      "publishedAt": "2026-11-28T07:49:00.000Z",
+      "region": "global",
+      "category": "awards",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -1384,19 +1449,6 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "4gbp4w",
-      "headline": "“I want to be like Sanjay Leela Bhansali,” Emirati filmmaker tells stories from home",
-      "publisher": "Gulf News",
-      "publisherUrl": "https://gulfnews.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMi2gFBVV95cUxQNjhFZEU5VjVuSmVKaFB0Y2VDNnd6dFNhU1EwNmcxX09wMW95NHhjelZOVV9KZkM1VWRVeGs3NEY1Mi1qVnlDWW44bllVcnZOR3Bhd1NOaHdtdWJhRnlSTzJ2NXZOZ3A4LTYxaDFXUkVDSllEblJoMVI3ZGdrWUs3RXNScmplcVI4SXJmRFdHSmhldEI4VUUyWjRVN21jZ0taalRhTnJuSnlueU1meHlEcXRWaVA5MjF3ZXROQnNIZENKZnV1QURjRjg4SkkzLUR1SUtKbGxBOVFwZ9IB2gFBVV95cUxQNjhFZEU5VjVuSmVKaFB0Y2VDNnd6dFNhU1EwNmcxX09wMW95NHhjelZOVV9KZkM1VWRVeGs3NEY1Mi1qVnlDWW44bllVcnZOR3Bhd1NOaHdtdWJhRnlSTzJ2NXZOZ3A4LTYxaDFXUkVDSllEblJoMVI3ZGdrWUs3RXNScmplcVI4SXJmRFdHSmhldEI4VUUyWjRVN21jZ0taalRhTnJuSnlueU1meHlEcXRWaVA5MjF3ZXROQnNIZENKZnV1QURjRjg4SkkzLUR1SUtKbGxBOVFwZw?oc=5",
-      "publishedAt": "2026-11-28T03:00:00.000Z",
-      "region": "europe",
-      "category": "film",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
       "id": "pnb7d5",
       "headline": "Pirated copies of Diabolo helped start Nigeria's film boom, Bob Smith Jr says",
       "publisher": "3News",
@@ -1436,6 +1488,19 @@
       "imageFallbackUrl": ""
     },
     {
+      "id": "173xaog",
+      "headline": "How This Year’s Black Friday Deals Explain the Tumultuous State of Streaming",
+      "publisher": "The Hollywood Reporter",
+      "publisherUrl": "https://www.hollywoodreporter.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiswFBVV95cUxOelVnVlFKNWpZV2h4RXpFQWZZRmhYQ1Y3UzU4VlQ1ZmNTbWpVQVR0VU01b2p3QThqZ1ZoRXNpZVdIUUI3UC1zclZIUmNrOGVENnlGSmotUF8xYXV2M1NWMUI2SFJib2NqYUc0Q0ljZmVBS1loZ1VPaXRISUNCVkotdkRTUWtwLXZidE1NenA4enN3bkhWX3pZdHN3QUZMZW8zRW1qU0dJdTNjRHk2U21XUTJDYw?oc=5",
+      "publishedAt": "2026-11-27T18:37:55.000Z",
+      "region": "global",
+      "category": "business",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
       "id": "8n9101",
       "headline": "Rex Omar names Kweku Smoke as his favourite young Ghanaian artiste",
       "publisher": "3News",
@@ -1449,39 +1514,13 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "3uw4vv",
-      "headline": "[Hollywood Reshuffle S2, Part 1] Skydance folds Paramount and Warner Bros. into one organization per business - K-EnterTech Hub",
-      "publisher": "K-EnterTech Hub",
-      "publisherUrl": "https://www.kentertechhub.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE5WODdSUGlVdGJVSkVJQnZpRFpna2tsZGFuMzVKQkpiM1I0bUo0WHJzU3hjcVJnV2sxQWVSMzhMX0RtZFB3THlVclZGb2I5bm1WRzZXeEdJV0NMSFgtMGI4djRrWUM?oc=5",
-      "publishedAt": "2026-11-27T16:07:15.000Z",
-      "region": "global",
-      "category": "business",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "1lts5sh",
-      "headline": "The best new movies to stream this weekend (November 27)",
-      "publisher": "Time Out Worldwide",
-      "publisherUrl": "https://www.timeout.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMie0FVX3lxTE5vQktacFNFYldDZHdBZkpxdkxUNDJtNmRwLUREa2czM3Z0Skx3Z1FkNG85bjU0YWdJODBLR3dyYUFyUWlyNlVLNGplTS1RdFBsRmJ2UmtoVG44aDRVeUR3WXNWc3NESXd3a3ctRmNBMFNMc3VOQzlLdUtJSQ?oc=5",
-      "publishedAt": "2026-11-27T15:26:00.000Z",
+      "id": "19ovoap",
+      "headline": "Ramayana box office success: Ranbir Kapoor-starrer becomes highest-grossing Indian movie in 27 countries, check list",
+      "publisher": "Livemint",
+      "publisherUrl": "https://www.livemint.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMigwJBVV95cUxOV1hKbWxLVThHTVd4WnF0dVBMR1h2MFdaQkVlaDBFQm5EU1hWN2NKSVVpZF9CTUJnWHJucERBNm13MDdpM1U5Snl0c3JsUFdNZ1NBd2EzWEpDa2NDbmR1UnYyU1BsR2h5bnd0NHZPX0lRMU9VTmM5aUQzUUk4NnIxUjEtQ1l6U2h6SEwyY091X0U1QzdlVVpkdHQ4MHJVVUIxMHA5dkgzbWp5UGRVYW1aSV9jeXpTTFd0dTZjZ2JOdVRSaUNMY2lBaHN0QXF1bFVNalh6RmhpUE40Nmc2dXZ0Mk9ZbmcxWnlaY2UwYkk4YUlxY2tjbm5WTGw2d3ctT0U0ODBj0gGIAkFVX3lxTE9PeldidU0xM2JKcVJvTV9Ua0hUZmFkVUNXWXJEZUpNUnZVQ1ZGeUF5NkdpbUtnSjd0MVczNWd1MUlsZ3lhNjFzeGlWUE1GVElqRGc5R3F4SURfQWl2MkhaUlU3WFRTdW90UGNqelZDalFOaVV5RlJIS0x3NnpxeGJRalVnOHZhbTFaLXgwQU44d1FCME9oMHpmNXQwWjQ0NHBJR0l1X1Jhc19sdlV6VGtXZFhrdi1BekpocVBicjdhMXRSSmc4QTJJSW9mSUd4YmVMMHl2NFhMcUQ1TG42VDdLcUJtNEhJM0tvTWtlRkpRbGs1ZE5RNUFLMEJDbWlsQkdQZkY0RlM3OA?oc=5",
+      "publishedAt": "2026-11-27T16:11:14.000Z",
       "region": "europe",
-      "category": "television",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "196efgv",
-      "headline": "Oscars international feature race 2027: the contenders from Africa and the Middle East",
-      "publisher": "Screen Daily",
-      "publisherUrl": "https://www.screendaily.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMi1AFBVV95cUxOX2xjeEh2djBvbEhucWNfc3FEZktHWUZQb0hIclFvUHVGMkN1VVVfanYyM0lTelhQMHRnT2d6T2tVd2t1bGUzMjlSaTl5SmVfRWZFQThSOGNYWFNTVEh0M1o5TnBmajlQd3VOLWJSVGY3YTNTcEJZR2dZZUozXzRSbWtqbjByMi1XOHZPQXpFQmU0d3FYeXI1ZzlkM2JHT3RlQzZCWXF5TlJLOWlQNUVJa2UzcVQ1VXQtcUtYd3ZqOXhpSnRkU1NpNGsxTjRveU1UTWlYUw?oc=5",
-      "publishedAt": "2026-11-27T14:34:40.000Z",
-      "region": "middle-east",
       "category": "film",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
@@ -1509,45 +1548,6 @@
       "publishedAt": "2026-11-27T13:15:11.000Z",
       "region": "africa",
       "category": "celebrity",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "1rk3fhv",
-      "headline": "Five Gladiators will not return for new BBC series",
-      "publisher": "BBC",
-      "publisherUrl": "https://www.bbc.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE9UT2M3Zm5WNW9LVHR5LWFsNXVLd2d5VmZFdVc0OC1FMTRUZ3VnSU5JMWppYUQ0VVBsU0UwSTNkZS02dVBjblRuM2ZGSVRxdURsSnZSWUptdUJ6STg?oc=5",
-      "publishedAt": "2026-11-27T12:36:06.000Z",
-      "region": "europe",
-      "category": "television",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "qf6upo",
-      "headline": "Cold, flu and Covid symptoms: Expert advice and how to avoid the worst",
-      "publisher": "BBC",
-      "publisherUrl": "https://www.bbc.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE5USTd1bDJxRzFIbWpKVHdzbW1pRUpsV3FOZkZUaWU3cnhhNVJqMmVFNzRQbFFNS1pIczNtTGlORzI4dHpVQU53MkJlbXNpdVc5NDRpV0pPeDJKQQ?oc=5",
-      "publishedAt": "2026-11-27T09:43:38.000Z",
-      "region": "europe",
-      "category": "television",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "cu24jw",
-      "headline": "Backstreet Boys Reportedly Eye O2 Arena Residency in London for 2027",
-      "publisher": "wheretowatch.tv",
-      "publisherUrl": "https://wheretowatch.tv",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMie0FVX3lxTFBnaTdraFZ5ZWNCT2xCaDlycHJBVDJoSEZQRjBkWlJKVUFTOTVJd1pONDMybEhQYnFQeXgtT3MtcnNJZFRybElWWkRFckFoZEJjc3lLRmhyb3pFMmh3dEo5QVQ0OVBCX3ItdlhYMlBzQ3Q4M1VvdlladXVKVQ?oc=5",
-      "publishedAt": "2026-11-27T08:03:21.000Z",
-      "region": "europe",
-      "category": "television",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
