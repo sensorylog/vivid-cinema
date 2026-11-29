@@ -101,7 +101,7 @@ test("Kids sessions do not initialize analytics or product telemetry", async () 
   assert.match(googleTag, /if \(window\.vividKidsMode === true \|\| window\.__vividGtagLoaded\) return/);
   assert.match(pulse, /token\.claims\?\.isKids === true/);
   assert.match(pulse, /window\.vividKidsMode === true \|\|/);
-  assert.match(pulse, /Tracking paused while profile mode is verified/);
+  assert.match(pulse, /if \(window\.vividKidsMode === true\) return;/);
 });
 
 test("Kids age bands normalize to explicit safe defaults", () => {
