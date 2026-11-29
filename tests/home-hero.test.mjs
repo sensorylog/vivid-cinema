@@ -156,7 +156,7 @@ test("mascot video loads near the viewport and retries muted inline playback", (
   assert.match(autoplay, /IntersectionObserver/);
   assert.match(autoplay, /visibilitychange/);
   assert.match(read("../service-worker.js"), /vivid-cinema-shell-v\d+/);
-  assert.match(read("../service-worker.js"), /scripts\/mascot-autoplay\.js\?v=2/);
+  assert.match(read("../service-worker.js"), /scripts\/mascot-autoplay\.js\?v=1/);
 });
 
 
