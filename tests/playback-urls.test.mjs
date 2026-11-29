@@ -68,3 +68,20 @@ test("new providers reject missing IDs", () => {
   assert.equal(buildVidFastUrl({ ...tv, id: "" }), "");
   assert.equal(buildMoviesApiUrl({ ...tv, id: "" }), "");
 });
+
+
+test("Kids autoplay stays disabled across supported embed providers", () => {
+  const originalWindow = globalThis.window;
+  try {
+    globalThis.window = { vividKidsMode: true, vividKidsProfile: { autoplayEnabled: false } };
+    assert.match(buildVidapiEmbedUrl(movie), /autoplay=0/);
+    assert.match(buildVidlinkEmbedUrl(movie, { tmdbId: "27205" }), /autoplay=false/);
+    assert.match(buildVidplusEmbedUrl(movie, { tmdbId: "27205" }), /autoplay=false/);
+    assert.match(buildVidkingEmbedUrl(movie, { tmdbId: "27205" }), /autoPlay=false/);
+    assert.match(buildEmbedWaveUrl(movie, { tmdbId: "27205" }), /autoplay=false/);
+    assert.equal(buildVidFastUrl(movie, { tmdbId: "27205" }), "https://vidfast.to/embed/movie/27205");
+  } finally {
+    if (originalWindow === undefined) delete globalThis.window;
+    else globalThis.window = originalWindow;
+  }
+});
