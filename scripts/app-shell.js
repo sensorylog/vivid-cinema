@@ -600,7 +600,7 @@ async function enforceProfileSelection(user) {
   const claimedKids = tokenResult.claims.isKids === true;
   if (claimedKids) {
     window.vividKidsMode = true;
-    window.vividKidsProfile = { ageBand: "little", searchEnabled: false };
+    window.vividKidsProfile = { ageBand: "little", searchEnabled: false, autoplayEnabled: false };
     document.documentElement.dataset.vividKids = "true";
     document.body.dataset.vividKids = "true";
     const allowedKidsPages = new Set(["home.html", "search.html", "title.html", "watch.html", "library.html", "profiles.html"]);
@@ -684,8 +684,9 @@ async function enforceProfileSelection(user) {
     const kidsPolicyConfirmed = claimedKids === (activeProfile.isKids === true);
     window.vividKidsProfile = kidsPolicyConfirmed ? {
       ageBand: activeProfile.kidsAgeBand || "older",
-      searchEnabled: activeProfile.kidsSearchEnabled === true
-    } : { ageBand: "little", searchEnabled: false };
+      searchEnabled: activeProfile.kidsSearchEnabled === true,
+      autoplayEnabled: activeProfile.kidsAutoplayEnabled === true
+    } : { ageBand: "little", searchEnabled: false, autoplayEnabled: false };
     window.vividKidsProfileReady = true;
     syncNavigation();
     if (page === "search.html" && !window.vividKidsProfile.searchEnabled) {
