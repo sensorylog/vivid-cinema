@@ -181,13 +181,14 @@ function cleanProfileInput(profileId, body, existing = {}) {
     name, avatarId, avatarUrl, avatarData, avatarSource: source, isKids,
     kidsAgeBand: body.kidsAgeBand ?? existing.kidsAgeBand,
     kidsSearchEnabled: body.kidsSearchEnabled ?? existing.kidsSearchEnabled,
+    kidsAutoplayEnabled: body.kidsAutoplayEnabled ?? existing.kidsAutoplayEnabled,
     movieRatingLimit: body.movieRatingLimit ?? existing.movieRatingLimit,
     tvRatingLimit: body.tvRatingLimit ?? existing.tvRatingLimit,
     blockedGenreIds: body.blockedGenreIds ?? existing.blockedGenreIds,
     blockedTitles: body.blockedTitles ?? existing.blockedTitles,
     allowUnrated: body.allowUnrated ?? existing.allowUnrated
   });
-  const policyFields=["isKids","kidsAgeBand","kidsSearchEnabled","movieRatingLimit","tvRatingLimit","blockedGenreIds","blockedTitles","allowUnrated"];
+  const policyFields=["isKids","kidsAgeBand","kidsSearchEnabled","kidsAutoplayEnabled","movieRatingLimit","tvRatingLimit","blockedGenreIds","blockedTitles","allowUnrated"];
   if(policyFields.some(key=>Object.prototype.hasOwnProperty.call(body,key))&&body.__profileRole!=="owner")throw new AnimePremiumError(403,"parent-authorization-required","Only the Main Profile can change Kids Mode and parental controls.");
   if (!normalized.name || normalized.avatarId !== avatarId) {
     throw new AnimePremiumError(400, "invalid-profile", "The profile details are not valid.");
