@@ -1,0 +1,18 @@
+/* Dedicated Kids experience: warm, calm and intentionally uncluttered. */
+html[data-vivid-kids="true"] body{--kids-accent:#79d9c2;--kids-ink:#f5fbff}
+html[data-vivid-kids="true"] .vivid-topbar,
+html[data-vivid-kids="true"] .vivid-unified-header{background:rgba(9,18,29,.92);border-color:rgba(121,217,194,.16)}
+html[data-vivid-kids="true"] .vivid-mobile-nav{grid-template-columns:repeat(4,minmax(0,1fr))}
+html[data-vivid-kids="true"] .vivid-mobile-nav a{font-weight:700}
+html[data-vivid-kids="true"] .vivid-kids-navigation a[aria-current="page"]{color:var(--kids-accent)}
+html[data-vivid-kids="true"] .vivid-kids-welcome{position:relative;isolation:isolate;overflow:hidden;margin:18px auto 28px;padding:clamp(22px,4vw,38px);max-width:1440px;border:1px solid rgba(121,217,194,.2);border-radius:26px;background:radial-gradient(ellipse at 85% 15%,rgba(91,120,255,.24),transparent 42%),linear-gradient(125deg,#142b39,#17213d 65%,#25204b);color:var(--kids-ink);box-shadow:0 20px 60px rgba(0,0,0,.2)}
+html[data-vivid-kids="true"] .vivid-kids-welcome small{display:block;color:var(--kids-accent);font-size:.72rem;font-weight:900;letter-spacing:.16em;text-transform:uppercase}
+html[data-vivid-kids="true"] .vivid-kids-welcome h1{margin:.5rem 0;font-size:clamp(1.8rem,4vw,3rem);font-weight:900;letter-spacing:-.045em}
+html[data-vivid-kids="true"] .vivid-kids-welcome p{max-width:48ch;margin:0;color:rgba(245,251,255,.78);font-size:1rem;line-height:1.55}
+html[data-vivid-kids="true"] .vivid-kids-welcome:after{content:"✦";position:absolute;z-index:-1;right:8%;top:4%;font-size:clamp(5rem,16vw,12rem);line-height:1;color:rgba(121,217,194,.12)}
+html[data-vivid-kids="true"] #release-alert-popover,
+html[data-vivid-kids="true"] .vivid-notification-button,
+html[data-vivid-kids="true"] .vivid-release-popover,
+html[data-vivid-kids="true"] .vivid-ad-slot{display:none!important}
+html[data-vivid-kids="true"] .vivid-kids-navigation{border-top:1px solid rgba(121,217,194,.12)}
+@media(max-width:640px){html[data-vivid-kids="true"] .vivid-kids-welcome{margin:12px 14px 22px;border-radius:20px}}
