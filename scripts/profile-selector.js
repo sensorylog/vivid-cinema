@@ -208,6 +208,7 @@ function renderGallery() {
   renderAvatarPreview();
 }
 function openEditor(profile = null) {
+  if (window.vividKidsMode === true) return;
   editingId = profile?.id || null;
   selectedAvatar = profile?.avatarId || "aurora";
   selectedAvatarData = profile?.avatarData || "";
@@ -379,6 +380,7 @@ $("profile-signout").addEventListener("click",async() => {
   catch(error) { button.disabled = false; say(error.message || "Could not sign out. Please try again.",true); }
 });
 $("manage-toggle").addEventListener("click",() => {
+  if (window.vividKidsMode === true) return;
   manageMode = !manageMode;
   $("manage-toggle").textContent = manageMode ? "Done" : "Manage profiles";
   $("profile-heading").textContent = manageMode ? "Manage profiles" : "Who's watching?";
@@ -712,6 +714,15 @@ async function startProfileAuthObserver() {
         "Your Vivid sign-in is taking too long to verify. Check your connection and retry."
       );
       const active = profiles.find(item => item.id === String(tokenResult.claims.profileId || ""));
+      window.vividKidsMode = tokenResult.claims.isKids === true || active?.isKids === true;
+      if (window.vividKidsMode) {
+        document.documentElement.dataset.vividKids = "true";
+        document.body.dataset.vividKids = "true";
+        $("manage-toggle").hidden = true;
+        $("profile-signout").hidden = true;
+        $("profile-heading").textContent = "A parent is needed";
+        $("profile-subheading").textContent = "Ask a parent to enter the Main Profile PIN to switch profiles.";
+      }
       if (active?.hasPin) {
         if (!await validateProfileSession(user, active.id)) {
           await chooseProfile(active);
