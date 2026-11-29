@@ -1,7 +1,25 @@
-// Site-wide GA4 Google tag. Loaded independently from Firebase Analytics so page tracking
-// is not delayed when Firebase configuration or Analytics support is unavailable.
+import { auth } from "./firebase.js";
 const GOOGLE_ANALYTICS_ID = "G-TKXLVSEFL4";
-if (typeof window !== "undefined" && !window.__vividGtagLoaded) {
+
+async function loadGoogleTag() {
+  try {
+    if (typeof auth.authStateReady === "function") await auth.authStateReady();
+    const user = auth.currentUser;
+    if (user && !user.isAnonymous) {
+      const token = await user.getIdTokenResult();
+      if (token.claims?.isKids === true) {
+        window.vividKidsMode = true;
+        return;
+      }
+    }
+  } catch (error) {
+    // Fail closed: do not initialize third-party analytics if profile mode
+    // cannot be verified for a signed-in session.
+    if (auth.currentUser) return;
+    console.warn("Vivid Google Analytics stayed disabled because auth could not be verified.", error);
+    return;
+  }
+  if (window.vividKidsMode === true || window.__vividGtagLoaded) return;
   window.__vividGtagLoaded = true;
   window.dataLayer = window.dataLayer || [];
   window.gtag = window.gtag || function(){ window.dataLayer.push(arguments); };
@@ -12,3 +30,4 @@ if (typeof window !== "undefined" && !window.__vividGtagLoaded) {
   script.src = "https://www.googletagmanager.com/gtag/js?id=" + GOOGLE_ANALYTICS_ID;
   document.head.appendChild(script);
 }
+void loadGoogleTag();
