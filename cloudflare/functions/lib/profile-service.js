@@ -177,8 +177,18 @@ function cleanProfileInput(profileId, body, existing = {}) {
   const avatarUrl = source === "google" || source === "auto" ? requestedUrl : "";
   const avatarData = source === "upload" ? requestedData : "";
   const isKids = body.isKids == null ? existing.isKids === true : body.isKids === true;
-  const normalized = normalizeProfile(profileId, { name, avatarId, avatarUrl, avatarData, avatarSource: source, isKids, movieRatingLimit: body.movieRatingLimit ?? existing.movieRatingLimit, tvRatingLimit: body.tvRatingLimit ?? existing.tvRatingLimit, blockedGenreIds: body.blockedGenreIds ?? existing.blockedGenreIds, blockedTitles: body.blockedTitles ?? existing.blockedTitles, allowUnrated: body.allowUnrated ?? existing.allowUnrated });
-  const policyFields=["isKids","movieRatingLimit","tvRatingLimit","blockedGenreIds","blockedTitles","allowUnrated"];
+  const normalized = normalizeProfile(profileId, {
+    name, avatarId, avatarUrl, avatarData, avatarSource: source, isKids,
+    kidsAgeBand: body.kidsAgeBand ?? existing.kidsAgeBand,
+    kidsSearchEnabled: body.kidsSearchEnabled ?? existing.kidsSearchEnabled,
+    kidsAutoplayEnabled: body.kidsAutoplayEnabled ?? existing.kidsAutoplayEnabled,
+    movieRatingLimit: body.movieRatingLimit ?? existing.movieRatingLimit,
+    tvRatingLimit: body.tvRatingLimit ?? existing.tvRatingLimit,
+    blockedGenreIds: body.blockedGenreIds ?? existing.blockedGenreIds,
+    blockedTitles: body.blockedTitles ?? existing.blockedTitles,
+    allowUnrated: body.allowUnrated ?? existing.allowUnrated
+  });
+  const policyFields=["isKids","kidsAgeBand","kidsSearchEnabled","kidsAutoplayEnabled","movieRatingLimit","tvRatingLimit","blockedGenreIds","blockedTitles","allowUnrated"];
   if(policyFields.some(key=>Object.prototype.hasOwnProperty.call(body,key))&&body.__profileRole!=="owner")throw new AnimePremiumError(403,"parent-authorization-required","Only the Main Profile can change Kids Mode and parental controls.");
   if (!normalized.name || normalized.avatarId !== avatarId) {
     throw new AnimePremiumError(400, "invalid-profile", "The profile details are not valid.");
@@ -302,7 +312,7 @@ export async function updateAccountProfile(request, env) {
     throw new AnimePremiumError(403, "parent-authorization-required", "Kids profiles cannot manage profile settings.");
   }
   const reference = db.collection("users").doc(user.uid).collection("profiles").doc(profileId);
-  const policyFields=["isKids","movieRatingLimit","tvRatingLimit","blockedGenreIds","blockedTitles","allowUnrated"];
+  const policyFields=["isKids","kidsAgeBand","kidsSearchEnabled","kidsAutoplayEnabled","movieRatingLimit","tvRatingLimit","blockedGenreIds","blockedTitles","allowUnrated"];
   const hasPolicyChange=policyFields.some(key=>Object.prototype.hasOwnProperty.call(body,key));
   if(hasPolicyChange&&user.profileId!==OWNER_PROFILE_ID)throw new AnimePremiumError(403,"parent-authorization-required","Only the Main Profile can change Kids Mode and parental controls.");
   const now = Timestamp.fromMillis(Date.now());
