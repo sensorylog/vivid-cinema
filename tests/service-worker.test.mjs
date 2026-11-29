@@ -267,6 +267,16 @@ test("service worker install waits only for the essential offline shell", () => 
   assert.ok(!install.includes("cacheOptionalShell"));
   assert.ok(source.includes('type==="PRECACHE_OPTIONAL"'));
 });
+test("dynamic same-origin API requests bypass the service-worker cache", () => {
+  const harness = createWorkerHarness(async () => mockResponse());
+  let intercepted = false;
+  harness.handlers.fetch({
+    request: new Request("https://vivid.test/api/profiles"),
+    respondWith() { intercepted = true; }
+  });
+  assert.equal(intercepted, false);
+});
+
 test("versioned assets and media use cache-first without background revalidation", async () => {
   const assetUrl = "https://vivid.test/scripts/title.js?v=release-9";
   const cached = mockResponse({ url: assetUrl });
