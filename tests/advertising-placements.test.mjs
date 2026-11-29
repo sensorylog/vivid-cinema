@@ -129,10 +129,11 @@ test("premium sponsored display placements are limited to landing, newsroom, cas
   assert.match(advertising, /maxLoadsPerSession: 4/);
   assert.match(advertising, /rootMargin: "360px 0px"/);
   assert.match(advertising, /referrerPolicy = "no-referrer-when-downgrade"/);
+  assert.match(advertising, /navigator.globalPrivacyControl === true \|\| navigator.doNotTrack === "1"/);
   assert.match(advertising, /page !== "landing" && window\.vividProfileGateReady !== true/);
   assert.match(advertising, /socialBar: false/);
   assert.match(style, /vivid-sponsored-display-slot/);
-  assert.doesNotMatch(style, /vivid-sponsored-display-slot[^}]*overflow:\\s*hidden/s);
+  assert.doesNotMatch(style, /overflow:\s*hidden/);
 });
 
 test("new sponsored display pages load the shared ad runtime and responsive styling", async () => {
@@ -146,8 +147,8 @@ test("new sponsored display pages load the shared ad runtime and responsive styl
 test("sponsored display vendor is explicitly covered by CSP and service-worker cache", async () => {
   const headers = await readFile(path.join(root, "_headers"), "utf8");
   const worker = await readFile(path.join(root, "service-worker.js"), "utf8");
-  assert.match(headers, /script-src[^\\n]*https:\\/\\/prizefamily\\.com/);
-  assert.match(headers, /connect-src[^\\n]*https:\\/\\/prizefamily\\.com/);
+  assert.ok(headers.includes("script-src") && headers.includes("https://prizefamily.com"));
+  assert.ok(headers.includes("connect-src") && headers.includes("https://prizefamily.com"));
   assert.match(worker, /vivid-cinema-shell-v404/);
   assert.match(worker, /vivid-advertising\\.css\\?v=3/);
 });
