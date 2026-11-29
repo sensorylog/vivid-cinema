@@ -46,6 +46,7 @@ function hasPrivacyOptOut() {
 function mountAdultBanner(surface) {
   if (activePlacement && !activePlacement.isConnected) activePlacement = null;
   if (activePlacement || hasPrivacyOptOut()) return;
+  if (window.vividKidsMode === true || document.documentElement.dataset.vividKids === "true") return;
   const page = document.body?.dataset.vividPage || "";
   if (!["search", "title", "watch"].includes(page)) return;
   if (page === "watch") {
@@ -61,9 +62,13 @@ function mountAdultBanner(surface) {
   slot.setAttribute("aria-label", "Sponsored content");
   slot.innerHTML = '<div class="vivid-adult-sponsored__label">Sponsored</div><div class="vivid-adult-sponsored__creative" aria-label="Sponsored advertisement"></div>';
   const creative = slot.querySelector(".vivid-adult-sponsored__creative");
-  const scale = Math.min(1, Math.max(0.5, (window.innerWidth - 36) / ADULT_AD.width));
-  creative.style.setProperty("--adult-ad-scale", String(scale));
-  creative.style.height = (ADULT_AD.height * scale) + "px";
+  const updateScale = () => {
+    const scale = Math.min(1, Math.max(0.35, (window.innerWidth - 36) / ADULT_AD.width));
+    creative.style.setProperty("--adult-ad-scale", String(scale));
+    creative.style.height = (ADULT_AD.height * scale) + "px";
+  };
+  updateScale();
+  window.addEventListener("resize", updateScale, { passive: true });
   if (page === "search") {
     const root = document.getElementById("search-page-content");
     if (!root) return;
