@@ -87,3 +87,18 @@ test("Popunder uses a best-effort 24-hour browser tag-load cap and stays off exc
   assert.match(advertising, /function loadPopunder\(page\) \{[\s\S]*?if \(window\.vividDownloads\?\.available\) return;/);
   assert.match(advertising, /function loadSocialBar\(\)[\s\S]*?function loadPopunder\(page\)/, "other ad placements remain independently enabled");
 });
+
+
+test("Kids profile sessions suppress every Adsterra placement before any provider tag loads", async () => {
+  const advertising = await readFile(path.join(root, "scripts", "advertising.js"), "utf8");
+  assert.match(advertising, /async function isKidsProfileSession\(\)/);
+  assert.match(advertising, /await auth\.authStateReady\(\)/);
+  assert.match(advertising, /token\.claims\?\.isKids === true/);
+  assert.match(advertising, /if \(await isKidsProfileSession\(\)\)/);
+  assert.match(advertising, /window\.vividKidsMode = true/);
+  assert.match(advertising, /document\.documentElement\.dataset\.vividKids = "true"/);
+  assert.match(advertising, /return;\s*}\s*createNativePlacements\(\)/);
+  assert.match(advertising, /script\[src\*="bancadeltempoidea\.org"\]/);
+  assert.match(advertising, /script\[src\*="aarems\.org"\]/);
+  assert.match(advertising, /If a signed-in session cannot be classified, suppress ads/);
+});
