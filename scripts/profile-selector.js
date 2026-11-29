@@ -5,6 +5,9 @@ import { normalizeAvatarUrl } from "./profile-schema.js";
 import { fetchProfiles, createProfile, updateProfile, deleteProfile, compressProfileImage, selectProfile, verifyProfilePin, setProfilePin, removeProfilePin, resetProfilePin, PROFILE_AVATARS, MAX_PROFILES } from "./profile-manager.js";
 
 const $ = id => document.getElementById(id);
+const avatarImageUrl = avatar => "https://api.dicebear.com/11.x/adventurer/svg?seed=" +
+  encodeURIComponent("vivid-character-" + avatar.id) +
+  "&backgroundColor=b6e3f4,c0aede,d1d4f9,ffd5dc,d1f4c8";
 const grid = $("profile-grid");
 const status = $("profile-status");
 const dialog = $("profile-editor");
@@ -62,21 +65,19 @@ function avatarNode(profile, large = false) {
   wrapper.className = "profile-avatar";
   wrapper.style.setProperty("--avatar-x", ((avatarIndex % 4) * 100 / 3) + "%");
   wrapper.style.setProperty("--avatar-y", (Math.floor(avatarIndex / 4) * 100 / 3) + "%");
-  if (profile.avatarData || profile.avatarUrl) {
-    const image = document.createElement("img");
-    image.src = profile.avatarData || profile.avatarUrl;
-    image.alt = "";
-    image.referrerPolicy = "no-referrer";
-    image.addEventListener("error", () => {
-      image.remove();
-      wrapper.classList.add("profile-avatar-art");
-      wrapper.setAttribute("aria-hidden", "true");
-    }, { once:true });
-    wrapper.append(image);
-  } else {
-    wrapper.classList.add("profile-avatar-art");
+  const image = document.createElement("img");
+  image.src = profile.avatarData || profile.avatarUrl || avatarImageUrl(avatarIdentity || PROFILE_AVATARS[0]);
+  image.alt = "";
+  image.loading = "lazy";
+  image.decoding = "async";
+  image.referrerPolicy = "no-referrer";
+  image.addEventListener("error", () => {
+    image.remove();
+    wrapper.classList.add("profile-avatar-fallback");
+    wrapper.textContent = (avatarIdentity?.label || "V").slice(0, 1);
     wrapper.setAttribute("aria-hidden", "true");
-  }
+  }, { once:true });
+  wrapper.append(image);
   return wrapper;
 }
 function renderProfiles() {
@@ -150,17 +151,12 @@ function renderAvatarPreview() {
   const art = $("profile-avatar-preview-art");
   art.replaceChildren();
   art.className = "profile-avatar-preview-art";
-  if (selectedAvatarData || selectedAvatarUrl) {
-    const image = document.createElement("img");
-    image.src = selectedAvatarData || selectedAvatarUrl;
-    image.alt = "";
-    image.referrerPolicy = "no-referrer";
-    art.append(image);
-  } else {
-    art.classList.add("profile-avatar-art");
-    art.style.setProperty("--avatar-x", ((PROFILE_AVATARS.indexOf(avatar) % 4) * 100 / 3) + "%");
-    art.style.setProperty("--avatar-y", (Math.floor(PROFILE_AVATARS.indexOf(avatar) / 4) * 100 / 3) + "%");
-  }
+  const image = document.createElement("img");
+  image.src = selectedAvatarData || selectedAvatarUrl || avatarImageUrl(avatar);
+  image.alt = "";
+  image.decoding = "async";
+  image.referrerPolicy = "no-referrer";
+  art.append(image);
   $("profile-avatar-preview-name").textContent = nameInput.value.trim() || "Your profile";
   $("profile-avatar-preview-personality").textContent = avatar.label + " · " + avatar.personality;
 }
@@ -184,6 +180,18 @@ function renderGallery() {
     button.setAttribute("role","radio");
     button.setAttribute("aria-checked",String(selectedAvatarSource === "collection" && selectedAvatar === avatar.id));
     button.setAttribute("aria-label", avatar.label + ". " + avatar.personality);
+    const image = document.createElement("img");
+    image.src = avatarImageUrl(avatar);
+    image.alt = "";
+    image.loading = "lazy";
+    image.decoding = "async";
+    image.referrerPolicy = "no-referrer";
+    image.addEventListener("error", () => {
+      image.remove();
+      button.classList.add("avatar-choice-fallback");
+      button.textContent = avatar.label.slice(0, 1);
+    }, { once:true });
+    button.append(image);
     const identity = document.createElement("span");
     identity.className = "avatar-choice-identity";
     const name = document.createElement("strong");
