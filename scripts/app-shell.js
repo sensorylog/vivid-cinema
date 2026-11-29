@@ -623,6 +623,10 @@ async function enforceProfileSelection(user) {
     redirectToProfiles();
     return;
   }
+  if (page === "parent-controls.html" && claimedProfileId !== "owner") {
+    window.location.replace("profiles.html");
+    return;
+  }
   clearProfileGateRedirect(activeUser.uid);
   const storedProfileId = getActiveProfileId(activeUser.uid);
   if (storedProfileId !== claimedProfileId) {
@@ -669,6 +673,10 @@ async function enforceProfileSelection(user) {
   if (!activeProfile) {
     clearActiveProfileId(activeUser.uid);
     redirectToProfiles();
+    return;
+  }
+  if (page === "parent-controls.html" && activeProfile.isOwner !== true) {
+    window.location.replace("profiles.html");
     return;
   }
 
