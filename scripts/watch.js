@@ -211,10 +211,19 @@ function showArchiveFallback() {
           directPlayer.src = directUrl;
           directPlayer.hidden = false;
           directPlayer.load();
-          directPlayer.play().catch(() => {
+          if (window.vividKidsMode === true && window.vividKidsProfile?.autoplayEnabled !== true) {
             const playbackStatus = $("player-status");
-            if (playbackStatus) { playbackStatus.textContent = "This source returned a video file, but this browser could not start playback. Try another source or open the original record."; playbackStatus.classList.add("is-warning"); playbackStatus.hidden = false; }
-          });
+            if (playbackStatus) {
+              playbackStatus.textContent = "Ready when you are. Press play in the video controls to begin.";
+              playbackStatus.classList.remove("is-warning");
+              playbackStatus.hidden = false;
+            }
+          } else {
+            directPlayer.play().catch(() => {
+              const playbackStatus = $("player-status");
+              if (playbackStatus) { playbackStatus.textContent = "This source returned a video file, but this browser could not start playback. Try another source or open the original record."; playbackStatus.classList.add("is-warning"); playbackStatus.hidden = false; }
+            });
+          }
         }
         const status = $("player-status");
         if (status) {
