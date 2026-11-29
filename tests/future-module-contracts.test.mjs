@@ -57,7 +57,7 @@ test("retired community destinations are absent from shared navigation", () => {
   const appShell = readFileSync(new URL("../scripts/app-shell.js", import.meta.url), "utf8");
   assert.doesNotMatch(appShell, /vivid-watch-rooms-nav|watch-rooms\.html|community\.html/);
   const mobileStart = appShell.indexOf("function syncMobileNavigation()");
-  const mobileEnd = appShell.indexOf("function syncNavigation()", mobileStart);
+  const mobileEnd = appShell.indexOf("function syncKidsNavigation()", mobileStart);
   const mobileBuilder = appShell.slice(mobileStart, mobileEnd);
   assert.ok(mobileStart >= 0 && mobileEnd > mobileStart, "shared mobile navigation builder should exist");
   assert.equal((mobileBuilder.match(/navLink\(/g) || []).length, 4, "four direct mobile links leave the fifth slot for More");
