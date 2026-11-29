@@ -107,3 +107,11 @@
 @media(max-width:760px){.profile-card-personality{max-width:160px;font-size:.61rem}.profile-avatar-preview-art{flex-basis:72px;width:72px;height:72px}.profile-editor{max-height:calc(100dvh - 20px)}.profile-editor form{max-height:calc(100dvh - 20px)}}
 @media(max-width:420px){.profile-card-personality{max-width:145px}.profile-avatar-heading{align-items:flex-start;gap:8px;flex-direction:column}.profile-avatar-preview{gap:11px;padding:10px}.profile-avatar-preview-copy strong{font-size:.92rem}}
 @media(prefers-reduced-motion:reduce){.avatar-choice,.profile-avatar-preview-art{transition:none!important}}
+
+
+.profile-kids-option{display:flex;align-items:flex-start;gap:12px;padding:13px 14px;border:1px solid rgba(255,255,255,.1);border-radius:13px;background:rgba(255,255,255,.035);cursor:pointer}
+.profile-kids-option input{width:18px;height:18px;margin:2px 0 0;accent-color:#78d8c1;flex:0 0 auto}
+.profile-kids-option span{display:grid;gap:4px}
+.profile-kids-option strong{font-size:.9rem;color:#f5f7fb}
+.profile-kids-option small{font-size:.78rem;line-height:1.45;color:rgba(235,241,250,.62)}
+.profile-kids-settings .profile-field>small{display:block;margin-top:7px;color:rgba(235,241,250,.58);font-size:.76rem;line-height:1.45}
