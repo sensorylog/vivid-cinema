@@ -46,7 +46,7 @@ test("account household summary is loaded only for the verified Main Profile", (
   assert.match(js, /import \{ fetchProfiles \} from "\.\/profile-manager\.js"/);
   assert.match(js, /import \{ PROFILE_AVATARS \} from "\.\/profile-schema\.js"/);
   assert.match(js, /claims\.profileId === "owner" && claims\.isKids !== true/);
-  assert.match(js, /if \(isMainProfile\) void loadHouseholdProfiles\(\)/);
+  assert.match(js, /if \(KIDS_MODE_ENABLED && isMainProfile\) void loadHouseholdProfiles\(\)/);
   assert.match(js, /fetchProfiles\(\)/);
   assert.match(js, /household-profile-count/);
   assert.match(js, /household-kids-count/);
