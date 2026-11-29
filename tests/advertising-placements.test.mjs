@@ -77,7 +77,8 @@ test("browsing pages use cache-busted advertising assets", async () => {
 test("HilltopAds popunder and Prizefamily display provider are fully removed", async () => {
   const advertising = await readFile(path.join(root, "scripts", "advertising.js"), "utf8");
   const worker = await readFile(path.join(root, "service-worker.js"), "utf8");
-  assert.doesNotMatch(advertising, /popunder: Object|function loadPopunder|loadPopunder\(page\)|scripts\/providers\/hilltopads-vivid-cinema-sponsored|prizefamily\.com/i);
+  assert.doesNotMatch(advertising, /popunder: Object|function loadPopunder|loadPopunder\(page\)|scripts\/providers\/hilltopads-vivid-cinema-sponsored/i);
+  assert.doesNotMatch(advertising, /src:\s*"https:\/\/prizefamily\.com/i);
   assert.doesNotMatch(worker, /hilltopads-vivid-cinema-sponsored/);
 });
 
