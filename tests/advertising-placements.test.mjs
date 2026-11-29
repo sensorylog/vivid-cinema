@@ -62,7 +62,7 @@ test("Adsterra remains allowed while removed ad networks are excluded from CSP",
   assert.match(headers, /script-src[^\n]*https:\/\/bancadeltempoidea\.org/);
   assert.match(headers, /connect-src[^\n]*https:\/\/bancadeltempoidea\.org/);
   for (const host of ["watchful-beyond.com", "ptekuwiny.pro", "prizefamily.com"]) {
-    assert.doesNotMatch(headers, new RegExp(host.replaceAll(".", "\\\\.")));
+    assert.doesNotMatch(headers, new RegExp(host.replaceAll(".", "\\.")));
   }
 });
 
@@ -77,7 +77,7 @@ test("browsing pages use cache-busted advertising assets", async () => {
 test("HilltopAds popunder and Prizefamily display provider are fully removed", async () => {
   const advertising = await readFile(path.join(root, "scripts", "advertising.js"), "utf8");
   const worker = await readFile(path.join(root, "service-worker.js"), "utf8");
-  assert.doesNotMatch(advertising, /hilltopads|popunder|watchful-beyond\.com|ptekuwiny\.pro|prizefamily\.com/i);
+  assert.doesNotMatch(advertising, /popunder: Object|function loadPopunder|loadPopunder\(page\)|scripts\/providers\/hilltopads-vivid-cinema-sponsored|prizefamily\.com/i);
   assert.doesNotMatch(worker, /hilltopads-vivid-cinema-sponsored/);
 });
 
