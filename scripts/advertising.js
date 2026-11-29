@@ -237,7 +237,15 @@ async function isKidsProfileSession() {
 async function initVividAdvertising() {
   const page = currentPage();
   if (EXCLUDED_PAGES.has(page)) return;
-  if (await isKidsProfileSession()) {
+  // Never initialize an ad provider while the active profile mode is unknown.
+  // Kids sessions stay ad-free even if Firebase token refresh is temporarily slow.
+  if (window.vividProfileGateReady !== true) {
+    await new Promise(resolve => {
+      if (window.vividProfileGateReady === true) return resolve();
+      window.addEventListener("vivid:profile-gate-ready", resolve, { once: true });
+    });
+  }
+  if (window.vividKidsMode === true || await isKidsProfileSession()) {
     window.vividKidsMode = true;
     document.documentElement.dataset.vividKids = "true";
     document.body?.setAttribute("data-vivid-kids", "true");
