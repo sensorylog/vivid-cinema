@@ -339,3 +339,35 @@ test("Kids home on an extensionless route never boots the adult hero or Top 10 a
   await expect(page.getByText("Street Fighter")).toHaveCount(0);
   expect(adultHomeRequests).toEqual([]);
 });
+
+test("Kids Home automatically recovers a temporarily failed catalogue shelf", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__profileClaims = { profileId: "kid-recovery", isKids: true, profileSessionId: "kids-recovery-session" };
+    window.__activeProfileId = "kid-recovery";
+    window.__parentalPolicy = {
+      id: "kid-recovery", isKids: true, hasPin: false, kidsAgeBand: "older",
+      kidsSearchEnabled: true, kidsAutoplayEnabled: false,
+      movieRatingLimit: "PG", tvRatingLimit: "TV-PG",
+      blockedGenreIds: [27, 53, 80, 10752], blockedTitles: [], allowUnrated: false
+    };
+  });
+  await mockProfileRuntime(page);
+  await page.route("**/scripts/content.js", route => route.fulfill({
+    status: 200,
+    contentType: "text/javascript",
+    body: `export async function getCuratedPage(key) {
+      if (key === "kidsFamily") {
+        window.__kidsFamilyCalls = (window.__kidsFamilyCalls || 0) + 1;
+        if (window.__kidsFamilyCalls === 1) throw new Error("temporary network failure");
+      }
+      return { items: [{ id: 990, title: "Recovered Kids Story", media_type: "movie", adult: false, genre_ids: [10751], certification: "G", poster_path: null, backdrop_path: null, overview: "A safe family story." }] };
+    }`
+  }));
+  await page.goto("/home.html", { waitUntil: "domcontentloaded" });
+  await expect(page.locator(".vivid-kids-catalogue")).toBeVisible();
+  await expect(page.getByText("Loading more stories…").first()).toBeVisible();
+  await expect(page.getByText("Recovered Kids Story").first()).toBeVisible({ timeout: 10000 });
+  expect(await page.evaluate(() => window.__kidsFamilyCalls)).toBeGreaterThanOrEqual(2);
+  await expect(page.locator(".vivid-kids-shelf[data-kids-shelf-key='kidsFamily'] .vivid-kids-card")).toBeVisible();
+  await expect(page.getByText("Street Fighter")).toHaveCount(0);
+});
