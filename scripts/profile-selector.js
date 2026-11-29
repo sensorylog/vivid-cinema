@@ -9,25 +9,55 @@ import { fetchProfiles, createProfile, updateProfile, deleteProfile, compressPro
 
 const $ = id => document.getElementById(id);
 // Open Peeps by Pablo Stanley, public-domain CC0 artwork (commercial use permitted).
-const AVATAR_IMAGE_URLS = Object.freeze({
-  aurora: "https://cdn.prod.website-files.com/5e51c674258ffe10d286d30a/5e535637d87131637b0e4379_peep-39.svg",
-  ember: "https://cdn.prod.website-files.com/5e51c674258ffe10d286d30a/5e5354e49588e03c817d03a4_peep-33.svg",
-  nebula: "https://cdn.prod.website-files.com/5e51c674258ffe10d286d30a/5e53523cf3aa4b6f462b2ec0_peep-17.svg",
-  eclipse: "https://cdn.prod.website-files.com/5e51c674258ffe10d286d30a/5e53591a7371bbb43a9f9d5d_peep-64.svg",
-  nova: "https://cdn.prod.website-files.com/5e51c674258ffe10d286d30a/5e535421d399233b9b529696_peep-28.svg",
-  prism: "https://cdn.prod.website-files.com/5e51c674258ffe10d286d30a/5e535c225197058c80a6eabc_peep-90.svg",
-  orbit: "https://cdn.prod.website-files.com/5e51c674258ffe10d286d30a/5e535367f5fa1a2eedf59e1d_peep-23.svg",
-  titan: "https://cdn.prod.website-files.com/5e51c674258ffe10d286d30a/5e535a489588e0fbe97f7fd8_peep-74.svg",
-  ripple: "https://cdn.prod.website-files.com/5e51c674258ffe10d286d30a/5e53566767293a5a435c41a7_peep-41.svg",
-  halo: "https://cdn.prod.website-files.com/5e51c674258ffe10d286d30a/5e5354762b568a35a017730e_peep-30.svg",
-  flux: "https://cdn.prod.website-files.com/5e51c674258ffe10d286d30a/5e53560d9b55b04007535350_peep-38.svg",
-  onyx: "https://cdn.prod.website-files.com/5e51c674258ffe10d286d30a/5e535720d39923630d5487d7_peep-47.svg",
-  solstice: "https://cdn.prod.website-files.com/5e51c674258ffe10d286d30a/5e5358c38e249393f1066ab8_peep-61.svg",
-  comet: "https://cdn.prod.website-files.com/5e51c674258ffe10d286d30a/5e5354c88e249320e005285e_peep-32.svg",
-  vortex: "https://cdn.prod.website-files.com/5e51c674258ffe10d286d30a/5e5358707371bb635d9f3338_peep-58.svg",
-  lumen: "https://cdn.prod.website-files.com/5e51c674258ffe10d286d30a/5e532a2aeba259dc7140a0e2_peep-1.svg"
+// Original Vivid character portraits. Each identity has its own silhouette, palette and signature detail.
+const AVATAR_DESIGNS = Object.freeze({
+  aurora: { bg:"#142c49", glow:"#78c9ef", skin:"#dca783", hair:"#24202a", coat:"#344d70", style:"swept", detail:"glasses", expression:"thoughtful" },
+  ember: { bg:"#48251f", glow:"#f18a4d", skin:"#8d523d", hair:"#17151a", coat:"#b85d39", style:"curls", detail:"earring", expression:"bold" },
+  nebula: { bg:"#26324e", glow:"#8f9be9", skin:"#edc6a7", hair:"#201b25", coat:"#526d8c", style:"long", detail:"scarf", expression:"soft" },
+  eclipse: { bg:"#242a34", glow:"#c4a66b", skin:"#b97951", hair:"#17191d", coat:"#414a57", style:"crop", detail:"none", expression:"focused" },
+  nova: { bg:"#493126", glow:"#e7a35e", skin:"#f0c4a0", hair:"#a75d36", coat:"#9a6338", style:"spikes", detail:"freckles", expression:"curious" },
+  prism: { bg:"#30213f", glow:"#c18ae4", skin:"#74452f", hair:"#17151d", coat:"#68517f", style:"braids", detail:"earring", expression:"joyful" },
+  orbit: { bg:"#18374a", glow:"#59b5d4", skin:"#c58b63", hair:"#24202a", coat:"#315d82", style:"windswept", detail:"none", expression:"adventurous" },
+  titan: { bg:"#1c382e", glow:"#77b69a", skin:"#75432f", hair:"#171619", coat:"#355b4b", style:"shaved", detail:"beard", expression:"steady" },
+  ripple: { bg:"#27413e", glow:"#8ccfc0", skin:"#d6a47d", hair:"#713c32", coat:"#4c7a72", style:"bob", detail:"none", expression:"gentle" },
+  halo: { bg:"#4b3027", glow:"#f4bd68", skin:"#a86647", hair:"#7c4328", coat:"#b56c4e", style:"halo", detail:"none", expression:"radiant" },
+  flux: { bg:"#24364a", glow:"#75c7d6", skin:"#e9c1a0", hair:"#294f65", coat:"#3c6575", style:"quiff", detail:"glasses", expression:"inventive" },
+  onyx: { bg:"#252b32", glow:"#9da8b2", skin:"#563629", hair:"#17191c", coat:"#3e454c", style:"fade", detail:"none", expression:"composed" },
+  solstice: { bg:"#49351f", glow:"#e9b76e", skin:"#b97952", hair:"#2b1c18", coat:"#8b633d", style:"shoulder-curls", detail:"scarf", expression:"story" },
+  comet: { bg:"#48252a", glow:"#e77d79", skin:"#efc5a3", hair:"#17171c", coat:"#91434b", style:"swept-back", detail:"none", expression:"determined" },
+  vortex: { bg:"#38283e", glow:"#ba8abf", skin:"#c58e68", hair:"#1d1a22", coat:"#68496f", style:"asymmetric", detail:"earring", expression:"maverick" },
+  lumen: { bg:"#252c4b", glow:"#9ba9e8", skin:"#80503c", hair:"#c0b5a3", coat:"#4d5b87", style:"locs", detail:"glasses-beard", expression:"wise" }
 });
-const avatarImageUrl = avatar => AVATAR_IMAGE_URLS[avatar?.id] || AVATAR_IMAGE_URLS.aurora;
+const HAIR_SHAPES = Object.freeze({
+  swept:"M72 119C61 76 87 42 129 43C166 43 192 67 184 111C168 95 151 82 127 83C103 83 88 99 72 119Z",
+  curls:"M72 116C61 92 69 57 91 49C94 29 118 28 128 43C145 23 168 40 165 51C190 58 195 91 181 119L165 103L91 105Z",
+  long:"M70 111C64 62 92 36 130 39C172 39 192 71 184 119L180 197L159 177L164 99C143 83 108 83 88 103L94 194L74 207Z",
+  crop:"M77 104C75 66 95 47 130 47C163 47 181 67 179 104C154 88 105 89 77 104Z",
+  spikes:"M75 108L65 76L91 88L88 54L113 78L128 43L141 78L168 55L164 89L190 76L179 115Z",
+  braids:"M72 109C66 65 91 39 130 40C170 39 191 69 183 111L174 191L160 181L165 99C146 80 107 80 88 100L94 181L80 193Z",
+  windswept:"M69 112C53 82 76 49 111 47C143 30 181 50 187 82C171 75 156 72 140 79C116 89 96 91 69 112Z",
+  shaved:"M79 104C80 77 97 62 128 62C157 62 176 77 178 104C150 91 106 91 79 104Z",
+  bob:"M69 116C61 68 89 40 129 42C171 42 194 73 185 122L177 175L160 165L166 104C143 83 106 83 87 105L94 166L77 178Z",
+  halo:"M70 112C61 64 90 37 130 39C172 39 193 70 185 115C174 92 162 81 145 77C128 95 99 94 70 112Z",
+  quiff:"M77 108C70 79 83 57 107 54C112 31 148 31 153 52C178 54 188 76 178 108C150 91 111 92 77 108Z",
+  fade:"M79 103C82 76 99 65 130 65C158 65 175 78 178 103C150 92 105 92 79 103Z",
+  "shoulder-curls":"M70 112C60 65 91 36 130 40C171 40 194 71 185 119L178 190L160 178L166 102C146 84 108 84 88 103L94 181L76 193Z",
+  "swept-back":"M69 110C54 72 87 39 131 42C166 42 190 62 187 94C163 79 143 74 119 82C98 89 82 101 69 110Z",
+  asymmetric:"M72 112C57 77 83 42 126 42C164 40 191 67 184 107C161 92 146 90 130 97C110 105 93 107 72 112Z",
+  locs:"M73 113C64 75 88 42 128 42C169 42 190 70 183 113L176 190L163 181L169 99C151 80 105 80 87 101L94 183L79 192Z"
+});
+function avatarImageUrl(avatar) {
+  const design = AVATAR_DESIGNS[avatar?.id] || AVATAR_DESIGNS.aurora;
+  const hair = HAIR_SHAPES[design.style] || HAIR_SHAPES.swept;
+  const eyes = design.expression === "soft" ? "M104 127q7 6 14 0M140 127q7 6 14 0" : "M103 126h13M140 126h13";
+  const mouth = ["joyful","radiant","gentle","story"].includes(design.expression) ? "M112 158q16 15 32 0" : ["focused","composed","determined","steady"].includes(design.expression) ? "M116 159h24" : "M114 157q14 8 28 0";
+  const freckles = design.detail === "freckles" ? '<g fill="#9a6047"><circle cx="94" cy="145" r="2"/><circle cx="101" cy="149" r="1.7"/><circle cx="162" cy="145" r="2"/><circle cx="155" cy="149" r="1.7"/></g>' : "";
+  const beard = ["beard","glasses-beard"].includes(design.detail) ? '<path d="M91 151Q94 185 128 190Q162 185 165 151Q154 169 128 169Q102 169 91 151Z" fill="'+design.hair+'"/>' : "";
+  const glasses = ["glasses","glasses-beard"].includes(design.detail) ? '<g fill="none" stroke="#222b39" stroke-width="4"><circle cx="108" cy="128" r="15"/><circle cx="148" cy="128" r="15"/><path d="M123 128h10M93 124l-8-3M163 124l8-3"/></g>' : "";
+  const accessory = design.detail === "scarf" ? '<path d="M96 190L128 211L159 190L173 256H82Z" fill="#d6b06b"/>' : design.detail === "earring" ? '<circle cx="177" cy="157" r="5" fill="#e8c77f"/>' : "";
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="'+design.bg+'"/><stop offset="1" stop-color="#090d17"/></linearGradient><radialGradient id="glow"><stop stop-color="'+design.glow+'" stop-opacity=".6"/><stop offset="1" stop-color="'+design.glow+'" stop-opacity="0"/></radialGradient><linearGradient id="skin" x2=".8" y2="1"><stop stop-color="'+design.skin+'"/><stop offset="1" stop-color="#49302b"/></linearGradient><linearGradient id="coat" x2="1" y2="1"><stop stop-color="'+design.coat+'"/><stop offset="1" stop-color="#101522"/></linearGradient></defs><rect width="256" height="256" rx="28" fill="url(#bg)"/><circle cx="128" cy="104" r="112" fill="url(#glow)"/><circle cx="128" cy="108" r="88" fill="none" stroke="#fff" stroke-opacity=".13"/><path d="M30 256Q39 190 91 181L128 174L165 181Q217 190 226 256Z" fill="url(#coat)"/><path d="M108 166H148V197L128 216L108 197Z" fill="url(#skin)"/><path d="'+hair+'" fill="'+design.hair+'"/><ellipse cx="128" cy="119" rx="49" ry="62" fill="url(#skin)"/><path d="M80 112Q67 101 73 132Q77 146 88 145M176 112Q189 101 183 132Q179 146 168 145" fill="'+design.skin+'"/><path d="M95 111q12-8 23-1M139 110q12-7 23 1" stroke="'+design.hair+'" stroke-width="4" stroke-linecap="round" fill="none"/><path d="'+eyes+'" stroke="#24212a" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M128 132l-7 17q7 5 14 0" fill="none" stroke="#9a6655" stroke-width="3" stroke-linecap="round"/><path d="'+mouth+'" stroke="#713e3d" stroke-width="4" stroke-linecap="round" fill="none"/>'+freckles+beard+glasses+accessory+'<path d="M78 111Q78 75 105 63" stroke="#fff" stroke-opacity=".18" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M0 242H256" stroke="#fff" stroke-opacity=".14"/><text x="128" y="235" text-anchor="middle" fill="#fff" fill-opacity=".7" font-family="Arial,sans-serif" font-size="9" font-weight="700" letter-spacing="2">'+String(avatar?.label || "VIVID").replace(/[<>&"]/g,"").toUpperCase()+'</text></svg>';
+  return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+}
 const grid = $("profile-grid");
 const status = $("profile-status");
 const dialog = $("profile-editor");
