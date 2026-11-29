@@ -87,3 +87,24 @@ body.vivid-landing,.vivid-landing-shell{background:#050608}
 .landing-download-link:focus-visible{outline:2px solid #a8b9ff;outline-offset:3px}
 @media(max-width:640px){.landing-header-actions{gap:7px}.landing-download-link{min-height:38px;padding-inline:10px;font-size:.68rem}.landing-signin{padding-inline:12px}}
 @media(max-width:380px){.landing-header-actions{gap:5px}.landing-download-link{padding-inline:8px;font-size:.63rem}.landing-signin{padding-inline:9px;font-size:.68rem}}
+
+
+/* Dedicated Anime Premium subscription feature — distinct from free Vivid discovery. */
+.landing-anime-premium-section{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);align-items:center;gap:clamp(24px,5vw,72px);min-height:360px;margin:12px 0 24px;padding:clamp(28px,5vw,64px);overflow:hidden;border:1px solid rgba(166,151,255,.22);border-radius:22px;background:radial-gradient(ellipse at 82% 18%,rgba(111,81,220,.28),transparent 42%),linear-gradient(125deg,#10152a 0%,#090d19 55%,#08090e 100%)}
+.landing-anime-premium-art{position:absolute;z-index:-1;inset:0;pointer-events:none;background:radial-gradient(ellipse at 76% 48%,rgba(91,89,210,.22),transparent 32%),linear-gradient(115deg,transparent 36%,rgba(255,255,255,.035) 36.2%,transparent 36.8%),linear-gradient(145deg,transparent 60%,rgba(149,116,255,.09) 60.2%,transparent 61%)}
+.landing-anime-premium-copy{max-width:700px}
+.landing-premium-tag{display:inline-flex;vertical-align:middle;margin-left:8px;padding:5px 8px;border:1px solid rgba(191,174,255,.38);border-radius:999px;color:#d6caff;font-size:.55rem;letter-spacing:.12em}
+.landing-anime-premium-section h2{margin:14px 0 14px;font-size:clamp(2rem,4.4vw,3.65rem);line-height:.98;letter-spacing:-.06em}
+.landing-anime-premium-section h2 em{font-style:normal;color:#b7a8ff}
+.landing-anime-premium-section p{max-width:640px;color:rgba(241,240,255,.72);font-size:.9rem;line-height:1.7}
+.landing-anime-premium-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.landing-anime-primary,.landing-anime-secondary{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 17px;border-radius:8px;text-decoration:none;font-size:.78rem;font-weight:800;transition:transform .2s ease,background .2s ease,border-color .2s ease}
+.landing-anime-primary{background:#fff;color:#090a10}
+.landing-anime-primary:hover{transform:translateY(-2px);background:#e9e5ff}
+.landing-anime-secondary{border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.055);color:#fff}
+.landing-anime-secondary:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.5)}
+.landing-anime-free-note{margin:20px 0 0!important;font-size:.74rem!important;color:rgba(241,240,255,.58)!important}
+.landing-anime-free-note strong{color:#fff}
+.landing-anime-premium-section :is(a):focus-visible{outline:2px solid #d8ceff;outline-offset:4px}
+@media(max-width:760px){.landing-anime-premium-section{grid-template-columns:1fr;min-height:0;margin:0;padding:26px 22px;border-radius:17px}.landing-anime-premium-section h2{font-size:clamp(2rem,9vw,3rem)}.landing-anime-premium-section p{font-size:.84rem}.landing-anime-premium-actions{display:grid;grid-template-columns:1fr}.landing-anime-primary,.landing-anime-secondary{width:100%;box-sizing:border-box}.landing-anime-free-note{font-size:.7rem!important}}
+@media(prefers-reduced-motion:reduce){.landing-anime-primary,.landing-anime-secondary{transition:none}}
