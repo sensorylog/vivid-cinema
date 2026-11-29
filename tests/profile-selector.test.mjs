@@ -282,3 +282,23 @@ test("paused Kids sessions are redirected to profile selection before Kids navig
   assert.match(worker, /vivid-cinema-shell-v399/);
   assert.match(worker, /app-shell\.js\?v=kids-mode-paused-1/);
 });
+
+
+test("Kids Mode entry points stay hidden while normal profiles remain available", async () => {
+  const [account, accountScript, shell, page] = await Promise.all([
+    read("../account.html"),
+    read("../scripts/account.js"),
+    read("../scripts/app-shell.js"),
+    read("../profiles.html")
+  ]);
+  assert.match(account, /id="household-nav"[^>]*hidden/);
+  assert.match(account, /id="household-section"[^>]*hidden/);
+  assert.match(accountScript, /const KIDS_MODE_ENABLED = false/);
+  assert.match(accountScript, /parentControlsLink\.hidden = true/);
+  assert.match(accountScript, /householdParentLink\.hidden = true/);
+  assert.match(accountScript, /householdSection\.hidden = !KIDS_MODE_ENABLED/);
+  assert.match(shell, /page === "parent-controls\.html"/);
+  assert.match(shell, /window\.location\.replace\("profiles\.html"\)/);
+  assert.match(page, /id="profile-name"/);
+  assert.match(page, /id="avatar-gallery"/);
+});
