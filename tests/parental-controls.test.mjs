@@ -131,7 +131,7 @@ test("Kids experience preferences are server-persisted and search is route-gated
   assert.match(service, /kidsAgeBand: body\.kidsAgeBand/);
   assert.match(shell, /page === "search\.html" && !window\.vividKidsProfile\.searchEnabled/);
   assert.match(shell, /window\.vividKidsProfile\.searchEnabled === false/);
-  assert.match(kidsHome, /getCuratedPage\("kidsFamily"/);
+  assert.match(kidsHome, /\["kidsFamily", "Animated adventures"/);
   assert.match(kidsHome, /getCuratedPage\(key, 1\)/);
   assert.match(home, /scripts\/kids-home\.js/);
 });
