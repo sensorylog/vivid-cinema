@@ -14,7 +14,7 @@ const AD_CONFIG = Object.freeze({
       containerId: "container-ccca2189b46a42d139aaf46fcf6e4ca9"
     }),
     // Activate only after a separate Native Banner zone is created in Adsterra.
-    // Never duplicate the primary zone's script or container ID.
+    // This unit is reused only on separate page documents; never create two instances in one document.
     secondary: Object.freeze({
       enabled: false,
       src: "",
