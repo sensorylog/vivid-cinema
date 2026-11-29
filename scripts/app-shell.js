@@ -433,7 +433,7 @@ function syncKidsNavigation() {
   if (!document.querySelector('link[data-vivid-kids-styles]')) {
     const style = document.createElement("link");
     style.rel = "stylesheet";
-    style.href = "./styles/vivid-kids-mode.css?v=2";
+    style.href = "./styles/vivid-kids-mode.css?v=3";
     style.dataset.vividKidsStyles = "true";
     document.head.append(style);
   }
