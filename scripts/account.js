@@ -1,11 +1,12 @@
 import { auth, db } from "./firebase.js";
 
-// Kids Mode is temporarily unavailable in the product UI; keep its implementation for a future re-enable.
-const KIDS_MODE_ENABLED = false;
 import { EmailAuthProvider, GoogleAuthProvider, onAuthStateChanged, reauthenticateWithCredential, reauthenticateWithPopup, sendPasswordResetEmail, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import { doc, getDoc, serverTimestamp, setDoc } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { getLocalLibrary, syncLibraryForUser } from "./library.js";
 import { fetchProfiles } from "./profile-manager.js";
+
+// Kids Mode is temporarily unavailable in the product UI; keep its implementation for a future re-enable.
+const KIDS_MODE_ENABLED = false;
 import { PROFILE_AVATARS } from "./profile-schema.js";
 
 const $ = (id) => document.getElementById(id);
