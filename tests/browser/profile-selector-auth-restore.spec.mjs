@@ -5,7 +5,7 @@ const makeUser = profileId => ({
   uid: "profile-restore-browser-user",
   isAnonymous: false,
   getIdToken: async () => "browser-test-id-token",
-  getIdTokenResult: async () => ({ claims: profileId ? { profileId } : {} })
+  getIdTokenResult: async () => ({ claims: profileId ? { profileId, profileSessionId: "browser-test-session" } : {} })
 });
 const restoredProfileId = sessionStorage.getItem("vivid:test-auth-profile") || "";
 export const auth = {
@@ -42,7 +42,7 @@ export async function signInWithCustomToken(_auth, token) {
     uid: "profile-restore-browser-user",
     isAnonymous: false,
     getIdToken: async () => "browser-test-id-token",
-    getIdTokenResult: async () => ({ claims: { profileId } })
+    getIdTokenResult: async () => ({ claims: { profileId, profileSessionId: "browser-test-session" } })
   };
   _auth.__ready = true;
   sessionStorage.setItem("vivid:test-auth-profile", profileId);
@@ -60,6 +60,8 @@ const profilesMock = `
 export const OWNER_PROFILE_ID = "owner";
 export async function ensureOwnerProfile() {}
 export async function initializeProfileFoundation() {}
+export async function restoreProfileSession(user) { return user; }
+export function clearStoredProfileSession() {}
 export function getActiveProfileId(uid) {
   return localStorage.getItem("vivid:active-profile:v1:" + uid) || "owner";
 }
