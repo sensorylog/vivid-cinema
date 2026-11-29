@@ -2,6 +2,8 @@ import { VIVID_CONFIG } from "../config.js";
 
 const cleanBase = (value, fallback) => String(value || fallback).replace(/\/+$/, "");
 const isResumePoint = value => Number.isFinite(Number(value)) && Number(value) > 5;
+const isMediaType = params => params?.type === "movie" || params?.type === "tv";
+const positiveRouteNumber = (value, max) => Math.min(max, Math.max(1, Math.trunc(Number(value) || 1)));
 const autoplayAllowed = () => typeof window === "undefined" || window.vividKidsMode !== true || window.vividKidsProfile?.autoplayEnabled === true;
 const addResume = (query, key, startAt) => {
   if (isResumePoint(startAt)) query.set(key, String(Math.floor(Number(startAt))));
@@ -19,18 +21,20 @@ function tmdbOnlyId(params, tmdbId) {
 }
 
 export function buildVidapiEmbedUrl(params, { startAt = 0 } = {}) {
+  if (!isMediaType(params)) return "";
   const id = standardId(params, "", "");
   if (!id) return "";
   const base = cleanBase(VIVID_CONFIG.api.vidapiEmbedBaseUrl, "https://vaplayer.ru");
   const query = new URLSearchParams({ autoplay: autoplayAllowed() ? "1" : "0", controls: "1", overlay: "1" });
   addResume(query, "resumeAt", startAt);
   const path = params.type === "tv"
-    ? "/embed/tv/" + encodeURIComponent(id) + "/" + Math.max(1, Number(params.season) || 1) + "/" + Math.max(1, Number(params.episode) || 1)
+    ? "/embed/tv/" + encodeURIComponent(id) + "/" + positiveRouteNumber(params.season, 100) + "/" + positiveRouteNumber(params.episode, 10000)
     : "/embed/movie/" + encodeURIComponent(id);
   return base + path + "?" + query;
 }
 
 export function buildVidsrcEmbedUrl(params, { tmdbId = "", imdbId = "", startAt = 0 } = {}) {
+  if (!isMediaType(params)) return "";
   const routeId = String(params?.id || "").trim();
   const id = String(tmdbId || imdbId || (/^tt\d+$/i.test(routeId) ? routeId : /^\d+$/.test(routeId) ? routeId : "")).trim();
   if (!id) return "";
@@ -44,6 +48,7 @@ export function buildVidsrcEmbedUrl(params, { tmdbId = "", imdbId = "", startAt 
 }
 
 export function buildVidlinkEmbedUrl(params, { tmdbId = "", malId = "", anime = false, startAt = 0, track = "sub" } = {}) {
+  if (!isMediaType(params)) return "";
   const base = cleanBase(VIVID_CONFIG.api.vidlinkEmbedBaseUrl, "https://vidlink.pro");
   // Vivid's server-picker tap is the user's play intent; ask the provider to begin playback.
   const query = new URLSearchParams({ primaryColor: "e50914", secondaryColor: "1b1b1b", iconColor: "ffffff", title: "false", poster: "false", autoplay: autoplayAllowed() ? "true" : "false" });
@@ -63,6 +68,7 @@ export function buildVidlinkEmbedUrl(params, { tmdbId = "", malId = "", anime = 
 }
 
 export function buildVidplusEmbedUrl(params, { tmdbId = "", aniListId = "", anime = false, startAt = 0, track = "sub" } = {}) {
+  if (!isMediaType(params)) return "";
   const base = cleanBase(VIVID_CONFIG.api.vidplusEmbedBaseUrl, "https://player.vidplus.to");
   const query = new URLSearchParams({ autoplay: autoplayAllowed() ? "true" : "false", primarycolor: "e50914", secondarycolor: "171717", iconcolor: "ffffff" });
   if (anime) {
@@ -80,6 +86,7 @@ export function buildVidplusEmbedUrl(params, { tmdbId = "", aniListId = "", anim
 }
 
 export function buildVidkingEmbedUrl(params, { tmdbId = "", startAt = 0 } = {}) {
+  if (!isMediaType(params)) return "";
   const id = tmdbOnlyId(params, tmdbId);
   if (!id) return "";
   const query = new URLSearchParams({ color: "e50914", autoPlay: autoplayAllowed() ? "true" : "false" });
@@ -102,22 +109,27 @@ function movieTvPath(params, id, prefix = "/embed") {
     : prefix + "/movie/" + encodeURIComponent(id);
 }
 export function buildEmbedWaveUrl(params, { tmdbId = "" } = {}) {
+  if (!isMediaType(params)) return "";
   const id = tmdbOnlyId(params, tmdbId);
   return id ? "https://embedwave.cc" + movieTvPath(params, id) + "?autoplay=" + (autoplayAllowed() ? "true" : "false") : "";
 }
 export function buildVidFastUrl(params, { tmdbId = "", imdbId = "" } = {}) {
+  if (!isMediaType(params)) return "";
   const id = movieTvId(params, tmdbId, imdbId);
   return id ? "https://vidfast.to" + movieTvPath(params, id) : "";
 }
 export function buildEzVidApiUrl(params, { tmdbId = "" } = {}) {
+  if (!isMediaType(params)) return "";
   const id = tmdbOnlyId(params, tmdbId);
   return id ? "https://ezvidapi.com" + movieTvPath(params, id) : "";
 }
 export function buildEmbedApiStreamUrl(params, { tmdbId = "", imdbId = "" } = {}) {
+  if (!isMediaType(params)) return "";
   const id = movieTvId(params, tmdbId, imdbId);
   return id ? "https://watch.embed-api.stream" + movieTvPath(params, id) : "";
 }
 export function buildMoviesApiUrl(params, { tmdbId = "", imdbId = "", startAt = 0 } = {}) {
+  if (!isMediaType(params)) return "";
   const id = movieTvId(params, tmdbId, imdbId);
   if (!id) return "";
   const path = params.type === "tv"
