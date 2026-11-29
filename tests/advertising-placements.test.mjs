@@ -57,12 +57,13 @@ test("native ad presentation does not crop provider creatives", async () => {
   assert.match(advertising, /Sponsored/);
 });
 
-test("Adsterra and HilltopAds script origins are explicitly allowed by the site CSP", async () => {
+test("Adsterra remains allowed while removed ad networks are excluded from CSP", async () => {
   const headers = await readFile(path.join(root, "_headers"), "utf8");
   assert.match(headers, /script-src[^\n]*https:\/\/bancadeltempoidea\.org/);
   assert.match(headers, /connect-src[^\n]*https:\/\/bancadeltempoidea\.org/);
-  assert.match(headers, /script-src[^\n]*https:\/\/watchful-beyond\.com/);
-  assert.match(headers, /connect-src[^\n]*https:\/\/watchful-beyond\.com/);
+  for (const host of ["watchful-beyond.com", "ptekuwiny.pro", "prizefamily.com"]) {
+    assert.doesNotMatch(headers, new RegExp(host.replaceAll(".", "\\.")));
+  }
 });
 
 test("browsing pages use cache-busted advertising assets", async () => {
@@ -73,19 +74,17 @@ test("browsing pages use cache-busted advertising assets", async () => {
   }
 });
 
-test("HilltopAds Vivid Cinema Sponsored popunder is conservative and isolated", async () => {
+test("HilltopAds popunder and Prizefamily display provider are fully removed", async () => {
   const advertising = await readFile(path.join(root, "scripts", "advertising.js"), "utf8");
-  const vendor = await readFile(path.join(root, "scripts", "providers", "hilltopads-vivid-cinema-sponsored.js"), "utf8");
-  assert.ok(advertising.includes("./scripts/providers/hilltopads-vivid-cinema-sponsored.js?v=1"));
-  assert.ok(advertising.includes("maxScriptLoadsPerVisitorMs: 24 * 60 * 60 * 1000"));
-  assert.ok(advertising.includes('eligiblePages: Object.freeze(["home", "discover", "collection", "for-you", "anime"])'));
-  assert.ok(advertising.includes("vivid:popunder:last-script-load"));
-  assert.match(advertising, /navigator\.globalPrivacyControl === true \|\| navigator\.doNotTrack === "1"/);
-  assert.ok(advertising.includes("if (!config.eligiblePages.includes(page) || EXCLUDED_PAGES.has(page)) return;"));
-  assert.ok(vendor.includes('"qty":1,"period":86400'));
-  assert.ok(vendor.includes('"under":true'));
-  assert.ok(vendor.includes('"onlyClickable":true'));
-  assert.doesNotMatch(advertising, /aarems\.org/);
+  const worker = await readFile(path.join(root, "service-worker.js"), "utf8");
+  const privacy = await readFile(path.join(root, "privacy.html"), "utf8");
+  const cookies = await readFile(path.join(root, "cookies.html"), "utf8");
+  assert.doesNotMatch(advertising, /popunder: Object|function loadPopunder|loadPopunder\(page\)|scripts\/providers\/hilltopads-vivid-cinema-sponsored/i);
+  assert.doesNotMatch(advertising, /src:\s*"https:\/\/prizefamily\.com/i);
+  assert.doesNotMatch(worker, /hilltopads-vivid-cinema-sponsored/);
+  assert.doesNotMatch(privacy + cookies, /HilltopAds|Prizefamily/i);
+  assert.match(privacy, /Adsterra/);
+  assert.match(cookies, /Adsterra/);
 });
 
 test("Kids profile sessions suppress every ad provider before any provider tag loads", async () => {
@@ -128,6 +127,8 @@ test("premium sponsored display placements are limited to landing, newsroom, cas
     assert.ok(advertising.includes(`${page}: Object.freeze({ selector:`), `missing sponsored placement for ${page}`);
   }
   assert.match(advertising, /maxLoadsPerSession: 4/);
+  assert.ok(advertising.includes('if (page === "title")'));
+  assert.ok(advertising.includes("if (event.detail?.title?.adult === true) return;"));
   assert.match(advertising, /rootMargin: "360px 0px"/);
   assert.match(advertising, /referrerPolicy = "no-referrer-when-downgrade"/);
   assert.ok(advertising.includes('navigator.globalPrivacyControl === true || navigator.doNotTrack === "1"'));
@@ -141,17 +142,18 @@ test("new sponsored display pages load the shared ad runtime and responsive styl
   for (const page of ["index.html", "news.html", "person.html", "title.html"]) {
     const html = await readFile(path.join(root, page), "utf8");
     assert.ok(html.includes("vivid-advertising.css?v=3"), `${page} is missing sponsored ad styling`);
-    assert.ok(html.includes("scripts/advertising.js?v=10"), `${page} is missing the shared ad runtime`);
+    assert.ok(html.includes("scripts/advertising.js?v=11"), `${page} is missing the shared ad runtime`);
   }
 });
 
-test("sponsored display vendor is explicitly covered by CSP and service-worker cache", async () => {
+test("Adsterra display provider is covered by CSP and current service-worker cache", async () => {
   const headers = await readFile(path.join(root, "_headers"), "utf8");
   const worker = await readFile(path.join(root, "service-worker.js"), "utf8");
-  assert.ok(headers.includes("script-src") && headers.includes("https://prizefamily.com"));
-  assert.ok(headers.includes("connect-src") && headers.includes("https://prizefamily.com"));
-  assert.ok(/vivid-cinema-shell-v\\d+/.test(worker));
-  assert.ok(worker.includes("vivid-advertising.css?v=3"));
+  assert.ok(headers.includes("https://bancadeltempoidea.org"));
+  assert.ok(!headers.includes("https://prizefamily.com"));
+  assert.ok(worker.includes("vivid-cinema-shell-v407"));
+  assert.ok(worker.includes("scripts/advertising.js?v=11"));
+  assert.ok(!worker.includes("hilltopads-vivid-cinema-sponsored"));
 });
 
 
@@ -169,4 +171,62 @@ test("premium sponsored display anchors exist at the intended low-disruption pos
   const advertising = await readFile(path.join(root, "scripts", "advertising.js"), "utf8");
   assert.ok(advertising.includes('news: Object.freeze({ selector: "#news-feed", position: "after" })'));
   assert.ok(advertising.includes('landing: Object.freeze({ selector: ".landing-footer", position: "before" })'));
+});
+
+
+import { isExplicitSexualSearchIntent, isExplicitlyAdultTitle } from "../scripts/adult-content-policy.js";
+
+test("adult inventory requires an explicit adult-catalogue query, not a broad maturity rating", () => {
+  for (const query of ["adult films", "erotic movies", "XXX cinema"]) {
+    assert.equal(isExplicitSexualSearchIntent(query), true, query);
+  }
+  for (const query of ["R-rated movies", "NC-17 dramas", "violent thrillers", "romantic movies"]) {
+    assert.equal(isExplicitSexualSearchIntent(query), false, query);
+  }
+});
+
+test("only the source adult flag qualifies a title for adult inventory", () => {
+  assert.equal(isExplicitlyAdultTitle({ adult: true }), true);
+  assert.equal(isExplicitlyAdultTitle({ raw: { adult: true } }), true);
+  assert.equal(isExplicitlyAdultTitle({ adult: false, certification: "NC-17" }), false);
+  assert.equal(isExplicitlyAdultTitle({ certification: "R", genres: [{ name: "Romance" }] }), false);
+  assert.equal(isExplicitlyAdultTitle({ overview: "mature themes" }), false);
+});
+
+test("adult Adsterra creative is isolated behind a server-issued age claim", async () => {
+  const adultAds = await readFile(path.join(root, "scripts", "adult-advertising.js"), "utf8");
+  const search = await readFile(path.join(root, "scripts", "search.js"), "utf8");
+  const searchPage = await readFile(path.join(root, "scripts", "search-page.js"), "utf8");
+  assert.match(adultAds, /claims\?\.adultAdsEligible === true/);
+  assert.match(adultAds, /getIdTokenResult\(true\)/);
+  assert.match(adultAds, /window\.vividKidsMode === true/);
+  assert.match(adultAds, /navigator\.globalPrivacyControl === true/);
+  assert.match(adultAds, /isExplicitlyAdultTitle/);
+  assert.match(search, /options\.includeAdult === true && isExplicitSexualSearchIntent\(q\)/);
+  assert.match(search, /adultSearchItems\.filter\(isExplicitlyAdultTitle\)/);
+  assert.match(searchPage, /isExplicitSexualSearchIntent\(query\) && await isVerifiedAdultAdsEligible\(\)/);
+  assert.match(searchPage, /if \(!append && !isExplicitSexualSearchIntent\(query\)\) rememberSearch/);
+  assert.match(searchPage, /existingAdultSlot = content\.querySelector/);
+  assert.match(searchPage, /if \(existingAdultSlot\) content\.append\(existingAdultSlot\)/);
+  assert.doesNotMatch(adultAds, /localStorage.*adultAdsEligible/);
+});
+
+test("adult creative is wired only to search, title and ordinary watch pages", async () => {
+  const [searchHtml, titleHtml, watchHtml, adultAds] = await Promise.all([
+    readFile(path.join(root, "search.html"), "utf8"),
+    readFile(path.join(root, "title.html"), "utf8"),
+    readFile(path.join(root, "watch.html"), "utf8"),
+    readFile(path.join(root, "scripts", "adult-advertising.js"), "utf8")
+  ]);
+  assert.match(searchHtml, /scripts\/search-page\.js/);
+  assert.match(titleHtml, /scripts\/adult-advertising\.js/);
+  assert.match(watchHtml, /scripts\/adult-advertising\.js/);
+  assert.match(adultAds, /params\.get\("roomMode"\) === "1"/);
+  assert.match(adultAds, /\["search", "title", "watch"\]/);
+});
+
+test("adult creative frame is permitted by the existing Adsterra CSP origin", async () => {
+  const headers = await readFile(path.join(root, "_headers"), "utf8");
+  assert.match(headers, /frame-src[^\n]*https:\/\/bancadeltempoidea\.org/);
+  assert.match(headers, /script-src[^\n]*https:\/\/bancadeltempoidea\.org/);
 });

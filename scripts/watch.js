@@ -1656,6 +1656,7 @@ async function load() {
     parentalPolicyReady = true;
     if (isWatchRoomCinemaMode && watchRoomScreeningValidated) roomOpenPlayerWindow?.();
     media = normalizeMedia(details, currentParams.type);
+    window.dispatchEvent(new CustomEvent("vivid:watch-title-ready", { detail: { title: details, media } }));
     if (isLikelyAnime() && !isAnimePlayback()) {
       const query = new URLSearchParams({ id: String(currentParams.id), type: currentParams.type });
       window.location.replace("anime-premium-title.html?" + query.toString());

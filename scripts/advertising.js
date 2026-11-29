@@ -7,15 +7,6 @@ const AD_CONFIG = Object.freeze({
   maxNativeRequestsPerSession: 8,
   maxNativePlacementsPerPage: 2,
   socialBarSrc: "https://bancadeltempoidea.org/14/51cedddacdb3782114144ec932519319",
-  // HilltopAds zone: Vivid Cinema Sponsored. Load only on browsing surfaces,
-  // with a strict 24-hour browser-side cap. Provider-side frequency is also
-  // configured conservatively in the vendor wrapper.
-  popunder: Object.freeze({
-    enabled: true,
-    src: "./scripts/providers/hilltopads-vivid-cinema-sponsored.js?v=1",
-    maxScriptLoadsPerVisitorMs: 24 * 60 * 60 * 1000,
-    eligiblePages: Object.freeze(["home", "discover", "collection", "for-you", "anime"])
-  }),
   nativeBannerUnits: Object.freeze({
     primary: Object.freeze({
       enabled: true,
@@ -23,7 +14,7 @@ const AD_CONFIG = Object.freeze({
       containerId: "container-ccca2189b46a42d139aaf46fcf6e4ca9"
     }),
     // Activate only after a separate Native Banner zone is created in Adsterra.
-    // Never duplicate the primary zone's script or container ID.
+    // This unit is reused only on separate page documents; never create two instances in one document.
     secondary: Object.freeze({
       enabled: false,
       src: "",
@@ -60,7 +51,10 @@ const SPONSORED_DISPLAY = Object.freeze({
   enabled: true,
   // Publisher-provided responsive display tag. It is loaded only inside a
   // labelled Vivid slot, on the four explicitly approved editorial surfaces.
-  src: "https://prizefamily.com/bPXhVus.dEGQlJ0/YTWpcq/qe/mF9/u/ZgUolYk/PtTvcw2zNBzmQG0ZOqTAM/tYN/zIYs3/NwDJQL5LNNwG",
+  // Reuse Vivid's existing Adsterra native-banner zone in the four editorial slots.
+  // Each document has one sponsored slot, so the same provider container ID is unique per page.
+  src: AD_CONFIG.nativeBannerUnits.primary.src,
+  containerId: AD_CONFIG.nativeBannerUnits.primary.containerId,
   maxLoadsPerSession: 4,
   placements: Object.freeze({
     landing: Object.freeze({ selector: ".landing-footer", position: "before" }),
@@ -147,6 +141,7 @@ function createNativePlacement(page, placement, index) {
 
     const script = document.createElement("script");
     script.async = true;
+    script.settings = {};
     script.setAttribute("fetchpriority", "low");
     script.dataset.cfasync = "false";
     script.src = unit.src;
@@ -243,11 +238,16 @@ function createSponsoredDisplayPlacement(page) {
     const surface = slot.querySelector(".vivid-sponsored-display-slot__surface");
     if (!surface) { slot.remove(); return; }
 
+    if (document.getElementById(config.containerId)) { slot.remove(); return; }
+    const container = document.createElement("div");
+    container.id = config.containerId;
+    container.className = "vivid-native-ad-container";
+
     const script = document.createElement("script");
     script.async = true;
+    script.settings = {};
     script.setAttribute("fetchpriority", "low");
     script.dataset.cfasync = "false";
-    script.settings = {};
     script.referrerPolicy = "no-referrer-when-downgrade";
     script.src = config.src;
     script.onerror = () => slot.remove();
@@ -255,7 +255,7 @@ function createSponsoredDisplayPlacement(page) {
       slot.dataset.adState = "loaded";
       slot.classList.add("is-loaded");
     };
-    surface.replaceChildren(script);
+    surface.replaceChildren(container, script);
     slot.dataset.adState = "requested";
   };
 
@@ -282,39 +282,6 @@ function loadSocialBar() {
   script.dataset.cfasync = "false";
   script.dataset.vividSocialBar = "true";
   document.body.append(script);
-}
-
-function loadPopunder(page) {
-  // Redirecting pop-under ads are disabled in the Windows desktop app only.
-  // Native banners and the social bar retain their existing behavior.
-  if (window.vividDownloads?.available) return;
-  // Respect browser-level privacy signals for this optional third-party popunder.
-  if (navigator.globalPrivacyControl === true || navigator.doNotTrack === "1" || window.doNotTrack === "1") return;
-  const config = AD_CONFIG.popunder;
-  // The provider tag is loaded at most once per browser profile per 24h.
-  // This is a best-effort tag-load cap; only the provider can cap its
-  // internally generated impressions after a tag has loaded.
-  if (!config?.enabled || !config.src) return;
-  if (!config.eligiblePages.includes(page) || EXCLUDED_PAGES.has(page)) return;
-
-  const storageKey = "vivid:popunder:last-script-load";
-  try {
-    const lastLoaded = Number(localStorage.getItem(storageKey) || 0);
-    if (Number.isFinite(lastLoaded) && lastLoaded > 0 &&
-        Date.now() - lastLoaded < config.maxScriptLoadsPerVisitorMs) return;
-    // Record before insertion so reloads cannot repeatedly request the tag.
-    localStorage.setItem(storageKey, String(Date.now()));
-  } catch {
-    // Fail closed when storage is unavailable; do not load an uncapped popunder.
-    return;
-  }
-
-  const script = document.createElement("script");
-  script.async = true;
-  script.dataset.cfasync = "false";
-  script.dataset.vividPopunder = "true";
-  script.src = config.src;
-  document.head.append(script);
 }
 
 async function isKidsProfileSession() {
@@ -359,13 +326,21 @@ async function initVividAdvertising() {
     // Remove any provider nodes left by a previous document/session script.
     document.querySelectorAll(
       '[data-vivid-ad-slot], [data-vivid-social-bar], [data-vivid-popunder], ' +
-      'script[src*="bancadeltempoidea.org"], script[src*="watchful-beyond.com"], script[src*="ptekuwiny.pro"], script[src*="hilltopads-vivid-cinema-sponsored.js"]'
+      'script[src*="bancadeltempoidea.org"], script[src*="watchful-beyond.com"], script[src*="ptekuwiny.pro"], script[src*="hilltopads-vivid-cinema-sponsored.js"], script[src*="prizefamily.com"]'
     ).forEach(node => node.remove());
     return;
   }
   createNativePlacements();
-  createSponsoredDisplayPlacement(page);
-  loadPopunder(page);
+  if (page === "title") {
+    // Wait for title metadata so explicit-adult titles do not receive both
+    // the standard editorial banner and the separately gated adult creative.
+    window.addEventListener("vivid:title-ready", event => {
+      if (event.detail?.title?.adult === true) return;
+      createSponsoredDisplayPlacement(page);
+    }, { once: true });
+  } else {
+    createSponsoredDisplayPlacement(page);
+  }
   loadSocialBar();
 }
 
