@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { tmdb, clearTmdbCache } from "../scripts/tmdb.js";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
@@ -192,4 +193,63 @@ test("home hero has immediate fallback content and uses bounded, cached TMDB req
   assert.match(js, /function loadMovieFallback\(\)/);
   assert.match(js, /loadMovieFallback\(\)/);
   assert.doesNotMatch(js, /await tmdbApi\.trending\("movie", "day", 1/);
+});
+
+
+test("TMDB catalogue requests retry transient failures and retain stale results during outages", () => {
+  const tmdb = read("../scripts/tmdb.js");
+  assert.match(tmdb, /async function fetchTmdbWithRetry/);
+  assert.match(tmdb, /attempt<3/);
+  assert.match(tmdb, /status===429 \|\| status>=500/);
+  assert.match(tmdb, /staleEntry\?\.data&&isTransientTmdbError\(error\)/);
+  assert.match(tmdb, /if\(inFlight\.get\(url\)===request\)inFlight\.delete\(url\)/);
+});
+
+test("Home shelves expose a real retry action after an initial catalogue failure", () => {
+  const script = read("../script.js");
+  assert.match(script, /data-retry-section/);
+  assert.match(script, /void loadSectionBatch\(\[key\]\)/);
+  assert.match(script, /Retry section/);
+});
+
+
+test("TMDB retries a transient upstream failure before returning catalogue data", async () => {
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls += 1;
+    if (calls === 1) return { ok: false, status: 503, headers: { get: () => null } };
+    return { ok: true, status: 200, json: async () => ({ results: [{ id: 42 }] }) };
+  };
+  try {
+    const result = await tmdb("test/retry", { q: "resilience" }, { cache: false, timeoutMs: 1500 });
+    assert.equal(calls, 2);
+    assert.equal(result.results[0].id, 42);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("TMDB serves a previous successful response during a temporary network outage", async () => {
+  const originalFetch = globalThis.fetch;
+  const originalNow = Date.now;
+  let calls = 0;
+  clearTmdbCache();
+  globalThis.fetch = async () => {
+    calls += 1;
+    if (calls === 1) return { ok: true, status: 200, json: async () => ({ results: [{ id: 77 }] }) };
+    throw new TypeError("Network unavailable");
+  };
+  try {
+    const cached = await tmdb("test/stale", { q: "fallback" });
+    Date.now = () => originalNow() + 6 * 60 * 1000;
+    const fallback = await tmdb("test/stale", { q: "fallback" });
+    assert.equal(fallback.results[0].id, 77);
+    assert.equal(calls, 4);
+    assert.equal(cached.results[0].id, 77);
+  } finally {
+    Date.now = originalNow;
+    globalThis.fetch = originalFetch;
+    clearTmdbCache();
+  }
 });

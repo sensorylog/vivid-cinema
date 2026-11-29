@@ -253,8 +253,28 @@ export async function restoreProfileSession(user) {
     8_000,
     "Vivid is restoring your profile. Please retry in a moment."
   );
-  if (existing.claims.profileId === stored.profileId &&
-      existing.claims.profileSessionId === stored.sessionId) return current;
+  // A freshly issued profile custom token is authoritative. During a profile
+  // switch, the previous profile's session can still be in sessionStorage until
+  // the selector finishes persisting the new one. Restoring that stale entry
+  // here would silently switch the account back to the previous profile and
+  // can create a home/profile redirect loop.
+  const hasLiveProfileClaim =
+    typeof existing.claims.profileId === "string" &&
+    PROFILE_ID_PATTERN.test(existing.claims.profileId) &&
+    typeof existing.claims.profileSessionId === "string" &&
+    PROFILE_ID_PATTERN.test(existing.claims.profileSessionId);
+  if (hasLiveProfileClaim) {
+    if (existing.claims.profileId !== stored.profileId ||
+        existing.claims.profileSessionId !== stored.sessionId) {
+      try {
+        sessionStorage.setItem(PROFILE_SESSION_STORAGE_PREFIX + current.uid, JSON.stringify({
+          profileId: existing.claims.profileId,
+          sessionId: existing.claims.profileSessionId
+        }));
+      } catch {}
+    }
+    return current;
+  }
 
   const token = await withProfileTimeout(
     current.getIdToken(),

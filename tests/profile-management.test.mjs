@@ -155,3 +155,22 @@ test("Firebase service-account project ID is normalized before strict adapter va
   assert.match(firebaseService, /project_id: projectId/);
   assert.match(firebaseService, /serviceAccountJson: normalizedServiceAccountJson/);
 });
+
+
+test("profile session restoration never overwrites a freshly selected profile with stale storage", async () => {
+  const profiles = await read("../scripts/profiles.js");
+  assert.match(profiles, /const hasLiveProfileClaim =/);
+  assert.match(profiles, /existing\.claims\.profileId !== stored\.profileId/);
+  assert.match(profiles, /existing\.claims\.profileSessionId !== stored\.sessionId/);
+  assert.match(profiles, /if \(hasLiveProfileClaim\) \{/);
+  assert.match(profiles, /sessionId: existing\.claims\.profileSessionId/);
+});
+
+
+test("profile gate checks are serialized while Firebase restores a selected profile token", async () => {
+  const shell = await read("../scripts/app-shell.js");
+  assert.match(shell, /const profileEnforcementInFlight = new Map\(\)/);
+  assert.match(shell, /if\(profileEnforcementInFlight\.has\(uid\)\)return profileEnforcementInFlight\.get\(uid\)/);
+  assert.match(shell, /enforceProfileSelectionNow\(user\)/);
+  assert.match(shell, /restoreProfileSession\(user\)/);
+});

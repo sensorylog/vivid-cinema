@@ -17,71 +17,106 @@ function buildUrl(path, params = {}) {
     new URLSearchParams(cleanParams).toString();
 }
 
-export async function tmdb(path, params = {}, options = {}) {
-  const url = buildUrl(path, params);
-  const useCache = options.cache !== false;
-  const timeoutMs = options.timeoutMs ?? 10000;
-  if (useCache && cache.has(url)) {
-    const entry = cache.get(url);
-    if (entry && Date.now() - Number(entry.t || 0) < SESSION_CACHE_TTL_MS) return entry.data;
-    cache.delete(url);
-  }
-  if (useCache) {
-    try {
-      const raw = sessionStorage.getItem(SESSION_CACHE_PREFIX + url);
-      if (raw) {
-        const entry = JSON.parse(raw);
-        if (entry && Date.now() - Number(entry.t) < SESSION_CACHE_TTL_MS && entry.data) {
-          cache.set(url, entry);
-          trimMemoryCache();
-          return entry.data;
-        }
-        sessionStorage.removeItem(SESSION_CACHE_PREFIX + url);
-      }
-    } catch {}
-  }
-  if (useCache && inFlight.has(url)) return inFlight.get(url);
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), timeoutMs);
-  const request = (async () => {
-    try {
-      const response = await fetch(url, { signal: controller.signal, cache: "default", headers: { Accept: "application/json" } });
-      if (!response.ok) {
-        const error = new Error("TMDB request failed: " + response.status);
-        error.status = response.status;
-        throw error;
-      }
-      const data = await response.json();
-      if (useCache) {
-        cache.set(url, { t: Date.now(), data });
-        trimMemoryCache();
-        try {
-          const serialized = JSON.stringify({ t: Date.now(), data });
-          if (serialized.length <= SESSION_CACHE_MAX_BYTES) {
-            sessionStorage.setItem(SESSION_CACHE_PREFIX + url, serialized);
-          }
-        } catch {}
-      }
-      return data;
-    } catch (error) {
-      if (error.name === "AbortError") {
-        const timeoutError = new Error("TMDB request timed out");
-        timeoutError.code = "TMDB_TIMEOUT";
-        throw timeoutError;
-      }
-      throw error;
-    } finally {
-      clearTimeout(timeout);
-    }
-  })();
-  if (useCache) inFlight.set(url, request);
-  try {
-    return await request;
-  } finally {
-    inFlight.delete(url);
-  }
+function isTransientTmdbError(error){
+  const status=Number(error?.status||0);
+  return !status || status===408 || status===425 || status===429 || status>=500 || error?.code==="TMDB_TIMEOUT";
 }
 
+function retryDelay(error,attempt){
+  const retryAfter=Number(error?.retryAfterMs||0);
+  return Math.min(1500,Math.max(retryAfter,220*(2**attempt)));
+}
+
+async function fetchTmdbWithRetry(url,timeoutMs){
+  let lastError;
+  const deadline=Date.now()+timeoutMs+1200;
+  for(let attempt=0;attempt<3;attempt++){
+    const remaining=deadline-Date.now();
+    if(remaining<=0)throw lastError||new Error("TMDB request timed out");
+    const attemptTimeout=Math.max(1000,Math.min(timeoutMs,remaining));
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),attemptTimeout);
+    try{
+      const response=await fetch(url,{signal:controller.signal,cache: "default",headers:{Accept:"application/json"}});
+      if(!response.ok){
+        const error=new Error("TMDB request failed: "+response.status);
+        error.status=response.status;
+        const retryAfter=response.headers?.get?.("Retry-After");
+        if(retryAfter){
+          const seconds=Number(retryAfter);
+          const dateDelay=Date.parse(retryAfter)-Date.now();
+          error.retryAfterMs=Math.max(0,Number.isFinite(seconds)?seconds*1000:(Number.isFinite(dateDelay)?dateDelay:0));
+        }
+        throw error;
+      }
+      return await response.json();
+    }catch(error){
+      lastError=error;
+      if(error?.name==="AbortError"){
+        lastError=new Error("TMDB request timed out");
+        lastError.code="TMDB_TIMEOUT";
+      }
+      if(attempt>=2||Date.now()>=deadline||!isTransientTmdbError(lastError))throw lastError;
+      await new Promise(resolve=>setTimeout(resolve,Math.min(retryDelay(lastError,attempt),Math.max(0,deadline-Date.now()))));
+    }finally{
+      clearTimeout(timeout);
+    }
+  }
+  throw lastError||new Error("TMDB request failed");
+}
+
+export async function tmdb(path, params = {}, options = {}) {
+  const url=buildUrl(path,params);
+  const useCache=options.cache!==false;
+  const timeoutMs=Math.max(1000,Number(options.timeoutMs??10000)||10000);
+  let staleEntry=cache.get(url)||null;
+  if(staleEntry&&Date.now()-Number(staleEntry.t||0)<SESSION_CACHE_TTL_MS)return staleEntry.data;
+  if(useCache){
+    try{
+      const raw=sessionStorage.getItem(SESSION_CACHE_PREFIX+url);
+      if(raw){
+        const entry=JSON.parse(raw);
+        if(entry&&entry.data&&Number.isFinite(Number(entry.t))){
+          staleEntry=entry;
+          if(Date.now()-Number(entry.t)<SESSION_CACHE_TTL_MS){
+            cache.set(url,entry);
+            trimMemoryCache();
+            return entry.data;
+          }
+        }
+      }
+    }catch{}
+  }
+  if(useCache&&inFlight.has(url))return inFlight.get(url);
+  const request=(async()=>{
+    try{
+      const data=await fetchTmdbWithRetry(url,timeoutMs);
+      if(useCache){
+        const entry={t:Date.now(),data};
+        cache.set(url,entry);
+        trimMemoryCache();
+        try{
+          const serialized=JSON.stringify(entry);
+          if(serialized.length<=SESSION_CACHE_MAX_BYTES)sessionStorage.setItem(SESSION_CACHE_PREFIX+url,serialized);
+        }catch{}
+      }
+      return data;
+    }catch(error){
+      // A temporary outage must not turn a previously loaded catalogue or
+      // title page into a blank screen. Only transient failures may use stale
+      // data; auth, validation and not-found responses remain visible errors.
+      if(useCache&&staleEntry?.data&&isTransientTmdbError(error)){
+        cache.set(url,staleEntry);
+        trimMemoryCache();
+        return staleEntry.data;
+      }
+      throw error;
+    }
+  })();
+  if(useCache)inFlight.set(url,request);
+  try{return await request;}
+  finally{if(inFlight.get(url)===request)inFlight.delete(url);}
+}
 export const tmdbApi = Object.freeze({
   popularMovies: (page = 1) => tmdb("movie/popular", { page }),
   topRatedMovies: (page = 1) => tmdb("movie/top_rated", { page }),

@@ -246,6 +246,15 @@ function wireRails(){
  // Reading scrollWidth/clientWidth on every rail scroll adds avoidable layout work.
  window.addEventListener("resize",()=>document.querySelectorAll(".vivid-rail").forEach(updateRailControls),{passive:true});
  document.addEventListener("click",e=>{
+   const retry=e.target.closest("[data-retry-section]");
+   if(retry){
+     e.preventDefault();
+     const key=retry.dataset.retrySection;
+     retry.disabled=true;
+     retry.textContent="Retrying…";
+     void loadSectionBatch([key]).finally(()=>{if(retry.isConnected){retry.disabled=false;retry.textContent="Retry section";}});
+     return;
+   }
    const button=e.target.closest("[data-load-section]");
    if(!button)return;
    e.preventDefault();
@@ -273,7 +282,7 @@ async function loadSectionBatch(keys){
       if(key==="trending"){initFeatureStrip(data.items);window.dispatchEvent(new CustomEvent("vivid:home-trending-ready",{detail:data.items}));}
     }catch(error){
       console.warn("Vivid home section failed:",key,error);
-      const el=$(railId);if(el)el.innerHTML='<div class="vivid-empty">Unable to load this section. Try again.</div>';
+      const el=$(railId);if(el)el.innerHTML='<div class="vivid-empty" role="status">This shelf could not load right now.<br><button type="button" class="vivid-rail-retry" data-retry-section="'+key+'">Retry section</button></div>';
       if(key==="trending")try{
         const fallback=await tmdbApi.trending("all","week");
         const fallbackItems=normalizeResults(fallback.results||[]).filter(item=>item.backdrop_path||item.poster_path).slice(0,12);

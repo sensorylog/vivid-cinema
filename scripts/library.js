@@ -438,8 +438,17 @@ async function performLibrarySyncForUser(user=null,profileId=null){
 
 const syncInFlight=new Map();
 let syncQueue=Promise.resolve();
+let authSyncStarted=false;
+let authSyncReady=null;
+function publishLibrarySyncStatus(status,user,error=null){
+  if(typeof window==="undefined")return;
+  window.dispatchEvent(new CustomEvent("vivid:sync-status",{detail:{
+    store:"library",status,uid:String(user?.uid||""),
+    ...(error?{message:String(error?.message||"Library sync failed").slice(0,240),stage:String(error?.syncStage||"").slice(0,80)}:{})
+  }}));
+}
 export function syncLibraryForUser(user=null){
-  if(!user?.uid)return Promise.resolve(readLocal());
+  if(!user?.uid){publishLibrarySyncStatus("local",null);return Promise.resolve(readLocal());}
   const uid=String(user.uid);
   const profileId=getActiveProfileId(uid);
   const syncKey=uid+"::"+profileId;
@@ -455,6 +464,13 @@ export function syncLibraryForUser(user=null){
       result=await performLibrarySyncForUser(user,profileId);
     }while(syncedRevision!==localMutationRevision);
     return result;
+  }).then(result=>{
+    if(getActiveProfileId(uid)!==profileId)throw new Error("The active profile changed before library sync could finish.");
+    publishLibrarySyncStatus("synced",user);
+    return result;
+  }).catch(error=>{
+    publishLibrarySyncStatus("error",user,error);
+    throw error;
   }).finally(()=>syncInFlight.delete(syncKey));
   syncInFlight.set(syncKey,task);
   syncQueue=task.catch(()=>{});
@@ -483,28 +499,39 @@ export async function removeSyncedLibraryItem(collection,item,deletedAt=Date.now
   }
 }
 
-let authSyncStarted=false;
 export async function startLibrarySync(){
-  if(authSyncStarted)return;
+  if(authSyncStarted)return authSyncReady||readLocal();
   authSyncStarted=true;
-  try{
-    const {auth,onAuthStateChanged}=await getFirebase();
-    onAuthStateChanged(auth,user=>{
-      ensureLocalOwner(user?.uid || null);
-      if(user){
-        void syncLibraryForUser(user).catch(error=>{
-          console.warn("Vivid automatic cloud library sync failed; local data is retained:",error);
+  authSyncReady=(async()=>{
+    try{
+      const {auth,onAuthStateChanged}=await getFirebase();
+      return await new Promise((resolve,reject)=>{
+        let initialState=true;
+        onAuthStateChanged(auth,user=>{
+          ensureLocalOwner(user?.uid||null);
+          if(user){
+            const sync=syncLibraryForUser(user);
+            if(initialState){initialState=false;sync.then(resolve,reject);}
+            else void sync.catch(error=>console.warn("Vivid automatic cloud library sync failed; local data is retained:",error));
+          }else if(initialState){
+            initialState=false;
+            publishLibrarySyncStatus("local",null);
+            resolve(readLocal());
+          }
         });
-      }
-    });
-  }catch(error){
-    authSyncStarted=false;
-    console.warn("Vivid automatic library sync could not start:",error);
-  }
+      });
+    }catch(error){
+      authSyncStarted=false;
+      authSyncReady=null;
+      publishLibrarySyncStatus("error",null,error);
+      console.warn("Vivid automatic library sync could not start:",error);
+      throw error;
+    }
+  })();
+  return authSyncReady;
 }
-
 if(typeof window!=="undefined"){
-  void startLibrarySync();
+  void startLibrarySync().catch(()=>{});
   window.addEventListener("vivid:profile-changed",event=>{
     const uid=String(event.detail?.uid||"");
     if(!uid)return;

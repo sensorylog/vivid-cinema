@@ -1,4 +1,4 @@
-import { getLocalLibrary, clearLibraryCollection, removeLibraryItem, startLibrarySync } from "./library.js";
+import { getLocalLibrary, clearLibraryCollection, removeLibraryItem, startLibrarySync, syncLibraryForUser } from "./library.js";
 import { getImageUrl, getMediaUrl } from "./media.js";
 import { escapeHtml } from "./utils.js";
 import { getContinueWatching, formatProgress } from "./recommendations.js";
@@ -111,10 +111,55 @@ document.addEventListener("DOMContentLoaded",()=>{
     if(getLocalLibrary()[activeCollection]?.length&&window.confirm("Clear this library list on this device?")){clearLibraryCollection(activeCollection);void render();}
   });
 
-  void startLibrarySync().then(()=>{
+  const retry=document.createElement("button");
+  retry.type="button";
+  retry.id="library-sync-retry";
+  retry.className="vivid-library-sync-retry";
+  retry.textContent="Retry sync";
+  retry.hidden=true;
+  syncStatus?.parentElement?.append(retry);
+  window.addEventListener("vivid:sync-status",event=>{
+    if(event.detail?.store!=="library")return;
+    if(event.detail.status==="synced"){
+      setSync("Your library is synced across profiles and devices.","success");
+      retry.hidden=true;
+      void render();
+    }else if(event.detail.status==="error"){
+      setSync("Cloud sync needs attention · your device copy is safe.","error");
+      retry.hidden=false;
+    }else if(event.detail.status==="local"){
+      setSync("Saved on this device · sign in to sync across devices.","");
+      retry.hidden=true;
+    }
+  });
+  retry.addEventListener("click",async()=>{
+    retry.disabled=true;
+    retry.textContent="Syncing…";
+    try{
+      const {auth}=await import("./firebase.js");
+      if(!auth.currentUser){setSync("Sign in to sync your library across devices.","");return;}
+      await syncLibraryForUser(auth.currentUser);
+      await render();
+    }catch(error){
+      setSync("Cloud sync failed · your saved titles remain on this device.","error");
+    }finally{
+      retry.disabled=false;
+      retry.textContent="Retry sync";
+    }
+  });
+  void startLibrarySync().then(async()=>{
     void render();
-    setSync("Library is up to date.","success");
+    try{
+      const {auth}=await import("./firebase.js");
+      setSync(auth.currentUser
+        ?"Your library is synced across profiles and devices."
+        :"Saved on this device · sign in to sync across devices.",
+        auth.currentUser?"success":"");
+    }catch{
+      setSync("Saved on this device · cloud sync status unavailable.","");
+    }
   }).catch(()=>{
-    setSync("Showing device-saved titles · cloud sync unavailable.","error");
+    setSync("Cloud sync failed · your saved titles remain on this device.","error");
+    retry.hidden=false;
   });
 });
