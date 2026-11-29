@@ -125,7 +125,10 @@ test("Home defers fonts, icon CSS, ambient effects and hero video until after fi
   assert.equal(home.includes('rel="stylesheet" href="https://fonts.googleapis.com/css2'), false);
   assert.equal(home.includes('rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons'), false);
   assert.doesNotMatch(home, /scripts\/(?:atmosphere|home-breathe|tflix-hero|pwa)\.js/);
-  assert.match(home, /scripts\/home-optional-resources\.js/);
+  const shell = await read("scripts/app-shell.js");
+  assert.match(home, /scripts\/app-shell\.js/);
+  assert.match(shell, /import\("\.\/home-optional-resources\.js"\)/);
+  assert.match(shell, /afterVividProfileGate\(/);
   assert.match(loader, /requestAnimationFrame/);
   assert.match(loader, /requestIdleCallback/);
   assert.match(loader, /fonts\.googleapis\.com\/css2/);
