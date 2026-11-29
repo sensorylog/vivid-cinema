@@ -85,8 +85,9 @@ test("a parent can create a Kids profile with explicit viewing limits and blocke
   await page.getByRole("button", { name: "Add profile" }).click();
   await page.locator("#profile-name").fill("Kids Room");
   await page.locator("#profile-is-kids").check();
-  await page.locator("#profile-movie-rating").selectOption("PG");
-  await page.locator("#profile-tv-rating").selectOption("TV-PG");
+  await page.locator("#profile-kids-age-band").selectOption("older");
+  await expect(page.locator("#profile-movie-rating")).toHaveValue("PG");
+  await expect(page.locator("#profile-tv-rating")).toHaveValue("TV-PG");
   await page.locator("#profile-blocked-genres").selectOption(["27", "53"]);
   await page.locator("#profile-blocked-titles").fill("movie:123, tv:456");
   await page.getByRole("button", { name: "Create profile" }).click();
@@ -94,6 +95,8 @@ test("a parent can create a Kids profile with explicit viewing limits and blocke
   await expect.poll(() => page.evaluate(() => window.__createdKidsProfile || null)).toMatchObject({
     name: "Kids Room",
     isKids: true,
+    kidsAgeBand: "older",
+    kidsSearchEnabled: true,
     movieRatingLimit: "PG",
     tvRatingLimit: "TV-PG",
     blockedGenreIds: [27, 53],
@@ -272,4 +275,24 @@ test("account reauthentication ignores a stale Kids selection so the parent can 
   await expect(page.locator("#profile-pin-dialog")).toBeHidden();
   await page.getByRole("button", { name: "Choose Main Profile" }).click();
   await expect(page).toHaveURL(/home\.html$/);
+});
+
+test("Little Kids preset disables search and applies the strictest built-in ratings", async ({ page }) => {
+  await mockProfileRuntime(page);
+  await page.goto("/profiles.html", { waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: "Manage profiles" }).click();
+  await page.getByRole("button", { name: "Add profile" }).click();
+  await page.locator("#profile-is-kids").check();
+  await page.locator("#profile-kids-age-band").selectOption("little");
+  await expect(page.locator("#profile-movie-rating")).toHaveValue("G");
+  await expect(page.locator("#profile-tv-rating")).toHaveValue("TV-Y");
+  await expect(page.locator("#profile-kids-search")).not.toBeChecked();
+  await page.locator("#profile-name").fill("Little Kids");
+  await page.getByRole("button", { name: "Create profile" }).click();
+  await expect.poll(() => page.evaluate(() => window.__createdKidsProfile || null)).toMatchObject({
+    kidsAgeBand: "little",
+    kidsSearchEnabled: false,
+    movieRatingLimit: "G",
+    tvRatingLimit: "TV-Y"
+  });
 });
