@@ -271,3 +271,14 @@ test("avatar personality copy is laid out beneath the portrait instead of over t
   assert.match(styles, /\.avatar-choice::after\{display:none\}/);
   assert.match(styles, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
 });
+
+
+test("paused Kids sessions are redirected to profile selection before Kids navigation or catalogue loads", () => {
+  assert.match(shell, /const KIDS_MODE_ENABLED = false/);
+  assert.match(shell, /if \(claimedKids && !KIDS_MODE_ENABLED\)/);
+  assert.match(shell, /redirectToProfiles\(\);\s*return;/);
+  assert.match(selector, /if \(tokenResult\.claims\.isKids === true \|\| active\?\.isKids\)/);
+  assert.match(page, /app-shell\.js\?v=kids-mode-paused-1/);
+  assert.match(worker, /vivid-cinema-shell-v399/);
+  assert.match(worker, /app-shell\.js\?v=kids-mode-paused-1/);
+});
