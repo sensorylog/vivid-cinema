@@ -216,6 +216,9 @@ function openEditor(profile = null) {
   selectedAvatarSource = profile?.avatarSource || (selectedAvatarData ? "upload" : selectedAvatarUrl ? "google" : "collection");
   nameInput.value = profile?.name || "";
   $("profile-is-kids").checked = profile?.isKids === true;
+  $("profile-kids-age-band").value = profile?.kidsAgeBand || "younger";
+  $("profile-kids-search").checked = profile?.kidsSearchEnabled ?? ($("profile-kids-age-band").value !== "little");
+  $("profile-kids-autoplay").checked = profile?.kidsAutoplayEnabled === true;
   $("profile-movie-rating").value = profile?.movieRatingLimit || (profile?.isKids ? "PG" : "NC-17");
   $("profile-tv-rating").value = profile?.tvRatingLimit || (profile?.isKids ? "TV-PG" : "TV-MA");
   const blockedGenres = new Set((profile?.blockedGenreIds || (profile?.isKids ? [27,53,80,10752] : [])).map(String));
@@ -621,7 +624,16 @@ form.addEventListener("submit",async event => {
     if (blockedTitles.some(value => !/^(movie|tv):[1-9][0-9]{0,11}$/.test(value))) throw new Error("Use movie:ID or tv:ID for blocked titles.");
     const payload = { name, avatarId: selectedAvatar, avatarData: selectedAvatarData, avatarUrl: selectedAvatarUrl, avatarSource: selectedAvatarSource };
     const editingProfile = profiles.find(item => item.id === editingId);
-    if (isKids || editingProfile?.isKids) Object.assign(payload, { isKids, movieRatingLimit: $("profile-movie-rating").value, tvRatingLimit: $("profile-tv-rating").value, blockedGenreIds: [...$("profile-blocked-genres").selectedOptions].map(option => Number(option.value)), blockedTitles });
+    if (isKids || editingProfile?.isKids) Object.assign(payload, {
+      isKids,
+      kidsAgeBand: $("profile-kids-age-band").value,
+      kidsSearchEnabled: $("profile-kids-search").checked,
+      kidsAutoplayEnabled: $("profile-kids-autoplay").checked,
+      movieRatingLimit: $("profile-movie-rating").value,
+      tvRatingLimit: $("profile-tv-rating").value,
+      blockedGenreIds: [...$("profile-blocked-genres").selectedOptions].map(option => Number(option.value)),
+      blockedTitles
+    });
     if (editingId) await updateProfile(editingId,payload);
     else await createProfile(payload);
     await refreshProfiles();
@@ -643,7 +655,28 @@ deleteButton.addEventListener("click",async() => {
   } catch(error) { editorStatus.textContent = error.message || "Could not delete this profile."; }
   finally { saving = false; deleteButton.disabled = false; }
 });
-$("profile-is-kids").addEventListener("change", () => { const enabled=$("profile-is-kids").checked; $("profile-kids-settings").hidden=!enabled; if(enabled){if($("profile-movie-rating").value==="NC-17")$("profile-movie-rating").value="PG";if($("profile-tv-rating").value==="TV-MA")$("profile-tv-rating").value="TV-PG";if(!$("profile-blocked-genres").selectedOptions.length)[...$("profile-blocked-genres").options].forEach(option=>option.selected=["27","53","80","10752"].includes(option.value));} });
+function applyKidsAgeBandPreset() {
+  const preset = {
+    little: { movie: "G", tv: "TV-Y", search: false },
+    younger: { movie: "PG", tv: "TV-Y7", search: true },
+    older: { movie: "PG", tv: "TV-PG", search: true },
+    teens: { movie: "PG-13", tv: "TV-14", search: true }
+  }[$("profile-kids-age-band").value] || { movie: "PG", tv: "TV-PG", search: true };
+  $("profile-movie-rating").value = preset.movie;
+  $("profile-tv-rating").value = preset.tv;
+  $("profile-kids-search").checked = preset.search;
+}
+$("profile-kids-age-band").addEventListener("change", applyKidsAgeBandPreset);
+$("profile-is-kids").addEventListener("change", () => {
+  const enabled = $("profile-is-kids").checked;
+  $("profile-kids-settings").hidden = !enabled;
+  if (enabled) {
+    applyKidsAgeBandPreset();
+    if (!$("profile-blocked-genres").selectedOptions.length) {
+      [...$("profile-blocked-genres").options].forEach(option => option.selected = ["27","53","80","10752"].includes(option.value));
+    }
+  }
+});
 function showProfileLoadError(error) {
   grid.replaceChildren();
   const panel = document.createElement("div");
