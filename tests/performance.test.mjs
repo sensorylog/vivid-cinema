@@ -266,3 +266,17 @@ test("Home poster rails delegate card interactions once instead of binding handl
   assert.match(wire, /data-coming-reminder/);
   assert.match(wire, /openHomeCard\(card\)/);
 });
+
+
+test("dynamic Home starts after DOMContentLoaded and recovers catalogue failures automatically", async () => {
+  const source = await read("script.js");
+  const shell = await read("scripts/app-shell.js");
+  assert.ok(shell.includes('import("../script.js?v=home-adult-gate-3")'));
+  assert.ok(source.includes("function startHomeExperience()"));
+  assert.ok(source.includes('if(document.readyState==="loading")'));
+  assert.ok(source.includes("startHomeExperience();"));
+  assert.ok(source.includes("window.__vividHomeExperienceStarted===true"));
+  assert.ok(source.includes("scheduleSectionRecovery(key)"));
+  assert.ok(source.includes('window.addEventListener("online"'));
+  assert.ok(!source.includes("data-retry-section"));
+});
