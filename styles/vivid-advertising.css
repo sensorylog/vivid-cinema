@@ -93,3 +93,46 @@
     border-radius: 12px;
   }
 }
+
+
+/* Adult-sponsored inventory is isolated, age-gated and visually restrained. */
+.vivid-adult-sponsored {
+  width: min(calc(100% - 36px), 468px);
+  margin: clamp(24px, 3.5vw, 38px) auto;
+  color: #f2f4f8;
+  contain: layout style;
+}
+.vivid-adult-sponsored__label {
+  margin: 0 0 8px 3px;
+  color: rgba(226,232,242,.56);
+  font: 700 9px/1.2 system-ui,sans-serif;
+  letter-spacing: .19em;
+  text-transform: uppercase;
+}
+.vivid-adult-sponsored__creative {
+  position: relative;
+  width: min(468px, calc(100vw - 36px));
+  min-height: 1px;
+  margin-inline: auto;
+  overflow: hidden;
+  border: 1px solid rgba(180,194,220,.08);
+  border-radius: 10px;
+  background: rgba(255,255,255,.018);
+}
+.vivid-adult-sponsored__creative iframe {
+  position: absolute !important;
+  top: 0 !important;
+  left: 50% !important;
+  width: 468px !important;
+  min-width: 468px !important;
+  max-width: none !important;
+  height: 60px !important;
+  border: 0 !important;
+  transform: translateX(-50%) scale(var(--adult-ad-scale,1)) !important;
+  transform-origin: top center !important;
+}
+.vivid-adult-sponsored__creative > script { display:none !important; }
+@media (max-width: 420px) {
+  .vivid-adult-sponsored { margin: 20px auto 26px; }
+  .vivid-adult-sponsored__creative { border-radius: 8px; }
+}
