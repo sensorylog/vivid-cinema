@@ -48,3 +48,6 @@ html[data-vivid-kids="true"] .vivid-kids-hero-copy strong{font-size:clamp(1.8rem
 html[data-vivid-kids="true"] .vivid-kids-hero-copy>span:not(.vivid-kids-hero-action){max-width:48ch;color:rgba(245,251,255,.82);font-size:.96rem;line-height:1.5}
 html[data-vivid-kids="true"] .vivid-kids-hero-action{justify-self:start;margin-top:5px;padding:10px 16px;border-radius:999px;background:#79d9c2;color:#09202a;font-size:.86rem;font-weight:900}
 @media(max-width:640px){html[data-vivid-kids="true"] .vivid-kids-hero{min-height:260px;border-radius:18px}html[data-vivid-kids="true"] .vivid-kids-hero-copy{padding:20px}}
+
+html[data-vivid-kids="true"] .vivid-kids-card[data-rank]{position:relative}
+html[data-vivid-kids="true"] .vivid-kids-card[data-rank]::before{content:attr(data-rank);position:absolute;z-index:2;left:8px;top:8px;display:grid;place-items:center;min-width:30px;height:34px;padding:0 7px;border-radius:9px;background:rgba(8,18,29,.92);border:1px solid rgba(121,217,194,.48);color:#f7fffd;font-size:1.05rem;font-weight:950;box-shadow:0 5px 16px rgba(0,0,0,.35)}
