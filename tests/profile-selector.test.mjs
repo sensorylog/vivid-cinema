@@ -230,8 +230,10 @@ test("profile identities use stable illustrated cartoon avatars instead of the o
     read("../styles/vivid-profile-selector.css"),
     read("../profiles.html")
   ]);
-  assert.match(selector, /cdn\.prod\.website-files\.com/);
-  assert.match(selector, /AVATAR_IMAGE_URLS = Object\.freeze/);
+  assert.match(selector, /AVATAR_DESIGNS = Object\.freeze/);
+  assert.match(selector, /HAIR_SHAPES = Object\.freeze/);
+  assert.match(selector, /data:image\\/svg\\+xml;charset=UTF-8/);
+  assert.doesNotMatch(selector, /cdn\.prod\.website-files\.com/);
   assert.match(selector, /profile\.avatarData \|\| profile\.avatarUrl \|\| avatarImageUrl\(/);
   assert.match(selector, /avatarImageUrl\(avatar\)/);
   assert.match(styles, /\.avatar-choice>img/);
