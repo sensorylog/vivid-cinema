@@ -65,7 +65,11 @@ export function mountTflixSecondaryPlayer({ root, params, media, details, title,
   const status = root.querySelector("#vivid-tflix-status");
   const grid = root.querySelector("#vivid-tflix-server-grid");
   const nowTitle = root.querySelector("#vivid-tflix-now-title");
-  let selectedServer = readRememberedServer(), generation = 0, loadTimer = 0, started = false;
+  let selectedServer = readRememberedServer(), generation = 0, loadTimer = 0, started = false, episodeListRequest = 0;
+  if (blockedServers.has(selectedServer)) {
+    selectedServer = SERVERS.find(server => !blockedServers.has(server.id))?.id || SERVERS[0].id;
+    rememberServer(selectedServer);
+  }
   const playbackParams = { id: tmdbId, tmdbId, type: params.type, season: positiveInteger(params.season), episode: positiveInteger(params.episode) };
   const buttons = new Map();
   function updateTitle() {
@@ -214,22 +218,26 @@ export function mountTflixSecondaryPlayer({ root, params, media, details, title,
       }
     }
     async function fetchSeasonEpisodes(seasonNumber, preferredEpisode = 1) {
+      const request = ++episodeListRequest;
       playbackParams.season = positiveInteger(seasonNumber);
       seasonSelect.value = String(playbackParams.season);
       setStatus("Loading episode list…", "loading");
       try {
         const season = await tmdbApi.tvSeason(tmdbId, playbackParams.season);
+        if (request !== episodeListRequest || !root.isConnected) return false;
         populateEpisodes(season.episodes || [], preferredEpisode);
         status.hidden = true;
+        return true;
       } catch {
+        if (request !== episodeListRequest || !root.isConnected) return false;
         populateEpisodes([], preferredEpisode);
         setStatus("Episode names are temporarily unavailable. You can still choose an episode number.");
+        return true;
       }
     }
     seasonSelect.addEventListener("change", async () => {
       const season = positiveInteger(seasonSelect.value);
-      await fetchSeasonEpisodes(season, 1);
-      selectEpisode(season, positiveInteger(episodeSelect.value));
+      if (await fetchSeasonEpisodes(season, 1)) selectEpisode(season, positiveInteger(episodeSelect.value));
     });
     episodeSelect.addEventListener("change", () => selectEpisode(seasonSelect.value, episodeSelect.value));
     nextButton.addEventListener("click", async () => {
@@ -245,8 +253,7 @@ export function mountTflixSecondaryPlayer({ root, params, media, details, title,
       }
       const nextSeason = seasons.find(item => Number(item.season_number) > playbackParams.season);
       if (nextSeason) {
-        await fetchSeasonEpisodes(nextSeason.season_number, 1);
-        selectEpisode(nextSeason.season_number, positiveInteger(episodeSelect.value));
+        if (await fetchSeasonEpisodes(nextSeason.season_number, 1)) selectEpisode(nextSeason.season_number, positiveInteger(episodeSelect.value));
       } else {
         setStatus("No next episode is listed for this series.");
       }
@@ -282,5 +289,5 @@ export function mountTflixSecondaryPlayer({ root, params, media, details, title,
   window.addEventListener("vivid:watch-room-apply-selection", roomSelectionHandler);
   window.dispatchEvent(new CustomEvent("vivid:player-adapter-ready", { detail: { playerId: "player2" } }));
 
-  return { loadServer, getSelectedServer: () => selectedServer, destroy: () => { window.removeEventListener("vivid:watch-room-apply-selection", roomSelectionHandler); generation++; if (loadTimer) window.clearTimeout(loadTimer); const frame = screen.querySelector("#vivid-tflix-frame"); if (frame) frame.src = "about:blank"; } };
+  return { loadServer, getSelectedServer: () => selectedServer, destroy: () => { window.removeEventListener("vivid:watch-room-apply-selection", roomSelectionHandler); generation++; episodeListRequest++; if (loadTimer) window.clearTimeout(loadTimer); loadTimer = 0; const frame = screen.querySelector("#vivid-tflix-frame"); if (frame) frame.src = "about:blank"; } };
 }
