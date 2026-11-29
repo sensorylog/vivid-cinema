@@ -122,6 +122,10 @@ form.addEventListener("submit", async event => {
   setStatus("Saving restrictions to your household…");
   try {
     const values = readForm();
+    if (values.blockedTitles.length > 100 || values.blockedTitles.some(value => !/^(movie|tv):[1-9][0-9]{0,11}$/.test(value))) {
+      throw new Error("Blocked titles must use movie:ID or tv:ID, with no more than 100 titles.");
+    }
+    values.blockedTitles = [...new Set(values.blockedTitles)];
     const updated = await updateProfile(selectedProfile.id, {
       isKids: true,
       ...values,
