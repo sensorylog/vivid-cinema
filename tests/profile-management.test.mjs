@@ -7,6 +7,7 @@ import {
 } from "../scripts/profile-schema.js";
 
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
+const avatarArtwork = await read("../assets/profile-avatars.svg");
 const [service, listCreate, update, remove, rules] = await Promise.all([
   read("../cloudflare/functions/lib/profile-service.js"),
   read("../cloudflare/functions/api/profiles/index.js"),
@@ -45,6 +46,17 @@ test("shared profile schema defines a five-profile limit and original Vivid avat
   assert.equal(normalizeProfileId("owner"), "owner");
   assert.throws(() => normalizeProfileId("../other"));
   assert.throws(() => normalizeProfileId("profile with spaces"));
+});
+
+test("Vivid character IDs remain stable and every character has an original sprite tile", () => {
+  assert.deepEqual(PROFILE_AVATARS.map(item => item.id), [
+    "aurora","ember","nebula","eclipse","nova","prism","orbit","titan",
+    "ripple","halo","flux","onyx","solstice","comet","vortex","lumen"
+  ]);
+  assert.match(avatarArtwork, /viewBox="0 0 1024 1024"/);
+  assert.equal((avatarArtwork.match(/<g transform="translate\(/g) || []).length, PROFILE_AVATARS.length);
+  assert.equal((avatarArtwork.match(/<linearGradient id="bg/g) || []).length, PROFILE_AVATARS.length);
+  assert.match(avatarArtwork, /stroke-dasharray/);
 });
 
 test("profile normalization validates identity, Kids type, HTTPS photos and compressed custom avatars", () => {
