@@ -245,6 +245,7 @@ function createSponsoredDisplayPlacement(page) {
 
     const script = document.createElement("script");
     script.async = true;
+    script.settings = {};
     script.setAttribute("fetchpriority", "low");
     script.dataset.cfasync = "false";
     script.referrerPolicy = "no-referrer-when-downgrade";
