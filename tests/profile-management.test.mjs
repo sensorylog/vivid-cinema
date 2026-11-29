@@ -164,5 +164,5 @@ test("profile session restoration never overwrites a freshly selected profile wi
   assert.match(profiles, /existing\.claims\.profileSessionId !== stored\.sessionId/);
   assert.match(profiles, /if \(hasLiveProfileClaim\) \{/);
   assert.match(profiles, /sessionId: existing\.claims\.profileSessionId/);
-  assert.match(profiles, /Restoring that stale entry here would silently switch the account back/);
+  assert.match(profiles, /Restoring that stale entry\\s+here would silently switch the account back/);
 });
