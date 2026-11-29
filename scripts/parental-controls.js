@@ -197,7 +197,16 @@ async function getCertification(type, id) {
   return value;
 }
 
+async function waitForProfileGate() {
+  if (window.vividProfileGateReady !== false) return;
+  await new Promise(resolve => {
+    if (window.vividProfileGateReady !== false) return resolve();
+    window.addEventListener("vivid:profile-gate-ready", resolve, { once: true });
+  });
+}
+
 export async function isTitleAllowed(item = {}, options = {}) {
+  await waitForProfileGate();
   const profile = options.profile || await getActiveProfile();
   if (window.vividKidsMode === true && !profile?.isKids) return false;
   if (!profile?.isKids) return true;
@@ -243,6 +252,7 @@ export async function isTitleAllowed(item = {}, options = {}) {
 }
 
 export async function filterAllowedTitles(items = []) {
+  await waitForProfileGate();
   const list = Array.isArray(items) ? items : [];
   const profile = await getActiveProfile();
   // The verified app-shell marker is authoritative during Kids rendering. If
