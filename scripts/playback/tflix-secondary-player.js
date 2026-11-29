@@ -258,7 +258,8 @@ export function mountTflixSecondaryPlayer({ root, params, media, details, title,
         setStatus("No next episode is listed for this series.");
       }
     });
-    void fetchSeasonEpisodes(playbackParams.season, playbackParams.episode).then(() => {
+    void fetchSeasonEpisodes(playbackParams.season, playbackParams.episode).then(loaded => {
+      if (!loaded || !root.isConnected) return;
       seasonSelect.value = String(playbackParams.season);
       episodeSelect.value = String(playbackParams.episode);
       updateTitle();
