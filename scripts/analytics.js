@@ -21,8 +21,20 @@ async function initAnalytics() {
     setAnalyticsCollectionEnabled(analytics, true);
     return analytics;
   } catch (error) {
-    console.warn("Vivid Analytics unavailable:", error);
-    return null;
+    if (window.vividKidsMode === true) return null;
+    // A transient Firebase token error must not disable analytics for every
+    // adult profile. app-shell establishes the Kids marker before this module
+    // is loaded; only that explicit marker suppresses collection.
+    console.warn("Vivid Analytics profile check unavailable; using verified app-shell mode:", error);
+    try {
+      if (!(await isSupported())) return null;
+      analytics = getAnalytics(app);
+      setAnalyticsCollectionEnabled(analytics, true);
+      return analytics;
+    } catch (analyticsError) {
+      console.warn("Vivid Analytics unavailable:", analyticsError);
+      return null;
+    }
   }
 }
 
