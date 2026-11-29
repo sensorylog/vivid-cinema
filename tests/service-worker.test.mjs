@@ -167,6 +167,12 @@ test("legacy MediaForge entry points are absent from the offline shell", async (
   await assert.rejects(access(path.join(root, "scripts", "mediaforge.js")));
   await assert.rejects(access(path.join(root, "styles", "vivid-mediaforge.css")));
 });
+test("PWA registration does not bulk-precache optional assets after every page load", async () => {
+  const pwa = await read("scripts/pwa.js");
+  assert.doesNotMatch(pwa, /postMessage\(\{ type: "PRECACHE_OPTIONAL" \}\)/);
+  assert.match(pwa, /Remaining routes and feature assets are cached on demand/);
+});
+
 test("app-shell manifest contains no duplicate cache URLs", () => {
   const match = source.match(/const APP_SHELL = \[([\s\S]*?)\n\];/);
   assert.ok(match, "APP_SHELL array must be discoverable");
@@ -261,6 +267,19 @@ test("service worker install waits only for the essential offline shell", () => 
   assert.ok(!install.includes("cacheOptionalShell"));
   assert.ok(source.includes('type==="PRECACHE_OPTIONAL"'));
 });
+test("versioned assets and media use cache-first without background revalidation", async () => {
+  const assetUrl = "https://vivid.test/scripts/title.js?v=release-9";
+  const cached = mockResponse({ url: assetUrl });
+  let networkRequested = false;
+  const harness = createWorkerHarness(async () => {
+    networkRequested = true;
+    throw new Error("should not revalidate a cached versioned asset");
+  }, new Map([[assetUrl, cached]]));
+  const response = await harness.worker.cacheFirst(new Request(assetUrl));
+  assert.equal(response, cached);
+  assert.equal(networkRequested, false);
+});
+
 test("cached app scripts are returned immediately while a background refresh is attempted", async () => {
   const scriptUrl = "https://vivid.test/scripts/app-shell.js";
   const cached = mockResponse({ url: scriptUrl });
