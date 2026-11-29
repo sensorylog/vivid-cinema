@@ -678,6 +678,18 @@ async function enforceProfileSelection(user) {
     redirectToProfiles();
     return;
   }
+
+  if (activeProfile.isKids === true) {
+    window.vividKidsProfile = {
+      ageBand: activeProfile.kidsAgeBand || "younger",
+      searchEnabled: activeProfile.kidsSearchEnabled === true,
+      autoplayEnabled: activeProfile.kidsAutoplayEnabled === true
+    };
+    if (page === "search.html" && !window.vividKidsProfile.searchEnabled) {
+      window.location.replace("home.html");
+      return;
+    }
+  }
   if (activeProfile.isKids === true) {
     window.vividKidsMode = true;
     document.documentElement.dataset.vividKids = "true";
