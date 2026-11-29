@@ -108,7 +108,7 @@ test("Kids age bands normalize to explicit safe defaults", () => {
   const teens = normalizeProfile("teens", { name: "Teens", isKids: true, kidsAgeBand: "teens" });
   assert.deepEqual(
     [little.movieRatingLimit, little.tvRatingLimit, little.kidsSearchEnabled],
-    ["PG", "TV-PG", false]
+    ["G", "TV-Y", false]
   );
   assert.equal(younger.kidsSearchEnabled, true);
   assert.equal(older.kidsAgeBand, "older");
