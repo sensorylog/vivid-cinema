@@ -5,6 +5,7 @@ import { parseIntent } from "./intent-parser.js";
 import { getTasteProfile } from "./intelligence.js";
 import { getProviderCountry } from "./provider-region.js";
 import { filterAllowedTitles } from "./parental-controls.js";
+import { isExplicitSexualSearchIntent } from "./adult-content-policy.js";
 
 const RECENT_KEY_PREFIX = "vivid:search:recent:v2:";
 const LEGACY_RECENT_KEY = "vivid:search:recent:v1";
@@ -604,6 +605,15 @@ async function searchIntelligentlyRaw(query, options = {}) {
     }
   }
 
+  const adultSearchCallIndex = options.includeAdult === true && isExplicitSexualSearchIntent(q)
+    ? calls.push(tmdbApi.searchMulti(q, page, true).then(response => {
+        const adultResults = (response?.results || []).filter(item => item?.adult === true && ["movie", "tv"].includes(item.media_type));
+        return mergeSearchCatalogueResults([
+          normalizeResults(adultResults.filter(item => item.media_type === "movie"), "movie"),
+          normalizeResults(adultResults.filter(item => item.media_type === "tv"), "tv")
+        ]);
+      })) - 1
+    : -1;
   const responses = await Promise.allSettled(calls);
   const successful = responses.filter(result => result.status === "fulfilled");
   if (!successful.length) {
@@ -612,7 +622,10 @@ async function searchIntelligentlyRaw(query, options = {}) {
   }
 
   const textItems = responses[0]?.status === "fulfilled" ? responses[0].value : [];
-  const providerDiscoveryResponses = responses.slice(1);
+  const adultSearchItems = adultSearchCallIndex >= 0 && responses[adultSearchCallIndex]?.status === "fulfilled"
+    ? responses[adultSearchCallIndex].value
+    : [];
+  const providerDiscoveryResponses = responses.slice(1).filter((_, index) => index + 1 !== adultSearchCallIndex);
   if (providerIntent && providerDiscoveryResponses.some(result => result.status === "rejected")) {
     const note = "TMDB could not complete every provider-filtered catalogue request for " + providerIntent.name + " in " + providerRegion + "; results may be incomplete.";
     providerUnsupportedNote = providerUnsupportedNote ? providerUnsupportedNote + " " + note : note;
@@ -626,8 +639,8 @@ async function searchIntelligentlyRaw(query, options = {}) {
   // Structured discovery is the primary source for filter queries. Text search
   // supplements it only when the returned metadata verifies the requested filters.
   const items = structured
-    ? mergeSearchCatalogueResults([discovered, relevantTextItems])
-    : mergeSearchCatalogueResults([textItems]);
+    ? mergeSearchCatalogueResults([discovered, relevantTextItems, adultSearchItems])
+    : mergeSearchCatalogueResults([textItems, adultSearchItems]);
 
   let ranked = items;
   try {
