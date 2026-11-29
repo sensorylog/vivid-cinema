@@ -559,7 +559,13 @@ async function enforceProfileSelection(user) {
   const uid=String(user?.uid||"");
   if(!uid)return;
   if(profileEnforcementInFlight.has(uid))return profileEnforcementInFlight.get(uid);
-  const task=enforceProfileSelectionNow(user).finally(()=>{
+  document.documentElement.dataset.vividProfileGate = "pending";
+  const task=enforceProfileSelectionNow(user).then(() => {
+    if (document.documentElement.dataset.vividProfileGate !== "blocked" &&
+        window.vividKidsMode !== true) {
+      document.documentElement.dataset.vividProfileGate = "ready";
+    }
+  }).finally(() => {
     if(profileEnforcementInFlight.get(uid)===task)profileEnforcementInFlight.delete(uid);
   });
   profileEnforcementInFlight.set(uid,task);
@@ -593,6 +599,7 @@ async function enforceProfileSelectionNow(user) {
     activeUser = await restoreProfileSession(user);
   } catch (error) {
     console.warn("Vivid could not restore the selected profile session:", error);
+    document.documentElement.dataset.vividProfileGate = "blocked";
     showProfileGateNotice();
     return;
   }
@@ -604,6 +611,8 @@ async function enforceProfileSelectionNow(user) {
     // A temporary token refresh failure must not send a signed-in viewer into
     // a selector loop. The next navigation/auth event can retry validation.
     console.warn("Vivid could not refresh the active profile token:", error);
+    document.documentElement.dataset.vividProfileGate = "blocked";
+    showProfileGateNotice();
     return;
   }
 
@@ -692,7 +701,13 @@ async function enforceProfileSelectionNow(user) {
     return;
   }
 
-  if (claimedKids || activeProfile.isKids === true) {
+  const activeIsKids = claimedKids || activeProfile.isKids === true;
+  if (activeIsKids) {
+    // Establish the Kids boundary before dispatching any page-specific event.
+    // The signed token claim wins; mismatched profile metadata gets the strictest policy.
+    window.vividKidsMode = true;
+    document.documentElement.dataset.vividKids = "true";
+    document.body.dataset.vividKids = "true";
     const kidsPolicyConfirmed = claimedKids === (activeProfile.isKids === true);
     window.vividKidsProfile = kidsPolicyConfirmed ? {
       ageBand: activeProfile.kidsAgeBand || "older",
@@ -700,23 +715,18 @@ async function enforceProfileSelectionNow(user) {
       autoplayEnabled: activeProfile.kidsAutoplayEnabled === true
     } : { ageBand: "little", searchEnabled: false, autoplayEnabled: false };
     window.vividKidsProfileReady = true;
-    syncNavigation();
-    if (page === "search.html" && !window.vividKidsProfile.searchEnabled) {
-      window.location.replace("home.html");
-      return;
-    }
-    window.dispatchEvent(new CustomEvent("vivid:kids-profile-ready", { detail: window.vividKidsProfile }));
-  }
-  if (activeProfile.isKids === true) {
-    window.vividKidsMode = true;
-    document.documentElement.dataset.vividKids = "true";
-    document.body.dataset.vividKids = "true";
+
     const allowedKidsPages = new Set(["home.html", "search.html", "title.html", "watch.html", "library.html", "profiles.html"]);
     if (!allowedKidsPages.has(page)) {
       window.location.replace("home.html");
       return;
     }
+    if (page === "search.html" && !window.vividKidsProfile.searchEnabled) {
+      window.location.replace("home.html");
+      return;
+    }
     syncNavigation();
+    window.dispatchEvent(new CustomEvent("vivid:kids-profile-ready", { detail: window.vividKidsProfile }));
   }
   if (activeProfile.hasPin) {
     if (typeof tokenResult.claims.profileSessionId !== "string") {
@@ -775,6 +785,7 @@ function syncAccountNavigation() {
         });
         window.vividAuthUser = user || null;
         window.vividAuthResolved = true;
+        if (!user) document.documentElement.dataset.vividProfileGate = "ready";
         window.dispatchEvent(new CustomEvent("vivid:auth-ready", { detail: user || null }));
         if (user) void enforceProfileSelection(user);
       });
