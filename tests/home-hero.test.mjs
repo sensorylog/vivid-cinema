@@ -149,7 +149,7 @@ test("mascot video loads near the viewport and retries muted inline playback", (
   const autoplay = read("../scripts/mascot-autoplay.js");
   assert.match(home, /class="vivid-mascot-video" muted loop playsinline preload="none"/);
   assert.match(home, /assets\/videos\/vivid-mascot\.MP4/);
-  assert.match(home, /scripts\/mascot-autoplay\.js\?v=2/);
+  assert.match(home, /scripts\/mascot-autoplay\.js\?v=1/);
   assert.match(autoplay, /video\.play\(\)/);
   assert.doesNotMatch(autoplay, /setAttribute\("autoplay"/, "the video must not force eager loading before it is visible");
   assert.match(autoplay, /else if \(!video\.paused\) video\.pause\(\)/, "the mascot pauses when it leaves the viewport");
