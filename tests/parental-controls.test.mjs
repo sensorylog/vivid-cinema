@@ -142,13 +142,14 @@ test("Kids autoplay is opt-in and parent controls persist on the server", async 
   const enabledKids = normalizeProfile("kids-enabled", { isKids: true, kidsAutoplayEnabled: true });
   assert.equal(defaultKids.kidsAutoplayEnabled, false);
   assert.equal(enabledKids.kidsAutoplayEnabled, true);
-  const [schema, service, parentPage, parentScript, shell, watch] = await Promise.all([
+  const [schema, service, parentPage, parentScript, shell, watch, parental] = await Promise.all([
     read("../scripts/profile-schema.js"),
     read("../cloudflare/functions/lib/profile-service.js"),
     read("../parent-controls.html"),
     read("../scripts/parent-controls.js"),
     read("../scripts/app-shell.js"),
-    read("../scripts/watch.js")
+    read("../scripts/watch.js"),
+    read("../scripts/parental-controls.js")
   ]);
   assert.match(schema, /kidsAutoplayEnabled: isKids \? data\.kidsAutoplayEnabled === true : true/);
   assert.match(service, /kidsAutoplayEnabled: body\.kidsAutoplayEnabled \?\? existing\.kidsAutoplayEnabled/);
@@ -162,6 +163,8 @@ test("Kids autoplay is opt-in and parent controls persist on the server", async 
   assert.match(shell, /page === "parent-controls\.html" && activeProfile\.isOwner !== true/);
   assert.match(watch, /getParentalPlaybackPreferences/);
   assert.match(watch, /window\.vividKidsProfile\?\.autoplayEnabled !== true/);
+  assert.match(parental, /Kids custom-token claim is never downgraded/);
+  assert.match(parental, /kidsAutoplayEnabled: false/);
 });
 
 test("Parent Control Centre retains PIN-backed profile security boundaries", async () => {
