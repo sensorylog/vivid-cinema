@@ -1,6 +1,6 @@
 // Bump this version whenever the precached app shell changes.
 const HLS_LIBRARY_URL = "https://cdn.jsdelivr.net/npm/hls.js@1.7.3/dist/hls.min.js";
-const CACHE_NAME = "vivid-cinema-shell-v404";
+const CACHE_NAME = "vivid-cinema-shell-v406";
 const APP_SHELL = [
   HLS_LIBRARY_URL,
   "./","./index.html","./home.html","./african-stories.html","./downloads.html","./my-downloads.html","./for-you.html",
@@ -110,6 +110,20 @@ self.addEventListener("message",event=>{
  if(event.data?.type==="SKIP_WAITING"){self.skipWaiting();return;}
  if(event.data?.type==="PRECACHE_OPTIONAL")event.waitUntil(cacheOptionalShell());
 });
+async function cacheFirst(request){
+ const cached=await safeCachedResponse(request);
+ if(cached)return cached;
+ try{
+  const response=await fetchWithoutRedirect(request,{cache:"no-store"});
+  if(response.ok&&response.type==="basic"){
+   const cache=await caches.open(CACHE_NAME);
+   await cache.put(request,response.clone());
+  }
+  return response;
+ }catch{
+  return new Response("",{status:504,statusText:"Offline"});
+ }
+}
 async function networkFirst(request){
  const controller=new AbortController(); const timeout=setTimeout(()=>controller.abort(),6000);
  try{
@@ -174,6 +188,9 @@ self.addEventListener("fetch",event=>{
   return;
  }
  if(url.origin!==self.location.origin)return;
+ // Keep account, profile, payment, and other dynamic API responses out of the
+ // offline cache entirely; the browser must always reach the live API.
+ if(/^\/api(?:\/|$)/.test(url.pathname))return;
  // Authentication must not depend on stale cached documents or SDK bundles.
  // Always try the network first for auth pages, auth modules and Firebase config.
  const isAuthDocument=/\/(?:login|auth|forgot-password|verify-email|auth-diagnostics|account|profiles)\.html$/.test(url.pathname);
@@ -185,6 +202,11 @@ const isAuthRuntime=/\/scripts\/(?:auth|firebase|nav-auth|auth-diagnostics|app-s
  if(request.mode==="navigate"){event.respondWith(staleWhileRevalidate(request,event,true));return;}
  const isCodeOrStyle=/\.(?:js|css)$/.test(url.pathname);
  const isHtml=/\.html$/.test(url.pathname);
+ // Immutable media/fonts and explicitly versioned assets are cache-first.
+ // This prevents every repeat view from generating a background origin request.
+ const isLongLivedAsset=/\.(?:avif|gif|ico|jpe?g|png|svg|webp|woff2?|ttf|otf)$/i.test(url.pathname);
+ const isVersionedAsset=url.searchParams.has("v")||url.searchParams.has("version");
+ if(isLongLivedAsset||isVersionedAsset){event.respondWith(cacheFirst(request));return;}
  event.respondWith(isCodeOrStyle?staleWhileRevalidate(request,event):isHtml?networkFirst(request):staleWhileRevalidate(request,event));
 });
 function safeNotificationUrl(value){

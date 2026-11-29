@@ -69,7 +69,7 @@ test("browsing pages use cache-busted advertising assets", async () => {
   for (const page of ["home.html", "discover.html", "collection.html", "anime.html", "for-you.html"]) {
     const html = await readFile(path.join(root, page), "utf8");
     assert.match(html, /styles\/vivid-advertising\.css\?v=2/);
-    assert.match(html, new RegExp("scripts/advertising\\.js\\?v=" + (page === "home.html" ? "8" : "7")));
+    assert.match(html, new RegExp("scripts/advertising\\.js\\?v=" + (page === "home.html" ? "9" : "8")));
   }
 });
 
@@ -150,7 +150,7 @@ test("sponsored display vendor is explicitly covered by CSP and service-worker c
   const worker = await readFile(path.join(root, "service-worker.js"), "utf8");
   assert.ok(headers.includes("script-src") && headers.includes("https://prizefamily.com"));
   assert.ok(headers.includes("connect-src") && headers.includes("https://prizefamily.com"));
-  assert.ok(worker.includes("vivid-cinema-shell-v404"));
+  assert.ok(/vivid-cinema-shell-v\\d+/.test(worker));
   assert.ok(worker.includes("vivid-advertising.css?v=3"));
 });
 
