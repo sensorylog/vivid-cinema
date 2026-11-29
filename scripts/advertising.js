@@ -187,6 +187,7 @@ function createSponsoredDisplayPlacement(page) {
   const config = SPONSORED_DISPLAY;
   const placement = config.placements[page];
   if (!config.enabled || !placement || EXCLUDED_PAGES.has(page)) return;
+  if (navigator.globalPrivacyControl === true || navigator.doNotTrack === "1" || window.doNotTrack === "1") return;
 
   // Fail closed if session storage is unavailable: the display tag must never
   // become an uncontrolled repeat request loop.
