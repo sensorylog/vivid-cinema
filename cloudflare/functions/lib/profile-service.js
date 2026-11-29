@@ -66,6 +66,9 @@ export async function requireUnlockedProfile(db, user, profileId) {
     throw new AnimePremiumError(404, "profile-not-found", "This Vivid profile no longer exists.");
   }
   const profileData = profileSnapshot.data() || {};
+  if (typeof user.isKids === "boolean" && user.isKids !== (profileData.isKids === true)) {
+    throw new AnimePremiumError(401, "profile-mode-changed", "This profile changed its viewing mode. Choose the profile again to refresh its security session.");
+  }
   if (profileId === OWNER_PROFILE_ID && profileData.isOwner !== true) {
     throw new AnimePremiumError(409, "owner-profile-required", "The main Vivid profile must be initialized before managing profiles.");
   }
@@ -317,6 +320,7 @@ export async function updateAccountProfile(request, env) {
   if(hasPolicyChange&&user.profileId!==OWNER_PROFILE_ID)throw new AnimePremiumError(403,"parent-authorization-required","Only the Main Profile can change Kids Mode and parental controls.");
   const now = Timestamp.fromMillis(Date.now());
   let updated;
+  let profileModeChanged = false;
   await db.runTransaction(async transaction => {
     const snapshot = await transaction.get(reference);
     if (!snapshot.exists) throw new AnimePremiumError(404, "profile-not-found", "This Vivid profile no longer exists.");
@@ -330,12 +334,18 @@ export async function updateAccountProfile(request, env) {
       throw new AnimePremiumError(400, "owner-cannot-be-kids", "The main account profile cannot be changed into a Kids profile.");
     }
     const normalized = cleanProfileInput(profileId, { ...body, __profileRole: user.profileId }, existingWithAvatar);
+    profileModeChanged = (existing.isKids === true) !== normalized.isKids;
     const { avatarData, ...metadata } = normalized;
     updated = { ...metadata, createdAt: existing.createdAt || now, updatedAt: now };
     transaction.set(reference, updated);
     if (avatarData) transaction.set(avatarReference, { data: avatarData, updatedAt: now });
     else if (avatarSnapshot.exists) transaction.delete(avatarReference);
   });
+  if (profileModeChanged) {
+    await deleteProfileCollection(db, reference.collection("profileSessions")).catch(error => {
+      console.warn("Could not revoke profile sessions after a viewing-mode change:", error?.code || error?.message || error);
+    });
+  }
   return serializeProfile(profileId, updated);
 }
 
