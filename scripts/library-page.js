@@ -147,7 +147,18 @@ document.addEventListener("DOMContentLoaded",()=>{
       retry.textContent="Retry sync";
     }
   });
-  void startLibrarySync().then(()=>{void render();}).catch(()=>{
+  void startLibrarySync().then(async()=>{
+    void render();
+    try{
+      const {auth}=await import("./firebase.js");
+      setSync(auth.currentUser
+        ?"Your library is synced across profiles and devices."
+        :"Saved on this device · sign in to sync across devices.",
+        auth.currentUser?"success":"");
+    }catch{
+      setSync("Saved on this device · cloud sync status unavailable.","");
+    }
+  }).catch(()=>{
     setSync("Cloud sync failed · your saved titles remain on this device.","error");
     retry.hidden=false;
   });
