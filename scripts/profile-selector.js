@@ -86,7 +86,8 @@ function renderProfiles() {
     const card = document.createElement("button");
     card.type = "button";
     card.className = "profile-card";
-    card.setAttribute("aria-label", (manageMode ? "Edit " : "Choose ") + profile.name);
+    const avatarIdentity = PROFILE_AVATARS.find(item => item.id === profile.avatarId) || PROFILE_AVATARS[0];
+    card.setAttribute("aria-label", (manageMode ? "Edit " : "Choose ") + profile.name + ". " + avatarIdentity.label + ". " + avatarIdentity.personality);
     const avatar = avatarNode(profile);
     if (manageMode) {
       const edit = document.createElement("span");
@@ -106,10 +107,9 @@ function renderProfiles() {
     const meta = document.createElement("span");
     meta.className = "profile-card-meta";
     meta.textContent = profile.isOwner ? "Account owner" : profile.isKids ? "Kids profile" : profile.hasPin ? "PIN protected" : "Vivid profile";
-    const avatarIdentity = PROFILE_AVATARS.find(item => item.id === profile.avatarId) || PROFILE_AVATARS[0];
     const personality = document.createElement("span");
     personality.className = "profile-card-personality";
-    personality.textContent = avatarIdentity.label + " · " + avatarIdentity.archetype;
+    personality.textContent = avatarIdentity.label + " · " + avatarIdentity.personality;
     card.append(avatar,name,meta,personality);
     card.addEventListener("click", () => manageMode ? openEditor(profile) : chooseProfile(profile));
     grid.append(card);
