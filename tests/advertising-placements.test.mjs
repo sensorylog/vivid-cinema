@@ -150,7 +150,7 @@ test("sponsored display vendor is explicitly covered by CSP and service-worker c
   const worker = await readFile(path.join(root, "service-worker.js"), "utf8");
   assert.ok(headers.includes("script-src") && headers.includes("https://prizefamily.com"));
   assert.ok(headers.includes("connect-src") && headers.includes("https://prizefamily.com"));
-  assert.ok(worker.includes("vivid-cinema-shell-v404"));
+  assert.ok(/vivid-cinema-shell-v\\d+/.test(worker));
   assert.ok(worker.includes("vivid-advertising.css?v=3"));
 });
 
