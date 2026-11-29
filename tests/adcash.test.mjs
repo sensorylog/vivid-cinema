@@ -20,7 +20,7 @@ test("Adcash ads are disabled from the shared app shell and service worker", asy
   assert.doesNotMatch(firebase, /acscdn\.com/i);
 });
 
-test("Adsterra placements remain independent from HilltopAds popunder", async () => {
+test("Adsterra native banners remain active while intrusive Social Bar is disabled", async () => {
   const advertising = await readFile(path.join(root, "scripts", "advertising.js"), "utf8");
   const style = await readFile(path.join(root, "styles", "vivid-advertising.css"), "utf8");
   const protectedPages = ["watch.html", "live.html", "watch-rooms.html", "login.html", "auth.html"];
@@ -28,7 +28,7 @@ test("Adsterra placements remain independent from HilltopAds popunder", async ()
     const html = await readFile(path.join(root, page), "utf8");
     assert.doesNotMatch(html, /scripts\/advertising\.js|vivid-advertising\.css/);
   }
-  assert.match(advertising, /socialBar: true/);
+  assert.match(advertising, /socialBar: false/);
   assert.match(advertising, /nativeBanner: true/);
   assert.match(advertising, /IntersectionObserver/);
   assert.match(advertising, /fetchpriority", "low"/);
