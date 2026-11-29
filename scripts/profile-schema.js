@@ -84,6 +84,7 @@ export function normalizeProfile(profileId, data = {}) {
     maturityLevel: isKids ? "kids" : "adult",
     kidsAgeBand: kidsAgeBand,
     kidsSearchEnabled: isKids ? (data.kidsSearchEnabled == null ? (KIDS_AGE_BANDS[data.kidsAgeBand]?.searchEnabled ?? true) : data.kidsSearchEnabled === true) : true,
+    kidsAutoplayEnabled: isKids ? data.kidsAutoplayEnabled === true : true,
     movieRatingLimit: MOVIE_RATING_LIMITS.includes(data.movieRatingLimit) ? data.movieRatingLimit : (isKids ? kidsPreset.movieRatingLimit : "NC-17"),
     tvRatingLimit: TV_RATING_LIMITS.includes(data.tvRatingLimit) ? data.tvRatingLimit : (isKids ? kidsPreset.tvRatingLimit : "TV-MA"),
     blockedGenreIds: [...new Set((Array.isArray(data.blockedGenreIds) ? data.blockedGenreIds : (isKids ? DEFAULT_KIDS_BLOCKED_GENRES : [])).map(Number).filter(id => Number.isInteger(id) && id > 0 && id < 100000))].slice(0,30),
