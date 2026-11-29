@@ -822,7 +822,7 @@ async function startProfileAuthObserver() {
         }
         bindProfileActivity(active);
       }
-      if (active?.isKids) {
+      if (tokenResult.claims.isKids === true || active?.isKids) {
         const owner = profiles.find(item => item.isOwner);
         if (!owner?.hasPin) {
           say("Kids Mode exit is locked. Sign out, sign back in as the account owner, then open the Main Profile and set its PIN.", true);
