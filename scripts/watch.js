@@ -1625,6 +1625,7 @@ async function load() {
     details = currentParams.type === "tv" ? await tmdbApi.tvDetails(currentParams.id) : await tmdbApi.movieDetails(currentParams.id);
     if (!await isTitleAllowed({ ...details, id: currentParams.id, media_type: currentParams.type })) { renderParentalBlock($("watch-content"), details?.name || details?.title || "This title"); return; }
     const playbackPolicy = await getParentalPlaybackPreferences();
+    window.vividKidsMode = playbackPolicy.isKids === true;
     window.vividKidsPlaybackPolicy = playbackPolicy;
     window.vividKidsProfile = { ...(window.vividKidsProfile || {}), autoplayEnabled: playbackPolicy.autoplayEnabled };
     if (isWatchRoomCinemaMode && watchRoomScreeningValidated) roomOpenPlayerWindow?.();
