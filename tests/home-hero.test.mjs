@@ -149,7 +149,7 @@ test("mascot video loads near the viewport and retries muted inline playback", (
   const autoplay = read("../scripts/mascot-autoplay.js");
   assert.match(home, /class="vivid-mascot-video" muted loop playsinline preload="none"/);
   assert.match(home, /assets\/videos\/vivid-mascot\.MP4/);
-  assert.match(home, /scripts\/mascot-autoplay\.js\?v=2/);
+  assert.match(read("../scripts/app-shell.js"), /scripts\/mascot-autoplay\.js\?v=2/);
   assert.match(autoplay, /video\.play\(\)/);
   assert.doesNotMatch(autoplay, /setAttribute\("autoplay"/, "the video must not force eager loading before it is visible");
   assert.match(autoplay, /else if \(!video\.paused\) video\.pause\(\)/, "the mascot pauses when it leaves the viewport");
@@ -207,9 +207,10 @@ test("TMDB catalogue requests retry transient failures and retain stale results 
 
 test("Home shelves expose a real retry action after an initial catalogue failure", () => {
   const script = read("../script.js");
-  assert.match(script, /data-retry-section/);
+  assert.match(script, /function scheduleSectionRecovery\(key\)/);
+  assert.match(script, /Math\.min\(30000,1000\*Math\.pow\(2/);
+  assert.match(script, /window\.addEventListener\("online"/);
   assert.match(script, /void loadSectionBatch\(\[key\]\)/);
-  assert.match(script, /Retry section/);
 });
 
 
