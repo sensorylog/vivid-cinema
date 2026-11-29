@@ -33,3 +33,7 @@ html[data-vivid-kids="true"] .vivid-kids-card-copy small{font-size:.76rem;color:
 html[data-vivid-kids="true"] .vivid-kids-empty,html[data-vivid-kids="true"] .vivid-kids-loading{color:rgba(238,246,255,.7);padding:18px 0}
 @media(max-width:640px){html[data-vivid-kids="true"] .vivid-kids-rail{grid-auto-columns:38vw;gap:11px}html[data-vivid-kids="true"] .vivid-kids-card img{border-radius:12px}}
 @media(prefers-reduced-motion:reduce){html[data-vivid-kids="true"] .vivid-kids-card img{transition:none}}
+
+
+html[data-vivid-kids="true"] main > :not(.vivid-kids-catalogue){display:none!important}
+html[data-vivid-kids="true"] .vivid-kids-catalogue{display:block!important}
