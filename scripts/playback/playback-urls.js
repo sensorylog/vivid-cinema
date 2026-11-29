@@ -13,12 +13,12 @@ function standardId(params, tmdbId, imdbId) {
   if (!isMediaType(params)) return "";
   const routeId = String(params?.id || "").trim();
   const candidate = String(tmdbId || imdbId || routeId).trim();
-  return /^tt\\d{1,12}$/i.test(candidate) || /^\\d{1,12}$/.test(candidate) ? candidate : "";
+  return /^tt\d{1,12}$/i.test(candidate) || /^\d{1,12}$/.test(candidate) ? candidate : "";
 }
 
 function tmdbOnlyId(params, tmdbId) {
   const id = String(tmdbId || (/^\d+$/.test(String(params?.id || "")) ? params.id : "")).trim();
-  return /^\d+$/.test(id) ? id : "";
+  return /^\d{1,12}$/.test(id) ? id : "";
 }
 
 export function buildVidapiEmbedUrl(params, { startAt = 0 } = {}) {
