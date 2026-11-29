@@ -37,8 +37,8 @@ export function buildVidapiEmbedUrl(params, { startAt = 0 } = {}) {
 export function buildVidsrcEmbedUrl(params, { tmdbId = "", imdbId = "", startAt = 0 } = {}) {
   if (!isMediaType(params)) return "";
   const routeId = String(params?.id || "").trim();
-  const id = String(tmdbId || imdbId || (/^tt\d+$/i.test(routeId) ? routeId : /^\d+$/.test(routeId) ? routeId : "")).trim();
-  if (!id) return "";
+  const id = String(tmdbId || imdbId || (/^tt\\d{1,12}$/i.test(routeId) ? routeId : /^\\d{1,12}$/.test(routeId) ? routeId : "")).trim();
+  if (!/^tt\\d{1,12}$/i.test(id) && !/^\\d{1,12}$/.test(id)) return "";
   const base = cleanBase(VIVID_CONFIG.api.vidsrcEmbedBaseUrl, "https://vidsrc.sh");
   const path = params.type === "tv"
     ? "/embed/tv/" + encodeURIComponent(id) + "/" + positiveRouteNumber(params.season, 100) + "/" + positiveRouteNumber(params.episode, 10000)
