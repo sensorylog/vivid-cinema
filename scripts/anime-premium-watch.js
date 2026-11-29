@@ -141,7 +141,6 @@ function activateProvider(providerId) {
   renderServerOptions();
   $("vap-player-gate").hidden = true;
   frame.hidden = false;
-  frame.src = "about:blank";
   frame.referrerPolicy = provider.id === "embedwave" ? "no-referrer" : "origin";
   frame.title = titleName(titleDetails) + " · " + provider.label;
   frame.onload = () => {
