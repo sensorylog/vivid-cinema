@@ -100,5 +100,7 @@ test("Kids profile sessions suppress every Adsterra placement before any provide
   assert.match(advertising, /return;\s*}\s*createNativePlacements\(\)/);
   assert.match(advertising, /script\[src\*="bancadeltempoidea\.org"\]/);
   assert.match(advertising, /script\[src\*="aarems\.org"\]/);
-  assert.match(advertising, /If a signed-in session cannot be classified, suppress ads/);
+  assert.match(advertising, /Only an explicit\s+// Kids signal suppresses advertising here/);
+  assert.match(advertising, /return window\.vividKidsMode === true \|\|/);
+  assert.doesNotMatch(advertising, /profile eligibility could not be verified\.[\s\S]*?return true;/);
 });
