@@ -1,3 +1,5 @@
+// Temporary product switch. Keep Kids Mode implementation and server policy intact while redirecting old Kids sessions to profile selection.
+const KIDS_MODE_ENABLED = false;
 import { VIVID_CONFIG } from "./config.js";
 import { clearActiveProfileId, getActiveProfileId, setActiveProfileId, listProfileSummaries, validateProfileSession, restoreProfileSession, clearStoredProfileSession } from "./profiles.js";
 import { applyPerformanceProfile } from "./performance-profile.js";
@@ -602,6 +604,10 @@ async function enforceProfileSelection(user) {
 async function enforceProfileSelectionNow(user) {
   if (!user?.uid) return;
   const page = location.pathname.split("/").filter(Boolean).pop() || "home.html";
+  if (!KIDS_MODE_ENABLED && page === "parent-controls.html") {
+    window.location.replace("profiles.html");
+    return;
+  }
   if (["profiles.html", "auth.html", "login.html", "forgot-password.html", "auth-diagnostics.html", "verify-email.html", "anime-premium-return.html"].includes(page)) return;
   const redirectToProfiles = () => {
     rememberProfileReturnRoute();
@@ -646,6 +652,10 @@ async function enforceProfileSelectionNow(user) {
   // Profile mode comes only from the server-issued custom-token claim. Apply
   // the Kids route boundary before loading any page-specific experience.
   const claimedKids = tokenResult.claims.isKids === true;
+  if (claimedKids && !KIDS_MODE_ENABLED) {
+    redirectToProfiles();
+    return;
+  }
   if (claimedKids) {
     window.vividKidsMode = true;
     window.vividKidsProfile = { ageBand: "little", searchEnabled: false, autoplayEnabled: false };

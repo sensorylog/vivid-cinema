@@ -1,9 +1,14 @@
 import { auth, db } from "./firebase.js";
+
 import { EmailAuthProvider, GoogleAuthProvider, onAuthStateChanged, reauthenticateWithCredential, reauthenticateWithPopup, sendPasswordResetEmail, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import { doc, getDoc, serverTimestamp, setDoc } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { getLocalLibrary, syncLibraryForUser } from "./library.js";
 import { fetchProfiles } from "./profile-manager.js";
+
 import { PROFILE_AVATARS } from "./profile-schema.js";
+
+// Kids Mode is temporarily unavailable in the product UI; keep its implementation for a future re-enable.
+const KIDS_MODE_ENABLED = false;
 
 const $ = (id) => document.getElementById(id);
 const statusEl = $("account-status");
@@ -461,13 +466,13 @@ async function startAccountAuthObserver() {
       const claims = (await user.getIdTokenResult()).claims;
       isMainProfile = claims.profileId === "owner" && claims.isKids !== true;
     } catch {}
-    if (parentControlsLink) parentControlsLink.hidden = !isMainProfile;
-    if (householdParentLink) householdParentLink.hidden = !isMainProfile;
+    if (parentControlsLink) parentControlsLink.hidden = true;
+    if (householdParentLink) householdParentLink.hidden = true;
     const householdSection = $("household-section");
-    if (householdSection) householdSection.hidden = !isMainProfile;
+    if (householdSection) householdSection.hidden = !KIDS_MODE_ENABLED || !isMainProfile;
     const householdNav = $("household-nav");
-    if (householdNav) householdNav.hidden = !isMainProfile;
-    if (isMainProfile) void loadHouseholdProfiles();
+    if (householdNav) householdNav.hidden = true;
+    if (KIDS_MODE_ENABLED && isMainProfile) void loadHouseholdProfiles();
     // Keep the account usable while Firestore restores or fetches profile data.
     renderSignedInIdentity(user);
     setSyncStatus("Library on this device", "Your account is signed in; cloud details are loading.", "idle");

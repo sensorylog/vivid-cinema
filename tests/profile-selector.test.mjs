@@ -224,20 +224,22 @@ test("profile selector assets are network refreshed and accessible from the acco
 
 
 
-test("profile identities use stable illustrated cartoon avatars instead of the old sprite sheet", async () => {
+test("profile identities use distinct locally rendered Vivid cartoon portraits", async () => {
   const [selector, styles, page] = await Promise.all([
     read("../scripts/profile-selector.js"),
     read("../styles/vivid-profile-selector.css"),
     read("../profiles.html")
   ]);
-  assert.match(selector, /cdn\.prod\.website-files\.com/);
-  assert.match(selector, /AVATAR_IMAGE_URLS = Object\.freeze/);
+  assert.match(selector, /AVATAR_DESIGNS = Object\.freeze/);
+  assert.match(selector, /HAIR_SHAPES = Object\.freeze/);
+  assert.ok(selector.includes("data:image/svg+xml;charset=UTF-8"));
+  assert.doesNotMatch(selector, /cdn\.prod\.website-files\.com/);
   assert.match(selector, /profile\.avatarData \|\| profile\.avatarUrl \|\| avatarImageUrl\(/);
   assert.match(selector, /avatarImageUrl\(avatar\)/);
   assert.match(styles, /\.avatar-choice>img/);
   assert.match(styles, /\.profile-avatar-preview-art img/);
   assert.match(styles, /\.avatar-choice-fallback/);
-  assert.match(page, /profile-selector\.js\?v=cartoon-openpeeps-2/);
+  assert.match(page, /profile-selector\.js\?v=profile-kids-disabled-1/);
 });
 
 
@@ -246,4 +248,57 @@ test("profile selector page is exempt from the protected-page overlay even on ex
   assert.match(shell, /document\.body\?\.dataset\?\.vividPage === "profiles"/);
   assert.match(shell, /\["profiles", "profiles\.html"\]\.includes\(page\)/);
   assert.match(shell, /getElementById\("vivid-profile-gate-notice"\)\?\.remove\(\)/);
+});
+
+
+test("Kids Mode is paused in the product UI without deleting its implementation", () => {
+  assert.match(selector, /const KIDS_MODE_ENABLED = false/);
+  assert.match(selector, /profiles\.filter\(profile => KIDS_MODE_ENABLED \|\| !profile\.isKids\)/);
+  assert.match(selector, /const isKids = KIDS_MODE_ENABLED &&/);
+  assert.match(selector, /profile\?\.isKids/);
+  assert.match(page, /class="profile-kids-panel" hidden/);
+  assert.match(page, /id="profile-is-kids" type="checkbox" disabled/);
+  assert.match(selector, /Parent verification is required to leave Kids Mode/);
+  assert.match(styles, /Temporary Kids Mode pause/);
+  assert.match(worker, /vivid-cinema-shell-v400/);
+  assert.match(page, /profile-selector\.js\?v=profile-kids-disabled-1/);
+  assert.match(page, /vivid-profile-selector\.css\?v=profile-kids-disabled-1/);
+});
+
+test("avatar personality copy is laid out beneath the portrait instead of over the artwork", () => {
+  assert.match(styles, /grid-template-rows:minmax\(132px,1fr\) auto/);
+  assert.match(styles, /\.avatar-choice-identity\{\s*position:static/);
+  assert.match(styles, /\.avatar-choice::after\{display:none\}/);
+  assert.match(styles, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+});
+
+
+test("paused Kids sessions are redirected to profile selection before Kids navigation or catalogue loads", () => {
+  assert.match(shell, /const KIDS_MODE_ENABLED = false/);
+  assert.match(shell, /if \(claimedKids && !KIDS_MODE_ENABLED\)/);
+  assert.match(shell, /redirectToProfiles\(\);\s*return;/);
+  assert.match(selector, /if \(tokenResult\.claims\.isKids === true \|\| active\?\.isKids\)/);
+  assert.match(page, /app-shell\.js\?v=kids-mode-paused-1/);
+  assert.match(worker, /vivid-cinema-shell-v400/);
+  assert.match(worker, /app-shell\.js\?v=kids-mode-paused-1/);
+});
+
+
+test("Kids Mode entry points stay hidden while normal profiles remain available", async () => {
+  const [account, accountScript, shell, page] = await Promise.all([
+    read("../account.html"),
+    read("../scripts/account.js"),
+    read("../scripts/app-shell.js"),
+    read("../profiles.html")
+  ]);
+  assert.match(account, /id="household-nav"[^>]*hidden/);
+  assert.match(account, /id="household-section"[^>]*hidden/);
+  assert.match(accountScript, /const KIDS_MODE_ENABLED = false/);
+  assert.match(accountScript, /parentControlsLink\.hidden = true/);
+  assert.match(accountScript, /householdParentLink\.hidden = true/);
+  assert.match(accountScript, /householdSection\.hidden = !KIDS_MODE_ENABLED/);
+  assert.match(shell, /page === "parent-controls\.html"/);
+  assert.match(shell, /window\.location\.replace\("profiles\.html"\)/);
+  assert.match(page, /id="profile-name"/);
+  assert.match(page, /id="avatar-gallery"/);
 });
