@@ -12,7 +12,6 @@ test("Adcash ads are disabled from the shared app shell and service worker", asy
   const headers = await readFile(path.join(root, "_headers"), "utf8");
   const firebase = await readFile(path.join(root, "firebase.json"), "utf8");
   const landing = await readFile(path.join(root, "index.html"), "utf8");
-
   assert.doesNotMatch(loader, /import ["']\.\/adcash\.js["']/);
   assert.doesNotMatch(landing, /adcash|acscdn|runAutoTag/i);
   assert.doesNotMatch(serviceWorker, /scripts\/adcash\.js/);
@@ -21,7 +20,7 @@ test("Adcash ads are disabled from the shared app shell and service worker", asy
   assert.doesNotMatch(firebase, /acscdn\.com/i);
 });
 
-test("Adsterra units load only on approved browsing surfaces", async () => {
+test("Adsterra placements remain independent from HilltopAds popunder", async () => {
   const advertising = await readFile(path.join(root, "scripts", "advertising.js"), "utf8");
   const style = await readFile(path.join(root, "styles", "vivid-advertising.css"), "utf8");
   const protectedPages = ["watch.html", "live.html", "watch-rooms.html", "login.html", "auth.html"];
@@ -35,6 +34,6 @@ test("Adsterra units load only on approved browsing surfaces", async () => {
   assert.match(advertising, /fetchpriority", "low"/);
   assert.match(advertising, /EXCLUDED_PAGES/);
   assert.match(advertising, /Sponsored/);
-  assert.doesNotMatch(style, /max-height\\s*:/);
-  assert.doesNotMatch(style, /overflow\\s*:\\s*hidden/);
+  assert.doesNotMatch(style, /max-height\s*:/);
+  assert.doesNotMatch(style, /overflow\s*:\s*hidden/);
 });
