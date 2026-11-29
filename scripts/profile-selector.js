@@ -8,7 +8,6 @@ const KIDS_MODE_ENABLED = false;
 import { fetchProfiles, createProfile, updateProfile, deleteProfile, compressProfileImage, selectProfile, verifyProfilePin, setProfilePin, removeProfilePin, resetProfilePin, PROFILE_AVATARS, MAX_PROFILES } from "./profile-manager.js";
 
 const $ = id => document.getElementById(id);
-// Open Peeps by Pablo Stanley, public-domain CC0 artwork (commercial use permitted).
 // Original Vivid character portraits. Each identity has its own silhouette, palette and signature detail.
 const AVATAR_DESIGNS = Object.freeze({
   aurora: { bg:"#142c49", glow:"#78c9ef", skin:"#dca783", hair:"#24202a", coat:"#344d70", style:"swept", detail:"glasses", expression:"thoughtful" },
