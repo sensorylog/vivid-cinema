@@ -279,7 +279,7 @@ test("paused Kids sessions are redirected to profile selection before Kids navig
   assert.match(shell, /redirectToProfiles\(\);\s*return;/);
   assert.match(selector, /if \(tokenResult\.claims\.isKids === true \|\| active\?\.isKids\)/);
   assert.match(page, /app-shell\.js\?v=kids-mode-paused-1/);
-  assert.match(worker, /vivid-cinema-shell-v399/);
+  assert.match(worker, /vivid-cinema-shell-v400/);
   assert.match(worker, /app-shell\.js\?v=kids-mode-paused-1/);
 });
 
