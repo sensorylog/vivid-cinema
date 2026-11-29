@@ -216,7 +216,7 @@ function openEditor(profile = null) {
   selectedAvatarSource = profile?.avatarSource || (selectedAvatarData ? "upload" : selectedAvatarUrl ? "google" : "collection");
   nameInput.value = profile?.name || "";
   $("profile-is-kids").checked = profile?.isKids === true;
-  $("profile-kids-age-band").value = profile?.kidsAgeBand || "younger";
+  $("profile-kids-age-band").value = profile?.kidsAgeBand || "older";
   $("profile-kids-search").checked = profile?.kidsSearchEnabled ?? ($("profile-kids-age-band").value !== "little");
   $("profile-movie-rating").value = profile?.movieRatingLimit || (profile?.isKids ? "PG" : "NC-17");
   $("profile-tv-rating").value = profile?.tvRatingLimit || (profile?.isKids ? "TV-PG" : "TV-MA");
