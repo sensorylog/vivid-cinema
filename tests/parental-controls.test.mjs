@@ -79,7 +79,7 @@ test("Kids mode has a restricted route boundary and dedicated navigation", async
   assert.match(shell, /Switch profile/);
   assert.match(shell, /Find a story/);
   assert.match(shell, /My library/);
-  assert.match(shell, /vivid-kids-welcome/);
+  assert.match(kidsHome, /vivid-kids-welcome/);
   assert.match(kidsStyle, /data-vivid-kids="true"/);
   assert.match(kidsStyle, /vivid-kids-welcome/);
   assert.match(kidsStyle, /vivid-kids-navigation/);
