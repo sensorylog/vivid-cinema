@@ -165,3 +165,12 @@ test("profile session restoration never overwrites a freshly selected profile wi
   assert.match(profiles, /if \(hasLiveProfileClaim\) \{/);
   assert.match(profiles, /sessionId: existing\.claims\.profileSessionId/);
 });
+
+
+test("profile gate checks are serialized while Firebase restores a selected profile token", async () => {
+  const shell = await read("../scripts/app-shell.js");
+  assert.match(shell, /const profileEnforcementInFlight = new Map\(\)/);
+  assert.match(shell, /if\(profileEnforcementInFlight\.has\(uid\)\)return profileEnforcementInFlight\.get\(uid\)/);
+  assert.match(shell, /enforceProfileSelectionNow\(user\)/);
+  assert.match(shell, /restoreProfileSession\(user\)/);
+});
