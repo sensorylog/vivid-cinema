@@ -7,9 +7,15 @@ Vivid keeps this Adsterra 468×60 unit separate from ordinary native/display pla
 - The active profile is not a Kids profile and the browser has not signalled Do Not Track / Global Privacy Control.
 - The surface is Search, Title Details, or a normal Watch page. Watch Rooms, homepage, discovery, newsroom, cast/crew and account pages are excluded.
 
-## Required server-side age-verification integration
+## Cloudflare age-proof integration (not yet provisioned)
 
-There is no age-verification provider or verified date-of-birth claim in the current repository. Do not set `adultAdsEligible` from client-side JavaScript, a checkbox, localStorage, a user-editable profile field, or Kids Mode being disabled. A trusted backend must set this custom claim only after completing the chosen 18+ verification process. Until then the creative remains fail-closed and no request is sent to the provider.
+The intended privacy-preserving provider is **Cloudflare Privacy Pass attribute attestation**, not Turnstile alone. Cloudflare documents an age-attribute deployment in which Cloudflare operates the Attester and Issuer and Vivid remains the Origin. A production Privacy Pass deployment is a managed Cloudflare engagement, not a self-serve Turnstile setting. It requires Cloudflare to provision an issuer and work with Vivid on the attester, client flow, issuer authentication, and origin-side token redemption.
+
+Turnstile may be used as an anti-bot signal inside an attestation flow, but a successful Turnstile Siteverify response only confirms a browser challenge passed; it does **not** establish that a visitor is 18+. Never mint `adultAdsEligible` from Turnstile success alone.
+
+Until Cloudflare provisions the production age-attribute deployment and Vivid verifies redeemed age proofs server-side, do not set `adultAdsEligible`. Do not set it from client-side JavaScript, a checkbox, localStorage, a user-editable profile field, or Kids Mode being disabled. The adult creative remains fail-closed and no adult-provider request is sent.
+
+Operational prerequisite: contact Cloudflare to request a Privacy Pass attribute-attestation deployment for an `age_over_18` claim. Configure the resulting issuer/attester endpoints, public verification keys, and any required mTLS credentials as server-side Cloudflare secrets/bindings only. Never put issuer secrets or mTLS credentials in frontend code, Firebase custom claims, or this repository.
 
 The tag is loaded on demand from `https://bancadeltempoidea.org/22/d7eb6eecb2e0385e9cc5c79f07aad65c`; it is not added to the service-worker precache, shared ad runtime, or ordinary Adsterra placement configuration.
 
