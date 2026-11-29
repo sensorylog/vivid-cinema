@@ -1,5 +1,5 @@
 import { getAnalytics, isSupported, logEvent, setAnalyticsCollectionEnabled } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-analytics.js";
-import { app } from "./firebase.js";
+import { app, auth } from "./firebase.js";
 
 // Google tag loading is centralized in google-tag.js; this module handles Firebase Analytics events.
 
@@ -7,7 +7,16 @@ let analytics = null;
 
 async function initAnalytics() {
   try {
-    if (!(await isSupported())) return null;
+    if (typeof auth.authStateReady === "function") await auth.authStateReady();
+    const user = auth.currentUser;
+    if (user && !user.isAnonymous) {
+      const token = await user.getIdTokenResult();
+      if (token.claims?.isKids === true) {
+        window.vividKidsMode = true;
+        return null;
+      }
+    }
+    if (window.vividKidsMode === true || !(await isSupported())) return null;
     analytics = getAnalytics(app);
     setAnalyticsCollectionEnabled(analytics, true);
     return analytics;
@@ -20,8 +29,9 @@ async function initAnalytics() {
 const ready = initAnalytics();
 
 async function track(name, params = {}) {
+  if (window.vividKidsMode === true) return;
   const instance = analytics || await ready;
-  if (!instance) return;
+  if (!instance || window.vividKidsMode === true) return;
   try {
     logEvent(instance, name, {
       ...params,
