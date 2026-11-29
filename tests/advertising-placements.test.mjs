@@ -119,28 +119,29 @@ test("adult analytics and Vivid Pulse are not globally disabled by transient pro
 });
 
 
+
 test("premium sponsored display placements are limited to landing, newsroom, cast and title pages", async () => {
   const advertising = await readFile(path.join(root, "scripts", "advertising.js"), "utf8");
   const style = await readFile(path.join(root, "styles", "vivid-advertising.css"), "utf8");
   const approved = ["landing", "news", "person", "title"];
   for (const page of approved) {
-    assert.match(advertising, new RegExp(page + ': Object\\.freeze\\(\\{ selector:'));
+    assert.ok(advertising.includes(`${page}: Object.freeze({ selector:`), `missing sponsored placement for ${page}`);
   }
   assert.match(advertising, /maxLoadsPerSession: 4/);
   assert.match(advertising, /rootMargin: "360px 0px"/);
   assert.match(advertising, /referrerPolicy = "no-referrer-when-downgrade"/);
-  assert.match(advertising, /navigator.globalPrivacyControl === true \|\| navigator.doNotTrack === "1"/);
-  assert.match(advertising, /page !== "landing" && window\.vividProfileGateReady !== true/);
+  assert.match(advertising, /navigator.globalPrivacyControl === true \\|\\| navigator.doNotTrack === "1"/);
+  assert.match(advertising, /page !== "landing" && window\\.vividProfileGateReady !== true/);
   assert.match(advertising, /socialBar: false/);
   assert.match(style, /vivid-sponsored-display-slot/);
-  assert.doesNotMatch(style, /overflow:\s*hidden/);
+  assert.doesNotMatch(style, /overflow:\\s*hidden/);
 });
 
 test("new sponsored display pages load the shared ad runtime and responsive styling", async () => {
   for (const page of ["index.html", "news.html", "person.html", "title.html"]) {
     const html = await readFile(path.join(root, page), "utf8");
-    assert.match(html, /vivid-advertising\\.css\\?v=3/);
-    assert.match(html, /scripts\\/advertising\\.js\\?v=10/);
+    assert.ok(html.includes("vivid-advertising.css?v=3"), `${page} is missing sponsored ad styling`);
+    assert.ok(html.includes("scripts/advertising.js?v=10"), `${page} is missing the shared ad runtime`);
   }
 });
 
@@ -149,6 +150,6 @@ test("sponsored display vendor is explicitly covered by CSP and service-worker c
   const worker = await readFile(path.join(root, "service-worker.js"), "utf8");
   assert.ok(headers.includes("script-src") && headers.includes("https://prizefamily.com"));
   assert.ok(headers.includes("connect-src") && headers.includes("https://prizefamily.com"));
-  assert.match(worker, /vivid-cinema-shell-v404/);
-  assert.match(worker, /vivid-advertising\\.css\\?v=3/);
+  assert.ok(worker.includes("vivid-cinema-shell-v404"));
+  assert.ok(worker.includes("vivid-advertising.css?v=3"));
 });
