@@ -2,7 +2,8 @@ import { auth, db } from "./firebase.js";
 import { EmailAuthProvider, GoogleAuthProvider, onAuthStateChanged, reauthenticateWithCredential, reauthenticateWithPopup, sendPasswordResetEmail, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import { doc, getDoc, serverTimestamp, setDoc } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { getLocalLibrary, syncLibraryForUser } from "./library.js";
-import { fetchProfiles, PROFILE_AVATARS } from "./profile-manager.js";
+import { fetchProfiles } from "./profile-manager.js";
+import { PROFILE_AVATARS } from "./profile-schema.js";
 
 const $ = (id) => document.getElementById(id);
 const statusEl = $("account-status");
