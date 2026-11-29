@@ -100,3 +100,38 @@ test("Kids sessions do not initialize analytics or product telemetry", async () 
   assert.match(pulse, /window\.vividKidsMode === true \|\|/);
   assert.match(pulse, /Tracking paused while profile mode is verified/);
 });
+
+test("Kids age bands normalize to explicit safe defaults", () => {
+  const little = normalizeProfile("little", { name: "Little", isKids: true, kidsAgeBand: "little" });
+  const younger = normalizeProfile("younger", { name: "Younger", isKids: true, kidsAgeBand: "younger" });
+  const older = normalizeProfile("older", { name: "Older", isKids: true, kidsAgeBand: "older" });
+  const teens = normalizeProfile("teens", { name: "Teens", isKids: true, kidsAgeBand: "teens" });
+  assert.deepEqual(
+    [little.movieRatingLimit, little.tvRatingLimit, little.kidsSearchEnabled],
+    ["PG", "TV-PG", false]
+  );
+  assert.equal(younger.kidsSearchEnabled, true);
+  assert.equal(older.kidsAgeBand, "older");
+  assert.equal(teens.kidsAgeBand, "teens");
+  assert.equal(little.allowUnrated, false);
+});
+
+test("Kids experience preferences are server-persisted and search is route-gated", async () => {
+  const [schema, service, shell, kidsHome, home] = await Promise.all([
+    read("../scripts/profile-schema.js"),
+    read("../cloudflare/functions/lib/profile-service.js"),
+    read("../scripts/app-shell.js"),
+    read("../scripts/kids-home.js"),
+    read("../home.html")
+  ]);
+  assert.match(schema, /KIDS_AGE_BANDS/);
+  assert.match(schema, /kidsAgeBand:/);
+  assert.match(schema, /kidsSearchEnabled:/);
+  assert.match(service, /"kidsAgeBand","kidsSearchEnabled"/);
+  assert.match(service, /kidsAgeBand: body\.kidsAgeBand/);
+  assert.match(shell, /page === "search\.html" && !window\.vividKidsProfile\.searchEnabled/);
+  assert.match(shell, /window\.vividKidsProfile\.searchEnabled === false/);
+  assert.match(kidsHome, /getCuratedPage\("kidsFamily"/);
+  assert.match(kidsHome, /getCuratedPage\(key, 1\)/);
+  assert.match(home, /scripts\/kids-home\.js/);
+});
