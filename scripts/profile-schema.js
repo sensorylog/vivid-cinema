@@ -9,22 +9,22 @@ export const PROFILE_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 export const PROFILE_DATA_COLLECTIONS = Object.freeze(["favorites","watchLater","history","completed","progress","libraryTombstones","feedback","events","taste","animePreferences","achievements"]);
 
 export const PROFILE_AVATARS = Object.freeze([
-  Object.freeze({ id: "aurora", label: "Aurora" }),
-  Object.freeze({ id: "ember", label: "Ember" }),
-  Object.freeze({ id: "nebula", label: "Nebula" }),
-  Object.freeze({ id: "eclipse", label: "Eclipse" }),
-  Object.freeze({ id: "nova", label: "Nova" }),
-  Object.freeze({ id: "prism", label: "Prism" }),
-  Object.freeze({ id: "orbit", label: "Orbit" }),
-  Object.freeze({ id: "titan", label: "Titan" }),
-  Object.freeze({ id: "ripple", label: "Ripple" }),
-  Object.freeze({ id: "halo", label: "Halo" }),
-  Object.freeze({ id: "flux", label: "Flux" }),
-  Object.freeze({ id: "onyx", label: "Onyx" }),
-  Object.freeze({ id: "solstice", label: "Solstice" }),
-  Object.freeze({ id: "comet", label: "Comet" }),
-  Object.freeze({ id: "vortex", label: "Vortex" }),
-  Object.freeze({ id: "lumen", label: "Lumen" })
+  Object.freeze({ id: "aurora", label: "The Visionary", archetype: "Visionary", personality: "Sees possibility everywhere", visual: "Silver swept hair, thoughtful eyes, midnight-blue tailored jacket" }),
+  Object.freeze({ id: "ember", label: "The Firestarter", archetype: "Firestarter", personality: "Bold energy, brave first moves", visual: "Deep umber skin, close curls, copper jacket, confident grin" }),
+  Object.freeze({ id: "nebula", label: "The Dreamer", archetype: "Dreamer", personality: "Quiet imagination, big inner worlds", visual: "Warm ivory skin, long dark waves, teal scarf, soft gaze" }),
+  Object.freeze({ id: "eclipse", label: "The Strategist", archetype: "Strategist", personality: "Calm focus, always three steps ahead", visual: "Golden brown skin, sculpted dark hair, graphite collar, precise expression" }),
+  Object.freeze({ id: "nova", label: "The Trailblazer", archetype: "Trailblazer", personality: "Curiosity that never sits still", visual: "Freckled fair skin, copper curls, ochre jacket, bright eyes" }),
+  Object.freeze({ id: "prism", label: "The Artist", archetype: "Artist", personality: "Finds beauty in unexpected places", visual: "Rich brown skin, long textured braids, violet collar, expressive smile" }),
+  Object.freeze({ id: "orbit", label: "The Explorer", archetype: "Explorer", personality: "Always ready for the next horizon", visual: "Medium tan skin, wind-tossed dark hair, cobalt jacket, adventurous grin" }),
+  Object.freeze({ id: "titan", label: "The Guardian", archetype: "Guardian", personality: "Reliable, grounded, quietly strong", visual: "Deep brown skin, shaved head, forest-green jacket, steady gaze" }),
+  Object.freeze({ id: "ripple", label: "The Peacemaker", archetype: "Peacemaker", personality: "Brings balance to every room", visual: "Light olive skin, soft auburn bob, sea-glass jacket, gentle smile" }),
+  Object.freeze({ id: "halo", label: "The Optimist", archetype: "Optimist", personality: "Makes every ordinary day brighter", visual: "Warm brown skin, golden curls, coral jacket, radiant smile" }),
+  Object.freeze({ id: "flux", label: "The Inventor", archetype: "Inventor", personality: "Curious hands, inventive mind", visual: "Pale skin, short teal-tinted hair, round glasses, utility jacket" }),
+  Object.freeze({ id: "onyx", label: "The Minimalist", archetype: "Minimalist", personality: "Understated, observant, intentional", visual: "Dark skin, neat low fade, monochrome high collar, composed look" }),
+  Object.freeze({ id: "solstice", label: "The Storyteller", archetype: "Storyteller", personality: "Turns little moments into big stories", visual: "Medium brown skin, curly shoulder-length hair, amber scarf, warm smile" }),
+  Object.freeze({ id: "comet", label: "The Challenger", archetype: "Challenger", personality: "Loves a worthy challenge", visual: "Light skin, swept-back black hair, sporty crimson jacket, determined look" }),
+  Object.freeze({ id: "vortex", label: "The Maverick", archetype: "Maverick", personality: "Independent thinking, original moves", visual: "Tan skin, asymmetrical dark cut, silver ear cuff, plum jacket" }),
+  Object.freeze({ id: "lumen", label: "The Sage", archetype: "Sage", personality: "Thoughtful perspective, generous wisdom", visual: "Rich umber skin, silver locs, subtle glasses, indigo jacket" })
 ]);
 export const PROFILE_AVATAR_IDS = new Set(PROFILE_AVATARS.map(avatar => avatar.id));
 
