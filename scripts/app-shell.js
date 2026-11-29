@@ -652,7 +652,7 @@ async function enforceProfileSelectionNow(user) {
     document.documentElement.dataset.vividKids = "true";
     document.body.dataset.vividKids = "true";
     const allowedKidsPages = new Set(["home.html", "search.html", "title.html", "watch.html", "library.html", "profiles.html"]);
-    if (!claimedKids && !allowedKidsPages.has(page)) {
+    if (!allowedKidsPages.has(page)) {
       window.location.replace("home.html");
       return;
     }
@@ -744,7 +744,7 @@ async function enforceProfileSelectionNow(user) {
     window.vividKidsProfileReady = true;
 
     const allowedKidsPages = new Set(["home.html", "search.html", "title.html", "watch.html", "library.html", "profiles.html"]);
-    if (!allowedKidsPages.has(page)) {
+    if (!claimedKids && !allowedKidsPages.has(page)) {
       window.location.replace("home.html");
       return;
     }
