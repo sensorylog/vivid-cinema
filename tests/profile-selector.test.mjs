@@ -247,3 +247,25 @@ test("profile selector page is exempt from the protected-page overlay even on ex
   assert.match(shell, /\["profiles", "profiles\.html"\]\.includes\(page\)/);
   assert.match(shell, /getElementById\("vivid-profile-gate-notice"\)\?\.remove\(\)/);
 });
+
+
+test("Kids Mode is paused in the product UI without deleting its implementation", () => {
+  assert.match(selector, /const KIDS_MODE_ENABLED = false/);
+  assert.match(selector, /profiles\.filter\(profile => KIDS_MODE_ENABLED \|\| !profile\.isKids\)/);
+  assert.match(selector, /const isKids = KIDS_MODE_ENABLED &&/);
+  assert.match(selector, /profile\?\.isKids/);
+  assert.match(page, /class="profile-kids-panel" hidden/);
+  assert.match(page, /id="profile-is-kids" type="checkbox" disabled/);
+  assert.match(selector, /Parent verification is required to leave Kids Mode/);
+  assert.match(styles, /Temporary Kids Mode pause/);
+  assert.match(worker, /vivid-cinema-shell-v398/);
+  assert.match(page, /profile-selector\.js\?v=profile-kids-disabled-1/);
+  assert.match(page, /vivid-profile-selector\.css\?v=profile-kids-disabled-1/);
+});
+
+test("avatar personality copy is laid out beneath the portrait instead of over the artwork", () => {
+  assert.match(styles, /grid-template-rows:minmax\(132px,1fr\) auto/);
+  assert.match(styles, /\.avatar-choice-identity\{\s*position:static/);
+  assert.match(styles, /\.avatar-choice::after\{display:none\}/);
+  assert.match(styles, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+});
