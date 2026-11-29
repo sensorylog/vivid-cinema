@@ -96,4 +96,4 @@ async function mountKidsHome(policy = {}) {
 }
 
 window.addEventListener("vivid:kids-profile-ready", event => { void mountKidsHome(event.detail || {}); });
-if (window.vividKidsMode === true) void mountKidsHome(window.vividKidsProfile || {});
+if (window.vividKidsProfileReady === true) void mountKidsHome(window.vividKidsProfile || {});
