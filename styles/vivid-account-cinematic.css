@@ -66,3 +66,36 @@
 @media(max-width:680px){.account-page .account-shell.account-redesign{width:calc(100% - 28px);padding-top:5rem}.account-redesign .account-header{padding:12px 0 20px}.account-redesign .account-heading-copy h1{font-size:2.65rem}.account-dashboard{grid-template-columns:1fr;gap:12px}.account-rail{position:static;gap:10px}.account-rail-profile{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:17px}.account-rail-profile .account-avatar{width:44px;height:44px;border-radius:14px;margin:0;flex:0 0 auto;font-size:1.2rem}.account-rail-profile-copy{min-width:0;flex:1}.account-rail-profile h2{font-size:.9rem}.account-rail-profile p{font-size:.72rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.account-rail-links{display:flex;gap:4px;overflow-x:auto;padding:5px;border-radius:14px;scrollbar-width:none}.account-rail-links::-webkit-scrollbar{display:none}.account-rail-links a{flex:0 0 auto;gap:7px;padding:10px 11px;font-size:.76rem}.account-rail-links a i{width:auto}.account-rail-note{display:none}.account-content-grid{grid-template-columns:minmax(0,1fr);gap:11px}.account-content-grid .account-card{padding:18px;border-radius:19px}.account-content-grid .account-profile-card,.account-content-grid .account-library-card,.account-content-grid .account-achievements-card{grid-column:auto}.account-profile-hero{grid-template-columns:auto minmax(0,1fr);gap:12px}.account-profile-hero .account-badge{grid-column:2;margin-top:-4px}.account-content-grid .account-actions button{flex:1 1 auto}.account-content-grid .account-stats{gap:7px}.account-content-grid .account-stat{padding:13px 10px}.account-content-grid .account-stat strong{font-size:1.5rem}.account-achievements-preview{align-items:flex-start;flex-direction:column;gap:17px}.account-achievement-symbols{padding-left:8px}.account-achievements-preview-copy h2{font-size:1.35rem!important}}
 @media(max-width:420px){.account-content-grid .account-actions button{flex:1 1 100%}.account-content-grid .account-meta-row{align-items:flex-start}.account-content-grid .account-meta-row span:last-child{max-width:58%;overflow-wrap:anywhere}.account-achievement-symbol{width:46px;height:51px}}
 @media(prefers-reduced-motion:reduce){.account-redesign *,.account-redesign *::before,.account-redesign *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+
+/* Phase 4 — household management surface. */
+.account-household-card{grid-column:1/-1}
+.account-household-intro{margin:-5px 0 17px;color:#9299a5;font-size:.84rem;line-height:1.6;max-width:720px}
+.account-household-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:0 0 14px}
+.account-household-stats>div{padding:13px 15px;border:1px solid rgba(255,255,255,.07);border-radius:15px;background:rgba(255,255,255,.025)}
+.account-household-stats strong,.account-household-stats span{display:block}
+.account-household-stats strong{font-size:1.45rem;letter-spacing:-.04em}
+.account-household-stats span{margin-top:3px;color:#9299a5;font-size:.72rem}
+.account-household-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.account-household-profile{display:flex;align-items:center;gap:11px;min-width:0;padding:11px 12px;border:1px solid rgba(255,255,255,.07);border-radius:15px;background:rgba(255,255,255,.025)}
+.account-household-avatar{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#596477,#222a38);color:#fff;font-weight:800;font-size:1rem}
+.account-household-avatar[data-avatar-id="ember"],.account-household-avatar[data-avatar-id="comet"]{background:linear-gradient(145deg,#8b5141,#382321)}
+.account-household-avatar[data-avatar-id="nebula"],.account-household-avatar[data-avatar-id="ripple"]{background:linear-gradient(145deg,#477b82,#1d303b)}
+.account-household-avatar[data-avatar-id="prism"],.account-household-avatar[data-avatar-id="vortex"]{background:linear-gradient(145deg,#76518d,#30213f)}
+.account-household-avatar[data-avatar-id="titan"],.account-household-avatar[data-avatar-id="onyx"]{background:linear-gradient(145deg,#52685c,#202b28)}
+.account-household-copy{display:grid;gap:3px;min-width:0;flex:1}
+.account-household-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.84rem}
+.account-household-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#8992a0;font-size:.7rem}
+.account-household-badges{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.account-household-badge{padding:4px 7px;border:1px solid rgba(255,255,255,.1);border-radius:999px;color:#b7c0ce;font-size:.62rem;font-weight:700;letter-spacing:.04em}
+.account-household-badge.is-protected{border-color:rgba(139,196,255,.24);color:#a9d2ff}
+.account-household-loading,.account-household-status{color:#9299a5;font-size:.78rem;line-height:1.5}
+.account-household-status{min-height:1.2em;margin:10px 0 0}
+.account-household-actions{display:flex;align-items:center;gap:15px;flex-wrap:wrap;margin-top:14px}
+.account-household-actions .vivid-button{min-height:44px}
+.account-household-secondary{color:#b8c4d5;text-decoration:none;font-size:.8rem;font-weight:700}
+.account-household-secondary:hover{color:#fff}
+.account-household-card[hidden],.account-household-card [hidden]{display:none!important}
+@media(max-width:900px){.account-household-card{grid-column:auto}}
+@media(max-width:680px){.account-household-list{grid-template-columns:1fr}.account-household-stats{gap:6px}.account-household-stats>div{padding:11px 9px}.account-household-stats strong{font-size:1.25rem}.account-household-stats span{font-size:.66rem}.account-household-profile{padding:10px}.account-household-badges{max-width:68px}}
+@media(max-width:380px){.account-household-actions .vivid-button{width:100%;justify-content:center}.account-household-secondary{padding:4px 0}}
