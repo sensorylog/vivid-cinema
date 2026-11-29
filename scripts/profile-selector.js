@@ -55,7 +55,10 @@ function say(message, error = false) {
 }
 function avatarNode(profile, large = false) {
   const avatarIndex = Math.max(0, PROFILE_AVATARS.findIndex(avatar => avatar.id === profile.avatarId));
+  const avatarIdentity = PROFILE_AVATARS[avatarIndex];
   const wrapper = document.createElement("span");
+  wrapper.dataset.avatarId = avatarIdentity?.id || "aurora";
+  wrapper.title = avatarIdentity ? avatarIdentity.label + " — " + avatarIdentity.personality : "Vivid character";
   wrapper.className = "profile-avatar";
   wrapper.style.setProperty("--avatar-x", ((avatarIndex % 4) * 100 / 3) + "%");
   wrapper.style.setProperty("--avatar-y", (Math.floor(avatarIndex / 4) * 100 / 3) + "%");
@@ -103,7 +106,11 @@ function renderProfiles() {
     const meta = document.createElement("span");
     meta.className = "profile-card-meta";
     meta.textContent = profile.isOwner ? "Account owner" : profile.isKids ? "Kids profile" : profile.hasPin ? "PIN protected" : "Vivid profile";
-    card.append(avatar,name,meta);
+    const avatarIdentity = PROFILE_AVATARS.find(item => item.id === profile.avatarId) || PROFILE_AVATARS[0];
+    const personality = document.createElement("span");
+    personality.className = "profile-card-personality";
+    personality.textContent = avatarIdentity.label + " · " + avatarIdentity.archetype;
+    card.append(avatar,name,meta,personality);
     card.addEventListener("click", () => manageMode ? openEditor(profile) : chooseProfile(profile));
     grid.append(card);
   }
@@ -154,7 +161,15 @@ function renderGallery() {
     button.style.setProperty("--avatar-y", (Math.floor(index / 4) * 100 / 3) + "%");
     button.setAttribute("role","radio");
     button.setAttribute("aria-checked",String(selectedAvatarSource === "collection" && selectedAvatar === avatar.id));
-    button.setAttribute("aria-label",avatar.label);
+    button.setAttribute("aria-label", avatar.label + ". " + avatar.personality);
+    const identity = document.createElement("span");
+    identity.className = "avatar-choice-identity";
+    const name = document.createElement("strong");
+    name.textContent = avatar.label;
+    const personality = document.createElement("small");
+    personality.textContent = avatar.personality;
+    identity.append(name, personality);
+    button.append(identity);
     button.addEventListener("click",() => selectCollectionAvatar(avatar.id, true));
     button.addEventListener("keydown", event => {
       let nextIndex = index;
