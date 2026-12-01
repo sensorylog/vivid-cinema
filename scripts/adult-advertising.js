@@ -1,10 +1,10 @@
 import { isExplicitSexualSearchIntent, isExplicitlyAdultTitle } from "./adult-content-policy.js";
 
 const ADULT_AD = Object.freeze({
-  key: "d7eb6eecb2e0385e9cc5c79f07aad65c",
-  src: "https://bancadeltempoidea.org/22/d7eb6eecb2e0385e9cc5c79f07aad65c",
-  width: 468,
-  height: 60
+  key: "3365f2ab8b27755134ccdf4d3c3c9d34",
+  src: "https://bancadeltempoidea.org/22/3365f2ab8b27755134ccdf4d3c3c9d34",
+  width: 300,
+  height: 250
 });
 
 const ELIGIBLE_BROWSING_PAGES = new Set([
@@ -60,7 +60,7 @@ function setCreativeBlur(slot, blurred) {
   slot.dataset.adBlurred = blurred ? "true" : "false";
   const creative = slot.querySelector(".vivid-adult-sponsored__creative");
   if (!creative) return;
-  const existingButton = creative.querySelector(".vivid-adult-sponsored__reveal");
+  const existingButton = creative.querySelector(".vivid-adult-sponsored__sensitive");
   if (!blurred) {
     existingButton?.remove();
     slot.dataset.adRevealed = "true";
@@ -70,9 +70,10 @@ function setCreativeBlur(slot, blurred) {
   if (existingButton) return;
   const reveal = document.createElement("button");
   reveal.type = "button";
-  reveal.className = "vivid-adult-sponsored__reveal";
-  reveal.textContent = "Tap to reveal";
-  reveal.setAttribute("aria-label", "Reveal sponsored creative");
+  reveal.className = "vivid-adult-sponsored__sensitive";
+  reveal.setAttribute("aria-label", "View adult-sponsored content");
+  reveal.innerHTML = '<span class="vivid-adult-sponsored__sensitive-icon" aria-hidden="true">◉</span><strong>Explicit content</strong><span class="vivid-adult-sponsored__sensitive-copy">Vivid has blurred this adult-sponsored content to help protect your browsing experience.</span><span class="vivid-adult-sponsored__sensitive-action">View content</span>';
+  reveal.setAttribute("aria-describedby", "");
   reveal.addEventListener("click", () => {
     slot.dataset.adBlurred = "false";
     slot.dataset.adRevealed = "true";
@@ -108,11 +109,11 @@ function mountAdultBanner(surface, { blurred = true } = {}) {
   slot.id = id;
   slot.dataset.adState = "loading";
   slot.setAttribute("aria-label", "Sponsored content");
-  slot.innerHTML = '<div class="vivid-adult-sponsored__label">Sponsored</div><div class="vivid-adult-sponsored__creative" aria-label="Sponsored advertisement"></div>';
+  slot.innerHTML = '<div class="vivid-adult-sponsored__label">Adult sponsored</div><div class="vivid-adult-sponsored__creative" aria-label="Sponsored advertisement"></div>';
 
   const creative = slot.querySelector(".vivid-adult-sponsored__creative");
   const updateScale = () => {
-    const scale = Math.min(1, Math.max(0.35, (window.innerWidth - 36) / ADULT_AD.width));
+    const scale = Math.min(1, Math.max(0.5, (window.innerWidth - 36) / ADULT_AD.width));
     creative.style.setProperty("--adult-ad-scale", String(scale));
     creative.style.height = (ADULT_AD.height * scale) + "px";
   };
