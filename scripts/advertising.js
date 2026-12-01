@@ -74,6 +74,12 @@ function currentPage() {
     location.pathname.split("/").pop()?.replace(/\.html$/i, "") || "home";
 }
 
+function hasAdvertisingPrivacyOptOut() {
+  return navigator.globalPrivacyControl === true ||
+    navigator.doNotTrack === "1" ||
+    window.doNotTrack === "1";
+}
+
 function nativeRequestCount() {
   try {
     const count = Number(sessionStorage.getItem("vivid:native-ad-requests") || 0);
@@ -182,7 +188,7 @@ function createSponsoredDisplayPlacement(page) {
   const config = SPONSORED_DISPLAY;
   const placement = config.placements[page];
   if (!config.enabled || !placement || EXCLUDED_PAGES.has(page)) return;
-  if (navigator.globalPrivacyControl === true || navigator.doNotTrack === "1" || window.doNotTrack === "1") return;
+  if (hasAdvertisingPrivacyOptOut()) return;
 
   // Fail closed if session storage is unavailable: the display tag must never
   // become an uncontrolled repeat request loop.
@@ -310,7 +316,7 @@ async function isKidsProfileSession() {
 
 async function initVividAdvertising() {
   const page = currentPage();
-  if (EXCLUDED_PAGES.has(page)) return;
+  if (EXCLUDED_PAGES.has(page) || hasAdvertisingPrivacyOptOut()) return;
   // Never initialize an ad provider while the active profile mode is unknown.
   // Kids sessions stay ad-free even if Firebase token refresh is temporarily slow.
   if (page !== "landing" && window.vividProfileGateReady !== true) {
