@@ -95,7 +95,7 @@
 }
 
 
-/* Adult-sponsored inventory is isolated, age-gated and visually restrained. */
+/* Adult-sponsored inventory is isolated and visually restrained. */
 .vivid-adult-sponsored {
   width: min(calc(100% - 36px), 468px);
   margin: clamp(24px, 3.5vw, 38px) auto;
