@@ -214,7 +214,7 @@ test("app shell includes current versioned assets without dropping existing cach
     "./scripts/app-shell.js?v=kids-mode-paused-1",
     "./scripts/kids-home.js?v=kids-catalogue-6",
     "./script.js?v=home-adult-gate-3",
-    "./scripts/advertising.js?v=11",
+    "./scripts/advertising.js?v=12",
     "./scripts/adult-advertising.js",
     "./scripts/adult-content-policy.js",
     "./scripts/profile-selector.js?v=cartoon-openpeeps-1",

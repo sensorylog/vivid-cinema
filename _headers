@@ -89,3 +89,4 @@
 
 /**/*.woff
   Cache-Control: public, max-age=2592000, stale-while-revalidate=2592000
+

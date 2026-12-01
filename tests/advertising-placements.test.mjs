@@ -69,8 +69,8 @@ test("Adsterra remains allowed while removed ad networks are excluded from CSP",
 test("browsing pages use cache-busted advertising assets", async () => {
   for (const page of ["home.html", "discover.html", "collection.html", "anime.html", "for-you.html"]) {
     const html = await readFile(path.join(root, page), "utf8");
-    assert.match(html, /styles\/vivid-advertising\.css\?v=2/);
-    assert.match(html, new RegExp("scripts/advertising\\.js\\?v=" + (page === "home.html" ? "9" : "8")));
+    assert.match(html, /styles\/vivid-advertising\.css\?v=4/);
+    assert.match(html, /scripts\/advertising\.js\?v=12/);
   }
 });
 
@@ -131,7 +131,9 @@ test("premium sponsored display placements are limited to landing, newsroom, cas
   assert.ok(advertising.includes("if (event.detail?.title?.adult === true) return;"));
   assert.match(advertising, /rootMargin: "360px 0px"/);
   assert.match(advertising, /referrerPolicy = "no-referrer-when-downgrade"/);
-  assert.ok(advertising.includes('navigator.globalPrivacyControl === true || navigator.doNotTrack === "1"'));
+  assert.match(advertising, /function hasAdvertisingPrivacyOptOut\(\)/);
+  assert.match(advertising, /navigator\.globalPrivacyControl === true/);
+  assert.match(advertising, /navigator\.doNotTrack === "1"/);
   assert.ok(advertising.includes('page !== "landing" && window.vividProfileGateReady !== true'));
   assert.match(advertising, /socialBar: false/);
   assert.match(style, /vivid-sponsored-display-slot/);
@@ -141,8 +143,8 @@ test("premium sponsored display placements are limited to landing, newsroom, cas
 test("new sponsored display pages load the shared ad runtime and responsive styling", async () => {
   for (const page of ["index.html", "news.html", "person.html", "title.html"]) {
     const html = await readFile(path.join(root, page), "utf8");
-    assert.ok(html.includes("vivid-advertising.css?v=3"), `${page} is missing sponsored ad styling`);
-    assert.ok(html.includes("scripts/advertising.js?v=11"), `${page} is missing the shared ad runtime`);
+    assert.ok(html.includes(`vivid-advertising.css?v=${"4"}`), `${page} is missing sponsored ad styling`);
+    assert.ok(html.includes("scripts/advertising.js?v=12"), `${page} is missing the shared ad runtime`);
   }
 });
 
@@ -151,8 +153,8 @@ test("Adsterra display provider is covered by CSP and current service-worker cac
   const worker = await readFile(path.join(root, "service-worker.js"), "utf8");
   assert.ok(headers.includes("https://bancadeltempoidea.org"));
   assert.ok(!headers.includes("https://prizefamily.com"));
-  assert.ok(worker.includes("vivid-cinema-shell-v407"));
-  assert.ok(worker.includes("scripts/advertising.js?v=11"));
+  assert.ok(worker.includes("vivid-cinema-shell-v412"));
+  assert.ok(worker.includes("scripts/advertising.js?v=12"));
   assert.ok(!worker.includes("hilltopads-vivid-cinema-sponsored"));
 });
 
@@ -177,7 +179,7 @@ test("premium sponsored display anchors exist at the intended low-disruption pos
 import { isExplicitSexualSearchIntent, isExplicitlyAdultTitle } from "../scripts/adult-content-policy.js";
 
 test("adult inventory requires an explicit adult-catalogue query, not a broad maturity rating", () => {
-  for (const query of ["adult films", "erotic movies", "XXX cinema"]) {
+  for (const query of ["adult films", "erotic movies", "XXX cinema", "porn movies", "hentai anime", "sexual content titles", "sex movies", "nude films"]) {
     assert.equal(isExplicitSexualSearchIntent(query), true, query);
   }
   for (const query of ["R-rated movies", "NC-17 dramas", "violent thrillers", "romantic movies"]) {
@@ -193,25 +195,25 @@ test("only the source adult flag qualifies a title for adult inventory", () => {
   assert.equal(isExplicitlyAdultTitle({ overview: "mature themes" }), false);
 });
 
-test("adult Adsterra creative is isolated behind a server-issued age claim", async () => {
+test("adult Adsterra creative does not depend on an age-verification claim", async () => {
   const adultAds = await readFile(path.join(root, "scripts", "adult-advertising.js"), "utf8");
   const search = await readFile(path.join(root, "scripts", "search.js"), "utf8");
   const searchPage = await readFile(path.join(root, "scripts", "search-page.js"), "utf8");
-  assert.match(adultAds, /claims\?\.adultAdsEligible === true/);
-  assert.match(adultAds, /getIdTokenResult\(true\)/);
+  assert.doesNotMatch(adultAds, /adultAdsEligible|adultAdsProvider|adultAdsExpiresAt|age-attestation|yoti/i);
   assert.match(adultAds, /window\.vividKidsMode === true/);
   assert.match(adultAds, /navigator\.globalPrivacyControl === true/);
+  assert.match(adultAds, /token\.claims\?\.isKids === true/);
   assert.match(adultAds, /isExplicitlyAdultTitle/);
   assert.match(search, /options\.includeAdult === true && isExplicitSexualSearchIntent\(q\)/);
-  assert.match(search, /adultSearchItems\.filter\(isExplicitlyAdultTitle\)/);
-  assert.match(searchPage, /isExplicitSexualSearchIntent\(query\) && await isVerifiedAdultAdsEligible\(\)/);
+  assert.match(search, /item\?\.adult === true/);
+  assert.match(searchPage, /const includeAdult = isExplicitSexualSearchIntent\(query\)/);
+  assert.doesNotMatch(searchPage, /isVerifiedAdultAdsEligible|age-attestation/i);
   assert.match(searchPage, /if \(!append && !isExplicitSexualSearchIntent\(query\)\) rememberSearch/);
   assert.match(searchPage, /existingAdultSlot = content\.querySelector/);
   assert.match(searchPage, /if \(existingAdultSlot\) content\.append\(existingAdultSlot\)/);
-  assert.doesNotMatch(adultAds, /localStorage.*adultAdsEligible/);
 });
 
-test("adult creative is wired only to search, title and ordinary watch pages", async () => {
+test("adult creative is available on approved browsing pages and excluded from Watch", async () => {
   const [searchHtml, titleHtml, watchHtml, adultAds] = await Promise.all([
     readFile(path.join(root, "search.html"), "utf8"),
     readFile(path.join(root, "title.html"), "utf8"),
@@ -220,13 +222,111 @@ test("adult creative is wired only to search, title and ordinary watch pages", a
   ]);
   assert.match(searchHtml, /scripts\/search-page\.js/);
   assert.match(titleHtml, /scripts\/adult-advertising\.js/);
-  assert.match(watchHtml, /scripts\/adult-advertising\.js/);
-  assert.match(adultAds, /params\.get\("roomMode"\) === "1"/);
-  assert.match(adultAds, /\["search", "title", "watch"\]/);
+  assert.doesNotMatch(watchHtml, /scripts\/adult-advertising\.js/);
+  assert.match(adultAds, /"landing", "home", "discover", "collection", "for-you", "anime", "news", "person", "title"/);
+  assert.match(adultAds, /document\.body\?\.dataset\.vividPage === "landing" \|\| window\.vividProfileGateReady === true/);
+  assert.doesNotMatch(adultAds, /vivid:watch-title-ready|mountAdultBanner\("watch"\)/);
 });
 
 test("adult creative frame is permitted by the existing Adsterra CSP origin", async () => {
   const headers = await readFile(path.join(root, "_headers"), "utf8");
   assert.match(headers, /frame-src[^\n]*https:\/\/bancadeltempoidea\.org/);
   assert.match(headers, /script-src[^\n]*https:\/\/bancadeltempoidea\.org/);
+});
+
+
+test("adult inventory is not loaded by authentication, account, donation, playback or utility pages", async () => {
+  const excludedPages = [
+    "watch.html",
+    "login.html",
+    "forgot-password.html",
+    "verify-email.html",
+    "auth.html",
+    "account.html",
+    "donate.html",
+    "live.html",
+    "downloads.html",
+    "library.html",
+    "achievements.html"
+  ];
+  for (const page of excludedPages) {
+    const html = await readFile(path.join(root, page), "utf8");
+    assert.doesNotMatch(html, /scripts\/adult-advertising\.js/, `${page} must not load adult advertising`);
+  }
+});
+
+
+test("adult sponsored browsing creatives are blurred by default and reveal only on explicit tap", async () => {
+  const adultAds = await readFile(path.join(root, "scripts", "adult-advertising.js"), "utf8");
+  const style = await readFile(path.join(root, "styles", "vivid-advertising.css"), "utf8");
+  assert.match(adultAds, /function setCreativeBlur\(slot, blurred\)/);
+  assert.match(adultAds, /textContent = "Tap to reveal"/);
+  assert.match(adultAds, /slot\.dataset\.adBlurred = "false"/);
+  assert.match(adultAds, /mountAdultBanner\(page, \{ blurred: true \}\)/);
+  assert.match(style, /\[data-ad-blurred="true"\][\s\S]*?iframe/);
+  assert.match(style, /vivid-adult-sponsored__reveal/);
+});
+
+test("only explicit sexual searches with adult catalogue matches are unblurred", async () => {
+  const adultAds = await readFile(path.join(root, "scripts", "adult-advertising.js"), "utf8");
+  assert.match(adultAds, /isExplicitSexualSearchIntent\(query\) && items\.some\(isExplicitlyAdultTitle\)/);
+  assert.match(adultAds, /if \(!explicitAdultSearch \|\| !await isAdultAdsAllowed\(\)\)/);
+  assert.match(adultAds, /mountAdultBanner\("search", \{ blurred: false \}\)/);
+  assert.match(adultAds, /removeSearchBanner\(\)/);
+  assert.match(adultAds, /mountAdultBanner\("title", \{ blurred: true \}\)/);
+});
+
+
+test("all intended adult-sponsored browsing surfaces load the controller", async () => {
+  const pages = ["index.html", "home.html", "discover.html", "collection.html", "for-you.html", "anime.html", "news.html", "person.html", "title.html"];
+  for (const page of pages) {
+    const html = await readFile(path.join(root, page), "utf8");
+    assert.match(html, /scripts\/adult-advertising\.js/, page + " must load the adult controller");
+    assert.match(html, /vivid-advertising\.css\?v=/, page + " must load adult creative styling");
+  }
+  const searchPage = await readFile(path.join(root, "search.html"), "utf8");
+  assert.match(searchPage, /scripts\/adult-advertising\.js/);
+});
+
+
+test("privacy and account UI describe the no-age-check adult-ad experience", async () => {
+  const privacy = await readFile(path.join(root, "privacy.html"), "utf8");
+  const account = await readFile(path.join(root, "account.html"), "utf8");
+  assert.match(privacy, /Adult-sponsored creatives appear only on approved browsing surfaces, are blurred by default/);
+  assert.match(privacy, /explicitly searches for sexual-content titles/);
+  assert.doesNotMatch(privacy + account, /Yoti|age-verification\.html|adultAdsEligible/i);
+});
+
+
+test("Search loads the adult controller so explicit sexual queries can use contextual inventory", async () => {
+  const html = await readFile(path.join(root, "search.html"), "utf8");
+  const controller = await readFile(path.join(root, "scripts", "adult-advertising.js"), "utf8");
+  assert.match(html, /scripts\/adult-advertising\.js/);
+  assert.match(controller, /vivid:search-results-ready/);
+  assert.match(controller, /isExplicitSexualSearchIntent\(query\) && items\.some\(isExplicitlyAdultTitle\)/);
+});
+
+test("all standard ad requests respect Do Not Track and Global Privacy Control", async () => {
+  const advertising = await readFile(path.join(root, "scripts", "advertising.js"), "utf8");
+  assert.match(advertising, /function hasAdvertisingPrivacyOptOut\(\)/);
+  assert.match(advertising, /navigator\.globalPrivacyControl === true/);
+  assert.match(advertising, /navigator\.doNotTrack === "1"/);
+  assert.match(advertising, /EXCLUDED_PAGES\.has\(page\) \|\| hasAdvertisingPrivacyOptOut\(\)/);
+});
+
+test("adult sponsored third-party requests are lazy-loaded near the viewport", async () => {
+  const adultAds = await readFile(path.join(root, "scripts", "adult-advertising.js"), "utf8");
+  assert.match(adultAds, /script\.setAttribute\("fetchpriority", "low"\)/);
+  assert.match(adultAds, /new IntersectionObserver/);
+  assert.match(adultAds, /rootMargin: "420px 0px"/);
+  assert.match(adultAds, /if \(!slot\.isConnected \|\| slot\.dataset\.adRequested === "true"\) return/);
+});
+
+
+test("cookie disclosure matches adult ad behaviour and no longer describes a verification gate", async () => {
+  const cookies = await readFile(path.join(root, "cookies.html"), "utf8");
+  assert.match(cookies, /blurred by default/);
+  assert.match(cookies, /explicitly search for sexual-content titles/);
+  assert.match(cookies, /Do Not Track or Global Privacy Control/);
+  assert.doesNotMatch(cookies, /trusted server-side 18\+ verification|age-verification integration|Yoti/i);
 });

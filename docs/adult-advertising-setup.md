@@ -1,24 +1,27 @@
 # Adult-sponsored inventory setup
 
-Vivid keeps this Adsterra 468×60 unit separate from ordinary native/display placements. The client loads it only when all applicable checks pass:
+## Delivery plan
 
-- Search uses an unambiguous adult-film query and returned catalogue metadata marks a result with TMDB's explicit `adult: true` flag; or the current title has that flag.
-- The signed-in Firebase ID token contains the server-issued custom claim `adultAdsEligible: true`.
-- The active profile is not a Kids profile and the browser has not signalled Do Not Track / Global Privacy Control.
-- The surface is Search, Title Details, or a normal Watch page. Watch Rooms, homepage, discovery, newsroom, cast/crew and account pages are excluded.
+All three phases are delivered together in one pull request. No phase is merged or deployed independently.
 
-## Cloudflare age-proof integration (not yet provisioned)
+1. **Phase 1 — Safety foundation:** isolate adult inventory, enforce page exclusions and add regression coverage.
+2. **Phase 2 — Presentation and controls:** blurred-by-default adult creatives on ordinary browsing surfaces with explicit tap-to-reveal; unblurred creatives only for explicit sexual-content searches with adult catalogue matches.
+3. **Phase 3 — Integration and verification:** placement coverage, responsive behaviour, privacy, performance and full regression checks.
 
-The intended privacy-preserving provider is **Cloudflare Privacy Pass attribute attestation**, not Turnstile alone. Cloudflare documents an age-attribute deployment in which Cloudflare operates the Attester and Issuer and Vivid remains the Origin. A production Privacy Pass deployment is a managed Cloudflare engagement, not a self-serve Turnstile setting. It requires Cloudflare to provision an issuer and work with Vivid on the attester, client flow, issuer authentication, and origin-side token redemption.
+## Inventory and eligibility behaviour
 
-Turnstile may be used as an anti-bot signal inside an attestation flow, but a successful Turnstile Siteverify response only confirms a browser challenge passed; it does **not** establish that a visitor is 18+. Never mint `adultAdsEligible` from Turnstile success alone.
+Vivid keeps this Adsterra 468×60 unit separate from ordinary native/display placements.
 
-Until Cloudflare provisions the production age-attribute deployment and Vivid verifies redeemed age proofs server-side, do not set `adultAdsEligible`. Do not set it from client-side JavaScript, a checkbox, localStorage, a user-editable profile field, or Kids Mode being disabled. The adult creative remains fail-closed and no adult-provider request is sent.
-
-Operational prerequisite: contact Cloudflare to request a Privacy Pass attribute-attestation deployment for an `age_over_18` claim. Configure the resulting issuer/attester endpoints, public verification keys, and any required mTLS credentials as server-side Cloudflare secrets/bindings only. Never put issuer secrets or mTLS credentials in frontend code, Firebase custom claims, or this repository.
-
-The tag is loaded on demand from `https://bancadeltempoidea.org/22/d7eb6eecb2e0385e9cc5c79f07aad65c`; it is not added to the service-worker precache, shared ad runtime, or ordinary Adsterra placement configuration.
+- Adult-sponsored inventory may appear on approved ordinary browsing surfaces: Landing page, Home, Discover, Collections, For You, Anime, Newsroom, Cast & Crew and Title Details.
+- On those ordinary browsing surfaces, the creative is blurred by default and can be revealed only by a deliberate tap or keyboard activation of the clearly labelled Sponsored control.
+- On Search, adult inventory appears only when the query explicitly expresses sexual-content intent and at least one returned catalogue result carries the source adult flag. In that context the creative is unblurred.
+- Non-explicit searches do not load adult inventory. Ratings such as R, TV-MA or NC-17 alone are not a qualifying signal.
+- Watch, Watch Rooms, authentication, account, donation, Kids and playback surfaces are excluded.
+- Kids profiles and browser Do Not Track or Global Privacy Control signals suppress all Vivid advertising requests.
+- No age-verification provider, age claim, checkbox or profile field is part of this implementation.
 
 ## Creative presentation
 
-The 468×60 iframe is placed in a compact, labelled Sponsored slot at the bottom of the eligible surface. On narrow screens the creative is scaled proportionally to fit without horizontal scrolling. No popunder, autoplay, sticky overlay, forced redirect, or playback interruption is used. Live creative rendering must still be verified in a deployed browser with an eligible test account.
+The 468×60 iframe is placed in a compact, labelled Sponsored slot near the bottom of an eligible surface and requested lazily as the slot approaches the viewport. On narrow screens the creative is scaled proportionally to fit without horizontal scrolling. The reveal control covers the blurred iframe and prevents interaction with it until the user deliberately reveals it. Revealing one creative does not persist a site-wide preference.
+
+No popunder, autoplay, sticky overlay, forced redirect, intrusive warning or playback interruption is used. Adult inventory remains separate from standard Adsterra placements. Live creative rendering must still be verified in a deployed browser; automated tests can validate the placement and interaction logic but cannot certify the third-party creative itself.
