@@ -1,14 +1,13 @@
 import {
-  AgeAttestationError, ageJson, validateAgeOrigin, getAgeAttestationConfig,
+  AgeAttestationError, ageJson, ageOptionsResponse, validateAgeOrigin, getAgeAttestationConfig,
   requireAgeAttestationUser, createYotiAgeSession
 } from "../../lib/age-attestation.js";
-import { optionsResponse } from "../../lib/anime-premium-service.js";
 
 export function onRequestOptions({ request, env }) {
   const origin = request.headers.get("Origin") || "";
   try {
     validateAgeOrigin(request, env);
-    return optionsResponse(origin, env);
+    return ageOptionsResponse(origin, env);
   } catch (error) {
     return ageJson({ ok: false, code: error.code || "origin-not-allowed", message: error.message }, error.status || 403, "", env);
   }
