@@ -131,7 +131,9 @@ test("premium sponsored display placements are limited to landing, newsroom, cas
   assert.ok(advertising.includes("if (event.detail?.title?.adult === true) return;"));
   assert.match(advertising, /rootMargin: "360px 0px"/);
   assert.match(advertising, /referrerPolicy = "no-referrer-when-downgrade"/);
-  assert.ok(advertising.includes('navigator.globalPrivacyControl === true || navigator.doNotTrack === "1"'));
+  assert.match(advertising, /function hasAdvertisingPrivacyOptOut\(\)/);
+  assert.match(advertising, /navigator\.globalPrivacyControl === true/);
+  assert.match(advertising, /navigator\.doNotTrack === "1"/);
   assert.ok(advertising.includes('page !== "landing" && window.vividProfileGateReady !== true'));
   assert.match(advertising, /socialBar: false/);
   assert.match(style, /vivid-sponsored-display-slot/);
@@ -152,7 +154,7 @@ test("Adsterra display provider is covered by CSP and current service-worker cac
   assert.ok(headers.includes("https://bancadeltempoidea.org"));
   assert.ok(!headers.includes("https://prizefamily.com"));
   assert.ok(worker.includes("vivid-cinema-shell-v412"));
-  assert.ok(worker.includes("scripts/advertising.js?v=11"));
+  assert.ok(worker.includes("scripts/advertising.js?v=12"));
   assert.ok(!worker.includes("hilltopads-vivid-cinema-sponsored"));
 });
 
