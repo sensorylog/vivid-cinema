@@ -294,3 +294,28 @@ test("privacy and account UI describe the no-age-check adult-ad experience", asy
   assert.match(privacy, /explicitly searches for sexual-content titles/);
   assert.doesNotMatch(privacy + account, /Yoti|age-verification\.html|adultAdsEligible/i);
 });
+
+
+test("Search loads the adult controller so explicit sexual queries can use contextual inventory", async () => {
+  const html = await readFile(path.join(root, "search.html"), "utf8");
+  const controller = await readFile(path.join(root, "scripts", "adult-advertising.js"), "utf8");
+  assert.match(html, /scripts\/adult-advertising\.js/);
+  assert.match(controller, /vivid:search-results-ready/);
+  assert.match(controller, /isExplicitSexualSearchIntent\(query\) && items\.some\(isExplicitlyAdultTitle\)/);
+});
+
+test("all standard ad requests respect Do Not Track and Global Privacy Control", async () => {
+  const advertising = await readFile(path.join(root, "scripts", "advertising.js"), "utf8");
+  assert.match(advertising, /function hasAdvertisingPrivacyOptOut\(\)/);
+  assert.match(advertising, /navigator\.globalPrivacyControl === true/);
+  assert.match(advertising, /navigator\.doNotTrack === "1"/);
+  assert.match(advertising, /EXCLUDED_PAGES\.has\(page\) \|\| hasAdvertisingPrivacyOptOut\(\)/);
+});
+
+test("adult sponsored third-party requests are lazy-loaded near the viewport", async () => {
+  const adultAds = await readFile(path.join(root, "scripts", "adult-advertising.js"), "utf8");
+  assert.match(adultAds, /script\.setAttribute\("fetchpriority", "low"\)/);
+  assert.match(adultAds, /new IntersectionObserver/);
+  assert.match(adultAds, /rootMargin: "420px 0px"/);
+  assert.match(adultAds, /if \(!slot\.isConnected \|\| slot\.dataset\.adRequested === "true"\) return/);
+});
