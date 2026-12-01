@@ -1,9 +1,11 @@
-// Contextual classification for the separately gated adult inventory.
+// Contextual classification for the separately controlled adult inventory.
 // Ratings alone (R, TV-MA, NC-17) are never treated as a qualifying signal.
 const ADULT_SEARCH_PATTERNS = Object.freeze([
-  /\badult\s+(?:film|films|movie|movies|content|cinema)\b/i,
-  /\berotic(?:\s+(?:film|films|movie|movies|series|show|shows))?\b/i,
-  /\bxxx\b/i
+  /\b(?:adult|erotic|porn(?:ographic)?)\s+(?:film|films|movie|movies|title|titles|content|cinema|series|show|shows|anime)\b/i,
+  /\berotic(?:\s+(?:film|films|movie|movies|series|show|shows|titles?))?\b/i,
+  /\bxxx\b/i,
+  /\bhentai\b/i,
+  /\b(?:sexual|sexually explicit)\s+(?:content|films|movies|titles|anime)\b/i
 ]);
 
 export function isExplicitSexualSearchIntent(query = "") {
