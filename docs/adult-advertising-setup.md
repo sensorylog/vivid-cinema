@@ -8,7 +8,7 @@ All three phases are delivered together in one pull request. No phase is merged 
 2. **Phase 2 — Presentation and controls:** blurred-by-default adult creatives on ordinary browsing surfaces with explicit tap-to-reveal; unblurred creatives only for eligible explicit adult searches.
 3. **Phase 3 — Integration and verification:** placement coverage, responsive behaviour, privacy, performance, and full regression checks.
 
-Age eligibility remains fail-closed until the Yoti provider credentials and Firebase custom-claim permissions are configured in Cloudflare. The presence of UI, a profile field, or a Turnstile pass is never proof of age.
+Age eligibility remains fail-closed until the Yoti provider credentials, dedicated Firebase Auth permissions and explicit legal-approval gate are configured in Cloudflare. The presence of UI, a profile field, or a Turnstile pass is never proof of age.
 
 
 Vivid keeps this Adsterra 468×60 unit separate from ordinary native/display placements. The client loads it only when all applicable checks pass:
