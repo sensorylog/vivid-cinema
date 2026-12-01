@@ -13,7 +13,7 @@ Phase 1 must remain fail-closed while the production age-attestation service is 
 
 Vivid keeps this Adsterra 468×60 unit separate from ordinary native/display placements. The client loads it only when all applicable checks pass:
 
-- Search uses an unambiguous adult-film query and returned catalogue metadata marks a result with TMDB's explicit `adult: true` flag; or the current title has that flag.
+- Every eligible surface requires the signed-in Firebase ID token to contain the server-issued custom claim `adultAdsEligible: true`. Search placements are unblurred only for an unambiguous explicit-sexual-content query with a returned TMDB `adult: true` result; all other placements remain blurred until tapped.
 - The signed-in Firebase ID token contains the server-issued custom claim `adultAdsEligible: true`.
 - The active profile is not a Kids profile and the browser has not signalled Do Not Track / Global Privacy Control.
 - Adult inventory is available on approved ordinary browsing surfaces (Home, Discover, Collections, For You, Anime, Newsroom, Cast & Crew, and Title Details) and Search. Ordinary browsing placements are blurred by default and reveal only after a deliberate tap. Search placements are unblurred only when the query has explicit sexual intent and the returned catalogue includes an explicitly adult item. All Watch pages, Watch Rooms, authentication, account, donation, Kids and playback surfaces are excluded.
@@ -28,7 +28,7 @@ Until Cloudflare provisions the production age-attribute deployment and Vivid ve
 
 Operational prerequisite: contact Cloudflare to request a Privacy Pass attribute-attestation deployment for an `age_over_18` claim. Configure the resulting issuer/attester endpoints, public verification keys, and any required mTLS credentials as server-side Cloudflare secrets/bindings only. Never put issuer secrets or mTLS credentials in frontend code, Firebase custom claims, or this repository.
 
-The tag is loaded on demand from `https://bancadeltempoidea.org/22/d7eb6eecb2e0385e9cc5c79f07aad65c`; it is not added to the service-worker precache, shared ad runtime, or ordinary Adsterra placement configuration.
+The external Adsterra creative tag is loaded on demand from `https://bancadeltempoidea.org/22/d7eb6eecb2e0385e9cc5c79f07aad65c`; it is not added to the service-worker precache, shared ad runtime, or ordinary Adsterra placement configuration.
 
 ## Creative presentation
 
