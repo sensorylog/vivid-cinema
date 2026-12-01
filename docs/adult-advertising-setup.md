@@ -5,7 +5,7 @@ Vivid keeps this Adsterra 468×60 unit separate from ordinary native/display pla
 - Search uses an unambiguous adult-film query and returned catalogue metadata marks a result with TMDB's explicit `adult: true` flag; or the current title has that flag.
 - The signed-in Firebase ID token contains the server-issued custom claim `adultAdsEligible: true`.
 - The active profile is not a Kids profile and the browser has not signalled Do Not Track / Global Privacy Control.
-- The surface is Search, Title Details, or a normal Watch page. Watch Rooms, homepage, discovery, newsroom, cast/crew and account pages are excluded.
+- The surface is Search or Title Details only. All Watch pages, Watch Rooms, homepage, discovery, newsroom, cast/crew and account pages are excluded.
 
 ## Cloudflare age-proof integration (not yet provisioned)
 
