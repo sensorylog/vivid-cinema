@@ -43,6 +43,18 @@ async function post(endpoint, user, payload = {}) {
   }
 }
 
+async function checkAvailability() {
+  try {
+    const response = await fetch(new URL("/api/age-attestation/status", AGE_API_ORIGIN).toString(), {
+      method: "GET", credentials: "omit", cache: "no-store"
+    });
+    const result = await response.json().catch(() => ({}));
+    return response.ok && result.available === true;
+  } catch {
+    return false;
+  }
+}
+
 async function showExistingEligibility(user) {
   const token = await getIdTokenResult(user, true);
   const expiry = Number(token.claims?.adultAdsExpiresAt || 0);
@@ -88,6 +100,11 @@ async function completeVerification(user, sessionId, state) {
 
 async function initialize() {
   try {
+    if (!await checkAvailability()) {
+      setStatus("Age verification is not currently available. You can continue using Vivid normally.");
+      startButton.disabled = true;
+      return;
+    }
     if (typeof auth.authStateReady === "function") await auth.authStateReady();
     const user = auth.currentUser;
     if (!user || user.isAnonymous) {
