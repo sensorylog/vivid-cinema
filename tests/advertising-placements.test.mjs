@@ -177,7 +177,7 @@ test("premium sponsored display anchors exist at the intended low-disruption pos
 import { isExplicitSexualSearchIntent, isExplicitlyAdultTitle } from "../scripts/adult-content-policy.js";
 
 test("adult inventory requires an explicit adult-catalogue query, not a broad maturity rating", () => {
-  for (const query of ["adult films", "erotic movies", "XXX cinema", "porn movies", "hentai anime", "sexual content titles"]) {
+  for (const query of ["adult films", "erotic movies", "XXX cinema", "porn movies", "hentai anime", "sexual content titles", "sex movies", "nude films"]) {
     assert.equal(isExplicitSexualSearchIntent(query), true, query);
   }
   for (const query of ["R-rated movies", "NC-17 dramas", "violent thrillers", "romantic movies"]) {
