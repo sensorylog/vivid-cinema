@@ -1,0 +1,237 @@
+import { verifyFirebaseIdToken, mergeFirebaseCustomUserClaims } from "./firebase-token-verification.js";
+import { allowedOrigin, jsonResponse, AnimePremiumError } from "./anime-premium-service.js";
+
+const PROJECT_ID = "vivid-cinema";
+const SESSION_TTL_SECONDS = 900;
+const STATE_TTL_SECONDS = 1800;
+const encoder = new TextEncoder();
+
+export class AgeAttestationError extends AnimePremiumError {
+  constructor(status, code, message) {
+    super(status, code, message);
+    this.name = "AgeAttestationError";
+  }
+}
+
+export function ageJson(data, status, origin, env) {
+  return jsonResponse(data, status, origin, env);
+}
+
+export function validateAgeOrigin(request, env) {
+  const origin = request.headers.get("Origin") || "";
+  if (!allowedOrigin(origin, env)) {
+    throw new AgeAttestationError(403, "origin-not-allowed", "This Vivid origin is not allowed.");
+  }
+  return origin;
+}
+
+export function getAgeAttestationConfig(env) {
+  let serviceAccount;
+  try {
+    serviceAccount = JSON.parse(String(env.FIREBASE_SERVICE_ACCOUNT_JSON || ""));
+  } catch {
+    throw new AgeAttestationError(503, "firebase-not-configured", "Vivid's secure account service is not configured.");
+  }
+  const projectId = String(env.FIREBASE_PROJECT_ID || serviceAccount.project_id || "");
+  if (projectId !== PROJECT_ID || serviceAccount.project_id !== PROJECT_ID ||
+      !serviceAccount.client_email || !serviceAccount.private_key) {
+    throw new AgeAttestationError(503, "firebase-not-configured", "Vivid's secure account service is not configured correctly.");
+  }
+  const apiKey = String(env.YOTI_AGE_API_KEY || "");
+  const sdkId = String(env.YOTI_AGE_SDK_ID || "");
+  const stateSecret = String(env.AGE_ATTESTATION_STATE_SECRET || "");
+  if (!apiKey || !/^[A-Za-z0-9_-]{14,40}$/.test(sdkId) || encoder.encode(stateSecret).length < 32) {
+    throw new AgeAttestationError(503, "age-provider-not-configured", "Age verification is not available yet. Please try again later.");
+  }
+  return { projectId, serviceAccount, apiKey, sdkId, stateSecret };
+}
+
+export async function requireAgeAttestationUser(request, config) {
+  const authorization = request.headers.get("Authorization") || "";
+  const match = authorization.match(/^Bearer\s+(.+)$/i);
+  if (!match) throw new AgeAttestationError(401, "unauthenticated", "Sign in to verify your age.");
+  let claims;
+  try {
+    claims = await verifyFirebaseIdToken(match[1], config.projectId, config.serviceAccount);
+  } catch (error) {
+    throw new AgeAttestationError(401, error?.code || "invalid-id-token", "Your Vivid sign-in session is invalid. Please sign in again.");
+  }
+  if (claims.email_verified !== true) {
+    throw new AgeAttestationError(403, "email-not-verified", "Verify your Vivid account email before completing age verification.");
+  }
+  if (claims.isKids === true || (claims.profileId && claims.profileId !== "owner")) {
+    throw new AgeAttestationError(403, "owner-profile-required", "Age verification must be completed from the account owner's profile.");
+  }
+  return claims;
+}
+
+function base64Url(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+}
+
+function fromBase64Url(value) {
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const binary = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
+  return Uint8Array.from(binary, character => character.charCodeAt(0));
+}
+
+async function hmacKey(secret) {
+  return crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
+}
+
+async function uidBinding(uid, secret) {
+  const key = await hmacKey(secret);
+  const signature = await crypto.subtle.sign("HMAC", key, encoder.encode("vivid-age-user:" + uid));
+  return base64Url(signature);
+}
+
+export async function createAgeAttestationState({ uid, referenceId, secret, now = Date.now() }) {
+  const issuedAt = Math.floor(now / 1000);
+  const payload = {
+    uidBinding: await uidBinding(uid, secret),
+    referenceId,
+    issuedAt,
+    expiresAt: issuedAt + STATE_TTL_SECONDS
+  };
+  const encoded = base64Url(encoder.encode(JSON.stringify(payload)));
+  const key = await hmacKey(secret);
+  const signature = await crypto.subtle.sign("HMAC", key, encoder.encode(encoded));
+  return encoded + "." + base64Url(signature);
+}
+
+export async function verifyAgeAttestationState(state, { uid, secret, now = Date.now() }) {
+  if (typeof state !== "string" || state.length > 4096) {
+    throw new AgeAttestationError(400, "invalid-age-state", "The age-verification session could not be confirmed. Please restart.");
+  }
+  const [encoded, signature, extra] = state.split(".");
+  if (!encoded || !signature || extra !== undefined) {
+    throw new AgeAttestationError(400, "invalid-age-state", "The age-verification session could not be confirmed. Please restart.");
+  }
+  let valid = false;
+  try {
+    const key = await hmacKey(secret);
+    valid = await crypto.subtle.verify("HMAC", key, fromBase64Url(signature), encoder.encode(encoded));
+  } catch {}
+  if (!valid) throw new AgeAttestationError(403, "invalid-age-state", "The age-verification session could not be confirmed. Please restart.");
+  let payload;
+  try { payload = JSON.parse(new TextDecoder().decode(fromBase64Url(encoded))); }
+  catch { throw new AgeAttestationError(400, "invalid-age-state", "The age-verification session could not be confirmed. Please restart."); }
+  const current = Math.floor(now / 1000);
+  const binding = await uidBinding(uid, secret);
+  if (payload.uidBinding !== binding || !/^[0-9a-f-]{36}$/i.test(payload.referenceId || "") ||
+      !Number.isInteger(payload.issuedAt) || !Number.isInteger(payload.expiresAt) ||
+      payload.issuedAt > current + 60 || payload.expiresAt <= current ||
+      payload.expiresAt - payload.issuedAt !== STATE_TTL_SECONDS) {
+    throw new AgeAttestationError(403, "expired-age-state", "This age-verification session has expired. Please start again.");
+  }
+  return payload;
+}
+
+export async function createYotiAgeSession({ config, origin, uid }) {
+  const referenceId = crypto.randomUUID();
+  const state = await createAgeAttestationState({
+    uid, referenceId, secret: config.stateSecret
+  });
+  const callbackUrl = new URL("/age-verification.html", origin);
+  callbackUrl.searchParams.set("state", state);
+  const cancelUrl = new URL("/age-verification.html?cancelled=1", origin);
+  const requestBody = {
+    type: "OVER",
+    ttl: SESSION_TTL_SECONDS,
+    age_estimation: { allowed: true, threshold: 21, level: "PASSIVE" },
+    digital_id: { allowed: true, threshold: 18, age_estimation_allowed: true, age_estimation_threshold: 21 },
+    doc_scan: { allowed: true, threshold: 18, authenticity: "AUTO", level: "PASSIVE" },
+    credit_card: { allowed: false },
+    mobile: { allowed: false },
+    reference_id: referenceId,
+    callback: { auto: true, url: callbackUrl.toString() },
+    cancel_url: cancelUrl.toString(),
+    synchronous_checks: true,
+    retry_enabled: false,
+    resume_enabled: false
+  };
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
+  try {
+    const response = await fetch("https://age.yoti.com/api/v1/sessions", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + config.apiKey,
+        "Yoti-Sdk-Id": config.sdkId,
+        "Content-Type": "application/json",
+        Accept: "application/json"
+      },
+      body: JSON.stringify(requestBody),
+      signal: controller.signal
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !/^[0-9a-f-]{36}$/i.test(result.id || "")) {
+      throw new AgeAttestationError(response.status === 429 ? 429 : 502, "age-provider-session-failed", "The age-verification provider could not start a session. Please retry.");
+    }
+    return {
+      sessionId: result.id,
+      state,
+      expiresAt: result.expires_at || new Date(Date.now() + SESSION_TTL_SECONDS * 1000).toISOString(),
+      verificationUrl: "https://age.yoti.com/?sessionId=" + encodeURIComponent(result.id) + "&sdkId=" + encodeURIComponent(config.sdkId)
+    };
+  } catch (error) {
+    if (error instanceof AgeAttestationError) throw error;
+    throw new AgeAttestationError(503, "age-provider-unavailable", "The age-verification provider is temporarily unavailable. Please retry.");
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+export async function fetchYotiAgeResult(sessionId, config) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
+  try {
+    const response = await fetch("https://age.yoti.com/api/v1/sessions/" + encodeURIComponent(sessionId) + "/result", {
+      method: "GET",
+      headers: {
+        Authorization: "Bearer " + config.apiKey,
+        "Yoti-Sdk-Id": config.sdkId,
+        Accept: "application/json"
+      },
+      signal: controller.signal
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new AgeAttestationError(response.status === 404 ? 404 : 502, "age-provider-result-failed", "The age-verification result could not be retrieved. Please retry.");
+    }
+    return result;
+  } catch (error) {
+    if (error instanceof AgeAttestationError) throw error;
+    throw new AgeAttestationError(503, "age-provider-unavailable", "The age-verification provider is temporarily unavailable. Please retry.");
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+export function isPassingYotiAgeResult(result, sessionId, config, state) {
+  const methods = new Set(["DOC_SCAN", "DIGITAL_ID", "AGE_ESTIMATION"]);
+  const createdAt = Date.parse(result?.created_at || "");
+  return result?.id === sessionId &&
+    result?.sdk_id === config.sdkId &&
+    result?.reference_id === state.referenceId &&
+    result?.type === "OVER" &&
+    result?.status === "COMPLETE" &&
+    Number.isFinite(Number(result?.age)) &&
+    Number(result.age) >= 18 &&
+    methods.has(String(result?.method || "").toUpperCase()) &&
+    Number.isFinite(createdAt) &&
+    createdAt >= (state.issuedAt - 60) * 1000 &&
+    createdAt <= (state.expiresAt + 60) * 1000;
+}
+
+export async function grantAdultAdsEligibility(uid, config, now = Date.now()) {
+  const issuedAt = Math.floor(now / 1000);
+  const expiresAt = issuedAt + 365 * 24 * 60 * 60;
+  await mergeFirebaseCustomUserClaims(config.projectId, uid, {
+    adultAdsEligible: true,
+    adultAdsExpiresAt: expiresAt
+  }, config.serviceAccount);
+  return { issuedAt, expiresAt };
+}
