@@ -60,7 +60,7 @@ test("native ad presentation does not crop provider creatives", async () => {
 test("Adsterra remains allowed while removed ad networks are excluded from CSP", async () => {
   const headers = await readFile(path.join(root, "_headers"), "utf8");
   assert.match(headers, /script-src[^\n]*https:\/\/bancadeltempoidea\.org/);
-  assert.match(headers, /connect-src[^\n]*https:\/\/bancadeltempoidea\.org/);
+  assert.match(headers, /connect-src[^\n]*https:\/\/bancadeltempoidea\.org/);\n  assert.match(headers, /script-src[^\\n]*https:\\/\\/aarems\\.org/);
   for (const host of ["watchful-beyond.com", "ptekuwiny.pro", "prizefamily.com"]) {
     assert.doesNotMatch(headers, new RegExp(host.replaceAll(".", "\\.")));
   }
