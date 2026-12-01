@@ -302,6 +302,7 @@ export async function grantAdultAdsEligibility(uid, config, now = Date.now()) {
     }
     const customClaims = mergeAdultAdsClaims(account.customClaims, {
       adultAdsEligible: true,
+      adultAdsProvider: "yoti",
       adultAdsExpiresAt: expiresAt
     });
     await admin.setCustomUserClaims(uid, customClaims);
