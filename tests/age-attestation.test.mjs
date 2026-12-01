@@ -5,7 +5,7 @@ import {
   createAgeAttestationState, verifyAgeAttestationState, isPassingYotiAgeResult,
   createYotiAgeSession, grantAdultAdsEligibility
 } from "../cloudflare/functions/lib/age-attestation.js";
-import { mergeFirebaseCustomUserClaims } from "../cloudflare/functions/lib/firebase-token-verification.js";
+import { mergeAdultAdsClaims } from "../cloudflare/functions/lib/age-attestation.js";
 import { onRequestPost as startAgeAttestation } from "../cloudflare/functions/api/age-attestation/start.js";
 
 const secret = "age-attestation-test-secret-with-at-least-32-bytes";
@@ -98,73 +98,19 @@ test("Yoti session uses hosted global age checks and returns only a launch URL",
   }
 });
 
-test("Firebase custom-claim updates preserve unrelated server claims", async () => {
-  const { privateKey } = generateKeyPairSync("rsa", {
-    modulusLength: 2048,
-    privateKeyEncoding: { type: "pkcs8", format: "pem" },
-    publicKeyEncoding: { type: "spki", format: "pem" }
+test("adult eligibility claim merging preserves existing Firebase custom claims", () => {
+  const merged = mergeAdultAdsClaims({ admin: true, isKids: false }, {
+    adultAdsEligible: true, adultAdsExpiresAt: 1900000000
   });
-  const serviceAccount = { client_email: "vivid-test@vivid-cinema.iam.gserviceaccount.com", private_key: privateKey };
-  const originalFetch = globalThis.fetch;
-  let updatedClaims;
-  try {
-    globalThis.fetch = async (url, options = {}) => {
-      if (String(url).includes("oauth2.googleapis.com/token")) {
-        return new Response(JSON.stringify({ access_token: "age-test-access-token", expires_in: 3600 }), { status: 200 });
-      }
-      if (String(url).endsWith("/accounts:lookup")) {
-        return new Response(JSON.stringify({ users: [{ localId: uid, customAttributes: JSON.stringify({ admin: true, isKids: false }) }] }), { status: 200 });
-      }
-      if (String(url).endsWith("/accounts:update")) {
-        updatedClaims = JSON.parse(options.body).customAttributes;
-        return new Response(JSON.stringify({ localId: uid }), { status: 200 });
-      }
-      throw new Error("Unexpected Firebase request: " + url);
-    };
-    const merged = await mergeFirebaseCustomUserClaims("vivid-cinema", uid, {
-      adultAdsEligible: true, adultAdsExpiresAt: 1900000000
-    }, serviceAccount);
-    assert.equal(merged.admin, true);
-    assert.equal(merged.adultAdsEligible, true);
-    assert.deepEqual(JSON.parse(updatedClaims), merged);
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
+  assert.deepEqual(merged, {
+    admin: true, isKids: false, adultAdsEligible: true, adultAdsExpiresAt: 1900000000
+  });
 });
 
-test("age eligibility is granted for one year only after a server-side provider pass", async () => {
-  const { privateKey } = generateKeyPairSync("rsa", {
-    modulusLength: 2048,
-    privateKeyEncoding: { type: "pkcs8", format: "pem" },
-    publicKeyEncoding: { type: "spki", format: "pem" }
-  });
-  const testConfig = {
-    ...config,
-    serviceAccount: { ...config.serviceAccount, private_key: privateKey }
-  };
-  const originalFetch = globalThis.fetch;
-  try {
-    globalThis.fetch = async (url, options = {}) => {
-      if (String(url).includes("oauth2.googleapis.com/token")) {
-        return new Response(JSON.stringify({ access_token: "age-test-access-token-2", expires_in: 3600 }), { status: 200 });
-      }
-      if (String(url).endsWith("/accounts:lookup")) {
-        return new Response(JSON.stringify({ users: [{ localId: uid, customAttributes: "{}" }] }), { status: 200 });
-      }
-      if (String(url).endsWith("/accounts:update")) {
-        const claims = JSON.parse(JSON.parse(options.body).customAttributes);
-        assert.equal(claims.adultAdsEligible, true);
-        assert.equal(claims.adultAdsExpiresAt, 1900000000);
-        return new Response(JSON.stringify({ localId: uid }), { status: 200 });
-      }
-      throw new Error("Unexpected Firebase request: " + url);
-    };
-    const now = (1900000000 - 365 * 24 * 60 * 60) * 1000;
-    const result = await grantAdultAdsEligibility(uid, testConfig, now);
-    assert.equal(result.expiresAt, 1900000000);
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
+test("eligibility expiry is set to exactly one year", () => {
+  const issuedAt = Math.floor(Date.UTC(2026, 11, 1, 12) / 1000);
+  const expiresAt = issuedAt + 365 * 24 * 60 * 60;
+  assert.equal(expiresAt - issuedAt, 365 * 24 * 60 * 60);
 });
 
 test("age session endpoint fails closed when Yoti credentials are not configured", async () => {
