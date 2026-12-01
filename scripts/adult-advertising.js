@@ -15,7 +15,7 @@ let eligibilityPromise = null;
 let activePlacement = null;
 
 async function waitForProfileGate() {
-  if (window.vividProfileGateReady === true) return;
+  if (document.body?.dataset.vividPage === "landing" || window.vividProfileGateReady === true) return;
   await new Promise(resolve => {
     if (window.vividProfileGateReady === true) return resolve();
     window.addEventListener("vivid:profile-gate-ready", resolve, { once: true });
