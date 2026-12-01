@@ -42,6 +42,8 @@ Configure these as **Cloudflare Pages production secrets**, not repository varia
 
 Grant this dedicated service account only `firebaseauth.users.get` and `firebaseauth.users.update` through a custom IAM role where possible (or the broader `roles/firebaseauth.admin` role if a custom role is not practical). It must be able to verify Firebase ID tokens, retrieve existing custom claims, and write the merged age claim. Never reuse a frontend key or put Yoti API keys, Firebase private keys or the state-signing secret in source control.
 
+The Yoti session offers facial age estimation at a conservative 21+ threshold and document/Digital ID checks at 18+. This lets an 18–20-year-old use an age-bearing ID method rather than relying on a facial estimate. Yoti documents Ghanaian passports, national ID cards and driving licences in its supported-document list. See the [Yoti Age Verification privacy notice](https://www.yoti.com/privacy/age-verification/) and [supported documents](https://developers.yoti.com/identity-verification/supported-documents).
+
 Yoti requires organisation onboarding and API credentials before the hosted flow can be used. **Do not activate production credentials or enable live age checks until Vivid's outstanding Ghana Data Protection Commission registration and required privacy/legal review have been completed.** Until all required secrets are configured and those prerequisites are cleared, the API returns a controlled unavailable response and adult advertising remains disabled. Turnstile remains a separate anti-bot/App Check control; passing it is never treated as proof of age.
 
 ### Cloudflare Privacy Pass option
