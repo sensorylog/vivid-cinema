@@ -116,6 +116,7 @@ async function initialize() {
     console.error("Vivid age verification page failed:", error);
     setStatus(error.message || "Age verification is temporarily unavailable. Please retry.", "error");
     startButton.disabled = false;
+    if (pendingVerification) startButton.textContent = "Check verification status";
   }
 }
 
