@@ -1,25 +1,72 @@
 import { verifyFirebaseIdToken } from "./firebase-token-verification.js";
-import { allowedOrigin, jsonResponse, AnimePremiumError } from "./anime-premium-service.js";
+
 
 const PROJECT_ID = "vivid-cinema";
 const SESSION_TTL_SECONDS = 900;
 const STATE_TTL_SECONDS = 1800;
 const encoder = new TextEncoder();
 
-export class AgeAttestationError extends AnimePremiumError {
+const DEFAULT_ALLOWED_ORIGINS = Object.freeze([
+  "https://vivid-cinema.pages.dev",
+  "https://vivid-cinema.web.app",
+  "https://vivid-cinema.firebaseapp.com"
+]);
+
+export class AgeAttestationError extends Error {
   constructor(status, code, message) {
-    super(status, code, message);
+    super(message);
     this.name = "AgeAttestationError";
+    this.status = status;
+    this.code = code;
   }
 }
 
-export function ageJson(data, status, origin, env) {
-  return jsonResponse(data, status, origin, env);
+function allowedAgeOrigin(origin, env = {}) {
+  if (!origin) return false;
+  const extra = String(env.VIVID_ALLOWED_ORIGINS || "").split(",").map(value => value.trim()).filter(Boolean);
+  if (DEFAULT_ALLOWED_ORIGINS.includes(origin) || extra.includes(origin)) return true;
+  try {
+    const parsed = new URL(origin);
+    if (parsed.hostname === "localhost" && ["http:", "https:", "capacitor:"].includes(parsed.protocol)) return true;
+    return parsed.protocol === "https:" &&
+      (parsed.hostname === "vivid-cinema.pages.dev" || parsed.hostname.endsWith(".vivid-cinema.pages.dev"));
+  } catch {
+    return false;
+  }
+}
+
+export function ageJson(data, status, origin, env = {}) {
+  const headers = new Headers({
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store, max-age=0",
+    "Pragma": "no-cache",
+    "X-Content-Type-Options": "nosniff"
+  });
+  if (origin && allowedAgeOrigin(origin, env)) {
+    headers.set("Access-Control-Allow-Origin", origin);
+    headers.set("Vary", "Origin");
+  }
+  return new Response(JSON.stringify(data), { status, headers });
+}
+
+export function ageOptionsResponse(origin, env = {}) {
+  if (!allowedAgeOrigin(origin, env)) return ageJson({ ok: false, code: "origin-not-allowed" }, 403, "", env);
+  return new Response(null, {
+    status: 204,
+    headers: {
+      "Access-Control-Allow-Origin": origin,
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Authorization, Content-Type",
+      "Access-Control-Max-Age": "600",
+      "Vary": "Origin",
+      "Cache-Control": "no-store"
+    }
+  });
 }
 
 export function validateAgeOrigin(request, env) {
   const origin = request.headers.get("Origin") || "";
-  if (!allowedOrigin(origin, env)) {
+  if (!allowedAgeOrigin(origin, env)) {
     throw new AgeAttestationError(403, "origin-not-allowed", "This Vivid origin is not allowed.");
   }
   return origin;
