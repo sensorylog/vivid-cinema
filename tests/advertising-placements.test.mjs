@@ -69,7 +69,7 @@ test("Adsterra remains allowed while removed ad networks are excluded from CSP",
 test("browsing pages use cache-busted advertising assets", async () => {
   for (const page of ["home.html", "discover.html", "collection.html", "anime.html", "for-you.html"]) {
     const html = await readFile(path.join(root, page), "utf8");
-    assert.match(html, /styles\/vivid-advertising\.css\?v=3/);
+    assert.match(html, /styles\/vivid-advertising\.css\?v=4/);
     assert.match(html, new RegExp("scripts/advertising\\.js\\?v=" + (page === "home.html" ? "9" : "8")));
   }
 });
