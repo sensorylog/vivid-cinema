@@ -1,12 +1,12 @@
 // Bump this version whenever the precached app shell changes.
 const HLS_LIBRARY_URL = "https://cdn.jsdelivr.net/npm/hls.js@1.7.3/dist/hls.min.js";
-const CACHE_NAME = "vivid-cinema-shell-v409";
+const CACHE_NAME = "vivid-cinema-shell-v410";
 const APP_SHELL = [
   HLS_LIBRARY_URL,
   "./","./index.html","./home.html","./african-stories.html","./downloads.html","./my-downloads.html","./for-you.html",
   "./person.html","./discover.html","./collection.html","./title.html","./watch.html", "./styles/vivid-archive-cinema.css?v=archive-cinema-1", "./scripts/playback/archive-film-fallback.js",
   "./scripts/downloads/desktop-offline.js?windows-offline-hls-v7","./scripts/downloads/transcode-player.js?windows-offline-hls-v7","./scripts/downloads/browser-hls-adapter.js","./scripts/downloads.js?v=direct-download-v4","./styles/vivid-premium-experience.css?v=3","./styles/vivid-media-layout.css?v=1","./styles/my-downloads.css?v=offline-cinema-redesign-3",
-  "./library.html","./profiles.html","./parent-controls.html","./auth.html","./login.html","./verify-email.html","./age-verification.html","./forgot-password.html",
+  "./library.html","./profiles.html","./parent-controls.html","./auth.html","./login.html","./verify-email.html","./forgot-password.html",
   "./donate.html","./donation-success.html","./offline.html","./live.html","./news.html",
   "./anime.html","./anime-premium.html","./anime-premium-title.html","./anime-premium-watch.html","./anime-premium-library.html","./anime-premium-membership.html","./anime-premium-return.html","./anime-premium-admin.html","./help.html","./about.html","./accessibility.html","./cookies.html",
   "./404.html","./manifest.json","./robots.txt","./icons/vivid-icon.svg","./assets/images/IMG_6099.jpeg",
@@ -191,6 +191,8 @@ self.addEventListener("fetch",event=>{
  // Keep account, profile, payment, and other dynamic API responses out of the
  // offline cache entirely; the browser must always reach the live API.
  if(/^\/api(?:\/|$)/.test(url.pathname))return;
+ // Age-verification callback URLs carry a short-lived signed state token. Never cache them.
+ if(/\/age-verification\.html$/.test(url.pathname)){event.respondWith(fetchWithoutRedirect(request,{cache:"no-store"}));return;}
  // Authentication must not depend on stale cached documents or SDK bundles.
  // Always try the network first for auth pages, auth modules and Firebase config.
  const isAuthDocument=/\/(?:login|auth|forgot-password|verify-email|auth-diagnostics|account|profiles)\.html$/.test(url.pathname);
