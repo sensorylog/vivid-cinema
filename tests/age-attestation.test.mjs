@@ -175,3 +175,31 @@ test("age verification API callback always uses an HTTPS Vivid site origin", asy
   const startRoute = await readFile(new URL("../cloudflare/functions/api/age-attestation/start.js", import.meta.url), "utf8");
   assert.match(startRoute, /origin\.startsWith\("https:\/\/".*https:\/\/vivid-cinema\.pages\.dev/);
 });
+
+
+test("public age availability endpoint reveals only enabled or disabled state", async () => {
+  const { onRequestGet } = await import("../cloudflare/functions/api/age-attestation/status.js");
+  const request = new Request("https://vivid-cinema.pages.dev/api/age-attestation/status", {
+    headers: { Origin: "https://vivid-cinema.pages.dev" }
+  });
+  const disabled = await onRequestGet({ request, env: {} });
+  assert.equal(disabled.status, 200);
+  assert.deepEqual(await disabled.json(), { ok: true, available: false });
+
+  const enabled = await onRequestGet({
+    request,
+    env: {
+      AGE_ATTESTATION_FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({
+        project_id: "vivid-cinema",
+        client_email: "age-check@vivid-cinema.iam.gserviceaccount.com",
+        private_key: "server-only-test-key"
+      }),
+      YOTI_AGE_API_KEY: "yoti-test-key",
+      YOTI_AGE_SDK_ID: "12345678-1234-4234-8234-123456789012",
+      AGE_ATTESTATION_STATE_SECRET: secret,
+      AGE_ATTESTATION_LEGAL_APPROVAL: "true"
+    }
+  });
+  assert.equal(enabled.status, 200);
+  assert.deepEqual(await enabled.json(), { ok: true, available: true });
+});
