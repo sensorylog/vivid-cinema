@@ -151,7 +151,7 @@ test("Adsterra display provider is covered by CSP and current service-worker cac
   const worker = await readFile(path.join(root, "service-worker.js"), "utf8");
   assert.ok(headers.includes("https://bancadeltempoidea.org"));
   assert.ok(!headers.includes("https://prizefamily.com"));
-  assert.ok(worker.includes("vivid-cinema-shell-v408"));
+  assert.ok(worker.includes("vivid-cinema-shell-v409"));
   assert.ok(worker.includes("scripts/advertising.js?v=11"));
   assert.ok(!worker.includes("hilltopads-vivid-cinema-sponsored"));
 });
@@ -256,7 +256,7 @@ test("adult eligibility remains fail-closed and requires a trusted server claim"
   const adultAds = await readFile(path.join(root, "scripts", "adult-advertising.js"), "utf8");
   assert.match(adultAds, /if \(!user \|\| user\.isAnonymous\) return false/);
   assert.match(adultAds, /getIdTokenResult\(true\)/);
-  assert.match(adultAds, /token\.claims\?\.adultAdsEligible === true/);
+  assert.match(adultAds, /token\.claims\?\.adultAdsEligible === true && Number\(token\.claims\?\.adultAdsExpiresAt/);
   assert.match(adultAds, /catch \{\s*return false;/);
   assert.doesNotMatch(adultAds, /localStorage|sessionStorage.*adultAdsEligible/);
 });
