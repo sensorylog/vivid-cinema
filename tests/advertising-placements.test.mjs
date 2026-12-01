@@ -69,7 +69,7 @@ test("Adsterra remains allowed while removed ad networks are excluded from CSP",
 test("browsing pages use cache-busted advertising assets", async () => {
   for (const page of ["home.html", "discover.html", "collection.html", "anime.html", "for-you.html"]) {
     const html = await readFile(path.join(root, page), "utf8");
-    assert.match(html, /styles\/vivid-advertising\.css\?v=2/);
+    assert.match(html, /styles\/vivid-advertising\.css\?v=3/);
     assert.match(html, new RegExp("scripts/advertising\\.js\\?v=" + (page === "home.html" ? "9" : "8")));
   }
 });
@@ -141,7 +141,7 @@ test("premium sponsored display placements are limited to landing, newsroom, cas
 test("new sponsored display pages load the shared ad runtime and responsive styling", async () => {
   for (const page of ["index.html", "news.html", "person.html", "title.html"]) {
     const html = await readFile(path.join(root, page), "utf8");
-    assert.ok(html.includes("vivid-advertising.css?v=3"), `${page} is missing sponsored ad styling`);
+    assert.ok(html.includes("vivid-advertising.css?v=4"), `${page} is missing sponsored ad styling`);
     assert.ok(html.includes("scripts/advertising.js?v=11"), `${page} is missing the shared ad runtime`);
   }
 });
@@ -211,7 +211,7 @@ test("adult Adsterra creative is isolated behind a server-issued age claim", asy
   assert.doesNotMatch(adultAds, /localStorage.*adultAdsEligible/);
 });
 
-test("adult creative is wired only to search and title pages, never Watch", async () => {
+test("adult creative is available on approved browsing pages and excluded from Watch", async () => {
   const [searchHtml, titleHtml, watchHtml, adultAds] = await Promise.all([
     readFile(path.join(root, "search.html"), "utf8"),
     readFile(path.join(root, "title.html"), "utf8"),
@@ -259,4 +259,23 @@ test("adult eligibility remains fail-closed and requires a trusted server claim"
   assert.match(adultAds, /token\.claims\?\.adultAdsEligible === true/);
   assert.match(adultAds, /catch \{\s*return false;/);
   assert.doesNotMatch(adultAds, /localStorage|sessionStorage.*adultAdsEligible/);
+});
+
+
+test("adult sponsored browsing creatives are blurred by default and reveal only on explicit tap", async () => {
+  const adultAds = await readFile(path.join(root, "scripts", "adult-advertising.js"), "utf8");
+  const style = await readFile(path.join(root, "styles", "vivid-advertising.css"), "utf8");
+  assert.match(adultAds, /function setCreativeBlur\(slot, blurred\)/);
+  assert.match(adultAds, /textContent = "Tap to reveal"/);
+  assert.match(adultAds, /slot\.dataset\.adBlurred = "false"/);
+  assert.match(adultAds, /mountAdultBanner\(page, \{ blurred: true \}\)/);
+  assert.match(style, /\[data-ad-blurred="true"\].*iframe/);
+  assert.match(style, /vivid-adult-sponsored__reveal/);
+});
+
+test("only explicit sexual searches with adult catalogue matches are unblurred", async () => {
+  const adultAds = await readFile(path.join(root, "scripts", "adult-advertising.js"), "utf8");
+  assert.match(adultAds, /isExplicitSexualSearchIntent\(query\) && items\.some\(isExplicitlyAdultTitle\)/);
+  assert.match(adultAds, /mountAdultBanner\("search", \{ blurred: !explicitAdultSearch \}\)/);
+  assert.match(adultAds, /Title details are ordinary browsing context: always blurred/);
 });
