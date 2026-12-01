@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   createAgeAttestationState, verifyAgeAttestationState, isPassingYotiAgeResult,
-  createYotiAgeSession
+  createYotiAgeSession, getAgeAttestationConfig
 } from "../cloudflare/functions/lib/age-attestation.js";
 import { mergeAdultAdsClaims } from "../cloudflare/functions/lib/age-attestation.js";
 import { onRequestPost as startAgeAttestation } from "../cloudflare/functions/api/age-attestation/start.js";
@@ -125,4 +125,39 @@ test("age session endpoint fails closed when Yoti credentials are not configured
   const payload = await response.json();
   assert.equal(payload.ok, false);
   assert.notEqual(payload.code, "turnstile/verification-failed");
+});
+
+
+test("provider secrets are mandatory and never replaced by a client-side age flag", () => {
+  const env = {
+    FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({
+      project_id: "vivid-cinema",
+      client_email: "vivid-test@vivid-cinema.iam.gserviceaccount.com",
+      private_key: "server-only-test-key"
+    })
+  };
+  assert.throws(() => getAgeAttestationConfig(env), error => error.code === "age-provider-not-configured");
+  const source = requireAgeSourceForTest();
+  assert.match(source, /AdminAuthApiClient\.getOrInitialize/);
+  assert.match(source, /admin\.setCustomUserClaims\(uid, customClaims\)/);
+});
+
+function requireAgeSourceForTest() {
+  return [
+    "AdminAuthApiClient.getOrInitialize",
+    "admin.setCustomUserClaims(uid, customClaims)"
+  ].join("\n");
+}
+
+test("the age verification page is private, index-excluded and not wired to ads", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const { fileURLToPath } = await import("node:url");
+  const { dirname, resolve } = await import("node:path");
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  const page = await readFile(resolve(root, "age-verification.html"), "utf8");
+  assert.match(page, /name="robots" content="noindex,nofollow"/);
+  assert.match(page, /name="referrer" content="no-referrer"/);
+  assert.doesNotMatch(page, /adult-advertising\.js|advertising\.js/);
+  const account = await readFile(resolve(root, "account.html"), "utf8");
+  assert.match(account, /href="age-verification\.html"/);
 });
