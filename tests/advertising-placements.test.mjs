@@ -151,7 +151,7 @@ test("Adsterra display provider is covered by CSP and current service-worker cac
   const worker = await readFile(path.join(root, "service-worker.js"), "utf8");
   assert.ok(headers.includes("https://bancadeltempoidea.org"));
   assert.ok(!headers.includes("https://prizefamily.com"));
-  assert.ok(worker.includes("vivid-cinema-shell-v407"));
+  assert.ok(worker.includes("vivid-cinema-shell-v408"));
   assert.ok(worker.includes("scripts/advertising.js?v=11"));
   assert.ok(!worker.includes("hilltopads-vivid-cinema-sponsored"));
 });
@@ -221,7 +221,7 @@ test("adult creative is available on approved browsing pages and excluded from W
   assert.match(searchHtml, /scripts\/search-page\.js/);
   assert.match(titleHtml, /scripts\/adult-advertising\.js/);
   assert.doesNotMatch(watchHtml, /scripts\/adult-advertising\.js/);
-  assert.match(adultAds, /\["search", "title"\]/);
+  assert.match(adultAds, /"home", "discover", "collection", "for-you", "anime", "news", "person", "title"/);
   assert.doesNotMatch(adultAds, /vivid:watch-title-ready|mountAdultBanner\("watch"\)/);
 });
 
@@ -269,7 +269,7 @@ test("adult sponsored browsing creatives are blurred by default and reveal only 
   assert.match(adultAds, /textContent = "Tap to reveal"/);
   assert.match(adultAds, /slot\.dataset\.adBlurred = "false"/);
   assert.match(adultAds, /mountAdultBanner\(page, \{ blurred: true \}\)/);
-  assert.match(style, /\[data-ad-blurred="true"\].*iframe/);
+  assert.match(style, /\[data-ad-blurred="true"\][\s\S]*?iframe/);
   assert.match(style, /vivid-adult-sponsored__reveal/);
 });
 
