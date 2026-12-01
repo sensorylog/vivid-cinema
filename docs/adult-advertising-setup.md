@@ -27,7 +27,7 @@ The Cloudflare Pages Functions implement two authenticated endpoints:
 - `POST /api/age-attestation/start` verifies the Firebase account, creates a short-lived Yoti session and returns the hosted verification URL.
 - `POST /api/age-attestation/complete` retrieves the result directly from Yoti using server credentials, checks the session ID, SDK ID, random reference, `OVER` threshold, final `COMPLETE` status, age result and accepted method, then sets the Firebase custom claim.
 
-The callback state is signed by a Cloudflare secret and bound to a keyed hash of the Firebase UID. The Yoti reference contains no account identifier. Firebase custom claims are merged rather than overwritten. A successful result grants `adultAdsEligible: true` for 365 days; the client requires both the claim and an unexpired server-set `adultAdsExpiresAt`. Pending, failed, mismatched, expired or unavailable verification never grants eligibility.
+The callback state is signed by a Cloudflare secret and bound to a keyed hash of the Firebase UID. The public status endpoint is also checked before adult inventory is rendered; its result is cached for at most 60 seconds in session storage as feature availability only, never as proof of age. Turning the legal-approval flag off disables new sessions and adult ad rendering after that short cache window. The Yoti reference contains no account identifier. Firebase custom claims are merged rather than overwritten. A successful result grants `adultAdsEligible: true` for 365 days; the client requires both the claim and an unexpired server-set `adultAdsExpiresAt`. Pending, failed, mismatched, expired or unavailable verification never grants eligibility.
 
 ### Required Cloudflare Pages secrets
 
