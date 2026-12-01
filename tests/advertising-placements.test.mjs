@@ -193,24 +193,21 @@ test("only the source adult flag qualifies a title for adult inventory", () => {
   assert.equal(isExplicitlyAdultTitle({ overview: "mature themes" }), false);
 });
 
-test("adult Adsterra creative is isolated behind a server-issued age claim", async () => {
+test("adult Adsterra creative does not depend on an age-verification claim", async () => {
   const adultAds = await readFile(path.join(root, "scripts", "adult-advertising.js"), "utf8");
   const search = await readFile(path.join(root, "scripts", "search.js"), "utf8");
   const searchPage = await readFile(path.join(root, "scripts", "search-page.js"), "utf8");
-  assert.match(adultAds, /claims\?\.adultAdsEligible === true/);
-  assert.match(adultAds, /getIdTokenResult\(true\)/);
+  assert.doesNotMatch(adultAds, /adultAdsEligible|adultAdsProvider|adultAdsExpiresAt|age-attestation|yoti/i);
   assert.match(adultAds, /window\.vividKidsMode === true/);
   assert.match(adultAds, /navigator\.globalPrivacyControl === true/);
   assert.match(adultAds, /isExplicitlyAdultTitle/);
   assert.match(search, /options\.includeAdult === true && isExplicitSexualSearchIntent\(q\)/);
-  assert.match(search, /adultSearchItems\.filter\(isExplicitlyAdultTitle\)/);
-  assert.match(searchPage, /isExplicitSexualSearchIntent\(query\) && await isVerifiedAdultAdsEligible\(\)/);
+  assert.match(search, /adultSearchItems\.filter\(item => item\?\.adult === true/);
+  assert.match(searchPage, /const includeAdult = isExplicitSexualSearchIntent\(query\)/);
+  assert.doesNotMatch(searchPage, /isVerifiedAdultAdsEligible|age-attestation/i);
   assert.match(searchPage, /if \(!append && !isExplicitSexualSearchIntent\(query\)\) rememberSearch/);
   assert.match(searchPage, /existingAdultSlot = content\.querySelector/);
   assert.match(searchPage, /if \(existingAdultSlot\) content\.append\(existingAdultSlot\)/);
-  assert.doesNotMatch(adultAds, /localStorage.*adultAdsEligible/);
-  assert.match(adultAds, /return verified && await isAdultAdFeatureEnabled\(\)/);
-  assert.match(adultAds, /vivid:adult-ads-enabled:v1/);
 });
 
 test("adult creative is available on approved browsing pages and excluded from Watch", async () => {
@@ -238,7 +235,6 @@ test("adult creative frame is permitted by the existing Adsterra CSP origin", as
 test("adult inventory is not loaded by authentication, account, donation, playback or utility pages", async () => {
   const excludedPages = [
     "watch.html",
-    "age-verification.html",
     "login.html",
     "forgot-password.html",
     "verify-email.html",
@@ -256,15 +252,6 @@ test("adult inventory is not loaded by authentication, account, donation, playba
   }
 });
 
-test("adult eligibility remains fail-closed and requires a trusted server claim", async () => {
-  const adultAds = await readFile(path.join(root, "scripts", "adult-advertising.js"), "utf8");
-  assert.match(adultAds, /if \(!user \|\| user\.isAnonymous\) return false/);
-  assert.match(adultAds, /getIdTokenResult\(true\)/);
-  assert.match(adultAds, /token\.claims\?\.adultAdsEligible === true && token\.claims\?\.adultAdsProvider === "yoti" && Number\(token\.claims\?\.adultAdsExpiresAt/);
-  assert.match(adultAds, /catch \{\s*return false;/);
-  assert.doesNotMatch(adultAds, /localStorage|sessionStorage.*adultAdsEligible/);
-});
-
 
 test("adult sponsored browsing creatives are blurred by default and reveal only on explicit tap", async () => {
   const adultAds = await readFile(path.join(root, "scripts", "adult-advertising.js"), "utf8");
@@ -280,12 +267,14 @@ test("adult sponsored browsing creatives are blurred by default and reveal only 
 test("only explicit sexual searches with adult catalogue matches are unblurred", async () => {
   const adultAds = await readFile(path.join(root, "scripts", "adult-advertising.js"), "utf8");
   assert.match(adultAds, /isExplicitSexualSearchIntent\(query\) && items\.some\(isExplicitlyAdultTitle\)/);
-  assert.match(adultAds, /mountAdultBanner\("search", \{ blurred: !explicitAdultSearch \}\)/);
+  assert.match(adultAds, /if \(!explicitAdultSearch \|\| !await isAdultAdsAllowed\(\)\)/);
+  assert.match(adultAds, /mountAdultBanner\("search", \{ blurred: false \}\)/);
+  assert.match(adultAds, /removeSearchBanner\(\)/);
   assert.match(adultAds, /Title details are ordinary browsing context: always blurred/);
 });
 
 
-test("all intended adult-sponsored browsing surfaces load the gated controller", async () => {
+test("all intended adult-sponsored browsing surfaces load the controller", async () => {
   const pages = ["index.html", "home.html", "discover.html", "collection.html", "for-you.html", "anime.html", "news.html", "person.html", "title.html"];
   for (const page of pages) {
     const html = await readFile(path.join(root, page), "utf8");
