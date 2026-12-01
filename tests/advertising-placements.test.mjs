@@ -70,7 +70,7 @@ test("browsing pages use cache-busted advertising assets", async () => {
   for (const page of ["home.html", "discover.html", "collection.html", "anime.html", "for-you.html"]) {
     const html = await readFile(path.join(root, page), "utf8");
     assert.match(html, /styles\/vivid-advertising\.css\?v=4/);
-    assert.match(html, new RegExp("scripts/advertising\\.js\\?v=" + (page === "home.html" ? "9" : "8")));
+    assert.match(html, /scripts\/advertising\.js\?v=12/);
   }
 });
 
@@ -151,7 +151,7 @@ test("Adsterra display provider is covered by CSP and current service-worker cac
   const worker = await readFile(path.join(root, "service-worker.js"), "utf8");
   assert.ok(headers.includes("https://bancadeltempoidea.org"));
   assert.ok(!headers.includes("https://prizefamily.com"));
-  assert.ok(worker.includes("vivid-cinema-shell-v411"));
+  assert.ok(worker.includes("vivid-cinema-shell-v412"));
   assert.ok(worker.includes("scripts/advertising.js?v=11"));
   assert.ok(!worker.includes("hilltopads-vivid-cinema-sponsored"));
 });
@@ -282,8 +282,8 @@ test("all intended adult-sponsored browsing surfaces load the controller", async
     assert.match(html, /scripts\/adult-advertising\.js/, page + " must load the adult controller");
     assert.match(html, /vivid-advertising\.css\?v=/, page + " must load adult creative styling");
   }
-  const searchPage = await readFile(path.join(root, "scripts", "search-page.js"), "utf8");
-  assert.match(searchPage, /from "\.\/adult-advertising\.js"/);
+  const searchPage = await readFile(path.join(root, "search.html"), "utf8");
+  assert.match(searchPage, /scripts\/adult-advertising\.js/);
 });
 
 
