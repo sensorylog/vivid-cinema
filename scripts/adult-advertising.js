@@ -134,30 +134,50 @@ function mountAdultBanner(surface, { blurred = true } = {}) {
   if (!slot.isConnected) return;
   activePlacement = slot;
 
-  const previousOptions = window.atOptions;
-  const options = { key: ADULT_AD.key, format: "iframe", height: ADULT_AD.height, width: ADULT_AD.width, params: {} };
-  window.atOptions = options;
-  const script = document.createElement("script");
-  script.async = true;
-  script.dataset.cfasync = "false";
-  script.referrerPolicy = "no-referrer-when-downgrade";
-  script.src = ADULT_AD.src;
-  const restoreOptions = () => {
-    if (window.atOptions === options) {
-      if (previousOptions === undefined) delete window.atOptions;
-      else window.atOptions = previousOptions;
-    }
+  const loadCreative = () => {
+    if (!slot.isConnected || slot.dataset.adRequested === "true") return;
+    slot.dataset.adRequested = "true";
+    const previousOptions = window.atOptions;
+    const options = { key: ADULT_AD.key, format: "iframe", height: ADULT_AD.height, width: ADULT_AD.width, params: {} };
+    window.atOptions = options;
+    const script = document.createElement("script");
+    script.async = true;
+    script.dataset.cfasync = "false";
+    script.setAttribute("fetchpriority", "low");
+    script.referrerPolicy = "no-referrer-when-downgrade";
+    script.src = ADULT_AD.src;
+    const restoreOptions = () => {
+      if (window.atOptions === options) {
+        if (previousOptions === undefined) delete window.atOptions;
+        else window.atOptions = previousOptions;
+      }
+    };
+    script.onload = () => {
+      slot.dataset.adState = "loaded";
+      restoreOptions();
+    };
+    script.onerror = () => {
+      slot.remove();
+      activePlacement = null;
+      restoreOptions();
+    };
+    creative.prepend(script);
+    slot.dataset.adState = "requested";
   };
-  script.onload = () => {
-    slot.dataset.adState = "loaded";
-    restoreOptions();
-  };
-  script.onerror = () => {
-    slot.remove();
-    activePlacement = null;
-    restoreOptions();
-  };
-  creative.prepend(script);
+
+  // Keep third-party requests off the critical path until the sponsored slot
+  // approaches the viewport. The blurred creative remains non-interactive.
+  if ("IntersectionObserver" in window) {
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        observer.disconnect();
+        loadCreative();
+      }
+    }, { rootMargin: "420px 0px", threshold: 0.01 });
+    observer.observe(slot);
+  } else {
+    loadCreative();
+  }
 }
 
 async function handleSearchResults(event) {
