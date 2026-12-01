@@ -11,7 +11,6 @@ const ELIGIBLE_BROWSING_PAGES = new Set([
   "landing", "home", "discover", "collection", "for-you", "anime", "news", "person", "title"
 ]);
 
-let eligibilityPromise = null;
 let activePlacement = null;
 
 async function waitForProfileGate() {
@@ -28,52 +27,22 @@ function hasPrivacyOptOut() {
     window.doNotTrack === "1";
 }
 
-async function isAdultAdFeatureEnabled() {
-  const cacheKey = "vivid:adult-ads-enabled:v1";
+async function isAdultAdsAllowed() {
+  if (hasPrivacyOptOut()) return false;
   try {
-    const cached = JSON.parse(sessionStorage.getItem(cacheKey) || "null");
-    if (cached && cached.expiresAt > Date.now()) return cached.enabled === true;
-  } catch {}
-  try {
-    const response = await fetch("https://vivid-cinema.pages.dev/api/age-attestation/status", {
-      method: "GET",
-      credentials: "omit",
-      cache: "no-store"
-    });
-    const result = await response.json().catch(() => ({}));
-    const enabled = response.ok && result.available === true;
-    // This short session cache stores only feature availability, never age eligibility.
-    try {
-      sessionStorage.setItem(cacheKey, JSON.stringify({ enabled, expiresAt: Date.now() + 60000 }));
-    } catch {}
-    return enabled;
+    await waitForProfileGate();
+    return window.vividKidsMode !== true &&
+      document.documentElement.dataset.vividKids !== "true" &&
+      document.body?.dataset.vividKids !== "true";
   } catch {
     return false;
   }
 }
 
-export async function isVerifiedAdultAdsEligible() {
-  if (hasPrivacyOptOut()) return false;
-  if (eligibilityPromise) return eligibilityPromise;
-  eligibilityPromise = (async () => {
-    try {
-      await waitForProfileGate();
-      if (window.vividKidsMode === true ||
-          document.documentElement.dataset.vividKids === "true" ||
-          document.body?.dataset.vividKids === "true") return false;
-      const { auth } = await import("./firebase.js");
-      if (typeof auth.authStateReady === "function") await auth.authStateReady();
-      const user = auth.currentUser;
-      if (!user || user.isAnonymous) return false;
-      // Only a trusted server-issued claim from the completed 18+ verification flow qualifies.
-      const token = await user.getIdTokenResult(true);
-      const verified = token.claims?.adultAdsEligible === true && token.claims?.adultAdsProvider === "yoti" && Number(token.claims?.adultAdsExpiresAt || 0) > Math.floor(Date.now() / 1000) && token.claims?.isKids !== true;
-      return verified && await isAdultAdFeatureEnabled();
-    } catch {
-      return false;
-    }
-  })();
-  return eligibilityPromise;
+function removeSearchBanner() {
+  const slot = document.getElementById("vivid-adult-sponsored-search");
+  if (slot) slot.remove();
+  if (activePlacement === slot) activePlacement = null;
 }
 
 function setCreativeBlur(slot, blurred) {
@@ -184,11 +153,14 @@ function mountAdultBanner(surface, { blurred = true } = {}) {
 async function handleSearchResults(event) {
   const query = event.detail?.query || "";
   const items = Array.isArray(event.detail?.items) ? event.detail.items : [];
-  if (!await isVerifiedAdultAdsEligible()) return;
-  // Only explicit sexual-content searches with matching adult catalogue results
-  // may show the creative unblurred. Other browsing/search contexts stay blurred.
   const explicitAdultSearch = isExplicitSexualSearchIntent(query) && items.some(isExplicitlyAdultTitle);
-  mountAdultBanner("search", { blurred: !explicitAdultSearch });
+  if (!explicitAdultSearch || !await isAdultAdsAllowed()) {
+    removeSearchBanner();
+    return;
+  }
+  // Search inventory is shown only for an explicit sexual-content query with
+  // at least one adult-flagged catalogue result, and is unblurred in that context.
+  mountAdultBanner("search", { blurred: false });
 }
 
 window.addEventListener("vivid:search-results-ready", event => {
@@ -196,15 +168,14 @@ window.addEventListener("vivid:search-results-ready", event => {
 });
 
 window.addEventListener("vivid:title-ready", async () => {
-  if (!await isVerifiedAdultAdsEligible()) return;
-  // Title details are ordinary browsing context: always blurred, including adult titles.
+  if (!await isAdultAdsAllowed()) return;
   mountAdultBanner("title", { blurred: true });
 });
 
 async function initAdultBrowsingPlacement() {
   const page = document.body?.dataset.vividPage || "";
   if (!ELIGIBLE_BROWSING_PAGES.has(page) || page === "title") return;
-  if (!await isVerifiedAdultAdsEligible()) return;
+  if (!await isAdultAdsAllowed()) return;
   mountAdultBanner(page, { blurred: true });
 }
 
