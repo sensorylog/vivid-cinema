@@ -230,3 +230,33 @@ test("adult creative frame is permitted by the existing Adsterra CSP origin", as
   assert.match(headers, /frame-src[^\n]*https:\/\/bancadeltempoidea\.org/);
   assert.match(headers, /script-src[^\n]*https:\/\/bancadeltempoidea\.org/);
 });
+
+
+test("adult inventory is not loaded by authentication, account, donation, playback or utility pages", async () => {
+  const excludedPages = [
+    "watch.html",
+    "login.html",
+    "forgot-password.html",
+    "verify-email.html",
+    "auth.html",
+    "account.html",
+    "donate.html",
+    "live.html",
+    "downloads.html",
+    "library.html",
+    "achievements.html"
+  ];
+  for (const page of excludedPages) {
+    const html = await readFile(path.join(root, page), "utf8");
+    assert.doesNotMatch(html, /scripts\\/adult-advertising\\.js/, `${page} must not load adult advertising`);
+  }
+});
+
+test("adult eligibility remains fail-closed and requires a trusted server claim", async () => {
+  const adultAds = await readFile(path.join(root, "scripts", "adult-advertising.js"), "utf8");
+  assert.match(adultAds, /if \(!user \|\| user\.isAnonymous\) return false/);
+  assert.match(adultAds, /getIdTokenResult\(true\)/);
+  assert.match(adultAds, /token\.claims\?\.adultAdsEligible === true/);
+  assert.match(adultAds, /catch \{\s*return false;/);
+  assert.doesNotMatch(adultAds, /localStorage|sessionStorage.*adultAdsEligible/);
+});
