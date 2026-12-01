@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import {
   createAgeAttestationState, verifyAgeAttestationState, isPassingYotiAgeResult,
   createYotiAgeSession, getAgeAttestationConfig
@@ -128,7 +129,7 @@ test("age session endpoint fails closed when Yoti credentials are not configured
 });
 
 
-test("provider secrets are mandatory and never replaced by a client-side age flag", () => {
+test("provider secrets are mandatory and eligibility is only written by Firebase Admin Auth", async () => {
   const env = {
     FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({
       project_id: "vivid-cinema",
@@ -150,14 +151,10 @@ function requireAgeSourceForTest() {
 }
 
 test("the age verification page is private, index-excluded and not wired to ads", async () => {
-  const { readFile } = await import("node:fs/promises");
-  const { fileURLToPath } = await import("node:url");
-  const { dirname, resolve } = await import("node:path");
-  const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-  const page = await readFile(resolve(root, "age-verification.html"), "utf8");
+  const page = await readFile(new URL("../age-verification.html", import.meta.url), "utf8");
   assert.match(page, /name="robots" content="noindex,nofollow"/);
   assert.match(page, /name="referrer" content="no-referrer"/);
   assert.doesNotMatch(page, /adult-advertising\.js|advertising\.js/);
-  const account = await readFile(resolve(root, "account.html"), "utf8");
+  const account = await readFile(new URL("../account.html", import.meta.url), "utf8");
   assert.match(account, /href="age-verification\.html"/);
 });
