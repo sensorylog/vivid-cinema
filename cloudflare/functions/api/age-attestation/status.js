@@ -13,9 +13,13 @@ export function onRequestOptions({ request, env }) {
 }
 
 export function onRequestGet({ request, env }) {
-  const origin = request.headers.get("Origin") || "";
+  const origin = request.headers.get("Origin") || new URL(request.url).origin;
   try {
     validateAgeOrigin(request, env);
+  } catch (error) {
+    return ageJson({ ok: false, code: "origin-not-allowed" }, error.status || 403, "", env);
+  }
+  try {
     getAgeAttestationConfig(env);
     return ageJson({ ok: true, available: true }, 200, origin, env);
   } catch {
