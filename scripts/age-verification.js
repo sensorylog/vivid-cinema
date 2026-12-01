@@ -58,7 +58,7 @@ async function checkAvailability() {
 async function showExistingEligibility(user) {
   const token = await getIdTokenResult(user, true);
   const expiry = Number(token.claims?.adultAdsExpiresAt || 0);
-  if (token.claims?.adultAdsEligible === true && expiry > Math.floor(Date.now() / 1000)) {
+  if (token.claims?.adultAdsEligible === true && token.claims?.adultAdsProvider === "yoti" && expiry > Math.floor(Date.now() / 1000)) {
     setStatus("Your age has already been verified. Adult-sponsored placements are enabled for this account.", "success");
     startButton.hidden = true;
     return true;
