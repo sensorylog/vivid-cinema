@@ -9,6 +9,7 @@ const params = new URLSearchParams(window.location.search);
 const callbackSessionId = params.get("sessionId") || "";
 const callbackState = params.get("state") || "";
 const cancelled = params.get("cancelled") === "1";
+let pendingVerification = null;
 
 function setStatus(message, state = "default") {
   if (!statusEl) return;
@@ -53,22 +54,33 @@ async function showExistingEligibility(user) {
 }
 
 async function completeVerification(user, sessionId, state) {
+  pendingVerification = { sessionId, state };
   setStatus("Checking your result securely with the verification provider…");
   for (let attempt = 0; attempt < 3; attempt++) {
     const { response, result } = await post("/api/age-attestation/complete", user, { sessionId, state });
     if (response.ok && result.ok === true && result.adultAdsEligible === true) {
       await user.getIdToken(true);
+      pendingVerification = null;
       setStatus("Age verified. Adult-sponsored placements are now enabled on your Vivid account.", "success");
       startButton.hidden = true;
-      return;
+      return true;
     }
-    if (response.status === 202 && result.pending === true && attempt < 2) {
-      setStatus("Your document check is still processing. Checking again shortly…");
-      await wait(5000);
-      continue;
+    if (response.status === 202 && result.pending === true) {
+      if (attempt < 2) {
+        setStatus("Your document check is still processing. Checking again shortly…");
+        await wait(5000);
+        continue;
+      }
+      setStatus("Your check is still processing. You can safely check its status again in a moment.");
+      startButton.hidden = false;
+      startButton.disabled = false;
+      startButton.textContent = "Check verification status";
+      return false;
     }
+    pendingVerification = null;
     throw new Error(result.message || "The provider has not confirmed an 18+ result. Adult placements remain locked.");
   }
+  return false;
 }
 
 async function initialize() {
@@ -114,6 +126,10 @@ startButton?.addEventListener("click", async () => {
   startButton.textContent = "Preparing secure check…";
   setStatus("Preparing your private age-verification session…");
   try {
+    if (pendingVerification) {
+      await completeVerification(user, pendingVerification.sessionId, pendingVerification.state);
+      return;
+    }
     const { response, result } = await post("/api/age-attestation/start", user, {});
     if (!response.ok || result.ok !== true || typeof result.verificationUrl !== "string") {
       throw new Error(result.message || "Age verification could not be started. Please retry.");
@@ -123,7 +139,7 @@ startButton?.addEventListener("click", async () => {
     console.error("Vivid age verification could not start:", error);
     setStatus(error.message || "Age verification could not be started. Please retry.", "error");
     startButton.disabled = false;
-    startButton.textContent = "Try secure verification again";
+    startButton.textContent = pendingVerification ? "Check verification status" : "Try secure verification again";
   }
 });
 
