@@ -31,9 +31,19 @@ async function isAdultAdsAllowed() {
   if (hasPrivacyOptOut()) return false;
   try {
     await waitForProfileGate();
-    return window.vividKidsMode !== true &&
-      document.documentElement.dataset.vividKids !== "true" &&
-      document.body?.dataset.vividKids !== "true";
+    if (window.vividKidsMode === true ||
+        document.documentElement.dataset.vividKids === "true" ||
+        document.body?.dataset.vividKids === "true") return false;
+    // The Firebase token is consulted only to suppress Kids profiles; it is
+    // not used as age verification or as a prerequisite for ordinary users.
+    const { auth } = await import("./firebase.js");
+    if (typeof auth.authStateReady === "function") await auth.authStateReady();
+    const user = auth.currentUser;
+    if (user && !user.isAnonymous) {
+      const token = await user.getIdTokenResult();
+      if (token.claims?.isKids === true) return false;
+    }
+    return true;
   } catch {
     return false;
   }
