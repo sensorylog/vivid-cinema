@@ -26,10 +26,10 @@ The secondary positions are inert until a separate zone is configured. Do not co
 Every native placement retains the visible "Sponsored" label. Ad creatives are never styled to impersonate Vivid movie cards or controls, and placements are kept outside playback surfaces. Native creative containers do not impose a maximum height or hide overflow, so provider creatives are not cropped.
 
 
-## Popunder (limited browser-side test)
+## Social Bar
 
-The supplied Adsterra Popunder tag is enabled for a cautious test on Home, Discover, Collections, For You, and Anime only. It is not loaded on the player, Watch Rooms, Live TV, authentication, account, or offline pages.
+The configured Adsterra Social Bar tag is enabled on approved browsing pages (Home, Discover, Collections, For You and Anime). It is excluded from Watch, Watch Rooms, Live TV, authentication, account, offline and Kids experiences. Browser Do Not Track and Global Privacy Control also suppress ad requests. Verify desktop and mobile behavior, including frequency and accidental redirects, before keeping the placement enabled.
 
-Vivid records the last tag-load time in local storage and will not load the tag again in that browser profile for 24 hours. If local storage is unavailable, it fails closed and does not load the tag. This is a **best-effort client-side tag-load limit, not a guaranteed impression cap**: after the script has loaded, Adsterra's own code may trigger more than one popunder. Browser storage can also be cleared or differ between browsers/devices. If the test produces more than one popunder in 24 hours, disable the feature immediately and ask Adsterra Support for a server-side frequency cap.
+## Popunder
 
-The feature can be stopped immediately by setting `popunder.enabled` to `false`. The provider script origin `https://aarems.org` is allowed in the site's script and connection CSP directives. Verify browser console/network behavior and test on desktop and mobile before keeping the experiment live. Never attach the tag to play, download, login, or other interface controls.
+Popunder/redirect advertising is not active in the current implementation. The repository contains no verified Adsterra Popunder script URL or complete tag, so do not infer one from an allowed host or reuse the Social Bar tag. Enable it only after the exact current tag is supplied from the Adsterra publisher dashboard and reviewed for frequency controls, protected-page exclusions and navigation safety.
