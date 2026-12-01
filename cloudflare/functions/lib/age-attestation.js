@@ -1,4 +1,5 @@
-import { verifyFirebaseIdToken, mergeFirebaseCustomUserClaims } from "./firebase-token-verification.js";
+import { verifyFirebaseIdToken } from "./firebase-token-verification.js";
+import { AdminAuthApiClient, ServiceAccountCredential } from "firebase-auth-cloudflare-workers";
 import { allowedOrigin, jsonResponse, AnimePremiumError } from "./anime-premium-service.js";
 
 const PROJECT_ID = "vivid-cinema";
@@ -226,12 +227,25 @@ export function isPassingYotiAgeResult(result, sessionId, config, state) {
     createdAt <= (state.expiresAt + 60) * 1000;
 }
 
+export function mergeAdultAdsClaims(existingClaims, updates) {
+  const existing = existingClaims && typeof existingClaims === "object" && !Array.isArray(existingClaims)
+    ? existingClaims : {};
+  return { ...existing, ...updates };
+}
+
 export async function grantAdultAdsEligibility(uid, config, now = Date.now()) {
   const issuedAt = Math.floor(now / 1000);
   const expiresAt = issuedAt + 365 * 24 * 60 * 60;
-  await mergeFirebaseCustomUserClaims(config.projectId, uid, {
+  const credential = new ServiceAccountCredential(JSON.stringify(config.serviceAccount));
+  const admin = AdminAuthApiClient.getOrInitialize(config.projectId, credential);
+  const account = await admin.getAccountInfoByUid(uid);
+  if (!account || account.disabled === true) {
+    throw new AgeAttestationError(404, "firebase-account-not-found", "The Vivid account could not be confirmed.");
+  }
+  const customClaims = mergeAdultAdsClaims(account.customClaims, {
     adultAdsEligible: true,
     adultAdsExpiresAt: expiresAt
-  }, config.serviceAccount);
+  });
+  await admin.setCustomUserClaims(uid, customClaims);
   return { issuedAt, expiresAt };
 }
