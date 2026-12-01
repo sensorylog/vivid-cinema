@@ -37,6 +37,9 @@ export function getAgeAttestationConfig(env) {
       !serviceAccount.client_email || !serviceAccount.private_key) {
     throw new AgeAttestationError(503, "firebase-not-configured", "Vivid's secure account service is not configured correctly.");
   }
+  if (String(env.AGE_ATTESTATION_LEGAL_APPROVAL || "").toLowerCase() !== "true") {
+    throw new AgeAttestationError(503, "age-legal-review-pending", "Age verification is not enabled yet. Please try again later.");
+  }
   const apiKey = String(env.YOTI_AGE_API_KEY || "");
   const sdkId = String(env.YOTI_AGE_SDK_ID || "");
   const stateSecret = String(env.AGE_ATTESTATION_STATE_SECRET || "");
