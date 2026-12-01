@@ -158,11 +158,12 @@ test("the age verification page is private, index-excluded and not wired to ads"
 });
 
 
-test("age verification is served from the static shell and calls the Cloudflare Pages API", async () => {
+test("age verification callback is network-only and its assets are cached separately", async () => {
   const worker = await readFile(new URL("../service-worker.js", import.meta.url), "utf8");
   const client = await readFile(new URL("../scripts/age-verification.js", import.meta.url), "utf8");
-  assert.match(worker, /vivid-cinema-shell-v409/);
-  assert.match(worker, /\.\/age-verification\.html/);
+  assert.match(worker, /vivid-cinema-shell-v410/);
+  assert.doesNotMatch(worker, /"\.\/age-verification\.html"/);
+  assert.match(worker, /age-verification\\.html\$\/.test\(url\.pathname\)/);
   assert.match(worker, /\.\/styles\/vivid-age-verification\.css/);
   assert.match(worker, /\.\/scripts\/age-verification\.js/);
   assert.match(client, /AGE_API_ORIGIN = "https:\/\/vivid-cinema\.pages\.dev"/);
