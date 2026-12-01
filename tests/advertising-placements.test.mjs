@@ -319,3 +319,12 @@ test("adult sponsored third-party requests are lazy-loaded near the viewport", a
   assert.match(adultAds, /rootMargin: "420px 0px"/);
   assert.match(adultAds, /if \(!slot\.isConnected \|\| slot\.dataset\.adRequested === "true"\) return/);
 });
+
+
+test("cookie disclosure matches adult ad behaviour and no longer describes a verification gate", async () => {
+  const cookies = await readFile(path.join(root, "cookies.html"), "utf8");
+  assert.match(cookies, /blurred by default/);
+  assert.match(cookies, /explicitly search for sexual-content titles/);
+  assert.match(cookies, /Do Not Track or Global Privacy Control/);
+  assert.doesNotMatch(cookies, /trusted server-side 18\+ verification|age-verification integration|Yoti/i);
+});
