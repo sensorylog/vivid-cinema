@@ -268,16 +268,16 @@ export async function fetchYotiAgeResult(sessionId, config) {
 }
 
 export function isPassingYotiAgeResult(result, sessionId, config, state) {
-  const methods = new Set(["DOC_SCAN", "DIGITAL_ID", "AGE_ESTIMATION"]);
+  const methodThresholds = { DOC_SCAN: 18, DIGITAL_ID: 18, AGE_ESTIMATION: 21 };
+  const method = String(result?.method || "").toUpperCase();
   const createdAt = Date.parse(result?.created_at || "");
   return result?.id === sessionId &&
     result?.sdk_id === config.sdkId &&
     result?.reference_id === state.referenceId &&
     result?.type === "OVER" &&
     result?.status === "COMPLETE" &&
-    Number.isFinite(Number(result?.age)) &&
-    Number(result.age) >= 18 &&
-    methods.has(String(result?.method || "").toUpperCase()) &&
+    Number(result?.age) === methodThresholds[method] &&
+    Object.hasOwn(methodThresholds, method) &&
     Number.isFinite(createdAt) &&
     createdAt >= (state.issuedAt - 60) * 1000 &&
     createdAt <= (state.expiresAt + 60) * 1000;
