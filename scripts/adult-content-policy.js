@@ -5,7 +5,8 @@ const ADULT_SEARCH_PATTERNS = Object.freeze([
   /\berotic(?:\s+(?:film|films|movie|movies|series|show|shows|titles?))?\b/i,
   /\bxxx\b/i,
   /\bhentai\b/i,
-  /\b(?:sexual|sexually explicit)\s+(?:content|films|movies|titles|anime)\b/i
+  /\b(?:sexual|sexually explicit|sex)\s+(?:content|films|movies|titles|anime)\b/i,
+  /\bnude\s+(?:films|movies|titles|anime)\b/i
 ]);
 
 export function isExplicitSexualSearchIntent(query = "") {
