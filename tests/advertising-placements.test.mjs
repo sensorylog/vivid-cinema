@@ -279,3 +279,15 @@ test("only explicit sexual searches with adult catalogue matches are unblurred",
   assert.match(adultAds, /mountAdultBanner\("search", \{ blurred: !explicitAdultSearch \}\)/);
   assert.match(adultAds, /Title details are ordinary browsing context: always blurred/);
 });
+
+
+test("all intended adult-sponsored browsing surfaces load the gated controller", async () => {
+  const pages = ["home.html", "discover.html", "collection.html", "for-you.html", "anime.html", "news.html", "person.html", "title.html"];
+  for (const page of pages) {
+    const html = await readFile(path.join(root, page), "utf8");
+    assert.match(html, /scripts\/adult-advertising\.js/, page + " must load the gated adult controller");
+    assert.match(html, /vivid-advertising\.css\?v=/, page + " must load adult creative styling");
+  }
+  const searchPage = await readFile(path.join(root, "scripts", "search-page.js"), "utf8");
+  assert.match(searchPage, /from "\.\/adult-advertising\.js"/);
+});
