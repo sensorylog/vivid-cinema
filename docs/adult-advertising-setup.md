@@ -17,11 +17,11 @@ Vivid keeps this Adsterra 468×60 unit separate from ordinary native/display pla
 - On Search, adult inventory appears only when the query explicitly expresses sexual-content intent and at least one returned catalogue result carries the source adult flag. In that context the creative is unblurred.
 - Non-explicit searches do not load adult inventory. Ratings such as R, TV-MA or NC-17 alone are not a qualifying signal.
 - Watch, Watch Rooms, authentication, account, donation, Kids and playback surfaces are excluded.
-- Kids profiles and browser Do Not Track or Global Privacy Control signals suppress adult-ad requests.
+- Kids profiles and browser Do Not Track or Global Privacy Control signals suppress all Vivid advertising requests.
 - No age-verification provider, age claim, checkbox or profile field is part of this implementation.
 
 ## Creative presentation
 
-The 468×60 iframe is placed in a compact, labelled Sponsored slot near the bottom of an eligible surface. On narrow screens the creative is scaled proportionally to fit without horizontal scrolling. The reveal control covers the blurred iframe and prevents interaction with it until the user deliberately reveals it. Revealing one creative does not persist a site-wide preference.
+The 468×60 iframe is placed in a compact, labelled Sponsored slot near the bottom of an eligible surface and requested lazily as the slot approaches the viewport. On narrow screens the creative is scaled proportionally to fit without horizontal scrolling. The reveal control covers the blurred iframe and prevents interaction with it until the user deliberately reveals it. Revealing one creative does not persist a site-wide preference.
 
 No popunder, autoplay, sticky overlay, forced redirect, intrusive warning or playback interruption is used. Adult inventory remains separate from standard Adsterra placements. Live creative rendering must still be verified in a deployed browser; automated tests can validate the placement and interaction logic but cannot certify the third-party creative itself.
