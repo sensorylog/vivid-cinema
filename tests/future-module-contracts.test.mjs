@@ -767,7 +767,7 @@ test("Vivid legal and trust pages accurately describe current product practices"
   assert.ok(privacy.includes("does not automatically remove every historical contribution"));
   assert.ok(privacy.includes("Formspree"));
   assert.ok(!privacy.includes("Adcash Autotag"));
-  assert.ok(cookies.includes("Adult-sponsored creatives may appear on approved ordinary browsing surfaces, are blurred by default"));
+  assert.ok(cookies.includes("Adult-sponsored creatives use a 300×250 placement on approved ordinary browsing surfaces. They are blurred by default"));
   assert.ok(!cookies.includes("Vivid uses Adcash Autotag"));
   assert.ok(terms.includes("Retired community features"));
   assert.ok(terms.includes("former community, Watch Rooms and Cinema Clubs experiences have been retired"));
