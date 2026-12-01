@@ -258,7 +258,7 @@ test("adult eligibility remains fail-closed and requires a trusted server claim"
   const adultAds = await readFile(path.join(root, "scripts", "adult-advertising.js"), "utf8");
   assert.match(adultAds, /if \(!user \|\| user\.isAnonymous\) return false/);
   assert.match(adultAds, /getIdTokenResult\(true\)/);
-  assert.match(adultAds, /token\.claims\?\.adultAdsEligible === true && Number\(token\.claims\?\.adultAdsExpiresAt/);
+  assert.match(adultAds, /token\.claims\?\.adultAdsEligible === true && token\.claims\?\.adultAdsProvider === "yoti" && Number\(token\.claims\?\.adultAdsExpiresAt/);
   assert.match(adultAds, /catch \{\s*return false;/);
   assert.doesNotMatch(adultAds, /localStorage|sessionStorage.*adultAdsEligible/);
 });
