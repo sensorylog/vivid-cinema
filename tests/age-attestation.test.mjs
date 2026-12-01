@@ -137,7 +137,8 @@ test("provider secrets are mandatory and eligibility is written only by Firebase
       private_key: "server-only-test-key"
     })
   };
-  assert.throws(() => getAgeAttestationConfig(env), error => error.code === "age-provider-not-configured");
+  assert.throws(() => getAgeAttestationConfig(env), error => error.code === "age-legal-review-pending");
+  assert.throws(() => getAgeAttestationConfig({ ...env, AGE_ATTESTATION_LEGAL_APPROVAL: "true" }), error => error.code === "age-provider-not-configured");
   const source = await readFile(new URL("../cloudflare/functions/lib/age-attestation.js", import.meta.url), "utf8");
   assert.match(source, /AdminAuthApiClient\.getOrInitialize/);
   assert.match(source, /admin\.setCustomUserClaims\(uid, customClaims\)/);
