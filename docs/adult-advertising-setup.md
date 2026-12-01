@@ -14,7 +14,6 @@ Phase 1 must remain fail-closed while the production age-attestation service is 
 Vivid keeps this Adsterra 468×60 unit separate from ordinary native/display placements. The client loads it only when all applicable checks pass:
 
 - Every eligible surface requires the signed-in Firebase ID token to contain the server-issued custom claim `adultAdsEligible: true`. Search placements are unblurred only for an unambiguous explicit-sexual-content query with a returned TMDB `adult: true` result; all other placements remain blurred until tapped.
-- The signed-in Firebase ID token contains the server-issued custom claim `adultAdsEligible: true`.
 - The active profile is not a Kids profile and the browser has not signalled Do Not Track / Global Privacy Control.
 - Adult inventory is available on approved ordinary browsing surfaces (Home, Discover, Collections, For You, Anime, Newsroom, Cast & Crew, and Title Details) and Search. Ordinary browsing placements are blurred by default and reveal only after a deliberate tap. Search placements are unblurred only when the query has explicit sexual intent and the returned catalogue includes an explicitly adult item. All Watch pages, Watch Rooms, authentication, account, donation, Kids and playback surfaces are excluded.
 
