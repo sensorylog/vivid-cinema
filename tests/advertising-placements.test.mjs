@@ -248,7 +248,7 @@ test("adult inventory is not loaded by authentication, account, donation, playba
   ];
   for (const page of excludedPages) {
     const html = await readFile(path.join(root, page), "utf8");
-    assert.doesNotMatch(html, /scripts\\/adult-advertising\\.js/, `${page} must not load adult advertising`);
+    assert.doesNotMatch(html, /scripts\/adult-advertising\.js/, `${page} must not load adult advertising`);
   }
 });
 
