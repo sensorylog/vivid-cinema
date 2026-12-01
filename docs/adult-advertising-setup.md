@@ -23,6 +23,7 @@ Vivid uses **Yoti Age Verification Service** as the first production provider ad
 
 The Cloudflare Pages Functions implement two authenticated endpoints:
 
+- `GET /api/age-attestation/status` returns only whether the feature is enabled; it never reveals which configuration item is missing.
 - `POST /api/age-attestation/start` verifies the Firebase account, creates a short-lived Yoti session and returns the hosted verification URL.
 - `POST /api/age-attestation/complete` retrieves the result directly from Yoti using server credentials, checks the session ID, SDK ID, random reference, `OVER` threshold, final `COMPLETE` status, age result and accepted method, then sets the Firebase custom claim.
 
