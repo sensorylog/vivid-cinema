@@ -1,5 +1,16 @@
 # Adult-sponsored inventory setup
 
+## Delivery plan
+
+All three phases are delivered together in one pull request. No phase is merged or deployed independently.
+
+1. **Phase 1 — Safety foundation:** isolate adult inventory, enforce page exclusions, preserve server-issued age eligibility, and add regression coverage.
+2. **Phase 2 — Presentation and controls:** blurred-by-default adult creatives on ordinary browsing surfaces with explicit tap-to-reveal; unblurred creatives only for eligible explicit adult searches.
+3. **Phase 3 — Integration and verification:** placement coverage, responsive behaviour, privacy, performance, and full regression checks.
+
+Phase 1 must remain fail-closed while the production age-attestation service is not provisioned. The presence of UI or an account profile field is never proof of age.
+
+
 Vivid keeps this Adsterra 468×60 unit separate from ordinary native/display placements. The client loads it only when all applicable checks pass:
 
 - Search uses an unambiguous adult-film query and returned catalogue metadata marks a result with TMDB's explicit `adult: true` flag; or the current title has that flag.
