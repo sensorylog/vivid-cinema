@@ -1,9 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { generateKeyPairSync } from "node:crypto";
 import {
   createAgeAttestationState, verifyAgeAttestationState, isPassingYotiAgeResult,
-  createYotiAgeSession, grantAdultAdsEligibility
+  createYotiAgeSession
 } from "../cloudflare/functions/lib/age-attestation.js";
 import { mergeAdultAdsClaims } from "../cloudflare/functions/lib/age-attestation.js";
 import { onRequestPost as startAgeAttestation } from "../cloudflare/functions/api/age-attestation/start.js";
@@ -34,7 +33,7 @@ test("age attestation state is signed, short-lived and bound to one Firebase acc
     error => error.code === "invalid-age-state" || error.code === "expired-age-state"
   );
   await assert.rejects(
-    verifyAgeAttestationState(state.slice(0, -1) + (state.endsWith("A") ? "B" : "A"), { uid, secret, now: now + 1000 }),
+    verifyAgeAttestationState((state.startsWith("A") ? "B" : "A") + state.slice(1), { uid, secret, now: now + 1000 }),
     error => error.code === "invalid-age-state"
   );
   await assert.rejects(
