@@ -28,7 +28,7 @@ export function validateAgeOrigin(request, env) {
 export function getAgeAttestationConfig(env) {
   let serviceAccount;
   try {
-    serviceAccount = JSON.parse(String(env.FIREBASE_SERVICE_ACCOUNT_JSON || ""));
+    serviceAccount = JSON.parse(String(env.AGE_ATTESTATION_FIREBASE_SERVICE_ACCOUNT_JSON || ""));
   } catch {
     throw new AgeAttestationError(503, "firebase-not-configured", "Vivid's secure account service is not configured.");
   }
