@@ -71,7 +71,7 @@ test("browsing pages use cache-busted advertising assets", async () => {
   for (const page of ["home.html", "discover.html", "collection.html", "anime.html", "for-you.html"]) {
     const html = await readFile(path.join(root, page), "utf8");
     assert.match(html, /styles\/vivid-advertising\.css\?v=5/);
-    assert.match(html, /scripts\/advertising\.js\?v=12/);
+    assert.match(html, /scripts\/advertising\.js\?v=13/);
   }
 });
 
