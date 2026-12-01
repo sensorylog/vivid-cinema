@@ -17,17 +17,35 @@ Vivid keeps this Adsterra 468×60 unit separate from ordinary native/display pla
 - The active profile is not a Kids profile and the browser has not signalled Do Not Track / Global Privacy Control.
 - Adult inventory is available on approved ordinary browsing surfaces (Home, Discover, Collections, For You, Anime, Newsroom, Cast & Crew, and Title Details) and Search. Ordinary browsing placements are blurred by default and reveal only after a deliberate tap. Search placements are unblurred only when the query has explicit sexual intent and the returned catalogue includes an explicitly adult item. All Watch pages, Watch Rooms, authentication, account, donation, Kids and playback surfaces are excluded.
 
-## Cloudflare age-proof integration (not yet provisioned)
+## Age verification provider integration
 
-The intended privacy-preserving provider is **Cloudflare Privacy Pass attribute attestation**, not Turnstile alone. Cloudflare documents an age-attribute deployment in which Cloudflare operates the Attester and Issuer and Vivid remains the Origin. A production Privacy Pass deployment is a managed Cloudflare engagement, not a self-serve Turnstile setting. It requires Cloudflare to provision an issuer and work with Vivid on the attester, client flow, issuer authentication, and origin-side token redemption.
+Vivid uses **Yoti Age Verification Service** as the first production provider adapter. The hosted provider flow offers global age estimation and document-scan verification, and returns a server-side result for an `OVER 18` check. Yoti receives the evidence needed for the selected method; Vivid does not upload, store, or receive the user's ID image, selfie, or date of birth. See the provider's [Age Verification overview](https://developers.yoti.com/age-verification) and [result API](https://developers.yoti.com/age-verification/results).
 
-Turnstile may be used as an anti-bot signal inside an attestation flow, but a successful Turnstile Siteverify response only confirms a browser challenge passed; it does **not** establish that a visitor is 18+. Never mint `adultAdsEligible` from Turnstile success alone.
+The Cloudflare Pages Functions implement two authenticated endpoints:
 
-Until Cloudflare provisions the production age-attribute deployment and Vivid verifies redeemed age proofs server-side, do not set `adultAdsEligible`. Do not set it from client-side JavaScript, a checkbox, localStorage, a user-editable profile field, or Kids Mode being disabled. The adult creative remains fail-closed and no adult-provider request is sent.
+- `POST /api/age-attestation/start` verifies the Firebase account, creates a short-lived Yoti session and returns the hosted verification URL.
+- `POST /api/age-attestation/complete` retrieves the result directly from Yoti using server credentials, checks the session ID, SDK ID, random reference, `OVER` threshold, final `COMPLETE` status, age result and accepted method, then sets the Firebase custom claim.
 
-Operational prerequisite: contact Cloudflare to request a Privacy Pass attribute-attestation deployment for an `age_over_18` claim. Configure the resulting issuer/attester endpoints, public verification keys, and any required mTLS credentials as server-side Cloudflare secrets/bindings only. Never put issuer secrets or mTLS credentials in frontend code, Firebase custom claims, or this repository.
+The callback state is signed by a Cloudflare secret and bound to a keyed hash of the Firebase UID. The Yoti reference contains no account identifier. Firebase custom claims are merged rather than overwritten. A successful result grants `adultAdsEligible: true` for 365 days; the client requires both the claim and an unexpired server-set `adultAdsExpiresAt`. Pending, failed, mismatched, expired or unavailable verification never grants eligibility.
 
-The external Adsterra creative tag is loaded on demand from `https://bancadeltempoidea.org/22/d7eb6eecb2e0385e9cc5c79f07aad65c`; it is not added to the service-worker precache, shared ad runtime, or ordinary Adsterra placement configuration.
+### Required Cloudflare Pages secrets
+
+Configure these as **Cloudflare Pages production secrets**, not repository variables or frontend settings:
+
+- `YOTI_AGE_API_KEY` — API key generated in Yoti Hub.
+- `YOTI_AGE_SDK_ID` — Age Verification service SDK ID from Yoti Hub.
+- `AGE_ATTESTATION_STATE_SECRET` — a cryptographically random secret of at least 32 bytes.
+- `FIREBASE_SERVICE_ACCOUNT_JSON` — existing Vivid service-account JSON, with Identity Toolkit user-update permission.
+- `FIREBASE_PROJECT_ID` — `vivid-cinema` (or the existing configured value).
+
+The Firebase service account needs permission to look up users and update Firebase Auth custom claims (`firebaseauth.users.get` and `firebaseauth.users.update`). Never place Yoti API keys, Firebase private keys or the state-signing secret in source control.
+
+Yoti requires organisation onboarding and API credentials before the hosted flow can be used. Until all required secrets are configured, the API returns a controlled unavailable response and adult advertising remains disabled. Turnstile remains a separate anti-bot/App Check control; passing it is never treated as proof of age.
+
+### Cloudflare Privacy Pass option
+
+Cloudflare Privacy Pass attribute attestation remains the preferred future privacy enhancement. Its production age-attribute deployment is a managed Cloudflare engagement that requires Cloudflare to provision the issuer and coordinate the attester, client flow and origin redemption. It is not a self-serve Turnstile feature. The Yoti adapter provides a deployable age-check path while that separate Cloudflare engagement is unavailable. See [Cloudflare's deployment model](https://developers.cloudflare.com/privacy-pass/concepts/deployment-models/) and [production deployment requirements](https://developers.cloudflare.com/privacy-pass/production-deployment-testing/).
+
 
 ## Creative presentation
 
