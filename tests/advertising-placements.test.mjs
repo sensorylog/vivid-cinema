@@ -222,6 +222,7 @@ test("adult creative is available on approved browsing pages and excluded from W
   assert.match(titleHtml, /scripts\/adult-advertising\.js/);
   assert.doesNotMatch(watchHtml, /scripts\/adult-advertising\.js/);
   assert.match(adultAds, /"landing", "home", "discover", "collection", "for-you", "anime", "news", "person", "title"/);
+  assert.match(adultAds, /document\.body\?\.dataset\.vividPage === "landing" \|\| window\.vividProfileGateReady === true/);
   assert.doesNotMatch(adultAds, /vivid:watch-title-ready|mountAdultBanner\("watch"\)/);
 });
 
