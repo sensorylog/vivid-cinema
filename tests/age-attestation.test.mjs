@@ -109,10 +109,10 @@ test("adult eligibility claim merging preserves existing Firebase custom claims"
   });
 });
 
-test("eligibility expiry is set to exactly one year", () => {
-  const issuedAt = Math.floor(Date.UTC(2026, 11, 1, 12) / 1000);
-  const expiresAt = issuedAt + 365 * 24 * 60 * 60;
-  assert.equal(expiresAt - issuedAt, 365 * 24 * 60 * 60);
+test("eligibility expiry is set to exactly one year", async () => {
+  const source = await readFile(new URL("../cloudflare/functions/lib/age-attestation.js", import.meta.url), "utf8");
+  assert.match(source, /const expiresAt = issuedAt \+ 365 \* 24 \* 60 \* 60/);
+  assert.match(source, /adultAdsExpiresAt: expiresAt/);
 });
 
 test("age session endpoint fails closed when Yoti credentials are not configured", async () => {
@@ -145,6 +145,8 @@ test("provider secrets are mandatory and eligibility is written only by Firebase
   assert.match(source, /AdminAuthApiClient\.getOrInitialize/);
   assert.match(source, /admin\.setCustomUserClaims\(uid, customClaims\)/);
   assert.match(source, /adultAdsProvider: "yoti"/);
+  assert.match(source, /claims\.email_verified !== true/);
+  assert.match(source, /claims\.isKids === true \|\| \(claims\.profileId && claims\.profileId !== "owner"\)/);
   const tokenHelper = await readFile(new URL("../cloudflare/functions/lib/firebase-token-verification.js", import.meta.url), "utf8");
   assert.match(tokenHelper, /const oauthCache = new Map\(\)/);
   assert.match(tokenHelper, /oauthCache\.get\(cacheKey\)/);
