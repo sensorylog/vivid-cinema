@@ -256,15 +256,17 @@ test("adult inventory is not loaded by authentication, account, donation, playba
 });
 
 
-test("adult sponsored browsing creatives are blurred by default and reveal only on explicit tap", async () => {
+test("adult sponsored browsing creatives use a clear sensitive-content notice and deliberate view action", async () => {
   const adultAds = await readFile(path.join(root, "scripts", "adult-advertising.js"), "utf8");
   const style = await readFile(path.join(root, "styles", "vivid-advertising.css"), "utf8");
   assert.match(adultAds, /function setCreativeBlur\(slot, blurred\)/);
-  assert.match(adultAds, /textContent = "Tap to reveal"/);
+  assert.match(adultAds, /Explicit content/);
+  assert.match(adultAds, /View content/);
+  assert.match(adultAds, /Vivid has blurred this adult-sponsored content/);
   assert.match(adultAds, /slot\.dataset\.adBlurred = "false"/);
   assert.match(adultAds, /mountAdultBanner\(page, \{ blurred: true \}\)/);
   assert.match(style, /\[data-ad-blurred="true"\][\s\S]*?iframe/);
-  assert.match(style, /vivid-adult-sponsored__reveal/);
+  assert.match(style, /vivid-adult-sponsored__sensitive/);
 });
 
 test("only explicit sexual searches with adult catalogue matches are unblurred", async () => {
@@ -329,4 +331,16 @@ test("cookie disclosure matches adult ad behaviour and no longer describes a ver
   assert.match(cookies, /explicitly search for sexual-content titles/);
   assert.match(cookies, /Do Not Track or Global Privacy Control/);
   assert.doesNotMatch(cookies, /trusted server-side 18\+ verification|age-verification integration|Yoti/i);
+});
+
+
+test("adult sponsored inventory uses the supplied responsive 300x250 Adsterra unit", async () => {
+  const adultAds = await readFile(path.join(root, "scripts", "adult-advertising.js"), "utf8");
+  const style = await readFile(path.join(root, "styles", "vivid-advertising.css"), "utf8");
+  assert.match(adultAds, /key: "3365f2ab8b27755134ccdf4d3c3c9d34"/);
+  assert.match(adultAds, /src: "https:\\/\\/bancadeltempoidea\\.org\\/22\\/3365f2ab8b27755134ccdf4d3c3c9d34"/);
+  assert.match(adultAds, /width: 300,[\\s\\S]*?height: 250/);
+  assert.match(style, /width: 300px !important/);
+  assert.match(style, /height: 250px !important/);
+  assert.match(style, /vivid-adult-sponsored__sensitive-action/);
 });
