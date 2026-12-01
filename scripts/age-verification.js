@@ -1,6 +1,7 @@
 import { auth } from "./firebase.js";
 import { getIdTokenResult } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
-import { getCloudflareApiUrl } from "./cloudflare-api.js";
+
+const AGE_API_ORIGIN = "https://vivid-cinema.pages.dev";
 
 const statusEl = document.getElementById("age-status");
 const startButton = document.getElementById("age-start");
@@ -24,9 +25,9 @@ async function post(endpoint, user, payload = {}) {
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), 15000);
   try {
-    const response = await fetch(getCloudflareApiUrl(endpoint), {
+    const response = await fetch(new URL(endpoint, AGE_API_ORIGIN).toString(), {
       method: "POST",
-      credentials: "same-origin",
+      credentials: "omit",
       cache: "no-store",
       headers: { Authorization: "Bearer " + idToken, "Content-Type": "application/json" },
       body: JSON.stringify(payload),
