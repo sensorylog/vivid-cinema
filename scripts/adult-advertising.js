@@ -73,7 +73,6 @@ function setCreativeBlur(slot, blurred) {
   reveal.className = "vivid-adult-sponsored__sensitive";
   reveal.setAttribute("aria-label", "View adult-sponsored content");
   reveal.innerHTML = '<span class="vivid-adult-sponsored__sensitive-icon" aria-hidden="true">◉</span><strong>Explicit content</strong><span class="vivid-adult-sponsored__sensitive-copy">Vivid has blurred this adult-sponsored content to help protect your browsing experience.</span><span class="vivid-adult-sponsored__sensitive-action">View content</span>';
-  reveal.setAttribute("aria-describedby", "");
   reveal.addEventListener("click", () => {
     slot.dataset.adBlurred = "false";
     slot.dataset.adRevealed = "true";
