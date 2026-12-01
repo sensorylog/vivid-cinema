@@ -142,7 +142,7 @@ test("new sponsored display pages load the shared ad runtime and responsive styl
   for (const page of ["index.html", "news.html", "person.html", "title.html"]) {
     const html = await readFile(path.join(root, page), "utf8");
     assert.ok(html.includes(`vivid-advertising.css?v=${"4"}`), `${page} is missing sponsored ad styling`);
-    assert.ok(html.includes("scripts/advertising.js?v=11"), `${page} is missing the shared ad runtime`);
+    assert.ok(html.includes("scripts/advertising.js?v=12"), `${page} is missing the shared ad runtime`);
   }
 });
 
