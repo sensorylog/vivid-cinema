@@ -1,7 +1,6 @@
 import { searchIntelligently, getRecentSearches, getRecentSearchOwner, rememberSearch, clearRecentSearches } from "./search.js";
 import { filterAllowedTitles } from "./parental-controls.js";
 import { isExplicitSexualSearchIntent } from "./adult-content-policy.js";
-import { isVerifiedAdultAdsEligible } from "./adult-advertising.js";
 
 const input = document.getElementById("search-page-input");
 const clear = document.getElementById("search-page-clear");
@@ -130,7 +129,7 @@ async function runSearch(value, { append = false } = {}) {
   }
   const requestedPage = append ? currentPage + 1 : 1;
   try {
-    const includeAdult = isExplicitSexualSearchIntent(query) && await isVerifiedAdultAdsEligible();
+    const includeAdult = isExplicitSexualSearchIntent(query);
     const result = await searchIntelligently(query, { limit: PAGE_SIZE, page: requestedPage, includeAdult });
     if (query !== currentQuery) return;
     if (!append && !isExplicitSexualSearchIntent(query)) rememberSearch(query, searchOwnerAtStart);
