@@ -30,6 +30,10 @@ Every native placement retains the visible "Sponsored" label. Ad creatives are n
 
 The configured Adsterra Social Bar tag is enabled on approved browsing pages (Home, Discover, Collections, For You and Anime). It is excluded from Watch, Watch Rooms, Live TV, authentication, account, offline and Kids experiences. Browser Do Not Track and Global Privacy Control also suppress ad requests. Verify desktop and mobile behavior, including frequency and accidental redirects, before keeping the placement enabled.
 
-## Popunder
+## Popunder / redirect
 
-Popunder/redirect advertising is not active in the current implementation. The repository contains no verified Adsterra Popunder script URL or complete tag, so do not infer one from an allowed host or reuse the Social Bar tag. Enable it only after the exact current tag is supplied from the Adsterra publisher dashboard and reviewed for frequency controls, protected-page exclusions and navigation safety.
+The supplied Adsterra tag is enabled on the same approved browsing pages as the Social Bar: Home, Discover, Collections, For You and Anime. It is never initialized on Watch/player, Live TV, authentication, account, offline or Kids experiences. Browser Do Not Track and Global Privacy Control opt-outs suppress it.
+
+To reduce surprise and repeat redirects, Vivid waits for a **trusted click on non-interactive page content** before requesting the provider script. Clicks on links, buttons, form controls, media, embeds and elements marked `data-no-popunder` do not trigger the load. Vivid stores a rolling browser-local cap of **one tag load per 24 hours and at most three loads in seven days**. If local storage is unavailable or malformed, the feature fails closed. The cap limits Vivid's script requests; it cannot guarantee the number of popunders after Adsterra's external code has loaded. Provider-side frequency capping should also be enabled in the Adsterra dashboard. Test real desktop/mobile behavior and disable the placement if users experience repeated or unexpected redirects.
+
+Never attach this tag to play, download, login, search-submit, navigation or other interface controls. The provider's own behavior is third-party code and cannot be fully constrained by Vivid once loaded.
