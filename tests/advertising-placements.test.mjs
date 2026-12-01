@@ -74,12 +74,20 @@ test("browsing pages use cache-busted advertising assets", async () => {
   }
 });
 
-test("HilltopAds popunder and Prizefamily display provider are fully removed", async () => {
+test("Adsterra popunder is gated and legacy ad providers remain removed", async () => {
   const advertising = await readFile(path.join(root, "scripts", "advertising.js"), "utf8");
   const worker = await readFile(path.join(root, "service-worker.js"), "utf8");
   const privacy = await readFile(path.join(root, "privacy.html"), "utf8");
   const cookies = await readFile(path.join(root, "cookies.html"), "utf8");
-  assert.doesNotMatch(advertising, /popunder: Object|function loadPopunder|loadPopunder\(page\)|scripts\/providers\/hilltopads-vivid-cinema-sponsored/i);
+  assert.match(advertising, /function loadPopunderAfterEligibleClick\(\)/);
+  assert.match(advertising, /https:\/\/aarems\.org\/1\/afc16a6f6fd987b460882c312398d244/);
+  assert.match(advertising, /minimumIntervalMs: 24 \* 60 \* 60 \* 1000/);
+  assert.match(advertising, /maxLoadsPerWindow: 3/);
+  assert.match(advertising, /document\.addEventListener\("click", onEligibleClick, true\)/);
+  assert.match(advertising, /a, button, input, select, textarea, label, summary, video, audio, iframe/);
+  assert.match(advertising, /if \(!target \|\| target\.closest\(/);
+  assert.match(advertising, /loadPopunderAfterEligibleClick\(\)/);
+  assert.doesNotMatch(advertising, /scripts\/providers\/hilltopads-vivid-cinema-sponsored/i);
   assert.doesNotMatch(advertising, /src:\s*"https:\/\/prizefamily\.com/i);
   assert.doesNotMatch(worker, /hilltopads-vivid-cinema-sponsored/);
   assert.doesNotMatch(privacy + cookies, /HilltopAds|Prizefamily/i);
@@ -136,6 +144,7 @@ test("premium sponsored display placements are limited to landing, newsroom, cas
   assert.match(advertising, /navigator\.doNotTrack === "1"/);
   assert.ok(advertising.includes('page !== "landing" && window.vividProfileGateReady !== true'));
   assert.match(advertising, /socialBar: true/);
+  assert.match(advertising, /POPUNDER_CONFIG/);
   assert.match(style, /vivid-sponsored-display-slot/);
   assert.ok(!style.includes("overflow: hidden"));
 });
@@ -153,7 +162,7 @@ test("Adsterra display provider is covered by CSP and current service-worker cac
   const worker = await readFile(path.join(root, "service-worker.js"), "utf8");
   assert.ok(headers.includes("https://bancadeltempoidea.org"));
   assert.ok(!headers.includes("https://prizefamily.com"));
-  assert.ok(worker.includes("vivid-cinema-shell-v412"));
+  assert.ok(worker.includes("vivid-cinema-shell-v414"));
   assert.ok(worker.includes("scripts/advertising.js?v=12"));
   assert.ok(!worker.includes("hilltopads-vivid-cinema-sponsored"));
 });
