@@ -1,5 +1,4 @@
 import { verifyFirebaseIdToken } from "./firebase-token-verification.js";
-import { AdminAuthApiClient, ServiceAccountCredential } from "firebase-auth-cloudflare-workers";
 import { allowedOrigin, jsonResponse, AnimePremiumError } from "./anime-premium-service.js";
 
 const PROJECT_ID = "vivid-cinema";
@@ -55,7 +54,11 @@ export async function requireAgeAttestationUser(request, config) {
   try {
     claims = await verifyFirebaseIdToken(match[1], config.projectId, config.serviceAccount);
   } catch (error) {
-    throw new AgeAttestationError(401, error?.code || "invalid-id-token", "Your Vivid sign-in session is invalid. Please sign in again.");
+    const code = error?.code || "invalid-id-token";
+    const status = code === "auth/internal-error" ? 503 : 401;
+    throw new AgeAttestationError(status, code, status === 503
+      ? "Vivid could not securely check your account right now. Please retry."
+      : "Your Vivid sign-in session is invalid. Please sign in again.");
   }
   if (claims.email_verified !== true) {
     throw new AgeAttestationError(403, "email-not-verified", "Verify your Vivid account email before completing age verification.");
@@ -236,6 +239,7 @@ export function mergeAdultAdsClaims(existingClaims, updates) {
 export async function grantAdultAdsEligibility(uid, config, now = Date.now()) {
   const issuedAt = Math.floor(now / 1000);
   const expiresAt = issuedAt + 365 * 24 * 60 * 60;
+  const { AdminAuthApiClient, ServiceAccountCredential } = await import("firebase-auth-cloudflare-workers");
   const credential = new ServiceAccountCredential(JSON.stringify(config.serviceAccount));
   const admin = AdminAuthApiClient.getOrInitialize(config.projectId, credential);
   const account = await admin.getAccountInfoByUid(uid);
