@@ -1,0 +1,130 @@
+import { auth } from "./firebase.js";
+import { getIdTokenResult } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
+import { getCloudflareApiUrl } from "./cloudflare-api.js";
+
+const statusEl = document.getElementById("age-status");
+const startButton = document.getElementById("age-start");
+const loginLink = document.getElementById("age-login");
+const params = new URLSearchParams(window.location.search);
+const callbackSessionId = params.get("sessionId") || "";
+const callbackState = params.get("state") || "";
+const cancelled = params.get("cancelled") === "1";
+
+function setStatus(message, state = "default") {
+  if (!statusEl) return;
+  statusEl.textContent = message;
+  statusEl.dataset.state = state;
+}
+function wait(ms) {
+  return new Promise(resolve => window.setTimeout(resolve, ms));
+}
+async function post(endpoint, user, payload = {}) {
+  const idToken = await user.getIdToken();
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 15000);
+  try {
+    const response = await fetch(getCloudflareApiUrl(endpoint), {
+      method: "POST",
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: { Authorization: "Bearer " + idToken, "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: controller.signal
+    });
+    const result = await response.json().catch(() => ({}));
+    return { response, result };
+  } catch (error) {
+    if (error?.name === "AbortError") throw new Error("The secure verification service took too long to respond. Please retry.");
+    throw error;
+  } finally {
+    window.clearTimeout(timeout);
+  }
+}
+
+async function showExistingEligibility(user) {
+  const token = await getIdTokenResult(user, true);
+  const expiry = Number(token.claims?.adultAdsExpiresAt || 0);
+  if (token.claims?.adultAdsEligible === true && expiry > Math.floor(Date.now() / 1000)) {
+    setStatus("Your age has already been verified. Adult-sponsored placements are enabled for this account.", "success");
+    startButton.hidden = true;
+    return true;
+  }
+  return false;
+}
+
+async function completeVerification(user, sessionId, state) {
+  setStatus("Checking your result securely with the verification provider…");
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { response, result } = await post("/api/age-attestation/complete", user, { sessionId, state });
+    if (response.ok && result.ok === true && result.adultAdsEligible === true) {
+      await user.getIdToken(true);
+      setStatus("Age verified. Adult-sponsored placements are now enabled on your Vivid account.", "success");
+      startButton.hidden = true;
+      return;
+    }
+    if (response.status === 202 && result.pending === true && attempt < 2) {
+      setStatus("Your document check is still processing. Checking again shortly…");
+      await wait(5000);
+      continue;
+    }
+    throw new Error(result.message || "The provider has not confirmed an 18+ result. Adult placements remain locked.");
+  }
+}
+
+async function initialize() {
+  try {
+    if (typeof auth.authStateReady === "function") await auth.authStateReady();
+    const user = auth.currentUser;
+    if (!user || user.isAnonymous) {
+      startButton.disabled = true;
+      loginLink.hidden = false;
+      setStatus("Sign in to your Vivid account before starting age verification.");
+      if (callbackSessionId && callbackState) {
+        const returnTo = "age-verification.html?sessionId=" + encodeURIComponent(callbackSessionId) + "&state=" + encodeURIComponent(callbackState);
+        loginLink.href = "login.html?returnTo=" + encodeURIComponent(returnTo);
+      }
+      return;
+    }
+    if (callbackSessionId && callbackState) {
+      window.history.replaceState(null, "", window.location.pathname);
+      startButton.disabled = true;
+      await completeVerification(user, callbackSessionId, callbackState);
+      return;
+    }
+    if (cancelled) setStatus("Verification was cancelled. Your Vivid account is unchanged.");
+    if (await showExistingEligibility(user)) return;
+    const token = await getIdTokenResult(user);
+    if (token.claims?.isKids === true || (token.claims?.profileId && token.claims.profileId !== "owner")) {
+      setStatus("Switch to the account owner's profile before verifying age.", "error");
+      startButton.disabled = true;
+      return;
+    }
+    startButton.disabled = false;
+  } catch (error) {
+    console.error("Vivid age verification page failed:", error);
+    setStatus(error.message || "Age verification is temporarily unavailable. Please retry.", "error");
+    startButton.disabled = false;
+  }
+}
+
+startButton?.addEventListener("click", async () => {
+  const user = auth.currentUser;
+  if (!user || user.isAnonymous || startButton.disabled) return;
+  startButton.disabled = true;
+  startButton.textContent = "Preparing secure check…";
+  setStatus("Preparing your private age-verification session…");
+  try {
+    const { response, result } = await post("/api/age-attestation/start", user, {});
+    if (!response.ok || result.ok !== true || typeof result.verificationUrl !== "string") {
+      throw new Error(result.message || "Age verification could not be started. Please retry.");
+    }
+    window.location.assign(result.verificationUrl);
+  } catch (error) {
+    console.error("Vivid age verification could not start:", error);
+    setStatus(error.message || "Age verification could not be started. Please retry.", "error");
+    startButton.disabled = false;
+    startButton.textContent = "Try secure verification again";
+  }
+});
+
+void initialize();
