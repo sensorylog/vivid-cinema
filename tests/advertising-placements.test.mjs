@@ -211,7 +211,7 @@ test("adult Adsterra creative is isolated behind a server-issued age claim", asy
   assert.doesNotMatch(adultAds, /localStorage.*adultAdsEligible/);
 });
 
-test("adult creative is wired only to search, title and ordinary watch pages", async () => {
+test("adult creative is wired only to search and title pages, never Watch", async () => {
   const [searchHtml, titleHtml, watchHtml, adultAds] = await Promise.all([
     readFile(path.join(root, "search.html"), "utf8"),
     readFile(path.join(root, "title.html"), "utf8"),
@@ -220,9 +220,9 @@ test("adult creative is wired only to search, title and ordinary watch pages", a
   ]);
   assert.match(searchHtml, /scripts\/search-page\.js/);
   assert.match(titleHtml, /scripts\/adult-advertising\.js/);
-  assert.match(watchHtml, /scripts\/adult-advertising\.js/);
-  assert.match(adultAds, /params\.get\("roomMode"\) === "1"/);
-  assert.match(adultAds, /\["search", "title", "watch"\]/);
+  assert.doesNotMatch(watchHtml, /scripts\/adult-advertising\.js/);
+  assert.match(adultAds, /\["search", "title"\]/);
+  assert.doesNotMatch(adultAds, /vivid:watch-title-ready|mountAdultBanner\("watch"\)/);
 });
 
 test("adult creative frame is permitted by the existing Adsterra CSP origin", async () => {
