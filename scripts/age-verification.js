@@ -62,6 +62,7 @@ async function completeVerification(user, sessionId, state) {
     if (response.ok && result.ok === true && result.adultAdsEligible === true) {
       await user.getIdToken(true);
       pendingVerification = null;
+      window.history.replaceState(null, "", window.location.pathname);
       setStatus("Age verified. Adult-sponsored placements are now enabled on your Vivid account.", "success");
       startButton.hidden = true;
       return true;
@@ -79,6 +80,7 @@ async function completeVerification(user, sessionId, state) {
       return false;
     }
     pendingVerification = null;
+    window.history.replaceState(null, "", window.location.pathname);
     throw new Error(result.message || "The provider has not confirmed an 18+ result. Adult placements remain locked.");
   }
   return false;
@@ -99,7 +101,6 @@ async function initialize() {
       return;
     }
     if (callbackSessionId && callbackState) {
-      window.history.replaceState(null, "", window.location.pathname);
       startButton.disabled = true;
       await completeVerification(user, callbackSessionId, callbackState);
       return;
