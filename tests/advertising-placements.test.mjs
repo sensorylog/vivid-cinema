@@ -151,7 +151,7 @@ test("Adsterra display provider is covered by CSP and current service-worker cac
   const worker = await readFile(path.join(root, "service-worker.js"), "utf8");
   assert.ok(headers.includes("https://bancadeltempoidea.org"));
   assert.ok(!headers.includes("https://prizefamily.com"));
-  assert.ok(worker.includes("vivid-cinema-shell-v410"));
+  assert.ok(worker.includes("vivid-cinema-shell-v411"));
   assert.ok(worker.includes("scripts/advertising.js?v=11"));
   assert.ok(!worker.includes("hilltopads-vivid-cinema-sponsored"));
 });
@@ -177,7 +177,7 @@ test("premium sponsored display anchors exist at the intended low-disruption pos
 import { isExplicitSexualSearchIntent, isExplicitlyAdultTitle } from "../scripts/adult-content-policy.js";
 
 test("adult inventory requires an explicit adult-catalogue query, not a broad maturity rating", () => {
-  for (const query of ["adult films", "erotic movies", "XXX cinema"]) {
+  for (const query of ["adult films", "erotic movies", "XXX cinema", "porn movies", "hentai anime", "sexual content titles"]) {
     assert.equal(isExplicitSexualSearchIntent(query), true, query);
   }
   for (const query of ["R-rated movies", "NC-17 dramas", "violent thrillers", "romantic movies"]) {
@@ -270,7 +270,7 @@ test("only explicit sexual searches with adult catalogue matches are unblurred",
   assert.match(adultAds, /if \(!explicitAdultSearch \|\| !await isAdultAdsAllowed\(\)\)/);
   assert.match(adultAds, /mountAdultBanner\("search", \{ blurred: false \}\)/);
   assert.match(adultAds, /removeSearchBanner\(\)/);
-  assert.match(adultAds, /Title details are ordinary browsing context: always blurred/);
+  assert.match(adultAds, /mountAdultBanner\("title", \{ blurred: true \}\)/);
 });
 
 
@@ -278,7 +278,7 @@ test("all intended adult-sponsored browsing surfaces load the controller", async
   const pages = ["index.html", "home.html", "discover.html", "collection.html", "for-you.html", "anime.html", "news.html", "person.html", "title.html"];
   for (const page of pages) {
     const html = await readFile(path.join(root, page), "utf8");
-    assert.match(html, /scripts\/adult-advertising\.js/, page + " must load the gated adult controller");
+    assert.match(html, /scripts\/adult-advertising\.js/, page + " must load the adult controller");
     assert.match(html, /vivid-advertising\.css\?v=/, page + " must load adult creative styling");
   }
   const searchPage = await readFile(path.join(root, "scripts", "search-page.js"), "utf8");
