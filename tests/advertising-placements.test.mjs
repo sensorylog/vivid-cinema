@@ -285,3 +285,12 @@ test("all intended adult-sponsored browsing surfaces load the controller", async
   const searchPage = await readFile(path.join(root, "scripts", "search-page.js"), "utf8");
   assert.match(searchPage, /from "\.\/adult-advertising\.js"/);
 });
+
+
+test("privacy and account UI describe the no-age-check adult-ad experience", async () => {
+  const privacy = await readFile(path.join(root, "privacy.html"), "utf8");
+  const account = await readFile(path.join(root, "account.html"), "utf8");
+  assert.match(privacy, /Adult-sponsored creatives appear only on approved browsing surfaces, are blurred by default/);
+  assert.match(privacy, /explicitly searches for sexual-content titles/);
+  assert.doesNotMatch(privacy + account, /Yoti|age-verification\.html|adultAdsEligible/i);
+});
