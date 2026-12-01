@@ -48,7 +48,7 @@ function mountAdultBanner(surface) {
   if (activePlacement || hasPrivacyOptOut()) return;
   if (window.vividKidsMode === true || document.documentElement.dataset.vividKids === "true") return;
   const page = document.body?.dataset.vividPage || "";
-  if (!["search", "title", "watch"].includes(page)) return;
+  if (!["search", "title"].includes(page)) return;
   if (page === "watch") {
     const params = new URLSearchParams(location.search);
     if (params.get("roomMode") === "1" || params.has("roomId")) return;
@@ -118,9 +118,5 @@ window.addEventListener("vivid:title-ready", event => {
   void isVerifiedAdultAdsEligible().then(eligible => { if (eligible) mountAdultBanner("title"); });
 });
 
-window.addEventListener("vivid:watch-title-ready", event => {
-  if (!isExplicitlyAdultTitle(event.detail?.title)) return;
-  void isVerifiedAdultAdsEligible().then(eligible => { if (eligible) mountAdultBanner("watch"); });
-});
 
 export { isExplicitSexualSearchIntent, isExplicitlyAdultTitle };
