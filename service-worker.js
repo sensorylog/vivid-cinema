@@ -1,6 +1,6 @@
 // Bump this version whenever the precached app shell changes.
 const HLS_LIBRARY_URL = "https://cdn.jsdelivr.net/npm/hls.js@1.7.3/dist/hls.min.js";
-const CACHE_NAME = "vivid-cinema-shell-v411";
+const CACHE_NAME = "vivid-cinema-shell-v412";
 const APP_SHELL = [
   HLS_LIBRARY_URL,
   "./","./index.html","./home.html","./african-stories.html","./downloads.html","./my-downloads.html","./for-you.html",
@@ -19,7 +19,7 @@ const APP_SHELL = [
   "./scripts/tflix-hero.js?v=hero-responsive-artwork-1","./styles/vivid-atmosphere.css","./styles/vivid-search-standalone.css","./styles/vivid-desktop.css","./styles/vivid-landing.css","./styles/vivid-landing-final.css","./styles/vivid-advertising.css?v=4",
   "./styles/vivid-anime.css","./styles/vivid-anime-premium.css","./styles/vivid-anime-premium-library.css","./styles/vivid-anime-premium-title.css","./styles/vivid-anime-premium-watch.css","./styles/vivid-anime-premium-membership.css","./styles/vivid-anime-premium-admin.css","./styles/vivid-viewport.css","./styles/vivid-legal.css","./styles/vivid-live.css","./styles/vivid-audit-fixes.css",
   "./styles/vivid-achievements.css?v=20261018-achievements-1","./scripts/achievements.js","./scripts/achievements-page.js?v=20261018-cinematic-1","./scripts/achievement-catalog.js","./scripts/app-shell.js","./scripts/app-shell.js?v=profile-backend-single-source-1","./scripts/app-shell.js?v=kids-mode-paused-1",
-  "./scripts/kids-home.js?v=kids-catalogue-6","./script.js?v=home-adult-gate-3","./scripts/advertising.js?v=11","./scripts/adult-advertising.js","./scripts/adult-content-policy.js",
+  "./scripts/kids-home.js?v=kids-catalogue-6","./script.js?v=home-adult-gate-3","./scripts/advertising.js?v=12","./scripts/adult-advertising.js","./scripts/adult-content-policy.js",
   "./scripts/profile-selector.js?v=profile-backend-single-source-1","./scripts/profile-selector.js?v=cartoon-openpeeps-1","./scripts/profile-selector.js?v=profile-kids-disabled-1",
   "./styles/vivid-profile-selector.css?v=profile-kids-disabled-1","./styles/vivid-kids-mode.css?v=3","./scripts/account.js?v=phase4-household-2","./scripts/movie-quick-actions.js","./styles/vivid-movie-quick-actions.css","./scripts/home-optional-resources.js",
   "./scripts/donate.js","./scripts/google-tag.js","./scripts/analytics.js","./scripts/vivid-pulse.js","./scripts/provider-region.js",
