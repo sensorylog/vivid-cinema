@@ -1,7 +1,7 @@
 const AD_CONFIG = Object.freeze({
   enabled: true,
   nativeBanner: true,
-  socialBar: false, // Vivid's premium ad plan does not use intrusive social bars.
+  socialBar: true, // Enabled on approved browsing pages; protected pages and Kids sessions remain excluded.
   // A visitor can see up to two native placements on one browsing page,
   // with a conservative session cap across page navigation.
   maxNativeRequestsPerSession: 8,
