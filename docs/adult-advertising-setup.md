@@ -35,6 +35,7 @@ Configure these as **Cloudflare Pages production secrets**, not repository varia
 - `YOTI_AGE_API_KEY` — API key generated in Yoti Hub.
 - `YOTI_AGE_SDK_ID` — Age Verification service SDK ID from Yoti Hub.
 - `AGE_ATTESTATION_STATE_SECRET` — a cryptographically random secret of at least 32 bytes.
+- `AGE_ATTESTATION_LEGAL_APPROVAL` — set to `true` only after Ghana DPC registration and the required privacy/legal review are complete; leave unset or false beforehand.
 - `AGE_ATTESTATION_FIREBASE_SERVICE_ACCOUNT_JSON` — a dedicated Firebase service-account JSON for this integration, restricted to the Vivid project.
 - `FIREBASE_PROJECT_ID` — `vivid-cinema`.
 
