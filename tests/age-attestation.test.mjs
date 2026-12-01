@@ -141,6 +141,9 @@ test("provider secrets are mandatory and eligibility is written only by Firebase
   const source = await readFile(new URL("../cloudflare/functions/lib/age-attestation.js", import.meta.url), "utf8");
   assert.match(source, /AdminAuthApiClient\.getOrInitialize/);
   assert.match(source, /admin\.setCustomUserClaims\(uid, customClaims\)/);
+  const tokenHelper = await readFile(new URL("../cloudflare/functions/lib/firebase-token-verification.js", import.meta.url), "utf8");
+  assert.match(tokenHelper, /const oauthCache = new Map\(\)/);
+  assert.match(tokenHelper, /oauthCache\.get\(cacheKey\)/);
 });
 
 test("the age verification page is private, index-excluded and not wired to ads", async () => {
