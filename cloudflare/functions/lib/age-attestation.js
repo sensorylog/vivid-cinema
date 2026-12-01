@@ -65,7 +65,10 @@ export function ageOptionsResponse(origin, env = {}) {
 }
 
 export function validateAgeOrigin(request, env) {
-  const origin = request.headers.get("Origin") || "";
+  let origin = request.headers.get("Origin") || "";
+  if (!origin) {
+    try { origin = new URL(request.url).origin; } catch {}
+  }
   if (!allowedAgeOrigin(origin, env)) {
     throw new AgeAttestationError(403, "origin-not-allowed", "This Vivid origin is not allowed.");
   }
