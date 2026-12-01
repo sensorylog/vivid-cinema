@@ -35,10 +35,10 @@ Configure these as **Cloudflare Pages production secrets**, not repository varia
 - `YOTI_AGE_API_KEY` — API key generated in Yoti Hub.
 - `YOTI_AGE_SDK_ID` — Age Verification service SDK ID from Yoti Hub.
 - `AGE_ATTESTATION_STATE_SECRET` — a cryptographically random secret of at least 32 bytes.
-- `FIREBASE_SERVICE_ACCOUNT_JSON` — existing Vivid service-account JSON, with Identity Toolkit user-update permission.
-- `FIREBASE_PROJECT_ID` — `vivid-cinema` (or the existing configured value).
+- `AGE_ATTESTATION_FIREBASE_SERVICE_ACCOUNT_JSON` — a dedicated Firebase service-account JSON for this integration, restricted to the Vivid project.
+- `FIREBASE_PROJECT_ID` — `vivid-cinema`.
 
-The Firebase service account needs permission to look up users and update Firebase Auth custom claims (`firebaseauth.users.get` and `firebaseauth.users.update`). Never place Yoti API keys, Firebase private keys or the state-signing secret in source control.
+Grant this dedicated service account only `firebaseauth.users.get` and `firebaseauth.users.update` through a custom IAM role where possible (or the broader `roles/firebaseauth.admin` role if a custom role is not practical). It must be able to verify Firebase ID tokens, retrieve existing custom claims, and write the merged age claim. Never reuse a frontend key or put Yoti API keys, Firebase private keys or the state-signing secret in source control.
 
 Yoti requires organisation onboarding and API credentials before the hosted flow can be used. Until all required secrets are configured, the API returns a controlled unavailable response and adult advertising remains disabled. Turnstile remains a separate anti-bot/App Check control; passing it is never treated as proof of age.
 
