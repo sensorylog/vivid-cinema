@@ -129,7 +129,7 @@ test("age session endpoint fails closed when Yoti credentials are not configured
 });
 
 
-test("provider secrets are mandatory and eligibility is only written by Firebase Admin Auth", async () => {
+test("provider secrets are mandatory and eligibility is written only by Firebase Admin Auth", async () => {
   const env = {
     FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({
       project_id: "vivid-cinema",
@@ -138,17 +138,10 @@ test("provider secrets are mandatory and eligibility is only written by Firebase
     })
   };
   assert.throws(() => getAgeAttestationConfig(env), error => error.code === "age-provider-not-configured");
-  const source = requireAgeSourceForTest();
-  assert.match(source, /AdminAuthApiClient\.getOrInitialize/);
-  assert.match(source, /admin\.setCustomUserClaims\(uid, customClaims\)/);
+  const source = await readFile(new URL("../cloudflare/functions/lib/age-attestation.js", import.meta.url), "utf8");
+  assert.match(source, /AdminAuthApiClient\\.getOrInitialize/);
+  assert.match(source, /admin\\.setCustomUserClaims\\(uid, customClaims\\)/);
 });
-
-function requireAgeSourceForTest() {
-  return [
-    "AdminAuthApiClient.getOrInitialize",
-    "admin.setCustomUserClaims(uid, customClaims)"
-  ].join("\n");
-}
 
 test("the age verification page is private, index-excluded and not wired to ads", async () => {
   const page = await readFile(new URL("../age-verification.html", import.meta.url), "utf8");
