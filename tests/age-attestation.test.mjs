@@ -131,7 +131,7 @@ test("age session endpoint fails closed when Yoti credentials are not configured
 
 test("provider secrets are mandatory and eligibility is written only by Firebase Admin Auth", async () => {
   const env = {
-    FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({
+    AGE_ATTESTATION_FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({
       project_id: "vivid-cinema",
       client_email: "vivid-test@vivid-cinema.iam.gserviceaccount.com",
       private_key: "server-only-test-key"
