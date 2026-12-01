@@ -1,7 +1,7 @@
 const encoder = new TextEncoder();
 let authJwksCache;
 let appCheckJwksCache;
-let oauthCache;
+const oauthCache = new Map();
 
 function decodeBase64Url(value) {
   const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
@@ -51,7 +51,9 @@ async function verifyRs256(token, jwksUrl) {
   return parsed.claims;
 }
 async function serviceAccountAccessToken(serviceAccount) {
-  if (oauthCache?.expiresAt > Date.now() + 60000) return oauthCache.value;
+  const cacheKey = String(serviceAccount?.client_email || "");
+  const cached = oauthCache.get(cacheKey);
+  if (cached?.expiresAt > Date.now() + 60000) return cached.value;
   const now = Math.floor(Date.now() / 1000);
   const header = base64Url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
   const claims = base64Url(JSON.stringify({
@@ -72,8 +74,8 @@ async function serviceAccountAccessToken(serviceAccount) {
   });
   const result = await response.json();
   if (!response.ok || !result.access_token) throw new Error("Google service-account authorization failed (" + response.status + ").");
-  oauthCache = { value: result.access_token, expiresAt: Date.now() + Number(result.expires_in || 3600) * 1000 };
-  return oauthCache.value;
+  oauthCache.set(cacheKey, { value: result.access_token, expiresAt: Date.now() + Number(result.expires_in || 3600) * 1000 });
+  return result.access_token;
 }
 function requireClaims(claims, projectId, issuer) {
   const now = Math.floor(Date.now() / 1000);
@@ -95,7 +97,9 @@ export async function verifyFirebaseIdToken(idToken, projectId, serviceAccount) 
     throw error;
   }
   if (claims.firebase?.sign_in_provider === "anonymous") throw new Error("Anonymous Firebase accounts are not allowed.");
-  const accessToken = await serviceAccountAccessToken(serviceAccount);
+  let accessToken;
+  try { accessToken = await serviceAccountAccessToken(serviceAccount); }
+  catch (error) { error.code = "auth/internal-error"; throw error; }
   const response = await fetch("https://identitytoolkit.googleapis.com/v1/projects/" + encodeURIComponent(projectId) + "/accounts:lookup", {
     method: "POST",
     headers: { Authorization: "Bearer " + accessToken, "Content-Type": "application/json" },
