@@ -43,7 +43,7 @@ export async function isVerifiedAdultAdsEligible() {
       if (!user || user.isAnonymous) return false;
       // Only a trusted server-issued claim from the completed 18+ verification flow qualifies.
       const token = await user.getIdTokenResult(true);
-      return token.claims?.adultAdsEligible === true && Number(token.claims?.adultAdsExpiresAt || 0) > Math.floor(Date.now() / 1000) && token.claims?.isKids !== true;
+      return token.claims?.adultAdsEligible === true && token.claims?.adultAdsProvider === "yoti" && Number(token.claims?.adultAdsExpiresAt || 0) > Math.floor(Date.now() / 1000) && token.claims?.isKids !== true;
     } catch {
       return false;
     }
