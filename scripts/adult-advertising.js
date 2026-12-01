@@ -48,9 +48,7 @@ export async function isVerifiedAdultAdsEligible() {
       return false;
     }
   })();
-  const eligible = await eligibilityPromise;
-  if (!eligible) eligibilityPromise = null;
-  return eligible;
+  return eligibilityPromise;
 }
 
 function setCreativeBlur(slot, blurred) {
