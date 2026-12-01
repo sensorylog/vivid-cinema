@@ -209,6 +209,8 @@ test("adult Adsterra creative is isolated behind a server-issued age claim", asy
   assert.match(searchPage, /existingAdultSlot = content\.querySelector/);
   assert.match(searchPage, /if \(existingAdultSlot\) content\.append\(existingAdultSlot\)/);
   assert.doesNotMatch(adultAds, /localStorage.*adultAdsEligible/);
+  assert.match(adultAds, /return verified && await isAdultAdFeatureEnabled\(\)/);
+  assert.match(adultAds, /vivid:adult-ads-enabled:v1/);
 });
 
 test("adult creative is available on approved browsing pages and excluded from Watch", async () => {
