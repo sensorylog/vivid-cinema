@@ -337,9 +337,9 @@ test("cookie disclosure matches adult ad behaviour and no longer describes a ver
 test("adult sponsored inventory uses the supplied responsive 300x250 Adsterra unit", async () => {
   const adultAds = await readFile(path.join(root, "scripts", "adult-advertising.js"), "utf8");
   const style = await readFile(path.join(root, "styles", "vivid-advertising.css"), "utf8");
-  assert.match(adultAds, /key: "3365f2ab8b27755134ccdf4d3c3c9d34"/);
-  assert.match(adultAds, /src: "https:\\/\\/bancadeltempoidea\\.org\\/22\\/3365f2ab8b27755134ccdf4d3c3c9d34"/);
-  assert.match(adultAds, /width: 300,[\\s\\S]*?height: 250/);
+  assert.ok(adultAds.includes('key: "3365f2ab8b27755134ccdf4d3c3c9d34"'))
+  assert.ok(adultAds.includes('src: "https://bancadeltempoidea.org/22/3365f2ab8b27755134ccdf4d3c3c9d34"'))
+  assert.ok(adultAds.includes("width: 300") && adultAds.includes("height: 250"));
   assert.match(style, /width: 300px !important/);
   assert.match(style, /height: 250px !important/);
   assert.match(style, /vivid-adult-sponsored__sensitive-action/);
