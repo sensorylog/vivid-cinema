@@ -69,7 +69,7 @@ test("Adsterra remains allowed while removed ad networks are excluded from CSP",
 test("browsing pages use cache-busted advertising assets", async () => {
   for (const page of ["home.html", "discover.html", "collection.html", "anime.html", "for-you.html"]) {
     const html = await readFile(path.join(root, page), "utf8");
-    assert.match(html, /styles\/vivid-advertising\.css\?v=4/);
+    assert.match(html, /styles\/vivid-advertising\.css\?v=5/);
     assert.match(html, /scripts\/advertising\.js\?v=12/);
   }
 });
@@ -143,7 +143,7 @@ test("premium sponsored display placements are limited to landing, newsroom, cas
 test("new sponsored display pages load the shared ad runtime and responsive styling", async () => {
   for (const page of ["index.html", "news.html", "person.html", "title.html"]) {
     const html = await readFile(path.join(root, page), "utf8");
-    assert.ok(html.includes(`vivid-advertising.css?v=${"4"}`), `${page} is missing sponsored ad styling`);
+    assert.ok(html.includes(`vivid-advertising.css?v=${"5"}`), `${page} is missing sponsored ad styling`);
     assert.ok(html.includes("scripts/advertising.js?v=12"), `${page} is missing the shared ad runtime`);
   }
 });
@@ -256,15 +256,17 @@ test("adult inventory is not loaded by authentication, account, donation, playba
 });
 
 
-test("adult sponsored browsing creatives are blurred by default and reveal only on explicit tap", async () => {
+test("adult sponsored browsing creatives use a clear sensitive-content notice and deliberate view action", async () => {
   const adultAds = await readFile(path.join(root, "scripts", "adult-advertising.js"), "utf8");
   const style = await readFile(path.join(root, "styles", "vivid-advertising.css"), "utf8");
   assert.match(adultAds, /function setCreativeBlur\(slot, blurred\)/);
-  assert.match(adultAds, /textContent = "Tap to reveal"/);
+  assert.match(adultAds, /Explicit content/);
+  assert.match(adultAds, /View content/);
+  assert.match(adultAds, /Vivid has blurred this adult-sponsored content/);
   assert.match(adultAds, /slot\.dataset\.adBlurred = "false"/);
   assert.match(adultAds, /mountAdultBanner\(page, \{ blurred: true \}\)/);
   assert.match(style, /\[data-ad-blurred="true"\][\s\S]*?iframe/);
-  assert.match(style, /vivid-adult-sponsored__reveal/);
+  assert.match(style, /vivid-adult-sponsored__sensitive/);
 });
 
 test("only explicit sexual searches with adult catalogue matches are unblurred", async () => {
@@ -292,7 +294,7 @@ test("all intended adult-sponsored browsing surfaces load the controller", async
 test("privacy and account UI describe the no-age-check adult-ad experience", async () => {
   const privacy = await readFile(path.join(root, "privacy.html"), "utf8");
   const account = await readFile(path.join(root, "account.html"), "utf8");
-  assert.match(privacy, /Adult-sponsored creatives appear only on approved browsing surfaces, are blurred by default/);
+  assert.match(privacy, /Adult-sponsored creatives appear only on approved browsing surfaces in a 300×250 placement, are blurred by default/);
   assert.match(privacy, /explicitly searches for sexual-content titles/);
   assert.doesNotMatch(privacy + account, /Yoti|age-verification\.html|adultAdsEligible/i);
 });
@@ -329,4 +331,16 @@ test("cookie disclosure matches adult ad behaviour and no longer describes a ver
   assert.match(cookies, /explicitly search for sexual-content titles/);
   assert.match(cookies, /Do Not Track or Global Privacy Control/);
   assert.doesNotMatch(cookies, /trusted server-side 18\+ verification|age-verification integration|Yoti/i);
+});
+
+
+test("adult sponsored inventory uses the supplied responsive 300x250 Adsterra unit", async () => {
+  const adultAds = await readFile(path.join(root, "scripts", "adult-advertising.js"), "utf8");
+  const style = await readFile(path.join(root, "styles", "vivid-advertising.css"), "utf8");
+  assert.ok(adultAds.includes('key: "3365f2ab8b27755134ccdf4d3c3c9d34"'))
+  assert.ok(adultAds.includes('src: "https://bancadeltempoidea.org/22/3365f2ab8b27755134ccdf4d3c3c9d34"'))
+  assert.ok(adultAds.includes("width: 300") && adultAds.includes("height: 250"));
+  assert.match(style, /width: 300px !important/);
+  assert.match(style, /height: 250px !important/);
+  assert.match(style, /vivid-adult-sponsored__sensitive-action/);
 });
