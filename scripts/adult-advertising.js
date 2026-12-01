@@ -28,6 +28,30 @@ function hasPrivacyOptOut() {
     window.doNotTrack === "1";
 }
 
+async function isAdultAdFeatureEnabled() {
+  const cacheKey = "vivid:adult-ads-enabled:v1";
+  try {
+    const cached = JSON.parse(sessionStorage.getItem(cacheKey) || "null");
+    if (cached && cached.expiresAt > Date.now()) return cached.enabled === true;
+  } catch {}
+  try {
+    const response = await fetch("https://vivid-cinema.pages.dev/api/age-attestation/status", {
+      method: "GET",
+      credentials: "omit",
+      cache: "no-store"
+    });
+    const result = await response.json().catch(() => ({}));
+    const enabled = response.ok && result.available === true;
+    // This short session cache stores only feature availability, never age eligibility.
+    try {
+      sessionStorage.setItem(cacheKey, JSON.stringify({ enabled, expiresAt: Date.now() + 60000 }));
+    } catch {}
+    return enabled;
+  } catch {
+    return false;
+  }
+}
+
 export async function isVerifiedAdultAdsEligible() {
   if (hasPrivacyOptOut()) return false;
   if (eligibilityPromise) return eligibilityPromise;
@@ -43,7 +67,8 @@ export async function isVerifiedAdultAdsEligible() {
       if (!user || user.isAnonymous) return false;
       // Only a trusted server-issued claim from the completed 18+ verification flow qualifies.
       const token = await user.getIdTokenResult(true);
-      return token.claims?.adultAdsEligible === true && token.claims?.adultAdsProvider === "yoti" && Number(token.claims?.adultAdsExpiresAt || 0) > Math.floor(Date.now() / 1000) && token.claims?.isKids !== true;
+      const verified = token.claims?.adultAdsEligible === true && token.claims?.adultAdsProvider === "yoti" && Number(token.claims?.adultAdsExpiresAt || 0) > Math.floor(Date.now() / 1000) && token.claims?.isKids !== true;
+      return verified && await isAdultAdFeatureEnabled();
     } catch {
       return false;
     }
