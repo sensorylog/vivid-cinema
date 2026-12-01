@@ -139,8 +139,8 @@ test("provider secrets are mandatory and eligibility is written only by Firebase
   };
   assert.throws(() => getAgeAttestationConfig(env), error => error.code === "age-provider-not-configured");
   const source = await readFile(new URL("../cloudflare/functions/lib/age-attestation.js", import.meta.url), "utf8");
-  assert.match(source, /AdminAuthApiClient\\.getOrInitialize/);
-  assert.match(source, /admin\\.setCustomUserClaims\\(uid, customClaims\\)/);
+  assert.match(source, /AdminAuthApiClient\.getOrInitialize/);
+  assert.match(source, /admin\.setCustomUserClaims\(uid, customClaims\)/);
 });
 
 test("the age verification page is private, index-excluded and not wired to ads", async () => {
