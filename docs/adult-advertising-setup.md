@@ -16,7 +16,7 @@ Vivid keeps this Adsterra 468×60 unit separate from ordinary native/display pla
 - Search uses an unambiguous adult-film query and returned catalogue metadata marks a result with TMDB's explicit `adult: true` flag; or the current title has that flag.
 - The signed-in Firebase ID token contains the server-issued custom claim `adultAdsEligible: true`.
 - The active profile is not a Kids profile and the browser has not signalled Do Not Track / Global Privacy Control.
-- The surface is Search or Title Details only. All Watch pages, Watch Rooms, homepage, discovery, newsroom, cast/crew and account pages are excluded.
+- Adult inventory is available on approved ordinary browsing surfaces (Home, Discover, Collections, For You, Anime, Newsroom, Cast & Crew, and Title Details) and Search. Ordinary browsing placements are blurred by default and reveal only after a deliberate tap. Search placements are unblurred only when the query has explicit sexual intent and the returned catalogue includes an explicitly adult item. All Watch pages, Watch Rooms, authentication, account, donation, Kids and playback surfaces are excluded.
 
 ## Cloudflare age-proof integration (not yet provisioned)
 
@@ -33,3 +33,12 @@ The tag is loaded on demand from `https://bancadeltempoidea.org/22/d7eb6eecb2e03
 ## Creative presentation
 
 The 468×60 iframe is placed in a compact, labelled Sponsored slot at the bottom of the eligible surface. On narrow screens the creative is scaled proportionally to fit without horizontal scrolling. No popunder, autoplay, sticky overlay, forced redirect, or playback interruption is used. Live creative rendering must still be verified in a deployed browser with an eligible test account.
+
+
+## Phase 2 — Presentation behaviour
+
+- Ordinary browsing and title-detail placements render blurred by default with a small, accessible "Tap to reveal" control.
+- The reveal action is local to the current creative; no persistent reveal preference is stored.
+- Search results remain blurred unless the query is explicitly sexual and at least one returned result carries the source adult-catalogue flag.
+- Search eligibility and every placement still require the server-issued `adultAdsEligible` claim and must respect Kids mode, Do Not Track and Global Privacy Control.
+- No popups, automatic redirects, autoplay or hidden click-through layers are introduced.
