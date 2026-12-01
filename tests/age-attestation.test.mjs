@@ -153,6 +153,8 @@ test("the age verification page is private, index-excluded and not wired to ads"
   assert.doesNotMatch(page, /adult-advertising\.js|advertising\.js/);
   const account = await readFile(new URL("../account.html", import.meta.url), "utf8");
   assert.match(account, /href="age-verification\.html"/);
+  const headers = await readFile(new URL("../_headers", import.meta.url), "utf8");
+  assert.match(headers, /\/age-verification\.html[\s\S]*?Cache-Control: no-store[\s\S]*?Referrer-Policy: no-referrer[\s\S]*?X-Robots-Tag: noindex, nofollow/);
 });
 
 
