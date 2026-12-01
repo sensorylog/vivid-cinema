@@ -63,6 +63,8 @@ test("only a final matching Yoti OVER 18 result grants eligibility", () => {
   assert.equal(isPassingYotiAgeResult({ ...valid, status: "PENDING" }, valid.id, config, state), false);
   assert.equal(isPassingYotiAgeResult({ ...valid, type: "AGE" }, valid.id, config, state), false);
   assert.equal(isPassingYotiAgeResult({ ...valid, age: 17 }, valid.id, config, state), false);
+  assert.equal(isPassingYotiAgeResult({ ...valid, method: "AGE_ESTIMATION", age: 21 }, valid.id, config, state), true);
+  assert.equal(isPassingYotiAgeResult({ ...valid, method: "AGE_ESTIMATION", age: 18 }, valid.id, config, state), false);
   assert.equal(isPassingYotiAgeResult({ ...valid, reference_id: "other-session" }, valid.id, config, state), false);
   assert.equal(isPassingYotiAgeResult({ ...valid, method: "UNKNOWN" }, valid.id, config, state), false);
 });
