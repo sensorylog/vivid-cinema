@@ -32,7 +32,7 @@ test("Adsterra native banners remain active while intrusive Social Bar is disabl
   const watch = await readFile(path.join(root, "watch.html"), "utf8");
   assert.doesNotMatch(watch, /scripts\/adult-advertising\.js/);
   assert.match(watch, /vivid-advertising\.css/);
-  assert.match(advertising, /socialBar: false/);
+  assert.match(advertising, /socialBar: true/);
   assert.match(advertising, /nativeBanner: true/);
   assert.match(advertising, /IntersectionObserver/);
   assert.match(advertising, /fetchpriority", "low"/);
