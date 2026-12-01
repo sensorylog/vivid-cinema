@@ -239,17 +239,22 @@ export function mergeAdultAdsClaims(existingClaims, updates) {
 export async function grantAdultAdsEligibility(uid, config, now = Date.now()) {
   const issuedAt = Math.floor(now / 1000);
   const expiresAt = issuedAt + 365 * 24 * 60 * 60;
-  const { AdminAuthApiClient, ServiceAccountCredential } = await import("firebase-auth-cloudflare-workers");
-  const credential = new ServiceAccountCredential(JSON.stringify(config.serviceAccount));
-  const admin = AdminAuthApiClient.getOrInitialize(config.projectId, credential);
-  const account = await admin.getAccountInfoByUid(uid);
-  if (!account || account.disabled === true) {
-    throw new AgeAttestationError(404, "firebase-account-not-found", "The Vivid account could not be confirmed.");
+  try {
+    const { AdminAuthApiClient, ServiceAccountCredential } = await import("firebase-auth-cloudflare-workers");
+    const credential = new ServiceAccountCredential(JSON.stringify(config.serviceAccount));
+    const admin = AdminAuthApiClient.getOrInitialize(config.projectId, credential);
+    const account = await admin.getAccountInfoByUid(uid);
+    if (!account || account.disabled === true) {
+      throw new AgeAttestationError(404, "firebase-account-not-found", "The Vivid account could not be confirmed.");
+    }
+    const customClaims = mergeAdultAdsClaims(account.customClaims, {
+      adultAdsEligible: true,
+      adultAdsExpiresAt: expiresAt
+    });
+    await admin.setCustomUserClaims(uid, customClaims);
+    return { issuedAt, expiresAt };
+  } catch (error) {
+    if (error instanceof AgeAttestationError) throw error;
+    throw new AgeAttestationError(503, "firebase-claims-update-failed", "The age check passed, but Vivid could not securely update your account. Please retry.");
   }
-  const customClaims = mergeAdultAdsClaims(account.customClaims, {
-    adultAdsEligible: true,
-    adultAdsExpiresAt: expiresAt
-  });
-  await admin.setCustomUserClaims(uid, customClaims);
-  return { issuedAt, expiresAt };
 }
