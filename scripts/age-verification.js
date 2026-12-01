@@ -21,7 +21,7 @@ function wait(ms) {
   return new Promise(resolve => window.setTimeout(resolve, ms));
 }
 async function post(endpoint, user, payload = {}) {
-  const idToken = await user.getIdToken();
+  const idToken = await user.getIdToken(true);
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), 15000);
   try {
