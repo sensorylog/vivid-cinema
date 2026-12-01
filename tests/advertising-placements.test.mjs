@@ -200,6 +200,7 @@ test("adult Adsterra creative does not depend on an age-verification claim", asy
   assert.doesNotMatch(adultAds, /adultAdsEligible|adultAdsProvider|adultAdsExpiresAt|age-attestation|yoti/i);
   assert.match(adultAds, /window\.vividKidsMode === true/);
   assert.match(adultAds, /navigator\.globalPrivacyControl === true/);
+  assert.match(adultAds, /token\.claims\?\.isKids === true/);
   assert.match(adultAds, /isExplicitlyAdultTitle/);
   assert.match(search, /options\.includeAdult === true && isExplicitSexualSearchIntent\(q\)/);
   assert.match(search, /adultSearchItems\.filter\(item => item\?\.adult === true/);
