@@ -23,7 +23,9 @@ export async function onRequestPost({ request, env }) {
     if (raw && raw !== "{}") throw new AgeAttestationError(400, "invalid-request", "The age-verification request is invalid.");
     const config = getAgeAttestationConfig(env);
     const user = await requireAgeAttestationUser(request, config);
-    const session = await createYotiAgeSession({ config, origin, uid: user.uid });
+    // Yoti must return to an HTTPS site origin. Native/local app origins use the primary Pages site.
+    const callbackOrigin = origin.startsWith("https://") ? origin : "https://vivid-cinema.pages.dev";
+    const session = await createYotiAgeSession({ config, origin: callbackOrigin, uid: user.uid });
     return ageJson({
       ok: true,
       verificationUrl: session.verificationUrl,
