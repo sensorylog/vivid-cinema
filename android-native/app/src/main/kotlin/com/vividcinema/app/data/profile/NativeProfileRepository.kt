@@ -470,6 +470,9 @@ class NativeProfileRepository(
         }
     }
 
+    fun googleAccountPhotoUrl(): String = authRepository.currentUser?.photoUrl?.toString()
+        ?.takeIf { it.startsWith("https://", ignoreCase = true) }.orEmpty()
+
     fun clearSession(uid: String) = sessionStore.clear(uid)
 
     private suspend fun profilePinRequest(
