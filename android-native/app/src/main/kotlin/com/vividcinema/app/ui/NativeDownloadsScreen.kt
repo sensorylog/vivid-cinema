@@ -296,6 +296,8 @@ private fun formatBytes(bytes: Long): String {
 fun NativeOfflinePlayerScreen(uri: String, title: String, profileId: String = "default", onBack: () -> Unit) {
     val context = LocalContext.current
     val activity = context.findActivity()
+    val adaptiveOffline = uri.startsWith("adaptive:")
+    val playbackUri = if (adaptiveOffline) uri.removePrefix("adaptive:") else uri
     val preferences = remember(profileId) { context.getSharedPreferences("vivid-offline-playback", Context.MODE_PRIVATE) }
     val positionKey = remember(uri, profileId) { "position_" + digest("$profileId|$uri") }
     val subtitleKey = remember(uri, profileId) { "subtitle_" + positionKey }
@@ -314,8 +316,22 @@ fun NativeOfflinePlayerScreen(uri: String, title: String, profileId: String = "d
     }
     val trackSelector = remember(uri, externalSubtitleUri) { DefaultTrackSelector(context) }
     val player = remember(uri, externalSubtitleUri) {
-        ExoPlayer.Builder(context).setTrackSelector(trackSelector).build().apply {
-            val mediaItem = MediaItem.Builder().setUri(Uri.parse(uri))
+        val builder = ExoPlayer.Builder(context).setTrackSelector(trackSelector)
+        if (adaptiveOffline) {
+            val cacheFactory = CacheDataSource.Factory()
+                .setCache(NativeAdaptiveDownloadRuntime.cacheForPlayback(context))
+                .setUpstreamDataSourceFactory(DataSource.Factory { throw IOException("Offline stream cache miss.") })
+                .setFlags(CacheDataSource.FLAG_BLOCK_ON_CACHE)
+            builder.setMediaSourceFactory(DefaultMediaSourceFactory(cacheFactory))
+        }
+        builder.build().apply {
+            val mediaBuilder = MediaItem.Builder().setUri(Uri.parse(playbackUri))
+            if (adaptiveOffline) {
+                val lower = playbackUri.lowercase()
+                if (lower.contains(".m3u8")) mediaBuilder.setMimeType(MimeTypes.APPLICATION_M3U8)
+                else if (lower.contains(".mpd")) mediaBuilder.setMimeType(MimeTypes.APPLICATION_MPD)
+            }
+            val mediaItem = mediaBuilder
             externalSubtitleUri?.let { subtitle ->
                 val mimeType = subtitleMimeType(context, Uri.parse(subtitle))
                 val configuration = MediaItem.SubtitleConfiguration.Builder(Uri.parse(subtitle))
