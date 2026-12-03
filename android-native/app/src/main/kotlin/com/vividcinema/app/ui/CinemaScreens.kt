@@ -45,20 +45,19 @@ import com.vividcinema.app.data.premium.NativeMembership
 import com.vividcinema.app.data.premium.NativePremiumRepository
 import com.vividcinema.app.data.profile.NativeProfile
 import com.vividcinema.app.data.profile.NativeProfileRepository
-import com.vividcinema.app.data.playback.NativePlaybackRepository
 import kotlinx.coroutines.launch
 
 private enum class CinemaTab(val label: String) { HOME("Home"), SEARCH("Search"), LIBRARY("My Vivid"), PREMIUM("Premium"), PROFILE("Profile") }
 
 @Composable
 fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository, library: NativeLibraryRepository,
-    premium: NativePremiumRepository, playback: NativePlaybackRepository, profileRepository: NativeProfileRepository,
+    premium: NativePremiumRepository, profileRepository: NativeProfileRepository,
     onSwitchProfile: () -> Unit, onSignOut: () -> Unit, onProfileChanged: () -> Unit) {
     var tab by remember { mutableStateOf(CinemaTab.HOME) }
     var refresh by remember { mutableStateOf(0) }
     var selectedTitle by remember { mutableStateOf<CinemaTitle?>(null) }
     selectedTitle?.let { title ->
-        NativePlayerScreen(title, playback) { selectedTitle = null }
+        NativePlayerScreen(title) { selectedTitle = null }
         return
     }
     Column(Modifier.fillMaxSize()) {
