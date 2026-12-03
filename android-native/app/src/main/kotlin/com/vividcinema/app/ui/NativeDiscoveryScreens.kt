@@ -511,7 +511,7 @@ internal fun NativeNewsroomScreen() {
             Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 9.dp)) {
                 val articleImage = listOf(article.imageUrl, article.imageFallbackUrl).firstOrNull { candidate ->
                     candidate.startsWith("https://") && candidate.substringBefore('?').lowercase().let { path ->
-                        listOf(".jpg", ".jpeg", ".png", ".webp", ".avif").any(path::endsWith)
+                        listOf(".jpg", ".jpeg", ".png", ".webp", ".avif").any { suffix -> path.endsWith(suffix) }
                     }
                 }
                 if (articleImage != null) {
