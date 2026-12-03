@@ -17,6 +17,7 @@ class MainActivity : ComponentActivity() {
             VividNativeTheme {
                 VividApp(
                     authRepository = firebaseRuntime.authRepository,
+                    profileRepository = firebaseRuntime.profileRepository,
                     configurationError = firebaseRuntime.configurationError
                 )
             }
