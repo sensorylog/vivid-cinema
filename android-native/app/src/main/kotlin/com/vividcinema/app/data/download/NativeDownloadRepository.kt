@@ -168,7 +168,10 @@ class NativeDownloadRepository(
             ?: throw IllegalArgumentException("This download is no longer available.")
         val renewed = (authorization ?: error("Secure offline downloads are unavailable."))
             .authorize(transfer.contentId, transfer.profileId, transfer.releaseId)
-        require(renewed.sourceType == "magnet") { "The provider no longer offers this torrent source." }
+        require(renewed.sourceType == "magnet" &&
+            MessageDigest.getInstance("SHA-256").digest(renewed.sourceUrl.toByteArray()).joinToString("") { "%02x".format(it) } == transfer.sourceFingerprint) {
+            "The provider's torrent source changed. Remove this item and request a fresh download."
+        }
         torrentEngine.restore()
         startTorrentService()
         torrentEngine.resume(id, renewed.grant, renewed.expiresAtEpochMs)
