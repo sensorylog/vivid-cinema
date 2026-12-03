@@ -136,7 +136,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
             restored = true
         }
         val pending = synchronized(lock) {
-            records.values.filter { it.status !in setOf("completed", "cancelled") }.toList()
+            records.values.filter { it.status in setOf("queued", "downloading", "preparing", "verifying") }.toList()
         }
         if (pending.isEmpty()) return
         start()
@@ -457,7 +457,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                 if (!id.matches(Regex("[a-f0-9]{32}"))) continue
                 val directory = File(root, id).canonicalFile
                 if (!directory.toPath().startsWith(root.toPath())) continue
-                val selected = item.optJSONArray("selected")?.let { values ->
+                val selected = item.optJSONArray("selected")?.takeIf { it.length() > 0 }?.let { values ->
                     (0 until values.length()).map { values.getInt(it) }.toSet()
                 }
                 records[id] = TransferRecord(
@@ -490,7 +490,9 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                 put("downloadedBytes", record.downloadedBytes)
                 put("totalBytes", record.totalBytes)
                 put("error", record.error ?: JSONObject.NULL)
-                put("selected", JSONArray().apply { record.selectedIndices?.sorted()?.forEach { put(it) } })
+                put("selected", record.selectedIndices?.let { selected ->
+                    JSONArray().apply { selected.sorted().forEach { put(it) } }
+                } ?: JSONObject.NULL)
             })
         }
         writeAtomically(indexFile, array.toString().toByteArray())
