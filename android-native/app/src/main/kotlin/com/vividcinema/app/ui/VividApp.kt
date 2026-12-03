@@ -86,6 +86,7 @@ fun VividApp(
     configurationError: String?
 ) {
     var user by remember(authRepository) { mutableStateOf(authRepository?.currentUser) }
+    var authRefreshKey by remember { mutableStateOf(0) }
     val context = LocalContext.current
     val appScope = rememberCoroutineScope()
     val googleSignInRepository = remember(context, authRepository, googleWebClientId) {
@@ -104,7 +105,7 @@ fun VividApp(
         }
     }
 
-    LaunchedEffect(user?.uid, user?.isEmailVerified) {
+    LaunchedEffect(user?.uid, user?.isEmailVerified, authRefreshKey) {
         if (user == null || user?.isEmailVerified != true || profileRepository == null) {
             activeProfile = null
             profileCheckComplete = true
@@ -123,7 +124,7 @@ fun VividApp(
                 message = configurationError ?: "Native account services are not configured."
             )
             user == null -> AuthScreen(authRepository, googleSignInRepository)
-            user?.isEmailVerified != true -> VerificationScreen(authRepository, user!!) { user = authRepository.currentUser }
+            user?.isEmailVerified != true -> VerificationScreen(authRepository, user!!) { authRefreshKey++ }
             profileRepository == null || catalogRepository == null || libraryRepository == null || premiumRepository == null ->
                 ConfigurationScreen("The secure Vivid services could not be initialized.")
             !profileCheckComplete -> ConfigurationScreen("Restoring your secure Vivid profile session…")
