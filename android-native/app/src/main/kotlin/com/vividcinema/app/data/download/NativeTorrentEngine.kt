@@ -133,6 +133,11 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         if (started) return
         session.addListener(lifecycleListener)
         session.start()
+        // Conservative connection limits keep battery, RAM and radio usage bounded
+        // on entry-level Android hardware while allowing multiple releases to queue.
+        session.maxConnections(80)
+        session.maxActiveDownloads(2)
+        session.maxPeers(100)
         started = true
     }
 
