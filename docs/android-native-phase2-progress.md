@@ -26,6 +26,7 @@
 - Profile-session restore and validation against the existing 8-hour absolute / 30-minute idle policy.
 - Opaque profile-session ID encrypted with Android Keystore AES-GCM.
 - Profile-specific Firestore favourites and Watch Later collections using existing security rules.
+- Restartable migration of all eleven existing account-level library collections into the Main Profile. It compares timestamps, verifies copied documents server-side, writes the existing migration marker, and never deletes the legacy source data.
 - Kids profiles can be created and managed by an adult/Main Profile. Age bands, search/autoplay settings, rating limits and blocked-title/genre rules are represented in the native profile model.
 - Kids discovery/search filters use TMDB US content certifications. Unknown ratings fail closed for Kids profiles.
 
