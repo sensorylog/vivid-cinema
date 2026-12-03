@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +40,7 @@ import androidx.compose.ui.platform.LocalContext
 import coil.compose.AsyncImage
 import com.vividcinema.app.data.catalog.CinemaTitle
 import com.vividcinema.app.data.download.NativeDownloadRepository
+import com.vividcinema.app.data.download.OfflineReleaseOption
 import com.vividcinema.app.data.catalog.NativeCatalogRepository
 import com.vividcinema.app.data.library.LibraryEntry
 import com.vividcinema.app.data.library.NativeLibraryRepository
@@ -60,7 +62,42 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
     var selectedOffline by remember { mutableStateOf<Triple<String, String, String>?>(null) }
     var downloadNotice by remember { mutableStateOf<String?>(null) }
     var downloadBusy by remember { mutableStateOf(false) }
+    var releaseSelection by remember { mutableStateOf<Pair<CinemaTitle, List<OfflineReleaseOption>>?>(null) }
     val downloadScope = rememberCoroutineScope()
+    val startDownload: (CinemaTitle, String) -> Unit = { title, releaseId ->
+        downloadScope.launch {
+            downloadBusy = true
+            downloadNotice = "Authorizing your download…"
+            try {
+                val grant = downloads.authorizeOffline(title.mediaType + ":" + title.id, profile.id, releaseId)
+                when (grant.sourceType) {
+                    "magnet" -> downloads.enqueueAuthorizedTorrent(grant)
+                    "https" -> downloads.enqueueAuthorizedFile(grant)
+                    "hls", "dash" -> downloads.enqueueAuthorizedAdaptive(grant)
+                    else -> error("This provider's download format is not supported.")
+                }
+                downloadNotice = "Added to My Downloads."
+            } catch (error: Exception) {
+                downloadNotice = error.message ?: "Offline download is unavailable for this title."
+            } finally { downloadBusy = false }
+        }
+    }
+    val requestDownload: (CinemaTitle) -> Unit = { title ->
+        downloadScope.launch {
+            downloadBusy = true
+            downloadNotice = "Checking available download qualities…"
+            try {
+                val options = downloads.availableOfflineReleases(title.mediaType + ":" + title.id, profile.id)
+                if (options.size == 1) startDownload(title, options.first().id)
+                else {
+                    releaseSelection = title to options
+                    downloadNotice = null
+                }
+            } catch (error: Exception) {
+                downloadNotice = error.message ?: "No approved offline releases are available."
+            } finally { downloadBusy = false }
+        }
+    }
     selectedTitle?.let { title ->
         NativePlayerScreen(title) { selectedTitle = null }
         return
@@ -90,50 +127,39 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
             CinemaTab.HOME -> HomeContent(catalog, profile,
                 onSave = { title -> library.addToWatchLater(profile.id, title); refresh++ },
                 onFavorite = { title -> library.addFavorite(profile.id, title); refresh++ },
-                onDownload = { title ->
-                    downloadScope.launch {
-                        downloadBusy = true
-                        downloadNotice = "Checking offline availability…"
-                        try {
-                            val grant = downloads.authorizeOffline(title.mediaType + ":" + title.id, profile.id)
-                            when (grant.sourceType) {
-                                "magnet" -> downloads.enqueueAuthorizedTorrent(grant)
-                                "https" -> downloads.enqueueAuthorizedFile(grant)
-                                "hls", "dash" -> downloads.enqueueAuthorizedAdaptive(grant)
-                                else -> error("This provider's download format is not supported.")
-                            }
-                            downloadNotice = "Added to My Downloads."
-                        } catch (error: Exception) {
-                            downloadNotice = error.message ?: "Offline download is unavailable for this title."
-                        } finally { downloadBusy = false }
-                    }
-                }, onPlay = { selectedTitle = it })
+                onDownload = requestDownload,
+                onPlay = { selectedTitle = it })
             CinemaTab.SEARCH -> SearchContent(catalog, profile,
                 onSave = { title -> library.addToWatchLater(profile.id, title); refresh++ },
                 onFavorite = { title -> library.addFavorite(profile.id, title); refresh++ },
-                onDownload = { title ->
-                    downloadScope.launch {
-                        downloadBusy = true
-                        downloadNotice = "Checking offline availability…"
-                        try {
-                            val grant = downloads.authorizeOffline(title.mediaType + "_" + title.id, profile.id)
-                            when (grant.sourceType) {
-                                "magnet" -> downloads.enqueueAuthorizedTorrent(grant)
-                                "https" -> downloads.enqueueAuthorizedFile(grant)
-                                "hls", "dash" -> downloads.enqueueAuthorizedAdaptive(grant)
-                                else -> error("This provider's download format is not supported.")
-                            }
-                            downloadNotice = "Added to My Downloads."
-                        } catch (error: Exception) {
-                            downloadNotice = error.message ?: "Offline download is unavailable for this title."
-                        } finally { downloadBusy = false }
-                    }
-                }, onPlay = { selectedTitle = it })
+                onDownload = requestDownload,
+                onPlay = { selectedTitle = it })
             CinemaTab.LIBRARY -> LibraryContent(library, profile, refresh)
             CinemaTab.DOWNLOADS -> NativeDownloadsScreen(downloads, profile.id) { uri, title -> selectedOffline = Triple(uri, title, profile.id) }
             CinemaTab.PREMIUM -> PremiumContent(premium)
             CinemaTab.PROFILE -> ProfileManagementScreen(profile, profileRepository, onProfileChanged)
         }
+    }
+    releaseSelection?.let { (title, options) ->
+        AlertDialog(
+            onDismissRequest = { releaseSelection = null },
+            title = { Text("Choose download quality") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(title.title, style = MaterialTheme.typography.titleSmall)
+                    options.forEach { option ->
+                        TextButton(onClick = {
+                            releaseSelection = null
+                            startDownload(title, option.id)
+                        }, modifier = Modifier.fillMaxWidth()) {
+                            val size = if (option.sizeBytes > 0) " · " + String.format("%.1f GB", option.sizeBytes / 1_073_741_824.0) else ""
+                            Text(option.quality + size + " · " + option.sourceType.uppercase())
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { releaseSelection = null }) { Text("Cancel") } }
+        )
     }
 }
 
