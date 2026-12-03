@@ -55,8 +55,17 @@ class NativeCatalogRepository(private val apiKey: String, private val language: 
         val castJson = credits?.optJSONArray("cast")
         val cast = buildList { if (castJson != null) for (i in 0 until minOf(8, castJson.length())) castJson.optJSONObject(i)?.optString("name")?.takeIf { it.isNotBlank() }?.let(::add) }
         val crewJson = credits?.optJSONArray("crew")
-        val creators = buildList { if (crewJson != null) for (i in 0 until crewJson.length()) { val crew = crewJson.optJSONObject(i) ?: continue; if (crew.optString("job") in listOf("Director", "Executive Producer", "Creator")) crew.optString("name").takeIf { it.isNotBlank() }?.let(::add) } }.distinct().take(5)
-        CinemaDetails(title, root.optString("tagline"), genres, root.optInt("runtime").takeIf { it > 0 }, root.optString("status"), seasons, episodeCounts,
+        val creators = buildList {
+            if (crewJson != null) for (i in 0 until crewJson.length()) {
+                val crew = crewJson.optJSONObject(i) ?: continue
+                if (crew.optString("job") in listOf("Director", "Executive Producer", "Creator")) crew.optString("name").takeIf { it.isNotBlank() }?.let(::add)
+            }
+            val createdBy = root.optJSONArray("created_by")
+            if (createdBy != null) for (i in 0 until createdBy.length()) createdBy.optJSONObject(i)?.optString("name")?.takeIf { it.isNotBlank() }?.let(::add)
+        }.distinct().take(5)
+        val episodeRuntime = root.optJSONArray("episode_run_time")?.optInt(0, 0) ?: 0
+        val runtime = root.optInt("runtime").takeIf { it > 0 } ?: episodeRuntime.takeIf { it > 0 }
+        CinemaDetails(title, root.optString("tagline"), genres, runtime, root.optString("status"), seasons, episodeCounts,
             cast, creators)
     }
     suspend fun search(query: String, page: Int = 1): CatalogPage {
