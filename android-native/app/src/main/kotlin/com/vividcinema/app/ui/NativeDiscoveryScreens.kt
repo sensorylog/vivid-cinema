@@ -44,6 +44,7 @@ internal fun NativeBrowseScreen(
     onOpenTitle: (CinemaTitle) -> Unit
 ) {
     var type by remember { mutableStateOf("All") }
+    var animeType by remember { mutableStateOf("All anime") }
     var genre by remember { mutableStateOf("Any genre") }
     var year by remember { mutableStateOf("Any year") }
     var sort by remember { mutableStateOf("Popular") }
@@ -83,14 +84,18 @@ internal fun NativeBrowseScreen(
         } catch (e: Exception) { error = e.message ?: "Browse could not load." }
         finally { loading = false }
     }
-    LaunchedEffect(type, genre, year, sort, rating, region, mood, runtime, page, profile.id) {
+    LaunchedEffect(type, animeType, genre, year, sort, rating, region, mood, runtime, page, profile.id) {
         if (type == "All" && !hasFilters) { titles = emptyList(); return@LaunchedEffect }
         if (type == "Anime") {
             loading = true
             try {
-                val results = catalog.anime(page).titles
-                titles = catalog.filterForProfile(results, profile)
-                totalPages = 500
+                val mediaType = when (animeType) { "Series" -> "tv"; "Films" -> "movie"; else -> "all" }
+                val yearValue = year.takeIf { it != "Any year" }.orEmpty()
+                val sortValue = when (sort) { "Newest" -> "newest"; "Top rated" -> "top-rated"; else -> "popularity.desc" }
+                val ratingValue = rating.removeSuffix("+").takeIf { rating != "Any rating" }.orEmpty()
+                val result = catalog.anime(page, mediaType, yearValue, sortValue, ratingValue)
+                titles = catalog.filterForProfile(result.titles, profile)
+                totalPages = result.totalPages.coerceAtLeast(1)
                 error = null
             } catch (e: Exception) { error = e.message ?: "Anime catalogue could not load." }
             finally { loading = false }
@@ -154,6 +159,13 @@ internal fun NativeBrowseScreen(
                 }
             }
         }
+        if (type == "Anime") item {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("All anime", "Series", "Films").forEach { option ->
+                    FilterChip(selected = animeType == option, onClick = { animeType = option; page = 1 }, label = { Text(option) })
+                }
+            }
+        }
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -182,7 +194,7 @@ internal fun NativeBrowseScreen(
             if (shows.isNotEmpty()) item { DiscoveryPosterRail("Series to get lost in", shows, onOpenTitle) }
             if (anime.isNotEmpty()) item { DiscoveryPosterRail("Anime universe", anime, onOpenTitle) }
         } else {
-            item { Text(if (type == "All") "Movies" else type, color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 20.dp, top = 18.dp, bottom = 8.dp)) }
+            item { Text(if (type == "All") "Movies" else if (type == "Anime") animeType else type, color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 20.dp, top = 18.dp, bottom = 8.dp)) }
             items(titles, key = { it.mediaType + ":" + it.id }) { title ->
                 Row(Modifier.fillMaxWidth().clickable { onOpenTitle(title) }.padding(horizontal = 18.dp, vertical = 7.dp)) {
                     AsyncImage(title.posterUrl, title.title, Modifier.width(84.dp).height(122.dp).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Crop)
