@@ -451,7 +451,7 @@ private fun PremiumContent(repository: NativePremiumRepository) {
                 } catch (e: Exception) { error = e.message ?: "Checkout could not be started." }
                 finally { loading = false }
             }
-        }, enabled = !loading && country in setOf("GH", "KE") && pricing?.checkoutEnabled == true && amount != null && membership?.active != true,
+        }, enabled = !loading && country in setOf("GH", "KE") && pricing?.checkoutEnabled == true && amount != null && membership?.active == false,
             modifier = Modifier.fillMaxWidth()) { Text("Subscribe with mobile money") }
         Button(onClick = {
             scope.launch {
