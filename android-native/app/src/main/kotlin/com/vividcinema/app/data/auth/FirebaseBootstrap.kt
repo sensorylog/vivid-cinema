@@ -8,6 +8,7 @@ import com.google.firebase.appcheck.AppCheckProviderFactory
 import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
 import com.vividcinema.app.BuildConfig
 import com.vividcinema.app.data.profile.NativeProfileRepository
 import com.vividcinema.app.data.profile.ProfileSessionStore
@@ -60,7 +61,7 @@ object FirebaseBootstrap {
                     }
                 FirebaseAppCheck.getInstance(app).installAppCheckProviderFactory(providerFactory)
                 val authRepository = FirebaseAuthRepository(FirebaseAuth.getInstance(app))
-                val profileRepository = NativeProfileRepository(authRepository, ProfileSessionStore(context))
+                val profileRepository = NativeProfileRepository(authRepository, ProfileSessionStore(context), FirebaseFirestore.getInstance(app))
                 FirebaseRuntime(authRepository, profileRepository, null)
             }
         } catch (error: Exception) {
