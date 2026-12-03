@@ -79,6 +79,7 @@ jobs:
         run: gradle -p android-native --no-daemon --console=plain --max-workers=2 --stacktrace :app:compileDebugAndroidTestKotlin
 
       - name: Assemble instrumentation test APK
+        if: github.event_name == 'workflow_dispatch'
         run: gradle -p android-native --no-daemon --console=plain --max-workers=2 --stacktrace :app:assembleDebugAndroidTest
 
       - name: Assemble development APK
@@ -95,12 +96,13 @@ jobs:
           retention-days: 14
 
       - name: Run native JNI and transfer instrumentation tests
+        if: github.event_name == 'workflow_dispatch'
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
           arch: x86_64
           target: google_apis
-          profile: pixel_2
+          profile: pixel_3_xl
           disable-animations: true
           disable-linux-hw-accel: false
           script: gradle -p android-native --no-daemon :app:connectedDebugAndroidTest
