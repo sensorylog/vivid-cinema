@@ -283,6 +283,7 @@ class NativeProfileRepository(
         profile: NativeProfile,
         name: String,
         avatarId: String,
+        isKids: Boolean? = null,
         kidsAgeBand: String? = null,
         kidsSearchEnabled: Boolean? = null,
         kidsAutoplayEnabled: Boolean? = null,
@@ -296,6 +297,7 @@ class NativeProfileRepository(
     ) {
         require(name.trim().isNotEmpty() && name.trim().length <= 48)
         val body = JSONObject().put("profileId", profile.id).put("name", name.trim()).put("avatarId", avatarId)
+        isKids?.let { body.put("isKids", it) }
         if (kidsAgeBand != null) {
             body.put("kidsAgeBand", kidsAgeBand)
             val limits = when (kidsAgeBand) {
