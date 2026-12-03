@@ -155,6 +155,13 @@ class NativeCatalogRepository(private val apiKey: String, private val language: 
         filters.filterValues { it.isNotBlank() }.forEach { (key, value) ->
             if (key.matches(Regex("[a-zA-Z0-9_.]+")) && value.length <= 120) params[key] = value
         }
+        params["sort_by"]?.let { sort ->
+            params["sort_by"] = if (kind == "tv") {
+                sort.replace("primary_release_date", "first_air_date")
+            } else {
+                sort.replace("first_air_date", "primary_release_date")
+            }
+        }
         return get("discover/$kind", params)
     }
 
@@ -167,7 +174,8 @@ class NativeCatalogRepository(private val apiKey: String, private val language: 
         val basic = titles.filter { title ->
             !title.adult &&
                 title.genreIds.none(profile.blockedGenreIds::contains) &&
-                (title.mediaType + ":" + title.id) !in profile.blockedTitles
+                (title.mediaType + ":" + title.id) !in profile.blockedTitles &&
+                title.id.toString() !in profile.blockedTitles
         }
         return coroutineScope {
             val allowed = basic.map { title ->
