@@ -17,7 +17,6 @@ import org.libtorrent4j.alerts.AddTorrentAlert
 import org.libtorrent4j.alerts.Alert
 import org.libtorrent4j.alerts.AlertType
 import org.libtorrent4j.alerts.MetadataReceivedAlert
-import org.libtorrent4j.alerts.MetadataFailedAlert
 import org.libtorrent4j.alerts.SaveResumeDataAlert
 import org.libtorrent4j.alerts.TorrentFinishedAlert
 import org.libtorrent4j.swig.libtorrent
@@ -97,7 +96,6 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         override fun types(): IntArray = intArrayOf(
             AlertType.ADD_TORRENT.swig(),
             AlertType.METADATA_RECEIVED.swig(),
-            AlertType.METADATA_FAILED.swig(),
             AlertType.TORRENT_FINISHED.swig(),
             AlertType.SAVE_RESUME_DATA.swig()
         )
@@ -106,7 +104,6 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
             when (alert) {
                 is AddTorrentAlert -> onTorrentAdded(alert)
                 is MetadataReceivedAlert -> onMetadataReceived(alert.handle())
-                is MetadataFailedAlert -> onMetadataFailed(alert.handle())
                 is TorrentFinishedAlert -> onTorrentFinished(alert.handle())
                 is SaveResumeDataAlert -> onResumeDataSaved(alert)
             }
@@ -376,16 +373,6 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         selectVideoFiles(record, handle)
     }
 
-    private fun onMetadataFailed(handle: TorrentHandle) {
-        val record = findRecord(handle) ?: return
-        handle.pause()
-        synchronized(lock) {
-            record.status = "failed"
-            record.error = "Release details could not be loaded. Try another release."
-            persistIndexLocked()
-        }
-    }
-
     private fun selectVideoFiles(record: TransferRecord, handle: TorrentHandle) {
         val info = runCatching { handle.torrentFile() }.getOrNull() ?: return
         if (!info.isValid) return
@@ -395,7 +382,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         }
         val requested = record.selectedIndices
         val selected = requested ?: videoIndices.toSet()
-        if (selected.isEmpty() || selected.any { it !in 0 until storage.numFiles() }) {
+        if (selected.isEmpty() || selected.any { it !in videoIndices }) {
             synchronized(lock) {
                 record.status = "failed"
                 record.error = "This release does not contain a supported video file."
