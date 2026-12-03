@@ -159,11 +159,11 @@ export async function requirePremiumUser(request, env) {
   const { serviceAccount, projectId } = getPremiumServices(env);
   if (request.headers.get("X-Vivid-Client") === "android-native") {
     const appCheckToken = request.headers.get("X-Firebase-AppCheck") || "";
-    const expectedAppId = String(env.VIVID_ANDROID_FIREBASE_APP_ID || "");
-    if (!appCheckToken || !expectedAppId) throw new AnimePremiumError(403, "native-app-check-required", "This Android app is not registered for secure Vivid access yet.");
+    const expectedAppIds = new Set(String(env.VIVID_ANDROID_FIREBASE_APP_IDS || env.VIVID_ANDROID_FIREBASE_APP_ID || "").split(",").map(value => value.trim()).filter(Boolean));
+    if (!appCheckToken || expectedAppIds.size === 0) throw new AnimePremiumError(403, "native-app-check-required", "This Android app is not registered for secure Vivid access yet.");
     try {
       const appCheckClaims = await verifyAppCheckToken(appCheckToken);
-      if (appCheckClaims.sub !== expectedAppId) throw new AnimePremiumError(403, "native-app-check-app-mismatch", "This Android app could not be verified.");
+      if (!expectedAppIds.has(appCheckClaims.sub)) throw new AnimePremiumError(403, "native-app-check-app-mismatch", "This Android app could not be verified.");
     } catch (error) {
       if (error instanceof AnimePremiumError) throw error;
       throw new AnimePremiumError(403, "native-app-check-invalid", "This Android app could not be verified.");
