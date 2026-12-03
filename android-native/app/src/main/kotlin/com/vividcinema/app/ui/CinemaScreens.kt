@@ -295,8 +295,8 @@ private fun HomeContent(catalog: NativeCatalogRepository, profile: NativeProfile
 }
 
 @Composable
-private fun SearchContent(catalog: NativeCatalogRepository, profile: NativeProfile, onSave: suspend (CinemaTitle) -> Unit, onFavorite: suspend (CinemaTitle) -> Unit, onDownload: (CinemaTitle) -> Unit, onPlay: (CinemaTitle) -> Unit) {
-    var query by remember(initialResume?.query) { mutableStateOf(initialResume?.query.orEmpty()) }
+private fun SearchContent(catalog: NativeCatalogRepository, profile: NativeProfile, initialQuery: String = "", onSave: suspend (CinemaTitle) -> Unit, onFavorite: suspend (CinemaTitle) -> Unit, onDownload: (CinemaTitle) -> Unit, onPlay: (CinemaTitle) -> Unit) {
+    var query by remember(initialQuery) { mutableStateOf(initialQuery) }
     var titles by remember { mutableStateOf<List<CinemaTitle>>(emptyList()) }
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
