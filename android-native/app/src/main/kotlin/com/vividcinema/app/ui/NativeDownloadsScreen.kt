@@ -132,6 +132,17 @@ fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: Strin
                         onDelete = { repository.delete(job.id); refresh++ },
                         onPlay = { job.localUri?.let { onPlay(it, job.title) } })
                 }
+                items(adaptiveJobs, key = { "adaptive-" + it.id }) { job ->
+                    AdaptiveDownloadRow(
+                        title = job.title,
+                        state = job.state,
+                        percent = job.percent,
+                        onPause = { repository.pauseAdaptive(job.id); refresh++ },
+                        onResume = { scope.launch { runCatching { repository.resumeAdaptive(job.id) }.onFailure { exportMessage = it.message }; refresh++ } },
+                        onDelete = { repository.deleteAdaptive(job.id); refresh++ },
+                        onPlay = { onPlay("adaptive:" + job.uri.toString(), job.title) }
+                    )
+                }
                 items(torrentJobs, key = { "release-" + it.id }) { job ->
                     TorrentDownloadRow(
                         job = job,
