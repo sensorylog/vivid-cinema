@@ -359,3 +359,108 @@ private fun ProfileContent(profile: NativeProfile, onSwitchProfile: () -> Unit, 
         TextButton(onClick = onSignOut) { Text("Sign out") }
     }
 }
+
+
+@Composable
+fun GuestCinemaScreen(
+    catalog: NativeCatalogRepository,
+    onSignIn: () -> Unit,
+    onCreateAccount: () -> Unit
+) {
+    var searchMode by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    var titles by remember { mutableStateOf<List<CinemaTitle>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var selectedTitle by remember { mutableStateOf<CinemaTitle?>(null) }
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(searchMode) {
+        if (!searchMode) {
+            loading = true
+            error = null
+            try { titles = catalog.trending().titles }
+            catch (e: Exception) { error = e.message ?: "Vivid catalogue could not load." }
+            finally { loading = false }
+        }
+    }
+    selectedTitle?.let { title ->
+        NativePlayerScreen(title) { selectedTitle = null }
+        return
+    }
+    Column(Modifier.fillMaxSize()) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column {
+                Text("VIVID", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge)
+                Text("Browsing as Guest", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+            }
+            TextButton(onClick = onSignIn) { Text("Sign in") }
+        }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            TextButton(onClick = { searchMode = false }) { Text("Discover") }
+            TextButton(onClick = { searchMode = true }) { Text("Search") }
+            TextButton(onClick = onCreateAccount) { Text("Join Vivid") }
+        }
+        if (searchMode) {
+            OutlinedTextField(
+                value = query, onValueChange = { query = it },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                label = { Text("Search movies and series") }, singleLine = true
+            )
+            Button(
+                onClick = {
+                    if (query.trim().length >= 2) scope.launch {
+                        loading = true; error = null
+                        try { titles = catalog.search(query).titles }
+                        catch (e: Exception) { error = e.message ?: "Search is temporarily unavailable." }
+                        finally { loading = false }
+                    }
+                },
+                enabled = query.trim().length >= 2,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+            ) { Text("Search") }
+        } else {
+            Text("Discover something great", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp))
+            Text("Trending this week", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 18.dp))
+        }
+        when {
+            loading -> CircularProgressIndicator(Modifier.padding(24.dp))
+            error != null -> Column(Modifier.padding(20.dp)) {
+                Text(error!!, color = MaterialTheme.colorScheme.error)
+                Button(onClick = {
+                    scope.launch {
+                        loading = true
+                        try { titles = if (searchMode) catalog.search(query).titles else catalog.trending().titles; error = null }
+                        catch (e: Exception) { error = e.message ?: "Please try again." }
+                        finally { loading = false }
+                    }
+                }) { Text("Try again") }
+            }
+            titles.isEmpty() -> Text("No titles found. Try another search.", modifier = Modifier.padding(20.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            else -> LazyColumn(Modifier.fillMaxSize()) {
+                items(titles, key = { it.mediaType + "-" + it.id }) { title ->
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        AsyncImage(
+                            model = title.posterUrl, contentDescription = title.title,
+                            modifier = Modifier.width(76.dp).height(112.dp).clip(RoundedCornerShape(10.dp)),
+                            contentScale = ContentScale.Crop
+                        )
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text(title.title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                            Text(listOf(title.year, title.mediaType.uppercase(), if (title.rating > 0) "★ " + String.format("%.1f", title.rating) else "").filter { it.isNotBlank() }.joinToString(" · "),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+                            Text(title.overview.ifBlank { "Discover this title on Vivid Cinema." }, maxLines = 3, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            TextButton(onClick = { selectedTitle = title }) { Text("View and watch") }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
