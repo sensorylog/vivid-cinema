@@ -341,7 +341,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
             record.handle = handle
             if (alert.error().isError()) {
                 record.status = "failed"
-                record.error = alert.error().message()
+                record.error = alert.error().getMessage()
                 persistIndexLocked()
                 return
             }
@@ -456,7 +456,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                     status = item.optString("status", "queued").let { if (it == "downloading" || it == "preparing" || it == "verifying") "verifying" else it },
                     downloadedBytes = item.optLong("downloadedBytes", 0),
                     totalBytes = item.optLong("totalBytes", 0),
-                    error = item.optString("error").takeIf { it.isNotBlank() },
+                    error = if (item.isNull("error")) null else item.optString("error").takeIf { it.isNotBlank() },
                     selectedIndices = selected
                 )
             }
@@ -476,7 +476,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                 put("downloadedBytes", record.downloadedBytes)
                 put("totalBytes", record.totalBytes)
                 put("error", record.error ?: JSONObject.NULL)
-                put("selected", JSONArray().apply { record.selectedIndices?.sorted()?.forEach(::put) })
+                put("selected", JSONArray().apply { record.selectedIndices?.sorted()?.forEach { put(it) } })
             })
         }
         writeAtomically(indexFile, array.toString().toByteArray())
