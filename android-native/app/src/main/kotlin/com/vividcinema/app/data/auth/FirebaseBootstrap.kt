@@ -4,8 +4,8 @@ import android.content.Context
 import android.util.Log
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
+import com.google.firebase.appcheck.AppCheckProviderFactory
 import com.google.firebase.appcheck.FirebaseAppCheck
-import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory
 import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
 import com.google.firebase.auth.FirebaseAuth
 import com.vividcinema.app.BuildConfig
@@ -45,11 +45,16 @@ object FirebaseBootstrap {
                 FirebaseRuntime(null, "Firebase could not initialize. Check the native Firebase app configuration.")
             } else {
                 // App Check is initialized before Auth/Firestore are accessed.
-                // Debug tokens must be registered in Firebase Console and never shipped.
-                FirebaseAppCheck.getInstance(app).installAppCheckProviderFactory(
-                    if (BuildConfig.DEBUG) DebugAppCheckProviderFactory.getInstance()
-                    else PlayIntegrityAppCheckProviderFactory.getInstance()
-                )
+                // The debug factory is loaded reflectively because its artifact
+                // belongs only on the debug variant's classpath.
+                val providerFactory: AppCheckProviderFactory =
+                    if (BuildConfig.DEBUG) {
+                        Class.forName("com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory")
+                            .getMethod("getInstance").invoke(null) as AppCheckProviderFactory
+                    } else {
+                        PlayIntegrityAppCheckProviderFactory.getInstance()
+                    }
+                FirebaseAppCheck.getInstance(app).installAppCheckProviderFactory(providerFactory)
                 FirebaseRuntime(FirebaseAuthRepository(FirebaseAuth.getInstance(app)), null)
             }
         } catch (error: Exception) {
