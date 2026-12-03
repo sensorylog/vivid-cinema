@@ -9,6 +9,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import coil.compose.AsyncImage
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -404,35 +412,64 @@ private fun friendlyAuthError(error: Exception): String {
 
 @Composable
 private fun WelcomeScreen(
+    catalog: NativeCatalogRepository?,
     onSignIn: () -> Unit,
     onCreateAccount: () -> Unit,
     onGuest: () -> Unit
 ) {
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 26.dp, vertical = 34.dp),
-        verticalArrangement = Arrangement.Center
-    ) {
-        BrandHeader("A better way to discover what to watch.")
-        Spacer(Modifier.height(18.dp))
-        Text("Your next favourite story starts here.", color = VividMuted, style = MaterialTheme.typography.bodyLarge)
-        Spacer(Modifier.height(34.dp))
-        Button(
-            onClick = onSignIn,
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = VividAccent, contentColor = Color(0xFF160A20))
-        ) { Text("Sign in", fontWeight = FontWeight.Bold) }
-        Spacer(Modifier.height(10.dp))
-        Button(onClick = onCreateAccount, modifier = Modifier.fillMaxWidth()) {
-            Text("Create your free account", fontWeight = FontWeight.Bold)
+    var titles by remember { mutableStateOf<List<com.vividcinema.app.data.catalog.CinemaTitle>>(emptyList()) }
+    LaunchedEffect(catalog) {
+        if (catalog != null) runCatching { catalog.trending().titles }.onSuccess { titles = it }
+    }
+    val featured = titles.firstOrNull()
+    Box(Modifier.fillMaxSize().background(Color(0xFF050509))) {
+        if (featured?.backdropUrl?.isNotBlank() == true) {
+            AsyncImage(featured.backdropUrl, contentDescription = null, modifier = Modifier.fillMaxWidth().aspectRatio(0.72f), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
         }
-        Spacer(Modifier.height(10.dp))
-        TextButton(onClick = onGuest, modifier = Modifier.fillMaxWidth()) {
-            Text("Continue as Guest")
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x22000000), Color(0xFF050509), Color(0xFF050509)))))
+        Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 46.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
+        ) {
+            Column(Modifier.padding(horizontal = 24.dp)) {
+                Text("V I V I D", color = VividAccent, fontSize = 15.sp, fontWeight = FontWeight.Black, letterSpacing = 5.sp)
+                Spacer(Modifier.height(8.dp))
+                Text("Stories worth\nstaying in for.", color = Color.White, fontSize = 38.sp, lineHeight = 42.sp, fontWeight = FontWeight.Black)
+                Text("MOVIES  ·  SERIES  ·  ANIME", color = Color(0xFFE3DDEB), style = MaterialTheme.typography.labelMedium, letterSpacing = 2.sp)
+            }
+            if (titles.isNotEmpty()) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp)) {
+                    items(titles.take(12), key = { it.mediaType + it.id }) { title ->
+                        Column(Modifier.width(104.dp)) {
+                            AsyncImage(title.posterUrl, contentDescription = title.title,
+                                modifier = Modifier.fillMaxWidth().height(148.dp).clip(RoundedCornerShape(12.dp)),
+                                contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                            Text(title.title, color = Color.White, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                        }
+                    }
+                }
+            } else {
+                Text("A world of stories, all in one place.", color = VividMuted, modifier = Modifier.padding(horizontal = 24.dp))
+            }
+            Surface(
+                color = Color(0xEE111119),
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.padding(horizontal = 22.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Your next favourite is waiting.", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text("Join Vivid or step inside as a guest. Browse first — no account needed.", color = VividMuted, style = MaterialTheme.typography.bodyMedium)
+                    Button(
+                        onClick = onCreateAccount, modifier = Modifier.fillMaxWidth().height(52.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = VividAccent, contentColor = Color(0xFF160A20))
+                    ) { Text("Create your free account", fontWeight = FontWeight.Bold) }
+                    Button(onClick = onSignIn, modifier = Modifier.fillMaxWidth().height(50.dp)) { Text("Sign in") }
+                    TextButton(onClick = onGuest, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                        Text("Continue as Guest", color = Color.White, fontWeight = FontWeight.SemiBold)
+                    }
+                    Text("Vivid is free to explore. Anime Premium is optional.", color = VividMuted, style = MaterialTheme.typography.labelSmall)
+                }
+            }
         }
-        Spacer(Modifier.height(18.dp))
-        Text(
-            "Browse first. Create an account only when you want to save your favourites, sync profiles or use member features.",
-            color = VividMuted, style = MaterialTheme.typography.bodySmall
-        )
     }
 }
