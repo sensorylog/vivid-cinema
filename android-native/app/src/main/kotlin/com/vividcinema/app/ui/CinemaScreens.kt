@@ -95,7 +95,7 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
                         downloadBusy = true
                         downloadNotice = "Checking offline availability…"
                         try {
-                            val grant = downloads.authorizeOffline(title.mediaType + "_" + title.id, profile.id)
+                            val grant = downloads.authorizeOffline(title.mediaType + ":" + title.id, profile.id)
                             when (grant.sourceType) {
                                 "magnet" -> downloads.enqueueAuthorizedTorrent(grant)
                                 "https" -> downloads.enqueueAuthorizedFile(grant)
