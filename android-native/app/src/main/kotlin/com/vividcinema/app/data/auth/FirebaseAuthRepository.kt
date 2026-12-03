@@ -1,6 +1,5 @@
 package com.vividcinema.app.data.auth
 
-import com.google.firebase.auth.AuthStateListener
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.UserProfileChangeRequest
@@ -23,9 +22,9 @@ class FirebaseAuthRepository internal constructor(
     val currentUser: FirebaseUser?
         get() = auth.currentUser
 
-    fun addAuthStateListener(listener: AuthStateListener) = auth.addAuthStateListener(listener)
+    fun addAuthStateListener(listener: FirebaseAuth.AuthStateListener) = auth.addAuthStateListener(listener)
 
-    fun removeAuthStateListener(listener: AuthStateListener) = auth.removeAuthStateListener(listener)
+    fun removeAuthStateListener(listener: FirebaseAuth.AuthStateListener) = auth.removeAuthStateListener(listener)
 
     suspend fun signIn(email: String, password: String): FirebaseUser {
         val user = auth.signInWithEmailAndPassword(email.trim(), password).await().user
