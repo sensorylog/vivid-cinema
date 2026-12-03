@@ -724,7 +724,7 @@ fun GuestCinemaScreen(
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().background(Color(0xFF111318)).navigationBarsPadding().horizontalScroll(rememberScrollState()).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(Modifier.fillMaxWidth().background(Color(0xFF111318)).horizontalScroll(rememberScrollState()).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             listOf("Home", "Browse", "For You", "Search", "Library", "News", "Anime", "Premium", "Join").forEach { item ->
                 TextButton(onClick = { tab = item }) {
                     Text(item, color = if (tab == item) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
