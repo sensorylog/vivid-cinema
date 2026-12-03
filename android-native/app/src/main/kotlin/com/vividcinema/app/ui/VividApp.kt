@@ -109,7 +109,7 @@ fun VividApp(
     var guestMode by remember { mutableStateOf(false) }
     var entryChoice by remember { mutableStateOf<String?>(null) }
     var returnToGuest by remember { mutableStateOf(false) }
-    var pendingGuestTitle by remember { mutableStateOf<com.vividcinema.app.data.catalog.CinemaTitle?>(null) }
+    var pendingGuestResume by remember { mutableStateOf<GuestResumeState?>(null) }
 
     DisposableEffect(authRepository) {
         if (authRepository == null) {
@@ -138,9 +138,9 @@ fun VividApp(
         when {
             guestMode -> if (catalogRepository == null) ConfigurationScreen("The Vivid catalogue is temporarily unavailable.") else GuestCinemaScreen(
                 catalog = catalogRepository,
-                initialTitle = pendingGuestTitle,
-                onSignIn = { title -> pendingGuestTitle = title; returnToGuest = true; guestMode = false; entryChoice = "sign-in" },
-                onCreateAccount = { title -> pendingGuestTitle = title; returnToGuest = true; guestMode = false; entryChoice = "create-account" }
+                initialResume = pendingGuestResume,
+                onSignIn = { resume -> pendingGuestResume = resume; returnToGuest = true; guestMode = false; entryChoice = "sign-in" },
+                onCreateAccount = { resume -> pendingGuestResume = resume; returnToGuest = true; guestMode = false; entryChoice = "create-account" }
             )
             user == null && entryChoice == null -> WelcomeScreen(
                 catalog = catalogRepository,
@@ -166,7 +166,7 @@ fun VividApp(
                 library = libraryRepository,
                 premium = premiumRepository,
                 downloads = downloadRepository,
-                initialTitle = pendingGuestTitle,
+                initialTitle = pendingGuestResume?.title,
                 profileRepository = profileRepository,
                 onSwitchProfile = { activeProfile = null },
                 onProfileChanged = {
@@ -179,7 +179,7 @@ fun VividApp(
                     activeProfile = null
                     authRepository.signOut()
                     entryChoice = null
-                    pendingGuestTitle = null
+                    pendingGuestResume = null
                 }
             )
         }
