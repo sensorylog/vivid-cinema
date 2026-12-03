@@ -123,7 +123,7 @@ fun VividApp(
                 message = configurationError ?: "Native account services are not configured."
             )
             user == null -> AuthScreen(authRepository, googleSignInRepository)
-            user?.isEmailVerified != true -> VerificationScreen(authRepository, user!!)
+            user?.isEmailVerified != true -> VerificationScreen(authRepository, user!!) { user = authRepository.currentUser }
             profileRepository == null || catalogRepository == null || libraryRepository == null || premiumRepository == null ->
                 ConfigurationScreen("The secure Vivid services could not be initialized.")
             !profileCheckComplete -> ConfigurationScreen("Restoring your secure Vivid profile session…")
@@ -303,7 +303,7 @@ private fun AuthScreen(repository: FirebaseAuthRepository, googleSignInRepositor
 }
 
 @Composable
-private fun VerificationScreen(repository: FirebaseAuthRepository, user: FirebaseUser) {
+private fun VerificationScreen(repository: FirebaseAuthRepository, user: FirebaseUser, onVerified: () -> Unit) {
     var message by remember { mutableStateOf("Verify your email address before continuing.") }
     val scope = rememberCoroutineScope()
     Column(Modifier.fillMaxSize().padding(28.dp), verticalArrangement = Arrangement.Center) {
@@ -318,13 +318,22 @@ private fun VerificationScreen(repository: FirebaseAuthRepository, user: Firebas
         Button(onClick = {
             scope.launch {
                 try {
-                    user.sendEmailVerification().await()
-                    message = "A new verification email has been requested."
+                    repository.sendVerificationEmail(user)
+                    message = "A new Vivid verification email has been sent."
                 } catch (error: Exception) {
                     message = friendlyAuthError(error)
                 }
             }
-        }) { Text("Resend verification email") }
+        }) { Text("Resend Vivid verification email") }
+        TextButton(onClick = {
+            scope.launch {
+                try {
+                    val refreshed = repository.refreshCurrentUser()
+                    if (refreshed?.isEmailVerified == true) onVerified()
+                    else message = "Vivid hasn't received the verification yet. Open the email link, then check again."
+                } catch (error: Exception) { message = friendlyAuthError(error) }
+            }
+        }) { Text("I've verified my email") }
         TextButton(onClick = { repository.signOut() }) { Text("Sign out") }
     }
 }
