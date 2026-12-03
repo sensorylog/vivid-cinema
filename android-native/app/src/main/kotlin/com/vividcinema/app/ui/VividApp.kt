@@ -40,6 +40,8 @@ import com.google.firebase.auth.AuthStateListener
 import com.google.firebase.auth.FirebaseUser
 import com.vividcinema.app.data.auth.EmailVerificationRequiredException
 import com.vividcinema.app.data.auth.FirebaseAuthRepository
+import com.vividcinema.app.data.auth.GoogleSignInRepository
+import androidx.compose.ui.platform.LocalContext
 import com.vividcinema.app.data.profile.NativeProfileRepository
 import com.vividcinema.app.data.catalog.NativeCatalogRepository
 import com.vividcinema.app.data.library.NativeLibraryRepository
@@ -80,9 +82,14 @@ fun VividApp(
     catalogRepository: NativeCatalogRepository?,
     libraryRepository: NativeLibraryRepository?,
     premiumRepository: NativePremiumRepository?,
+    googleWebClientId: String,
     configurationError: String?
 ) {
     var user by remember(authRepository) { mutableStateOf(authRepository?.currentUser) }
+    val context = LocalContext.current
+    val googleSignInRepository = remember(context, authRepository, googleWebClientId) {
+        if (authRepository != null && googleWebClientId.isNotBlank()) GoogleSignInRepository(context, googleWebClientId, authRepository) else null
+    }
     var activeProfile by remember(user?.uid) { mutableStateOf<NativeProfile?>(null) }
     var profileCheckComplete by remember(user?.uid) { mutableStateOf(false) }
 
@@ -114,7 +121,7 @@ fun VividApp(
             authRepository == null -> ConfigurationScreen(
                 message = configurationError ?: "Native account services are not configured."
             )
-            user == null -> AuthScreen(authRepository)
+            user == null -> AuthScreen(authRepository, googleSignInRepository)
             user?.isEmailVerified != true -> VerificationScreen(authRepository, user!!)
             profileRepository == null || catalogRepository == null || libraryRepository == null || premiumRepository == null ->
                 ConfigurationScreen("The secure Vivid services could not be initialized.")
@@ -149,7 +156,7 @@ private fun BrandHeader(subtitle: String) {
 }
 
 @Composable
-private fun AuthScreen(repository: FirebaseAuthRepository) {
+private fun AuthScreen(repository: FirebaseAuthRepository, googleSignInRepository: GoogleSignInRepository?) {
     var mode by remember { mutableStateOf(AuthMode.SIGN_IN) }
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
@@ -249,6 +256,26 @@ private fun AuthScreen(repository: FirebaseAuthRepository) {
                     )
                 }
                 if (mode == AuthMode.SIGN_IN) {
+                    Button(
+                        enabled = !busy && googleSignInRepository != null,
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            busy = true
+                            message = null
+                            scope.launch {
+                                try {
+                                    googleSignInRepository?.signIn()
+                                } catch (error: Exception) {
+                                    message = friendlyAuthError(error)
+                                } finally {
+                                    busy = false
+                                }
+                            }
+                        }
+                    ) { Text("Continue with Google") }
+                    if (googleSignInRepository == null) {
+                        Text("Google sign-in will be enabled when the Android OAuth web client ID is configured.", color = VividMuted, style = MaterialTheme.typography.bodySmall)
+                    }
                     TextButton(onClick = { mode = AuthMode.RESET_PASSWORD; message = null }) { Text("Forgot password?") }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("New to Vivid?", color = VividMuted)
