@@ -17,6 +17,7 @@ function verificationContinueUrl(body) {
 const MIN_RESEND_INTERVAL_MS = 60_000;
 const DEFAULT_ALLOWED_ORIGINS = [
   "https://vivid-cinema.pages.dev",
+  "https://android.vivid-cinema.pages.dev",
   "https://vivid-cinema.web.app",
   "https://vivid-cinema.firebaseapp.com"
 ];
