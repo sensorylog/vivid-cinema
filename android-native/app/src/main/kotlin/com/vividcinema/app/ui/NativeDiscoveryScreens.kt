@@ -108,7 +108,11 @@ internal fun NativeBrowseScreen(
             val genreId = genreOptions.firstOrNull { it.first == genre }?.second.orEmpty()
             if (genreId.isNotBlank()) params["with_genres"] = genreId
             if (year != "Any year") params[if (kind == "movie") "primary_release_year" else "first_air_date_year"] = year
-            params["sort_by"] = sortOptions.first { it.first == sort }.second
+            params["sort_by"] = when (sort) {
+                "Newest" -> if (kind == "movie") "primary_release_date.desc" else "first_air_date.desc"
+                "Oldest" -> if (kind == "movie") "primary_release_date.asc" else "first_air_date.asc"
+                else -> sortOptions.first { it.first == sort }.second
+            }
             ratingOptions.firstOrNull { it.first == rating }?.second?.takeIf { it.isNotBlank() }?.let { params["vote_average.gte"] = it }
             regionOptions.firstOrNull { it.first == region }?.second?.takeIf { it.isNotBlank() }?.let { params["with_origin_country"] = it }
             val moodGenre = when (mood) {
