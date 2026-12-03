@@ -46,9 +46,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          version="$(node -p "JSON.parse(require('fs').readFileSync('package.json','utf8')).version")"
+          version="1.0.0"
+          build_number=$((2000000 + GITHUB_RUN_NUMBER))
           echo "VIVID_ANDROID_VERSION=$version" >> "$GITHUB_ENV"
-          echo "VIVID_ANDROID_BUILD=$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+          echo "VIVID_ANDROID_BUILD=$build_number" >> "$GITHUB_ENV"
           echo "VIVID_ANDROID_BUILT_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
 
       - name: Run the complete web regression suite and syntax checks
