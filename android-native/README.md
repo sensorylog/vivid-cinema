@@ -79,3 +79,8 @@ The Cloudflare `/api/download-authorization` endpoint verifies Firebase ID token
 Implementation is not yet accepted as complete until CI passes on the latest branch head and lawful direct/torrent/HLS/DASH fixtures prove real transfer, pause/resume, process recovery, cache playback and SAF export. No licensed commercial movie/TV provider records are populated yet; only trusted provider/admin records can make release options appear. Physical ARM64 device verification is also still required. No source is scraped from public torrent indexes or inferred from third-party iframe players.
 
 The Windows app remains unchanged. This native Android implementation is tracked in [Phase 4 progress](../docs/android-native-phase4-progress.md) and the [download-engine audit](../docs/android-native-download-audit.md).
+
+
+## Vivid Android branding
+
+The native app uses the shared Vivid Cinema mark for its adaptive launcher icon (`@mipmap/ic_launcher`) and Android 12+ system launch splash. Older supported Android versions use the matching dark branded window-background splash. The icon and splash artwork live in `app/src/main/res/drawable/vivid_logo.xml`; theme resources are in `values/styles.xml` and `values-v31/styles.xml`.
