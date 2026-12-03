@@ -39,13 +39,31 @@ internal fun NativeBrowseScreen(
     profile: NativeProfile,
     onOpenTitle: (CinemaTitle) -> Unit
 ) {
-    var selected by remember { mutableStateOf("All") }
+    var type by remember { mutableStateOf("All") }
+    var genre by remember { mutableStateOf("Any genre") }
+    var year by remember { mutableStateOf("Any year") }
+    var sort by remember { mutableStateOf("Popular") }
+    var rating by remember { mutableStateOf("Any rating") }
+    var region by remember { mutableStateOf("Global") }
+    var mood by remember { mutableStateOf("Any mood") }
+    var runtime by remember { mutableStateOf("Any length") }
+    var page by remember { mutableIntStateOf(1) }
+    var titles by remember { mutableStateOf<List<CinemaTitle>>(emptyList()) }
     var trending by remember { mutableStateOf<List<CinemaTitle>>(emptyList()) }
     var movies by remember { mutableStateOf<List<CinemaTitle>>(emptyList()) }
     var shows by remember { mutableStateOf<List<CinemaTitle>>(emptyList()) }
     var anime by remember { mutableStateOf<List<CinemaTitle>>(emptyList()) }
+    var totalPages by remember { mutableIntStateOf(1) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
+    val genreOptions = listOf("Any genre" to "", "Action" to "28", "Adventure" to "12", "Animation" to "16", "Comedy" to "35", "Crime" to "80", "Documentary" to "99", "Drama" to "18", "Fantasy" to "14", "Horror" to "27", "Mystery" to "9648", "Romance" to "10749", "Science fiction" to "878", "Thriller" to "53")
+    val yearOptions = listOf("Any year" to "") + (2026 downTo 1970).map { it.toString() to it.toString() }
+    val sortOptions = listOf("Popular" to "popularity.desc", "Top rated" to "vote_average.desc", "Newest" to "primary_release_date.desc", "Oldest" to "primary_release_date.asc")
+    val ratingOptions = listOf("Any rating" to "", "8+" to "8", "7+" to "7", "6+" to "6", "5+" to "5")
+    val regionOptions = listOf("Global" to "", "Ghana" to "GH", "Nigeria" to "NG", "US" to "US", "UK" to "GB", "Canada" to "CA", "Australia" to "AU", "India" to "IN")
+    val moodOptions = listOf("Any mood" to "", "Relax" to "relax", "Intense" to "intense", "Funny" to "funny", "Romantic" to "romantic", "Thoughtful" to "thoughtful", "Escapist" to "escapist", "Scary" to "scary", "Emotional" to "emotional", "Fast-paced" to "fast", "Late-night" to "late")
+    val runtimeOptions = listOf("Any length" to "", "Under 90 min" to "short", "90–120 min" to "standard", "Over 120 min" to "long", "Under 30 min" to "quickEpisode", "30–60 min" to "episode", "Over 60 min" to "longEpisode")
+    val hasFilters = genre != "Any genre" || year != "Any year" || sort != "Popular" || rating != "Any rating" || region != "Global" || mood != "Any mood" || runtime != "Any length"
     LaunchedEffect(profile.id) {
         loading = true
         try {
@@ -61,60 +79,132 @@ internal fun NativeBrowseScreen(
         } catch (e: Exception) { error = e.message ?: "Browse could not load." }
         finally { loading = false }
     }
-    val categories = listOf("All", "Movies", "TV Shows", "Anime", "Trending")
-    val visible = when (selected) {
-        "Movies" -> movies
-        "TV Shows" -> shows
-        "Anime" -> anime
-        "Trending" -> trending
-        else -> emptyList()
+    LaunchedEffect(type, genre, year, sort, rating, region, mood, runtime, page, profile.id) {
+        if (type == "All" && !hasFilters) { titles = emptyList(); return@LaunchedEffect }
+        if (type == "Anime") {
+            loading = true
+            try {
+                val results = catalog.anime(page).titles
+                titles = results
+                totalPages = 500
+                error = null
+            } catch (e: Exception) { error = e.message ?: "Anime catalogue could not load." }
+            finally { loading = false }
+            return@LaunchedEffect
+        }
+        loading = true
+        try {
+            val kind = if (type == "TV Shows") "tv" else "movie"
+            val params = mutableMapOf<String, String>()
+            val genreId = genreOptions.firstOrNull { it.first == genre }?.second.orEmpty()
+            if (genreId.isNotBlank()) params["with_genres"] = genreId
+            if (year != "Any year") params[if (kind == "movie") "primary_release_year" else "first_air_date_year"] = year
+            params["sort_by"] = sortOptions.first { it.first == sort }.second
+            ratingOptions.firstOrNull { it.first == rating }?.second?.takeIf { it.isNotBlank() }?.let { params["vote_average.gte"] = it }
+            regionOptions.firstOrNull { it.first == region }?.second?.takeIf { it.isNotBlank() }?.let { params["with_origin_country"] = it }
+            val moodGenre = when (mood) {
+                "Relax" -> "35,10751"; "Intense" -> "28,53,80"; "Funny" -> "35"; "Romantic" -> "10749"
+                "Thoughtful" -> "18,9648,99"; "Escapist" -> "12,14,878"; "Scary" -> "27"
+                "Emotional" -> "18,10749"; "Fast-paced" -> "28,53"; "Late-night" -> "27,9648,53"; else -> ""
+            }
+            if (moodGenre.isNotBlank()) params["with_genres"] = listOfNotNull(genreId.takeIf { it.isNotBlank() }, moodGenre).joinToString(",")
+            when (runtime) {
+                "Under 90 min" -> { params["with_runtime.lte"] = "89"; if (kind == "movie") params["with_runtime.gte"] = "1" }
+                "90–120 min" -> { params["with_runtime.gte"] = "90"; params["with_runtime.lte"] = "120" }
+                "Over 120 min" -> params["with_runtime.gte"] = "121"
+                "Under 30 min" -> { params["with_runtime.lte"] = "29"; if (kind == "tv") params["with_runtime.gte"] = "1" }
+                "30–60 min" -> { params["with_runtime.gte"] = "30"; params["with_runtime.lte"] = "60" }
+                "Over 60 min" -> params["with_runtime.gte"] = "61"
+            }
+            if (region != "Global") params["watch_region"] = regionOptions.first { it.first == region }.second
+            val result = catalog.discover(kind, page, params)
+            titles = catalog.filterForProfile(result.titles, profile)
+            totalPages = result.totalPages.coerceAtLeast(1)
+            error = null
+        } catch (e: Exception) { error = e.message ?: "Browse results could not load." }
+        finally { loading = false }
     }
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().background(DiscoveryBg),
-        contentPadding = PaddingValues(bottom = 24.dp)
-    ) {
+    val categories = listOf("All", "Movies", "TV Shows", "Anime")
+    LazyColumn(modifier = Modifier.fillMaxSize().background(DiscoveryBg), contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
             Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 12.dp)) {
-                Text("DISCOVER", color = DiscoveryAccent, letterSpacing = 3.sp, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                Text("Find your next story.", color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
-                Text("Explore movies, series and anime across Vivid.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("BROWSE", color = DiscoveryAccent, letterSpacing = 3.sp, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Find something to watch.", color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
+                Text("Explore Vivid's catalogue by type, genre, year, mood and more.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         item {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                categories.filterNot { it == "Anime" && profile.isKids }.forEach { category ->
-                    FilterChip(selected == category, onClick = { selected = category }, label = { Text(category) })
+                categories.filterNot { it == "Anime" && profile.isKids }.forEach { item ->
+                    FilterChip(type == item, onClick = { type = item; page = 1 }, label = { Text(item) })
+                }
+            }
+        }
+        item {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    NativeFilterMenu(genre, "Genre", genreOptions) { genre = it; page = 1 }
+                    NativeFilterMenu(year, "Year", yearOptions) { year = it; page = 1 }
+                    NativeFilterMenu(sort, "Sort", sortOptions) { sort = it; page = 1 }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    NativeFilterMenu(rating, "Rating", ratingOptions) { rating = it; page = 1 }
+                    NativeFilterMenu(region, "Region", regionOptions) { region = it; page = 1 }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    NativeFilterMenu(mood, "Mood", moodOptions) { mood = it; page = 1 }
+                    NativeFilterMenu(runtime, "Runtime", runtimeOptions) { runtime = it; page = 1 }
+                    TextButton(onClick = { genre = "Any genre"; year = "Any year"; sort = "Popular"; rating = "Any rating"; region = "Global"; mood = "Any mood"; runtime = "Any length"; type = "All"; page = 1 }) { Text("Reset") }
                 }
             }
         }
         if (loading) item { CircularProgressIndicator(Modifier.padding(22.dp)) }
         error?.let { message ->
-            item {
-                Column(Modifier.padding(20.dp)) {
-                    Text(message, color = MaterialTheme.colorScheme.error)
-                    TextButton(onClick = { selected = "All" }) { Text("Retry by reopening Browse") }
-                }
-            }
+            item { Column(Modifier.padding(20.dp)) { Text(message, color = MaterialTheme.colorScheme.error); TextButton(onClick = { page++ }) { Text("Try again") } } }
         }
-        if (selected == "All") {
+        if (type == "All" && !hasFilters) {
             if (trending.isNotEmpty()) item { DiscoveryPosterRail("Trending now", trending, onOpenTitle) }
-            if (movies.isNotEmpty()) item { DiscoveryPosterRail("Movies", movies, onOpenTitle) }
-            if (shows.isNotEmpty()) item { DiscoveryPosterRail("TV shows", shows, onOpenTitle) }
-            if (anime.isNotEmpty()) item { DiscoveryPosterRail("Anime", anime, onOpenTitle) }
+            if (movies.isNotEmpty()) item { DiscoveryPosterRail("Popular movies", movies, onOpenTitle) }
+            if (shows.isNotEmpty()) item { DiscoveryPosterRail("Series to get lost in", shows, onOpenTitle) }
+            if (anime.isNotEmpty()) item { DiscoveryPosterRail("Anime universe", anime, onOpenTitle) }
         } else {
-            item {
-                Text(selected, color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 20.dp, top = 22.dp, bottom = 8.dp))
-            }
-            items(visible, key = { it.mediaType + ":" + it.id }) { title ->
+            item { Text(if (type == "All") "Movies" else type, color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 20.dp, top = 18.dp, bottom = 8.dp)) }
+            items(titles, key = { it.mediaType + ":" + it.id }) { title ->
                 Row(Modifier.fillMaxWidth().clickable { onOpenTitle(title) }.padding(horizontal = 18.dp, vertical = 7.dp)) {
                     AsyncImage(title.posterUrl, title.title, Modifier.width(84.dp).height(122.dp).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Crop)
                     Column(Modifier.weight(1f).padding(start = 12.dp, top = 5.dp)) {
                         Text(title.title, color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.SemiBold)
-                        Text("${title.mediaType.uppercase()} · ${title.year} · ★ ${"%.1f".format(title.rating)}", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+                        Text(title.mediaType.uppercase() + " · " + title.year + " · ★ " + "%.1f".format(title.rating), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
                         Text(title.overview, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 5.dp))
-                        Text("Explore  →", color = DiscoveryAccent, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
                     }
                 }
+            }
+            if (!loading) item {
+                Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton(onClick = { page = (page - 1).coerceAtLeast(1) }, enabled = page > 1) { Text("Previous") }
+                    Text("Page $page of $totalPages", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    TextButton(onClick = { page = (page + 1).coerceAtMost(totalPages) }, enabled = page < totalPages) { Text("Next") }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NativeFilterMenu(
+    selected: String,
+    label: String,
+    options: List<Pair<String, String>>,
+    onSelected: (String) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        OutlinedButton(onClick = { expanded = true }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp)) {
+            Text(if (selected == "Any genre" || selected == "Any year" || selected == "Any rating" || selected == "Global" || selected == "Any mood" || selected == "Any length" || selected == "Popular") label else selected, maxLines = 1, style = MaterialTheme.typography.labelSmall)
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            options.forEach { option ->
+                DropdownMenuItem(text = { Text(option.first) }, onClick = { onSelected(option.first); expanded = false })
             }
         }
     }
