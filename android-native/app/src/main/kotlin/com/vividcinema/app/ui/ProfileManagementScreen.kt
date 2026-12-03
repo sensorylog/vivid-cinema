@@ -194,8 +194,9 @@ fun ProfileManagementScreen(activeProfile: NativeProfile, repository: NativeProf
                                 TextButton(onClick = { avatarUrl = ""; avatarData = "" }) { Text("Use character") }
                             }
                             val previewModel: Any? = remember(avatarData, avatarUrl) {
-                                if (avatarData?.startsWith("data:image/") == true) {
-                                    runCatching { Base64.decode(avatarData.substringAfter(','), Base64.DEFAULT) }.getOrNull()
+                                val selectedData = avatarData
+                                if (selectedData?.startsWith("data:image/") == true) {
+                                    runCatching { Base64.decode(selectedData.substringAfter(','), Base64.DEFAULT) }.getOrNull()
                                 } else avatarUrl.takeIf { it.isNotBlank() }
                             }
                             if (previewModel != null) {
