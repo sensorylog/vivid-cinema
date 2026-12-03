@@ -154,7 +154,19 @@ class NativeProfileRepository(
     ) {
         require(name.trim().isNotEmpty() && name.trim().length <= 48)
         val body = JSONObject().put("profileId", profile.id).put("name", name.trim()).put("avatarId", avatarId)
-        if (kidsAgeBand != null) body.put("kidsAgeBand", kidsAgeBand)
+        if (kidsAgeBand != null) {
+            body.put("kidsAgeBand", kidsAgeBand)
+            val limits = when (kidsAgeBand) {
+                "little" -> "G" to "TV-Y"
+                "younger" -> "PG" to "TV-Y7"
+                "older" -> "PG" to "TV-PG"
+                "teens" -> "PG-13" to "TV-14"
+                else -> error("Choose a valid Kids age band.")
+            }
+            body.put("movieRatingLimit", limits.first)
+                .put("tvRatingLimit", limits.second)
+                .put("allowUnrated", false)
+        }
         if (kidsSearchEnabled != null) body.put("kidsSearchEnabled", kidsSearchEnabled)
         if (kidsAutoplayEnabled != null) body.put("kidsAutoplayEnabled", kidsAutoplayEnabled)
         request("/api/profiles/update", "PATCH", body)
