@@ -192,8 +192,12 @@ fun ProfileManagementScreen(activeProfile: NativeProfile, repository: NativeProf
                                 if (googlePhotoUrl.isNotBlank()) TextButton(onClick = { avatarUrl = googlePhotoUrl; avatarData = "" }) { Text("Use Google photo") }
                                 TextButton(onClick = { avatarUrl = ""; avatarData = "" }) { Text("Use character") }
                             }
-                            val previewModel = avatarData?.takeIf { it.isNotBlank() } ?: avatarUrl
-                            if (previewModel.isNotBlank()) {
+                            val previewModel: Any? = remember(avatarData, avatarUrl) {
+                                if (avatarData?.startsWith("data:image/") == true) {
+                                    runCatching { Base64.decode(avatarData.substringAfter(','), Base64.DEFAULT) }.getOrNull()
+                                } else avatarUrl.takeIf { it.isNotBlank() }
+                            }
+                            if (previewModel != null) {
                                 AsyncImage(model = previewModel, contentDescription = "Profile photo preview",
                                     modifier = Modifier.fillMaxWidth().height(112.dp))
                                 Text("Custom profile photo selected", color = MaterialTheme.colorScheme.onSurfaceVariant)
