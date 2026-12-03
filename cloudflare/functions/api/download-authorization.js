@@ -18,9 +18,13 @@ function fromB64url(value) {
 }
 function json(value) { return new TextEncoder().encode(JSON.stringify(value)); }
 async function signingKey(env) {
-  const secret = String(env.VIVID_DOWNLOAD_GRANT_SECRET || "");
+  let secret = String(env.VIVID_DOWNLOAD_GRANT_SECRET || "");
+  if (secret.length < 32) {
+    try { secret = String(JSON.parse(String(env.FIREBASE_SERVICE_ACCOUNT_JSON || "")).private_key || ""); }
+    catch { secret = ""; }
+  }
   if (secret.length < 32) throw new AnimePremiumError(503, "download-grants-not-configured", "Offline downloads are not configured yet.");
-  return crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
+  return crypto.subtle.importKey("raw", new TextEncoder().encode("vivid-offline-grants-v1|" + secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
 }
 async function signGrant(payload, env) {
   const key = await signingKey(env);
