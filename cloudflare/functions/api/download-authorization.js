@@ -79,6 +79,8 @@ function sourceFromRecord(record, contentId, now, releaseId = "") {
   }
   const allowedHosts = normalizedHosts(release.allowedHosts || record.allowedHosts);
   const rightsExpiry = expiryMillis(release.rightsExpiresAt || record.rightsExpiresAt);
+  const sourceExpiry = expiryMillis(release.sourceExpiresAt || record.sourceExpiresAt) || rightsExpiry;
+  if (sourceExpiry <= now) throw new AnimePremiumError(403, "offline-source-expired", "The provider's download source has expired.");
   if (!providerId || !["https", "magnet", "hls", "dash"].includes(sourceType) ||
       !sourceUrl || allowedHosts.length === 0 || rightsExpiry <= now) {
     throw new AnimePremiumError(403, "offline-rights-invalid", "The provider's offline permission is incomplete or expired.");
@@ -108,7 +110,7 @@ function sourceFromRecord(record, contentId, now, releaseId = "") {
     fileName: String(release.fileName || record.fileName || "").slice(0, 180),
     mimeType: String(release.mimeType || record.mimeType || "").slice(0, 100),
     rightsExpiresAt: rightsExpiry,
-    sourceExpiresAt: expiryMillis(release.sourceExpiresAt || record.sourceExpiresAt) || rightsExpiry,
+    sourceExpiresAt: sourceExpiry,
     sourceVersion: String(release.sourceVersion || record.sourceVersion || "1").slice(0, 80)
   };
 }
