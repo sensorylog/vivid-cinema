@@ -62,6 +62,8 @@ import com.vividcinema.app.data.premium.NativePremiumRepository
 import com.vividcinema.app.data.profile.NativeProfile
 import com.vividcinema.app.data.profile.NativeProfileRepository
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 
 private enum class CinemaTab(val label: String) { HOME("Home"), SEARCH("Search"), LIBRARY("My Vivid"), DOWNLOADS("Downloads"), PREMIUM("Premium"), PROFILE("Profile") }
 
@@ -223,11 +225,17 @@ private fun HomeContent(catalog: NativeCatalogRepository, profile: NativeProfile
     LaunchedEffect(profile.id) {
         loading = true
         try {
-            trending = catalog.filterForProfile(catalog.trending().titles, profile)
-            movies = catalog.filterForProfile(catalog.popularMovies().titles, profile)
-            shows = catalog.filterForProfile(catalog.popularTv().titles, profile)
-            if (!profile.isKids) anime = catalog.anime().titles
-            error = null
+            coroutineScope {
+                val trendingTask = async { runCatching { catalog.filterForProfile(catalog.trending().titles, profile) }.getOrDefault(emptyList()) }
+                val moviesTask = async { runCatching { catalog.filterForProfile(catalog.popularMovies().titles, profile) }.getOrDefault(emptyList()) }
+                val showsTask = async { runCatching { catalog.filterForProfile(catalog.popularTv().titles, profile) }.getOrDefault(emptyList()) }
+                val animeTask = async { if (profile.isKids) emptyList() else runCatching { catalog.anime().titles }.getOrDefault(emptyList()) }
+                trending = trendingTask.await()
+                movies = moviesTask.await()
+                shows = showsTask.await()
+                anime = animeTask.await()
+            }
+            error = if (trending.isEmpty() && movies.isEmpty() && shows.isEmpty()) "Vivid's catalogue is temporarily unavailable. Check your connection and retry." else null
         } catch (e: Exception) { error = e.message ?: "Vivid catalogue could not load." }
         finally { loading = false }
     }
@@ -483,11 +491,17 @@ fun GuestCinemaScreen(
     LaunchedEffect(catalog) {
         loading = true
         try {
-            trending = catalog.trending().titles
-            movies = catalog.popularMovies().titles
-            series = catalog.popularTv().titles
-            anime = catalog.anime().titles
-            error = null
+            coroutineScope {
+                val trendingTask = async { runCatching { catalog.trending().titles }.getOrDefault(emptyList()) }
+                val moviesTask = async { runCatching { catalog.popularMovies().titles }.getOrDefault(emptyList()) }
+                val seriesTask = async { runCatching { catalog.popularTv().titles }.getOrDefault(emptyList()) }
+                val animeTask = async { runCatching { catalog.anime().titles }.getOrDefault(emptyList()) }
+                trending = trendingTask.await()
+                movies = moviesTask.await()
+                series = seriesTask.await()
+                anime = animeTask.await()
+            }
+            error = if (trending.isEmpty() && movies.isEmpty() && series.isEmpty() && anime.isEmpty()) "Vivid's catalogue is temporarily unavailable. Check your connection and retry." else null
         } catch (e: Exception) { error = e.message ?: "Vivid could not load the catalogue." }
         finally { loading = false }
     }
