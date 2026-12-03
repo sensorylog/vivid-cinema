@@ -302,3 +302,15 @@ A route-by-route source check confirms an important distinction:
 - Premium API routes likewise verify Firebase identity server-side and only apply Origin checks when a browser Origin is present.
 - The native app should register an Android Firebase app and use Firebase Android App Check with Play Integrity (or another officially supported native provider if device coverage requires it). Cloudflare Workers should continue verifying the resulting Firebase App Check token where the route requires App Check. Do not weaken existing website Turnstile enforcement to make Android work.
 - We still need a route-by-route inventory of which endpoints require Firebase App Check versus Firebase ID token alone, plus Firestore App Check enforcement status in Firebase Console. Do not assume every route has the same requirement.
+
+
+### Email verification dependency discovered
+
+The website's current sign-up/resend flow has one non-Cloudflare dependency:
+
+- `scripts/auth.js` calls `https://vivid-cinema-api.vercel.app/api/send-verification`.
+- `api/send-verification.js` uses Firebase Admin to verify the Firebase ID token, checks the canonical user record, enforces a one-minute per-UID rate limit in Firestore, generates a Firebase email-verification action link, and sends branded HTML/plain-text email through Resend.
+- The Vercel endpoint requires an approved browser Origin in its CORS handler. A native OkHttp client does not have a browser Origin and cannot safely fake one.
+- This is a real existing dependency; it must not be silently omitted or replaced by a fake in-app success message.
+
+**Planned native-compatible resolution:** In Phase 2, migrate the authenticated verification-email endpoint to a Cloudflare Pages Function/Worker using the same Firebase project, Firebase ID-token validation, Firestore rate limit, Firebase verification action-link semantics and Resend delivery. Update the website to call that shared Cloudflare endpoint as well, so web and Android retain one account-verification workflow. The endpoint must accept originless native requests only when Firebase authentication and the chosen native App Check policy are valid; browser CORS remains restricted to the existing Vivid origins. Keep Resend and Firebase service credentials exclusively in Cloudflare secrets. Do not remove the Vercel endpoint until parity tests pass and the website no longer calls it.
