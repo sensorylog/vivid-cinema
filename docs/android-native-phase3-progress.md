@@ -1,61 +1,30 @@
-# Phase 3 — native playback
+# Phase 3 — native third-party embed playback
 
 **Branch:** `rebuild/android-native-v1`  
-**PR policy:** Phase 3 remains on the same branch; all five phases are delivered in one final PR.
+**PR policy:** Phase 3 stays on the same branch; all five phases are delivered in one final PR.
 
-## Implemented foundation
+## Implementation
 
-- AndroidX Media3 ExoPlayer is used for native playback; no WebView is used as the player surface.
-- Media3 source factory handles supported progressive media, HLS and DASH based on stream MIME type/URL.
-- Playback screen has native transport controls, Server 1/Server 2 switching, retry, subtitle enable/disable, playback speed and useful error messaging.
-- Each source request carries the signed-in Firebase ID token and Firebase App Check token.
-- The source response is restricted to HTTPS URLs on an explicit exact-host allowlist. Redirects across protocols are disabled.
-- Subtitle tracks are accepted only from HTTPS hosts on the same allowlist.
-- The resolver response can provide a media MIME type and a small allowlist of request headers (User-Agent, Referer, Origin).
+The Android app now embeds the same provider pages used by Vivid's website instead of trying to turn their iframe pages into direct media streams.
 
-## Required resolver contract
+- **Player 1** uses the existing Vivid primary provider and alternate embed routes: VidAPI, VidSrc, VidLink, EmbedWave, VidFast, ezvidapi, Embed API Stream, MoviesAPI, VidPlus and VidKing.
+- **Player 2** mirrors the separate TFLIX-style secondary player choices: Bard / MoviesAPI, Xayah / VidSrc Embed, Ekko / CineSRC, Naafiri / VidFast and Ryze / VidLink.
+- Both players have independent WebView instances and provider selection. Switching between them does not convert or proxy the provider's video.
+- Movie and TV embed URLs follow the route patterns already used in `scripts/playback/playback-urls.js` and `scripts/playback/tflix-secondary-player.js`.
+- TV playback supports season and episode selection. The selected provider receives the updated episode route.
+- Provider-owned controls, quality selection, captions/subtitles and internal server choices stay inside the third-party player, as they do on the website.
+- WebView JavaScript, DOM storage, media playback and third-party cookies are enabled for provider compatibility. Cleartext traffic and mixed-content loading remain disabled, and TLS certificate errors fail closed.
+- The existing website player code is unchanged.
 
-The app deliberately does not convert third-party iframe/embed URLs into media URLs, scrape provider pages, bypass DRM, or assume an embed page is a playable HLS/DASH/file stream. The two existing website player stacks are cross-origin iframe/embed integrations; Media3 cannot decode those HTML player pages.
+## Important provider boundary
 
-The native app calls the configured HTTPS `VIVID_NATIVE_PLAYBACK_RESOLVER_URL` with Firebase ID token, App Check token, and:
+The app opens the provider's HTTPS embed page as a WebView. It does not scrape provider internals, extract hidden stream URLs, bypass DRM, defeat provider restrictions, or claim to control playback state across a third-party origin. A provider can still reject Android WebView, block a domain, require its own cookies, or change its embed route. In that case the user can switch to another existing Vivid server.
 
-```json
-{
-  "tmdbId": 123,
-  "mediaType": "movie",
-  "title": "Title",
-  "server": "primary",
-  "season": null,
-  "episode": null
-}
-```
+## Verification still required
 
-Expected JSON response:
+- Build the development APK and run native unit tests.
+- Test Player 1 and Player 2 on real Android devices with representative movie and TV titles.
+- Confirm each provider's current embed policies and domain behaviour. A WebView page-load event alone does not prove that the provider has started video playback.
+- Check fullscreen, hardware decoding, captions, audio selection and provider-side episode navigation on device.
 
-```json
-{
-  "url": "https://approved-media-host.example/path/master.m3u8",
-  "mimeType": "application/x-mpegURL",
-  "title": "Title",
-  "headers": {},
-  "subtitles": [
-    {"url": "https://approved-media-host.example/subtitles/en.vtt", "language": "en", "label": "English", "mimeType": "text/vtt"}
-  ]
-}
-```
-
-The resolver must validate the user's entitlement/profile policy and the source's distribution rights before returning a playable stream. It must implement both `primary` and `secondary` server adapters using the actual Vivid server configuration. It must not return iframe URLs, scrape embeds, proxy DRM-protected streams, or weaken provider controls.
-
-## Activation/configuration
-
-- Set Gradle property/environment variable `VIVID_NATIVE_PLAYBACK_RESOLVER_URL` to the HTTPS Cloudflare endpoint.
-- Set `VIVID_NATIVE_PLAYBACK_ALLOWED_HOSTS` to a comma-separated exact host allowlist for media and subtitle resources.
-- Configure Cloudflare App Check validation for native playback requests, matching the existing native API convention.
-- Verify both server adapters with known titles and TV episodes before declaring provider parity.
-
-## Boundaries
-
-- Existing website players and their source selection remain untouched.
-- The native player can only play direct authorized media URLs returned by the trusted resolver. Embed-only providers are not falsely reported as native-compatible.
-- Background playback, downloads/offline HLS/DASH, torrent handling and queue management remain Phase 4.
-- Watch Together / Watch Rooms remain out of scope.
+Background playback, downloads/offline playback, torrent handling and download queues remain Phase 4. Watch Together / Watch Rooms remain out of scope.
