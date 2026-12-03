@@ -15,6 +15,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -50,6 +51,8 @@ fun NativePlayerScreen(title: CinemaTitle, repository: NativePlaybackRepository,
     var loading by remember { mutableStateOf(true) }
     var subtitlesEnabled by remember { mutableStateOf(true) }
     var speed by remember { mutableFloatStateOf(1f) }
+    var seasonText by remember { mutableStateOf("1") }
+    var episodeText by remember { mutableStateOf("1") }
     var duration by remember { mutableStateOf(0L) }
     var position by remember { mutableStateOf(0L) }
     val context = LocalContext.current
@@ -70,7 +73,11 @@ fun NativePlayerScreen(title: CinemaTitle, repository: NativePlaybackRepository,
         exoPlayer.stop()
         scope.launch {
             try {
-                val resolved = repository.resolve(title.id, title.mediaType, title.title, selectedServer)
+                val season = seasonText.toIntOrNull()
+                val episode = episodeText.toIntOrNull()
+                val resolved = repository.resolve(title.id, title.mediaType, title.title, selectedServer,
+                    if (title.mediaType == "tv") season else null,
+                    if (title.mediaType == "tv") episode else null)
                 val item = MediaItem.Builder().setUri(resolved.url)
                     .apply { resolved.mimeType?.let { setMimeType(it) } }
                     .setMediaMetadata(androidx.media3.common.MediaMetadata.Builder().setTitle(title.title).build())
@@ -139,6 +146,17 @@ fun NativePlayerScreen(title: CinemaTitle, repository: NativePlaybackRepository,
         }
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Streaming with " + server.label, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (title.mediaType == "tv") {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(seasonText, { seasonText = it.filter(Char::isDigit).take(3) },
+                        modifier = Modifier.weight(1f), label = { Text("Season") }, singleLine = true)
+                    OutlinedTextField(episodeText, { episodeText = it.filter(Char::isDigit).take(3) },
+                        modifier = Modifier.weight(1f), label = { Text("Episode") }, singleLine = true)
+                }
+                Button(onClick = { start(server) }, enabled = !loading && (seasonText.toIntOrNull() ?: 0) > 0 && (episodeText.toIntOrNull() ?: 0) > 0) {
+                    Text("Play episode")
+                }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PlaybackServer.entries.forEach { candidate ->
                     if (candidate == server) Button(onClick = { if (!loading) start(candidate) }) { Text(candidate.label) }
