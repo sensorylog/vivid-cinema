@@ -96,6 +96,8 @@ fun VividApp(
     }
     var activeProfile by remember(user?.uid) { mutableStateOf<NativeProfile?>(null) }
     var profileCheckComplete by remember(user?.uid) { mutableStateOf(false) }
+    var guestMode by remember { mutableStateOf(false) }
+    var entryChoice by remember { mutableStateOf<String?>(null) }
 
     DisposableEffect(authRepository) {
         if (authRepository == null) {
@@ -122,10 +124,20 @@ fun VividApp(
 
     Surface(modifier = Modifier.fillMaxSize(), color = VividBackground) {
         when {
+            guestMode -> if (catalogRepository == null) ConfigurationScreen("The Vivid catalogue is temporarily unavailable.") else GuestCinemaScreen(
+                catalog = catalogRepository,
+                onSignIn = { guestMode = false; entryChoice = "sign-in" },
+                onCreateAccount = { guestMode = false; entryChoice = "create-account" }
+            )
+            user == null && entryChoice == null -> WelcomeScreen(
+                onSignIn = { entryChoice = "sign-in" },
+                onCreateAccount = { entryChoice = "create-account" },
+                onGuest = { guestMode = true }
+            )
             authRepository == null -> ConfigurationScreen(
                 message = configurationError ?: "Native account services are not configured."
             )
-            user == null -> AuthScreen(authRepository, googleSignInRepository)
+            user == null -> AuthScreen(authRepository, googleSignInRepository, entryChoice == "create-account")
             user?.isEmailVerified != true -> VerificationScreen(authRepository, user!!) { authRefreshKey++ }
             profileRepository == null || catalogRepository == null || libraryRepository == null || premiumRepository == null ->
                 ConfigurationScreen("The secure Vivid services could not be initialized.")
@@ -167,8 +179,8 @@ private fun BrandHeader(subtitle: String) {
 }
 
 @Composable
-private fun AuthScreen(repository: FirebaseAuthRepository, googleSignInRepository: GoogleSignInRepository?) {
-    var mode by remember { mutableStateOf(AuthMode.SIGN_IN) }
+private fun AuthScreen(repository: FirebaseAuthRepository, googleSignInRepository: GoogleSignInRepository?, createAccountFirst: Boolean = false) {
+    var mode by remember(createAccountFirst) { mutableStateOf(if (createAccountFirst) AuthMode.CREATE_ACCOUNT else AuthMode.SIGN_IN) }
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -384,5 +396,41 @@ private fun friendlyAuthError(error: Exception): String {
         code.contains("weak-password", ignoreCase = true) -> "Choose a stronger password."
         code.contains("invalid-email", ignoreCase = true) -> "Enter a valid email address."
         else -> error.message?.takeIf { it.isNotBlank() } ?: "Authentication could not be completed. Please try again."
+    }
+}
+
+
+@Composable
+private fun WelcomeScreen(
+    onSignIn: () -> Unit,
+    onCreateAccount: () -> Unit,
+    onGuest: () -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 26.dp, vertical = 34.dp),
+        verticalArrangement = Arrangement.Center
+    ) {
+        BrandHeader("A better way to discover what to watch.")
+        Spacer(Modifier.height(18.dp))
+        Text("Your next favourite story starts here.", color = VividMuted, style = MaterialTheme.typography.bodyLarge)
+        Spacer(Modifier.height(34.dp))
+        Button(
+            onClick = onSignIn,
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(containerColor = VividAccent, contentColor = Color(0xFF160A20))
+        ) { Text("Sign in", fontWeight = FontWeight.Bold) }
+        Spacer(Modifier.height(10.dp))
+        Button(onClick = onCreateAccount, modifier = Modifier.fillMaxWidth()) {
+            Text("Create your free account", fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.height(10.dp))
+        TextButton(onClick = onGuest, modifier = Modifier.fillMaxWidth()) {
+            Text("Continue as Guest")
+        }
+        Spacer(Modifier.height(18.dp))
+        Text(
+            "Browse first. Create an account only when you want to save your favourites, sync profiles or use member features.",
+            color = VividMuted, style = MaterialTheme.typography.bodySmall
+        )
     }
 }
