@@ -145,8 +145,7 @@ class NativeDownloadRepository(private val context: Context) {
                 }
                 count to digest.digest().joinToString("") { "%02x".format(it) }
             } ?: throw IllegalStateException("Vivid could not verify the copied video.")
-            val originalHash = MessageDigest.getInstance("SHA-256").digest(FileInputStream(canonicalSource).use { it.readBytes() })
-                .joinToString("") { "%02x".format(it) }
+            val originalHash = sha256File(canonicalSource)
             require(copied.first == canonicalSource.length() && copied.second == originalHash) {
                 "The copied video did not pass its integrity check."
             }
@@ -389,4 +388,18 @@ private class EncryptedDownloadSources(private val context: Context) {
             .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).setRandomizedEncryptionRequired(true).build())
         return generator.generateKey()
     }
+}
+
+
+private fun sha256File(file: File): String {
+    val digest = MessageDigest.getInstance("SHA-256")
+    FileInputStream(file).use { input ->
+        val buffer = ByteArray(128 * 1024)
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            digest.update(buffer, 0, count)
+        }
+    }
+    return digest.digest().joinToString("") { "%02x".format(it) }
 }
