@@ -185,7 +185,7 @@ internal fun NativeForYouScreen(
 
 private data class EditorialArticle(
     val id: String, val headline: String, val publisher: String, val sourceUrl: String,
-    val publishedAt: String, val category: String, val region: String, val summary: String, val imageUrl: String
+    val publishedAt: String, val category: String, val region: String, val summary: String, val imageUrl: String, val imageFallbackUrl: String
 )
 
 @Composable
@@ -216,7 +216,7 @@ internal fun NativeNewsroomScreen() {
                             val image = item.optString("imageUrl")
                             add(EditorialArticle(item.optString("id"), headline, item.optString("publisher"), url,
                                 item.optString("publishedAt"), item.optString("category"), item.optString("region"),
-                                item.optString("summary"), if (image.startsWith("./")) "https://vivid-cinema.pages.dev/" + image.removePrefix("./") else image))
+                                item.optString("summary"), if (image.startsWith("./")) "https://vivid-cinema.pages.dev/" + image.removePrefix("./") else image, item.optString("imageFallbackUrl")))
                         }
                     }
                 } finally { connection.disconnect() }
@@ -225,8 +225,9 @@ internal fun NativeNewsroomScreen() {
         } catch (e: Exception) { error = e.message ?: "The Vivid Newsroom is temporarily unavailable." }
         finally { loading = false }
     }
-    val categories = listOf("all", "film", "television", "streaming", "anime", "ghana", "africa", "gaming")
-    val visible = articles.filter { category == "all" || it.category.equals(category, true) || (category == "africa" && it.region.contains("africa", true)) }
+    val categories = listOf("all", "film", "television", "streaming", "music", "gaming", "anime", "box-office", "festivals", "celebrity", "awards", "business")
+    val regions = listOf("all", "hollywood", "india", "africa", "asia", "europe", "latin-america", "middle-east")
+    val visible = articles.filter { category == "all" || it.category.equals(category, true) || it.region.equals(category, true) }
     LazyColumn(Modifier.fillMaxSize().background(DiscoveryBg), contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
             Column(Modifier.padding(20.dp)) {
@@ -236,8 +237,13 @@ internal fun NativeNewsroomScreen() {
             }
         }
         item {
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                categories.forEach { item -> FilterChip(category == item, onClick = { category = item }, label = { Text(item.replaceFirstChar { it.uppercase() }) }) }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    categories.forEach { item -> FilterChip(category == item, onClick = { category = item }, label = { Text(if (item == "all") "Latest" else item.replace('-', ' ').replaceFirstChar { it.uppercase() }) }) }
+                }
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    regions.forEach { item -> FilterChip(category == item, onClick = { category = item }, label = { Text(if (item == "all") "Global" else item.replace('-', ' ').replaceFirstChar { it.uppercase() }) }) }
+                }
             }
         }
         if (loading) item { CircularProgressIndicator(Modifier.padding(22.dp)) }
@@ -246,8 +252,13 @@ internal fun NativeNewsroomScreen() {
         }
         items(visible, key = { it.id }) { article ->
             Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 9.dp)) {
-                if (article.imageUrl.startsWith("https://")) {
-                    AsyncImage(article.imageUrl, article.headline, Modifier.fillMaxWidth().height(178.dp).clip(RoundedCornerShape(16.dp)), contentScale = ContentScale.Crop)
+                val articleImage = listOf(article.imageUrl, article.imageFallbackUrl).firstOrNull { candidate ->
+                    candidate.startsWith("https://") && candidate.substringBefore('?').lowercase().let { path ->
+                        listOf(".jpg", ".jpeg", ".png", ".webp", ".avif").any(path::endsWith)
+                    }
+                }
+                if (articleImage != null) {
+                    AsyncImage(articleImage, article.headline, Modifier.fillMaxWidth().height(178.dp).clip(RoundedCornerShape(16.dp)), contentScale = ContentScale.Crop)
                 }
                 Text("${article.category.uppercase()} · ${article.publisher}", color = DiscoveryAccent, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 9.dp))
                 Text(article.headline, color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
