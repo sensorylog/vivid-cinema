@@ -307,7 +307,10 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         }
     }
 
-    fun resume(id: String) {
+    fun resume(id: String, authorizationGrant: String, authorizationExpiresAtEpochMs: Long) {
+        require(authorizationGrant.isNotBlank() && authorizationExpiresAtEpochMs > System.currentTimeMillis()) {
+            "A current server-verified offline permission is required to resume this download."
+        }
         val record = synchronized(lock) { records[id] } ?: return
         start()
         record.directory.mkdirs()
