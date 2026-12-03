@@ -424,6 +424,7 @@ private fun ProfileContent(profile: NativeProfile, onSwitchProfile: () -> Unit, 
 @Composable
 fun GuestCinemaScreen(
     catalog: NativeCatalogRepository,
+    initialTitle: CinemaTitle? = null,
     onSignIn: (CinemaTitle?) -> Unit,
     onCreateAccount: (CinemaTitle?) -> Unit
 ) {
