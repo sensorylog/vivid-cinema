@@ -57,7 +57,7 @@ class NativePremiumRepository(
 
     suspend fun membership(): NativeMembership = withContext(Dispatchers.IO) {
         val user = auth.currentUser ?: error("Sign in to check your Vivid Premium membership.")
-        val idToken = user.getIdToken().await().token ?: error("Your Vivid sign-in needs refreshing.")
+        val idToken = user.getIdToken(false).await().token ?: error("Your Vivid sign-in needs refreshing.")
         val appCheckToken = appCheck.getAppCheckToken(false).await().token
         val connection = (URL(API_ORIGIN + "/api/anime-premium/membership").openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
