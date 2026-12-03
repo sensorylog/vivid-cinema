@@ -104,7 +104,9 @@ class NativeDownloadRepository(
             explicitlyAuthorizedForOffline = true,
             expiresAtEpochMs = current.sourceExpiresAtEpochMs,
             authorizationGrant = current.grant,
-            authorizationExpiresAtEpochMs = current.expiresAtEpochMs
+            authorizationExpiresAtEpochMs = current.expiresAtEpochMs,
+            profileId = current.profileId,
+            releaseId = current.releaseId
         ))
     }
 
