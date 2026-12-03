@@ -11,8 +11,11 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.OkHttpClient
+import java.util.concurrent.TimeUnit
 import java.security.SecureRandom
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
@@ -47,6 +50,12 @@ class NativeProfileRepository(
     private val firestore: FirebaseFirestore,
     private val appCheck: FirebaseAppCheck
 ) {
+    private val httpClient = OkHttpClient.Builder()
+        .connectTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(15, TimeUnit.SECONDS)
+        .callTimeout(25, TimeUnit.SECONDS)
+        .build()
+
     suspend fun fetchProfiles(): List<NativeProfile> {
         ensureOwnerProfile()
         val result = request("/api/profiles?includeAvatars=0")
@@ -313,42 +322,31 @@ class NativeProfileRepository(
             ?: throw IllegalStateException("Sign in with your Vivid account to continue.")
         val token = user.getIdToken().await().token
             ?: throw IllegalStateException("Your Vivid sign-in could not be refreshed.")
+        val appCheckToken = appCheck.getAppCheckToken(false).await().token
 
         return withContext(Dispatchers.IO) {
-            val connection = (URL(API_ORIGIN + path).openConnection() as HttpURLConnection).apply {
-                requestMethod = method
-                connectTimeout = CONNECT_TIMEOUT_MS
-                readTimeout = READ_TIMEOUT_MS
-                useCaches = false
-                setRequestProperty("Accept", "application/json")
-                setRequestProperty("Authorization", "Bearer $token")
-                setRequestProperty("X-Vivid-Client", "android-native")
-                setRequestProperty("X-Firebase-AppCheck", appCheck.getAppCheckToken(false).await().token)
-                if (body != null) {
-                    doOutput = true
-                    setRequestProperty("Content-Type", "application/json; charset=utf-8")
-                }
+            val builder = Request.Builder()
+                .url(API_ORIGIN + path)
+                .header("Accept", "application/json")
+                .header("Authorization", "Bearer " + token)
+                .header("X-Vivid-Client", "android-native")
+                .header("X-Firebase-AppCheck", appCheckToken)
+            if (body == null) {
+                builder.get()
+            } else {
+                builder.method(method, body.toString().toRequestBody(JSON_MEDIA_TYPE))
             }
-            try {
-                if (body != null) {
-                    connection.outputStream.use { output ->
-                        output.write(body.toString().toByteArray(Charsets.UTF_8))
-                    }
-                }
-                val status = connection.responseCode
-                val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-                val responseText = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
-                val response = runCatching { JSONObject(responseText) }.getOrElse { JSONObject() }
-                if (status !in 200..299 || response.optBoolean("ok", true).not()) {
+            httpClient.newCall(builder.build()).execute().use { response ->
+                val responseText = response.body?.string().orEmpty()
+                val payload = runCatching { JSONObject(responseText) }.getOrElse { JSONObject() }
+                if (!response.isSuccessful || !payload.optBoolean("ok", true)) {
                     throw ProfileApiException(
-                        response.optString("message").ifBlank { "Vivid profile service is temporarily unavailable." },
-                        response.optString("code", "profile-request-failed"),
-                        response.optLong("retryAfterMs", 0)
+                        payload.optString("message").ifBlank { "Vivid profile service is temporarily unavailable." },
+                        payload.optString("code", "profile-request-failed"),
+                        payload.optLong("retryAfterMs", 0)
                     )
                 }
-                response
-            } finally {
-                connection.disconnect()
+                payload
             }
         }
     }
@@ -379,6 +377,7 @@ class NativeProfileRepository(
 
     private companion object {
         const val API_ORIGIN = "https://vivid-cinema.pages.dev"
+        val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
         const val CONNECT_TIMEOUT_MS = 10_000
         const val READ_TIMEOUT_MS = 15_000
         const val PIN_SALT_BYTES = 16
