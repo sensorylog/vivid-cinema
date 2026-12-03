@@ -291,3 +291,14 @@ Research references:
 - https://central.sonatype.com/artifact/org.libtorrent4j/libtorrent4j
 - https://github.com/jpcottin/SimpleTorrent
 - https://f-droid.org/en/packages/org.proninyaroslav.libretorrent/
+
+
+### Native App Check and API-origin finding
+
+A route-by-route source check confirms an important distinction:
+
+- The existing `/api/app-check` POST requires an explicitly allowed browser Origin and a Turnstile token whose hostname/action are verified. It mints an App Check token for the existing Firebase **web app ID**. It is not a native Android attestation endpoint.
+- The existing profile API's `validateProfileOrigin` rejects a present, unapproved Origin but permits a missing Origin. Its authenticated operations independently verify the Firebase ID token server-side. This means a native HTTP client can call those routes without fabricating a browser Origin; browser OPTIONS/CORS handling remains browser-specific.
+- Premium API routes likewise verify Firebase identity server-side and only apply Origin checks when a browser Origin is present.
+- The native app should register an Android Firebase app and use Firebase Android App Check with Play Integrity (or another officially supported native provider if device coverage requires it). Cloudflare Workers should continue verifying the resulting Firebase App Check token where the route requires App Check. Do not weaken existing website Turnstile enforcement to make Android work.
+- We still need a route-by-route inventory of which endpoints require Firebase App Check versus Firebase ID token alone, plus Firestore App Check enforcement status in Firebase Console. Do not assume every route has the same requirement.
