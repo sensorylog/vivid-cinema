@@ -38,7 +38,7 @@ import com.vividcinema.app.data.profile.NativeProfileRepository
 import kotlinx.coroutines.launch
 
 @Composable
-fun ProfileChooserScreen(repository: NativeProfileRepository, onSelected: (String) -> Unit) {
+fun ProfileChooserScreen(repository: NativeProfileRepository, onSelected: (NativeProfile) -> Unit) {
     var profiles by remember { mutableStateOf<List<NativeProfile>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var busy by remember { mutableStateOf(false) }
@@ -108,7 +108,8 @@ fun ProfileChooserScreen(repository: NativeProfileRepository, onSelected: (Strin
                                     busy = true
                                     scope.launch {
                                         try {
-                                            onSelected(repository.selectProfile(profile))
+                                            repository.selectProfile(profile)
+                                            onSelected(profile)
                                         } catch (exception: Exception) {
                                             error = exception.message ?: "This profile could not be opened."
                                         } finally {
@@ -154,7 +155,8 @@ fun ProfileChooserScreen(repository: NativeProfileRepository, onSelected: (Strin
                         error = null
                         scope.launch {
                             try {
-                                onSelected(repository.selectProfile(target, pin))
+                                repository.selectProfile(target, pin)
+                                onSelected(target)
                                 pinProfile = null
                                 pin = ""
                             } catch (exception: Exception) {
