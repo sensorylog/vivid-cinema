@@ -42,7 +42,8 @@ data class AuthorizedDownloadSource(
     val allowedHosts: Set<String>, val explicitlyAuthorizedForOffline: Boolean,
     val expiresAtEpochMs: Long? = null, val expectedSha256: String? = null,
     val headers: Map<String, String> = emptyMap(), val destinationTreeUri: String? = null,
-    val authorizationGrant: String? = null, val authorizationExpiresAtEpochMs: Long = 0L
+    val authorizationGrant: String? = null, val authorizationExpiresAtEpochMs: Long = 0L,
+    val profileId: String = "", val releaseId: String = "default"
 )
 
 data class NativeDownloadJob(
@@ -81,7 +82,9 @@ class NativeDownloadRepository(
             magnetUri = current.sourceUrl,
             explicitlyAuthorizedForOffline = true,
             authorizationGrant = current.grant,
-            authorizationExpiresAtEpochMs = current.expiresAtEpochMs
+            authorizationExpiresAtEpochMs = current.expiresAtEpochMs,
+            profileId = current.profileId,
+            releaseId = current.releaseId
         ))
         startTorrentService()
         return id
@@ -271,9 +274,21 @@ class NativeDownloadRepository(
     }
 
     fun pause(id: String) { work.cancelUniqueWork(workName(id)); db.updateStatus(id, "paused", null) }
-    fun resume(id: String) {
+    suspend fun resume(id: String) {
         val job = db.find(id) ?: return
         if (job.status == "completed") return
+        val savedSource = source(id) ?: throw IllegalStateException("The saved download source is unavailable.")
+        val renewed = (authorization ?: error("Secure offline downloads are unavailable."))
+            .authorize(savedSource.contentId, savedSource.profileId, savedSource.releaseId)
+        require(renewed.sourceType == "https" && renewed.sourceUrl == savedSource.url) {
+            "The provider's download source changed. Remove this item and request a fresh download."
+        }
+        val updatedSource = savedSource.copy(
+            authorizationGrant = renewed.grant,
+            authorizationExpiresAtEpochMs = renewed.expiresAtEpochMs,
+            expiresAtEpochMs = renewed.sourceExpiresAtEpochMs
+        )
+        secrets.write(id, updatedSource)
         db.updateStatus(id, "queued", null)
         schedule(id)
     }
@@ -462,6 +477,7 @@ private class EncryptedDownloadSources(private val context: Context) {
             put("destination", source.destinationTreeUri ?: JSONObject.NULL); put("headers", JSONObject(source.headers))
             put("authorizationGrant", source.authorizationGrant ?: JSONObject.NULL)
             put("authorizationExpiresAt", source.authorizationExpiresAtEpochMs)
+            put("profileId", source.profileId); put("releaseId", source.releaseId)
         }.toString().toByteArray()
         val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key()) }
         val encrypted = cipher.doFinal(json)
@@ -479,7 +495,8 @@ private class EncryptedDownloadSources(private val context: Context) {
             json.getJSONObject("headers").let { h -> h.keys().asSequence().associateWith { h.getString(it) } },
             if (json.isNull("destination")) null else json.getString("destination"),
             if (json.isNull("authorizationGrant")) null else json.getString("authorizationGrant"),
-            json.optLong("authorizationExpiresAt", 0L))
+            json.optLong("authorizationExpiresAt", 0L),
+            json.optString("profileId"), json.optString("releaseId", "default"))
     }.getOrNull()
     fun delete(id: String) { File(dir, id + ".bin").delete() }
     private fun key(): SecretKey {
