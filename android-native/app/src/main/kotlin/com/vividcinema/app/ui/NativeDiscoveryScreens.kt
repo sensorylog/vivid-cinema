@@ -193,6 +193,7 @@ internal fun NativeNewsroomScreen() {
     val context = LocalContext.current
     var articles by remember { mutableStateOf<List<EditorialArticle>>(emptyList()) }
     var category by remember { mutableStateOf("all") }
+    var region by remember { mutableStateOf("all") }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var retry by remember { mutableStateOf(0) }
@@ -227,7 +228,7 @@ internal fun NativeNewsroomScreen() {
     }
     val categories = listOf("all", "film", "television", "streaming", "music", "gaming", "anime", "box-office", "festivals", "celebrity", "awards", "business")
     val regions = listOf("all", "hollywood", "india", "africa", "asia", "europe", "latin-america", "middle-east")
-    val visible = articles.filter { category == "all" || it.category.equals(category, true) || it.region.equals(category, true) }
+    val visible = articles.filter { (category == "all" || it.category.equals(category, true)) && (region == "all" || it.region.equals(region, true)) }
     LazyColumn(Modifier.fillMaxSize().background(DiscoveryBg), contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
             Column(Modifier.padding(20.dp)) {
@@ -242,7 +243,7 @@ internal fun NativeNewsroomScreen() {
                     categories.forEach { item -> FilterChip(category == item, onClick = { category = item }, label = { Text(if (item == "all") "Latest" else item.replace('-', ' ').replaceFirstChar { it.uppercase() }) }) }
                 }
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    regions.forEach { item -> FilterChip(category == item, onClick = { category = item }, label = { Text(if (item == "all") "Global" else item.replace('-', ' ').replaceFirstChar { it.uppercase() }) }) }
+                    regions.forEach { item -> FilterChip(region == item, onClick = { region = item }, label = { Text(if (item == "all") "Global" else item.replace('-', ' ').replaceFirstChar { it.uppercase() }) }) }
                 }
             }
         }
