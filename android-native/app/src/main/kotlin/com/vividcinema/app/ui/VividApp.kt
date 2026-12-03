@@ -164,7 +164,13 @@ fun VividApp(
             !profileCheckComplete -> ConfigurationScreen("Restoring your secure Vivid profile session…")
             activeProfile == null -> ProfileChooserScreen(
                 repository = profileRepository,
-                onSelected = { activeProfile = it }
+                onSelected = { activeProfile = it },
+                onSignOut = {
+                    profileRepository.clearSession(user!!.uid)
+                    authRepository.signOut()
+                    entryChoice = null
+                    pendingGuestResume = null
+                }
             )
             else -> NativeCinemaScreen(
                 profile = activeProfile!!,
