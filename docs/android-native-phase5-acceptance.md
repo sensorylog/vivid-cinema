@@ -1,6 +1,6 @@
 # Phase 5 — integration, security, performance and acceptance
 
-**Status:** Started after the Phase 4 implementation review. Not accepted or complete.  
+**Status:** Integration and security hardening are implemented; final automated and device acceptance remains open. No production release or signing is in scope.  
 **Branch:** `rebuild/android-native-v1`  
 **Delivery:** Keep all five phases in the one final PR. No PR is opened by this phase handoff.
 
@@ -11,8 +11,8 @@ Phase 5 is the final integration and operational gate, not a substitute for miss
 ## Required acceptance gates
 
 ### Build and artifact
-- [ ] Android unit tests pass on the branch.
-- [ ] Development/debug APK assembles and is uploaded by CI.
+- [ ] Android unit tests pass on the latest branch head (JUnit grant-model tests added; awaiting latest CI).
+- [ ] Development/debug APK assembles and is uploaded by CI (earlier branch build and APK upload passed; latest head is awaiting CI).
 - [ ] APK installs and launches on a physical Android device.
 - [ ] Build instructions reproduce the same debug artifact from a clean checkout.
 
@@ -28,13 +28,18 @@ Phase 5 is the final integration and operational gate, not a substitute for miss
 - [ ] Unsupported and DRM-protected sources fail safely without a false native-playback or offline claim.
 
 ### Downloads and offline library
-- [ ] Authorized-source backend contract is connected; no source is inferred from an iframe.
+- [x] Authorized-source backend contract is connected; no source is inferred from an iframe. Cloudflare verifies Firebase ID token + App Check, profile ownership, server-only provider records and short-lived profile-bound grants.
+- [x] Provider release-quality listing and Android quality picker are connected to direct, torrent and adaptive download paths.
+- [x] Torrent metadata/source/fast-resume state and direct-file source credentials are encrypted with Android Keystore AES-GCM.
+- [x] Torrent individual video-file selection supports episode selection from season packs; direct downloads are profile-scoped with a SQLite migration.
+- [x] Media3 offline HLS/DASH VOD runtime, persistent cache and cache-only offline playback are implemented; live/DRM streams requiring offline licences are rejected.
+- [x] Android 14+ user-initiated torrent transfer scheduling and Android 15 service-timeout pause handling are implemented, with older Android foreground-service fallback.
 - [ ] Direct transfer tests cover HTTP 200, valid/invalid 206 resume, redirects, expiry, SHA-256 mismatch, cancellation and retry.
-- [ ] Queue recovery is verified after process death and device reboot.
-- [ ] Private storage and SAF destination are tested, including revoked permissions and low storage.
-- [ ] Media3 offline HLS/DASH is implemented and verified where an authorized provider contract supports it.
+- [ ] Actual seeded torrent transfer, pause/resume, process-death recovery and reboot are verified end-to-end.
+- [ ] HLS/DASH VOD manifest/segment transfer, cache playback, pause/resume and recovery are verified with a lawful fixture.
+- [ ] Private storage and SAF destination are tested on emulator/device, including revoked permissions and low storage.
 - [ ] Completed assets play offline after force-stop and reboot.
-- [ ] Android torrent remains deferred unless a lawful seeded prototype passes the previously documented gate.
+- [ ] Physical ARM64 runtime and native JNI lifecycle are tested; CI ABI packaging alone is not sufficient.
 
 ### Security and performance
 - [ ] No service-account credentials, private API keys or long-lived provider secrets are embedded in the APK.
@@ -46,11 +51,12 @@ Phase 5 is the final integration and operational gate, not a substitute for miss
 
 ## Current known blockers / limits
 
-- The current CI run for commit `980bc24401fda727a4e5cb5332dcc90f0e4035ca` failed in Kotlin compilation in `NativeDownloadRepository.kt`. The three SQLite bind arrays were made explicitly typed in commit `8ac17d49ebb6cd1b8d441246f63231a0cb898be4`; the new CI run must finish before build acceptance.
-- No authorized movie/TV provider download-source endpoint has been identified. Existing third-party embed URLs are streaming-only and are not valid offline sources.
-- Media3 offline HLS/DASH downloads are not yet implemented.
-- Physical-device, process-death, reboot, low-storage and real provider compatibility testing cannot be truthfully marked complete from CI alone.
-- External Firebase/Google OAuth/App Check/Cloudflare/Paystack configuration is still required for full production-compatible account and Premium verification; no secrets are to be committed.
+- Latest integrated branch CI is still running; the last completed emulator run failed before instrumentation because Linux hardware acceleration was disabled. The workflow now enables hardware acceleration and adds JUnit grant-expiry plus Android instrumentation coverage. Wait for the latest head to finish before claiming CI acceptance.
+- The provider authorization endpoint and release schema are implemented, but no licensed commercial movie/TV provider catalogue is populated. The app correctly shows no offline release choices until trusted provider/admin records exist. No public-index scraping or iframe URL extraction is used.
+- No real seeded payload transfer or HLS/DASH VOD fixture transfer has yet been demonstrated. Instrumentation smoke/recovery tests are not substitutes for an actual payload transfer.
+- No physical ARM64 device test has been run. The APK includes ARM64/ARMv7/x86_64 native artifacts; packaging is not runtime validation.
+- Firebase Android registrations, Google OAuth client ID, App Check Play Integrity/debug registration, Cloudflare service-account secret, and Paystack config must be set in their respective consoles/secrets for live backend flows. No secrets are committed.
+- Offline DRM licences and automatic next-episode ordering metadata remain provider-dependent and are not implemented.
 
 ## Completion rule
 
