@@ -1,6 +1,5 @@
 package com.vividcinema.app.ui
 
-import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import org.junit.Rule
@@ -23,9 +22,9 @@ class GuestFirstWelcomeTest {
             }
         }
 
-        composeRule.onNodeWithText("Create your free account").assertExists()
-        composeRule.onNodeWithText("Sign in").assertExists()
-        composeRule.onNodeWithText("Continue as Guest").assertExists()
-        composeRule.onNodeWithText("MOVIES  ·  SERIES  ·  ANIME").assertExists()
+        composeRule.onNodeWithText("Create your free account").fetchSemanticsNode()
+        composeRule.onNodeWithText("Sign in").fetchSemanticsNode()
+        composeRule.onNodeWithText("Continue as Guest").fetchSemanticsNode()
+        composeRule.onNodeWithText("MOVIES  ·  SERIES  ·  ANIME").fetchSemanticsNode()
     }
 }
