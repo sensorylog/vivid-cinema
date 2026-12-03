@@ -34,6 +34,7 @@ data class AdaptiveDownloadSnapshot(
     val percent: Int
 )
 
+@UnstableApi
 object NativeAdaptiveDownloadRuntime {
     @Volatile private var manager: DownloadManager? = null
     @Volatile private var cache: SimpleCache? = null
@@ -158,7 +159,7 @@ class VividAdaptiveDownloadService : DownloadService(
         val active = downloads.count { it.state == Download.STATE_DOWNLOADING }
         val text = when {
             notMetRequirements != 0 -> "Waiting for a network connection"
-            active > 0 -> "Downloading " + downloads.size + " offline item(s)"
+            active > 0 -> "Downloading " + active + " offline item(s)"
             else -> "Preparing offline downloads"
         }
         return NotificationCompat.Builder(this, "vivid_adaptive_downloads")
