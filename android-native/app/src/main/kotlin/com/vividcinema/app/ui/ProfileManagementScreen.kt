@@ -35,7 +35,7 @@ import kotlinx.coroutines.launch
 private enum class ProfileAction { CREATE, EDIT, PIN, REMOVE_PIN, DELETE }
 
 @Composable
-fun ProfileManagementScreen(activeProfile: NativeProfile, repository: NativeProfileRepository, onProfilesChanged: () -> Unit) {
+fun ProfileManagementScreen(activeProfile: NativeProfile, repository: NativeProfileRepository, onProfilesChanged: () -> Unit, onSignOut: () -> Unit = {}) {
     var profiles by remember { mutableStateOf<List<NativeProfile>>(emptyList()) }
     var selected by remember { mutableStateOf<NativeProfile?>(null) }
     var action by remember { mutableStateOf<ProfileAction?>(null) }
@@ -89,6 +89,7 @@ fun ProfileManagementScreen(activeProfile: NativeProfile, repository: NativeProf
             }
         }
         TextButton(onClick = { scope.launch { runCatching { reload() }.onFailure { error = it.message }; onProfilesChanged() } }) { Text("Refresh profiles") }
+        TextButton(onClick = onSignOut) { Text("Sign out of Vivid") }
     }
 
     if (action != null) {
