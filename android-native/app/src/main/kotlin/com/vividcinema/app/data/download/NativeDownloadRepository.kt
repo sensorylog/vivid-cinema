@@ -146,6 +146,7 @@ class NativeDownloadRepository(
     fun deleteTorrent(id: String) = torrentEngine.delete(id)
 
     private fun startTorrentService() {
+        if (Build.VERSION.SDK_INT >= 34 && NativeTorrentTransferJobService.schedule(context)) return
         val intent = Intent(context, NativeTorrentTransferService::class.java)
         ContextCompat.startForegroundService(context, intent)
     }
