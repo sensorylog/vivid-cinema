@@ -48,8 +48,11 @@ async function verifyGrant(token, env) {
 }
 function expiryMillis(value) {
   if (typeof value?.toMillis === "function") return value.toMillis();
-  if (typeof value === "number") return value;
-  if (typeof value === "string") return Date.parse(value);
+  if (typeof value === "number") return Number.isFinite(value) ? value : 0;
+  if (typeof value === "string") {
+    const parsed = Date.parse(value);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
   return 0;
 }
 function normalizedHosts(value) {
@@ -80,9 +83,9 @@ function sourceFromRecord(record, contentId, now, releaseId = "") {
   const allowedHosts = normalizedHosts(release.allowedHosts || record.allowedHosts);
   const rightsExpiry = expiryMillis(release.rightsExpiresAt || record.rightsExpiresAt);
   const sourceExpiry = expiryMillis(release.sourceExpiresAt || record.sourceExpiresAt) || rightsExpiry;
-  if (sourceExpiry <= now) throw new AnimePremiumError(403, "offline-source-expired", "The provider's download source has expired.");
+  if (!Number.isFinite(sourceExpiry) || sourceExpiry <= now) throw new AnimePremiumError(403, "offline-source-expired", "The provider's download source has expired.");
   if (!providerId || !["https", "magnet", "hls", "dash"].includes(sourceType) ||
-      !sourceUrl || allowedHosts.length === 0 || rightsExpiry <= now) {
+      !sourceUrl || allowedHosts.length === 0 || !Number.isFinite(rightsExpiry) || rightsExpiry <= now) {
     throw new AnimePremiumError(403, "offline-rights-invalid", "The provider's offline permission is incomplete or expired.");
   }
   if (sourceType === "https" || sourceType === "hls" || sourceType === "dash") {
@@ -106,7 +109,7 @@ function sourceFromRecord(record, contentId, now, releaseId = "") {
     allowedHosts,
     title: String(release.title || record.title || contentId).slice(0, 180),
     quality: String(release.quality || release.resolution || "Available").slice(0, 40),
-    sizeBytes: Math.max(0, Number(release.sizeBytes || 0)),
+    sizeBytes: Number.isFinite(Number(release.sizeBytes || 0)) ? Math.max(0, Math.min(Number(release.sizeBytes || 0), 10_000_000_000_000)) : 0,
     fileName: String(release.fileName || record.fileName || "").slice(0, 180),
     mimeType: String(release.mimeType || record.mimeType || "").slice(0, 100),
     rightsExpiresAt: rightsExpiry,
