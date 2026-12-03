@@ -143,6 +143,13 @@ class VividAdaptiveDownloadService : DownloadService(
     override fun getDownloadManager(): DownloadManager = NativeAdaptiveDownloadRuntime.downloadManager(this)
     override fun getScheduler(): Scheduler? = null
 
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        // Android 15+ data-sync FGS timeout: pause at a persisted segment boundary.
+        runCatching { getDownloadManager().pauseDownloads() }
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf(startId)
+    }
+
     override fun getForegroundNotification(downloads: MutableList<Download>, notMetRequirements: Int): Notification {
         val active = downloads.count { it.state == Download.STATE_DOWNLOADING }
         val text = when {
