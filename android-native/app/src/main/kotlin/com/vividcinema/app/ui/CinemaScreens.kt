@@ -68,8 +68,12 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
             }
         }
         when (tab) {
-            CinemaTab.HOME -> HomeContent(catalog, profile, onSave = { title -> library.addToWatchLater(profile.id, title); refresh++ })
-            CinemaTab.SEARCH -> SearchContent(catalog, profile, onSave = { title -> library.addToWatchLater(profile.id, title); refresh++ })
+            CinemaTab.HOME -> HomeContent(catalog, profile,
+                onSave = { title -> library.addToWatchLater(profile.id, title); refresh++ },
+                onFavorite = { title -> library.addFavorite(profile.id, title); refresh++ })
+            CinemaTab.SEARCH -> SearchContent(catalog, profile,
+                onSave = { title -> library.addToWatchLater(profile.id, title); refresh++ },
+                onFavorite = { title -> library.addFavorite(profile.id, title); refresh++ })
             CinemaTab.LIBRARY -> LibraryContent(library, profile, refresh)
             CinemaTab.PREMIUM -> PremiumContent(premium)
             CinemaTab.PROFILE -> ProfileManagementScreen(profile, profileRepository, onProfileChanged)
@@ -78,7 +82,7 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
 }
 
 @Composable
-private fun HomeContent(catalog: NativeCatalogRepository, profile: NativeProfile, onSave: suspend (CinemaTitle) -> Unit) {
+private fun HomeContent(catalog: NativeCatalogRepository, profile: NativeProfile, onSave: suspend (CinemaTitle) -> Unit, onFavorite: suspend (CinemaTitle) -> Unit) {
     var titles by remember { mutableStateOf<List<CinemaTitle>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -101,7 +105,7 @@ private fun HomeContent(catalog: NativeCatalogRepository, profile: NativeProfile
             }
             else -> LazyColumn(Modifier.fillMaxSize()) {
                 items(titles) { title ->
-                    TitleRow(title, onSave = { scope.launch { runCatching { onSave(title) }.onFailure { error = it.message } } })
+                    TitleRow(title, onSave = { scope.launch { runCatching { onSave(title) }.onFailure { error = it.message } } }, onFavorite = { scope.launch { runCatching { onFavorite(title) }.onFailure { error = it.message } } })
                 }
             }
         }
@@ -109,7 +113,7 @@ private fun HomeContent(catalog: NativeCatalogRepository, profile: NativeProfile
 }
 
 @Composable
-private fun SearchContent(catalog: NativeCatalogRepository, profile: NativeProfile, onSave: suspend (CinemaTitle) -> Unit) {
+private fun SearchContent(catalog: NativeCatalogRepository, profile: NativeProfile, onSave: suspend (CinemaTitle) -> Unit, onFavorite: suspend (CinemaTitle) -> Unit) {
     var query by remember { mutableStateOf("") }
     var titles by remember { mutableStateOf<List<CinemaTitle>>(emptyList()) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -131,14 +135,14 @@ private fun SearchContent(catalog: NativeCatalogRepository, profile: NativeProfi
         error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp)) }
         LazyColumn(Modifier.fillMaxSize()) {
             items(titles) { title ->
-                TitleRow(title, onSave = { scope.launch { runCatching { onSave(title) }.onFailure { error = it.message } } })
+                TitleRow(title, onSave = { scope.launch { runCatching { onSave(title) }.onFailure { error = it.message } } }, onFavorite = { scope.launch { runCatching { onFavorite(title) }.onFailure { error = it.message } } })
             }
         }
     }
 }
 
 @Composable
-private fun TitleRow(title: CinemaTitle, onSave: () -> Unit) {
+private fun TitleRow(title: CinemaTitle, onSave: () -> Unit, onFavorite: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 7.dp)) {
         if (title.posterUrl.isNotBlank()) {
             AsyncImage(model = title.posterUrl, contentDescription = title.title,
@@ -155,7 +159,10 @@ private fun TitleRow(title: CinemaTitle, onSave: () -> Unit) {
             Spacer(Modifier.height(6.dp))
             Text(title.overview.ifBlank { "Discover this title on Vivid Cinema." }, maxLines = 3, style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(6.dp))
-            TextButton(onClick = onSave) { Text("＋ Add to watch later") }
+            Row {
+                TextButton(onClick = onSave) { Text("＋ Watch later") }
+                TextButton(onClick = onFavorite) { Text("♥ Favourite") }
+            }
         }
     }
 }
