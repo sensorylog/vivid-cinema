@@ -40,10 +40,10 @@ jobs:
 
       - name: Configure Firebase Android app
         env:
-          FIREBASE_CONFIG_BASE64: ${{ secrets.VIVID_GOOGLE_SERVICES_JSON_BASE64 }}
+          FIREBASE_CONFIG_JSON: ${{ secrets.VIVID_GOOGLE_SERVICES_JSON }}
         run: |
-          if [ -n "$FIREBASE_CONFIG_BASE64" ]; then
-            printf '%s' "$FIREBASE_CONFIG_BASE64" | base64 --decode > android-native/app/google-services.json
+          if [ -n "$FIREBASE_CONFIG_JSON" ]; then
+            printf '%s' "$FIREBASE_CONFIG_JSON" > android-native/app/google-services.json
             echo "Firebase Android registration file configured."
           else
             echo "Firebase registration secret not configured; Gradle will use any supplied Firebase environment properties."
