@@ -239,17 +239,26 @@ fun ProfileManagementScreen(activeProfile: NativeProfile, repository: NativeProf
                                     modifier = Modifier.fillMaxWidth().height(112.dp))
                                 Text("Custom profile photo selected", color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            if (target?.isKids == true && activeProfile.isOwner) {
-                                KidsPolicyEditor(
-                                    ageBand = ageBand, onAgeBand = ::applyAgeBand,
-                                    movieRatingLimit = movieRatingLimit, onMovieRating = { movieRatingLimit = it },
-                                    tvRatingLimit = tvRatingLimit, onTvRating = { tvRatingLimit = it },
-                                    blockedGenreIds = blockedGenreIds, onBlockedGenres = { blockedGenreIds = it },
-                                    blockedTitlesText = blockedTitlesText, onBlockedTitles = { blockedTitlesText = it },
-                                    allowUnrated = allowUnrated, onAllowUnrated = { allowUnrated = it },
-                                    kidsSearchEnabled = kidsSearchEnabled, onKidsSearch = { kidsSearchEnabled = it },
-                                    kidsAutoplayEnabled = kidsAutoplayEnabled, onKidsAutoplay = { kidsAutoplayEnabled = it }
-                                )
+                            if (activeProfile.isOwner) {
+                                Row {
+                                    Checkbox(kids, { checked ->
+                                        kids = checked
+                                        if (checked && ageBand.isBlank()) applyAgeBand("older")
+                                    })
+                                    Text("Kids profile", modifier = Modifier.padding(top = 12.dp))
+                                }
+                                if (kids) {
+                                    KidsPolicyEditor(
+                                        ageBand = ageBand, onAgeBand = ::applyAgeBand,
+                                        movieRatingLimit = movieRatingLimit, onMovieRating = { movieRatingLimit = it },
+                                        tvRatingLimit = tvRatingLimit, onTvRating = { tvRatingLimit = it },
+                                        blockedGenreIds = blockedGenreIds, onBlockedGenres = { blockedGenreIds = it },
+                                        blockedTitlesText = blockedTitlesText, onBlockedTitles = { blockedTitlesText = it },
+                                        allowUnrated = allowUnrated, onAllowUnrated = { allowUnrated = it },
+                                        kidsSearchEnabled = kidsSearchEnabled, onKidsSearch = { kidsSearchEnabled = it },
+                                        kidsAutoplayEnabled = kidsAutoplayEnabled, onKidsAutoplay = { kidsAutoplayEnabled = it }
+                                    )
+                                }
                             }
                         }
                         ProfileAction.PIN -> {
@@ -290,14 +299,15 @@ fun ProfileManagementScreen(activeProfile: NativeProfile, repository: NativeProf
                                     avatarData = avatarData
                                 )
                                 ProfileAction.EDIT -> target?.let { repository.updateProfile(it, name, avatarId,
-                                    kidsAgeBand = if (it.isKids && activeProfile.isOwner) ageBand else null,
-                                    kidsSearchEnabled = if (it.isKids && activeProfile.isOwner) kidsSearchEnabled else null,
-                                    kidsAutoplayEnabled = if (it.isKids && activeProfile.isOwner) kidsAutoplayEnabled else null,
-                                    blockedGenreIds = if (it.isKids && activeProfile.isOwner) blockedGenreIds.toList() else null,
-                                    blockedTitles = if (it.isKids && activeProfile.isOwner) parseBlockedTitleIds(blockedTitlesText) else null,
-                                    allowUnrated = if (it.isKids && activeProfile.isOwner) allowUnrated else null,
-                                    movieRatingLimit = if (it.isKids && activeProfile.isOwner) movieRatingLimit else null,
-                                    tvRatingLimit = if (it.isKids && activeProfile.isOwner) tvRatingLimit else null,
+                                    isKids = if (activeProfile.isOwner) kids else null,
+                                    kidsAgeBand = if (kids && activeProfile.isOwner) ageBand else null,
+                                    kidsSearchEnabled = if (kids && activeProfile.isOwner) kidsSearchEnabled else null,
+                                    kidsAutoplayEnabled = if (kids && activeProfile.isOwner) kidsAutoplayEnabled else null,
+                                    blockedGenreIds = if (kids && activeProfile.isOwner) blockedGenreIds.toList() else null,
+                                    blockedTitles = if (kids && activeProfile.isOwner) parseBlockedTitleIds(blockedTitlesText) else null,
+                                    allowUnrated = if (kids && activeProfile.isOwner) allowUnrated else null,
+                                    movieRatingLimit = if (kids && activeProfile.isOwner) movieRatingLimit else null,
+                                    tvRatingLimit = if (kids && activeProfile.isOwner) tvRatingLimit else null,
                                     avatarUrl = avatarUrl,
                                     avatarData = avatarData) }
                                 ProfileAction.PIN -> target?.let { repository.setPin(it, newPin, currentPin.takeIf { it.isNotBlank() }) }
