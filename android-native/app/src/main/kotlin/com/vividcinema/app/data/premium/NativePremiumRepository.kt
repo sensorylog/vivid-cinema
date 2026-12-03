@@ -55,6 +55,39 @@ class NativePremiumRepository(
         } finally { connection.disconnect() }
     }
 
+    suspend fun authorizeAnimePlayback(mediaType: String, titleId: Long, season: Int = 1, episode: Int = 1): String = withContext(Dispatchers.IO) {
+        require(mediaType == "movie" || mediaType == "tv") { "Choose a valid anime title." }
+        require(titleId > 0) { "Choose a valid anime title." }
+        require(mediaType != "tv" || (season in 1..100 && episode in 1..10000)) { "Choose a valid season and episode." }
+        val user = auth.currentUser ?: error("Sign in to Vivid Anime Premium to play this title.")
+        val idToken = user.getIdToken(false).await().token ?: error("Your Vivid sign-in needs refreshing.")
+        val appCheckToken = appCheck.getAppCheckToken(false).await().token
+        val connection = (URL(API_ORIGIN + "/api/anime-premium/playback").openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 10_000
+            readTimeout = 15_000
+            doOutput = true
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            setRequestProperty("Authorization", "Bearer " + idToken)
+            setRequestProperty("X-Vivid-Client", "android-native")
+            setRequestProperty("X-Firebase-AppCheck", appCheckToken)
+        }
+        try {
+            val body = JSONObject().put("mediaType", mediaType).put("titleId", titleId)
+                .put("season", season).put("episode", episode)
+            connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val response = runCatching { JSONObject(stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()) }.getOrElse { JSONObject() }
+            val sessionId = response.optJSONObject("playback")?.optString("sessionId").orEmpty()
+            if (status !in 200..299 || !response.optBoolean("ok", false) || sessionId.isBlank()) {
+                throw IllegalStateException(response.optString("message").ifBlank { "Vivid could not authorize Anime Premium playback." })
+            }
+            sessionId
+        } finally { connection.disconnect() }
+    }
+
     suspend fun membership(): NativeMembership = withContext(Dispatchers.IO) {
         val user = auth.currentUser ?: error("Sign in to check your Vivid Premium membership.")
         val idToken = user.getIdToken(false).await().token ?: error("Your Vivid sign-in needs refreshing.")
