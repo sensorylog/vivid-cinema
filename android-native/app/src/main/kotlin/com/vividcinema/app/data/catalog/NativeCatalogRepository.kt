@@ -12,6 +12,7 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import java.util.concurrent.ConcurrentHashMap
 
 data class CinemaTitle(
     val id: Long, val mediaType: String, val title: String, val overview: String,
@@ -36,6 +37,8 @@ data class CinemaDetails(
 )
 
 class NativeCatalogRepository(private val apiKey: String, private val language: String = "en-US") {
+    private val certificationSemaphore = Semaphore(4)
+    private val certificationCache = ConcurrentHashMap<String, Pair<Boolean, Long>>()
     suspend fun trending(page: Int = 1) = get("trending/all/week", mapOf("page" to page.toString(), "include_adult" to "false"))
     suspend fun popularMovies(page: Int = 1) = get("movie/popular", mapOf("page" to page.toString(), "include_adult" to "false"))
     suspend fun popularTv(page: Int = 1) = get("tv/popular", mapOf("page" to page.toString(), "include_adult" to "false"))
@@ -79,44 +82,51 @@ class NativeCatalogRepository(private val apiKey: String, private val language: 
                 title.genreIds.none(profile.blockedGenreIds::contains) &&
                 (title.mediaType + ":" + title.id) !in profile.blockedTitles
         }
-        val semaphore = Semaphore(4)
         return coroutineScope {
             val allowed = basic.map { title ->
-                async { semaphore.withPermit { hasAllowedCertification(title, profile) } }
+                async { certificationSemaphore.withPermit { hasAllowedCertification(title, profile) } }
             }.awaitAll()
             basic.zip(allowed).filter { it.second }.map { it.first }
         }
     }
 
     private suspend fun hasAllowedCertification(title: CinemaTitle, profile: NativeProfile): Boolean {
-        return try {
+        val cacheKey = listOf(title.mediaType, title.id, profile.movieRatingLimit, profile.tvRatingLimit, profile.allowUnrated).joinToString(":")
+        val now = System.currentTimeMillis()
+        certificationCache[cacheKey]?.let { cached -> if (cached.second > now) return cached.first }
+        val allowedForProfile = try {
             val path = if (title.mediaType == "movie") "movie/" + title.id + "/release_dates"
                 else "tv/" + title.id + "/content_ratings"
             val json = getJson(path)
-            val results = json.optJSONArray("results") ?: return profile.allowUnrated
-            var rating = ""
-            for (index in 0 until results.length()) {
-                val item = results.optJSONObject(index) ?: continue
-                if (item.optString("iso_3166_1") != "US") continue
-                if (title.mediaType == "movie") {
-                    val releases = item.optJSONArray("release_dates") ?: continue
-                    for (releaseIndex in 0 until releases.length()) {
-                        val candidate = releases.optJSONObject(releaseIndex)?.optString("certification").orEmpty()
-                        if (candidate.isNotBlank()) { rating = candidate; break }
+            val results = json.optJSONArray("results")
+            if (results == null) profile.allowUnrated else {
+                var rating = ""
+                for (index in 0 until results.length()) {
+                    val item = results.optJSONObject(index) ?: continue
+                    if (item.optString("iso_3166_1") != "US") continue
+                    if (title.mediaType == "movie") {
+                        val releases = item.optJSONArray("release_dates") ?: continue
+                        for (releaseIndex in 0 until releases.length()) {
+                            val candidate = releases.optJSONObject(releaseIndex)?.optString("certification").orEmpty()
+                            if (candidate.isNotBlank()) { rating = candidate; break }
+                        }
+                    } else {
+                        rating = item.optString("rating")
                     }
-                } else {
-                    rating = item.optString("rating")
+                    if (rating.isNotBlank()) break
                 }
-                if (rating.isNotBlank()) break
+                if (rating.isBlank()) profile.allowUnrated else {
+                    val limit = if (title.mediaType == "movie") MOVIE_RATINGS[profile.movieRatingLimit] else TV_RATINGS[profile.tvRatingLimit]
+                    val actual = if (title.mediaType == "movie") MOVIE_RATINGS[rating] else TV_RATINGS[rating]
+                    actual != null && limit != null && actual <= limit
+                }
             }
-            if (rating.isBlank()) return profile.allowUnrated
-            val allowed = if (title.mediaType == "movie") MOVIE_RATINGS[profile.movieRatingLimit] else TV_RATINGS[profile.tvRatingLimit]
-            val actual = if (title.mediaType == "movie") MOVIE_RATINGS[rating] else TV_RATINGS[rating]
-            actual != null && allowed != null && actual <= allowed
         } catch (_: Exception) {
             // Kids content fails closed when the certification service cannot be checked.
             false
         }
+        certificationCache[cacheKey] = allowedForProfile to (now + CERTIFICATION_CACHE_TTL_MS)
+        return allowedForProfile
     }
 
     private suspend fun getJson(path: String): JSONObject = withContext(Dispatchers.IO) {
@@ -184,6 +194,7 @@ class NativeCatalogRepository(private val apiKey: String, private val language: 
     private companion object {
         val MOVIE_RATINGS = mapOf("G" to 1, "PG" to 2, "PG-13" to 3, "R" to 4, "NC-17" to 5)
         val TV_RATINGS = mapOf("TV-Y" to 1, "TV-Y7" to 2, "TV-G" to 3, "TV-PG" to 4, "TV-14" to 5, "TV-MA" to 6)
+        const val CERTIFICATION_CACHE_TTL_MS = 6 * 60 * 60 * 1000L
         const val BASE_URL = "https://api.themoviedb.org/3"
         const val IMAGE_BASE = "https://image.tmdb.org/t/p/"
     }
