@@ -1,6 +1,9 @@
 package com.vividcinema.app.data.profile
 
 import android.util.Base64
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Source
 import com.vividcinema.app.data.auth.FirebaseAuthRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
@@ -30,9 +33,11 @@ class ProfileApiException(
 /** Native client for Vivid's existing Cloudflare profile/session protocol. */
 class NativeProfileRepository(
     private val authRepository: FirebaseAuthRepository,
-    private val sessionStore: ProfileSessionStore
+    private val sessionStore: ProfileSessionStore,
+    private val firestore: FirebaseFirestore
 ) {
     suspend fun fetchProfiles(): List<NativeProfile> {
+        ensureOwnerProfile()
         val result = request("/api/profiles?includeAvatars=0")
         val profiles = result.optJSONArray("profiles") ?: JSONArray()
         return buildList {
@@ -55,6 +60,44 @@ class NativeProfileRepository(
                 )
             }
         }
+    }
+
+    private suspend fun ensureOwnerProfile() {
+        val user = authRepository.currentUser
+            ?: throw IllegalStateException("Sign in with your Vivid account to continue.")
+        val reference = firestore.collection("users").document(user.uid)
+            .collection("profiles").document("owner")
+        val snapshot = reference.get(Source.SERVER).await()
+        if (snapshot.exists()) {
+            if (snapshot.getBoolean("isOwner") != true || snapshot.getLong("schemaVersion") != 1L) {
+                throw IllegalStateException("Your Main Profile has an unsupported security record. Open Vivid on the website to repair it before continuing.")
+            }
+            return
+        }
+
+        val photoUrl = user.photoUrl?.toString()?.takeIf { it.startsWith("https://", ignoreCase = true) } ?: ""
+        val timestamp = FieldValue.serverTimestamp()
+        val owner = hashMapOf<String, Any>(
+            "id" to "owner",
+            "name" to (user.displayName?.trim()?.takeIf { it.isNotEmpty() }
+                ?: user.email?.substringBefore("@")?.takeIf { it.isNotBlank() }
+                ?: "Main Profile").take(48),
+            "avatarId" to "aurora",
+            "avatarUrl" to photoUrl,
+            "avatarSource" to if (photoUrl.isNotEmpty()) "google" else "auto",
+            "isKids" to false,
+            "maturityLevel" to "adult",
+            "movieRatingLimit" to "NC-17",
+            "tvRatingLimit" to "TV-MA",
+            "blockedGenreIds" to emptyList<Int>(),
+            "blockedTitles" to emptyList<String>(),
+            "allowUnrated" to true,
+            "isOwner" to true,
+            "schemaVersion" to 1L,
+            "createdAt" to timestamp,
+            "updatedAt" to timestamp
+        )
+        reference.set(owner).await()
     }
 
     suspend fun selectProfile(profile: NativeProfile, pin: String? = null): String {
