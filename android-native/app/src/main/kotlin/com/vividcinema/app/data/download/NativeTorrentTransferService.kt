@@ -45,7 +45,12 @@ class NativeTorrentTransferService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         handler.removeCallbacks(refreshTask)
-        handler.post(refreshTask)
+        handler.post {
+            // A sticky service may be recreated after process death without an Activity.
+            // Reattach persisted torrent metadata before monitoring the queue.
+            runCatching { engine.restore() }
+            refreshTask.run()
+        }
         return START_STICKY
     }
 
