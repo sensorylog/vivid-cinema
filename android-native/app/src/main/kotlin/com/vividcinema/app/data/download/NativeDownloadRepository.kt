@@ -66,7 +66,8 @@ class NativeDownloadRepository(private val context: Context) {
         require(source.headers.keys.all { it.lowercase() in setOf("authorization", "referer", "origin", "user-agent") }) { "The source supplied an unsupported request header." }
         require(source.fileName.isNotBlank() && source.fileName.length <= 180 && !source.fileName.contains('/') && !source.fileName.contains('\\')) { "Invalid download filename." }
         val id = java.util.UUID.randomUUID().toString()
-        secrets.write(id, source)
+        val resolvedSource = if (source.destinationTreeUri == null) source.copy(destinationTreeUri = destination()?.toString()) else source
+        secrets.write(id, resolvedSource)
         db.upsert(NativeDownloadJob(id, source.contentId, source.title, source.fileName, host, "queued", 0, 0, null, null, System.currentTimeMillis()))
         schedule(id)
         return id
@@ -153,6 +154,7 @@ class AuthorizedFileDownloadWorker(context: Context, params: WorkerParameters) :
             val connection = openAuthorizedConnection(source, part.length())
             try {
                 val code = connection.responseCode
+                if (part.length() > 0 && code == HttpURLConnection.HTTP_PARTIAL && !connection.getHeaderField("Content-Range").orEmpty().startsWith("bytes " + part.length() + "-")) throw IllegalStateException("Server returned an invalid byte-range response.")
                 if (code !in 200..299) throw IllegalStateException("Download server returned HTTP " + code + ".")
                 val append = part.length() > 0 && code == HttpURLConnection.HTTP_PARTIAL
                 if (part.length() > 0 && !append) part.delete()
@@ -182,8 +184,9 @@ class AuthorizedFileDownloadWorker(context: Context, params: WorkerParameters) :
                 if (source.expectedSha256 != null && !sha256(part).equals(source.expectedSha256, true)) {
                     throw IllegalStateException("Download integrity check failed (SHA-256 mismatch).")
                 }
+                val completedBytes = part.length()
                 val finalUri = repository.complete(id, source, part)
-                db.updateCompleted(id, finalUri, part.length())
+                db.updateCompleted(id, finalUri, completedBytes)
                 setForeground(createForeground(id, "Download complete: " + source.title, 100))
             } finally { connection.disconnect() }
             Result.success()
