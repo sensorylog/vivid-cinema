@@ -26,6 +26,7 @@ android {
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
         buildConfigField("String", "FIREBASE_API_KEY", "\"$firebaseApiKey\"")
         buildConfigField("String", "FIREBASE_PROJECT_ID", "\"$firebaseProjectId\"")
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
 
     buildTypes {
@@ -49,11 +50,6 @@ android {
         buildConfig = true
     }
 
-    // Vivid's supported install base is Android ARM; x86_64 is retained for emulator CI.
-    // Keep all three ABIs aligned with the native artifacts below.
-    defaultConfig {
-        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
-    }
 
     packaging {
         resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" }
