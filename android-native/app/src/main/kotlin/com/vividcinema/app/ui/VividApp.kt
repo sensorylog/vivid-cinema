@@ -87,6 +87,7 @@ fun VividApp(
 ) {
     var user by remember(authRepository) { mutableStateOf(authRepository?.currentUser) }
     val context = LocalContext.current
+    val appScope = rememberCoroutineScope()
     val googleSignInRepository = remember(context, authRepository, googleWebClientId) {
         if (authRepository != null && googleWebClientId.isNotBlank()) GoogleSignInRepository(context, googleWebClientId, authRepository) else null
     }
@@ -135,7 +136,13 @@ fun VividApp(
                 catalog = catalogRepository,
                 library = libraryRepository,
                 premium = premiumRepository,
+                profileRepository = profileRepository,
                 onSwitchProfile = { activeProfile = null },
+                onProfileChanged = {
+                    appScope.launch {
+                        activeProfile = runCatching { profileRepository.fetchProfiles().firstOrNull { it.id == activeProfile?.id } }.getOrNull()
+                    }
+                },
                 onSignOut = {
                     profileRepository.clearSession(user!!.uid)
                     activeProfile = null
