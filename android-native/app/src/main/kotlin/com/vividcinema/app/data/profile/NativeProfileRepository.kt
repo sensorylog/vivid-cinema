@@ -293,6 +293,28 @@ class NativeProfileRepository(
         val challenge = profilePinRequest("challenge", profile.id)
         val hash = derivePinHash(currentPin, decodeSalt(challenge.optString("pinSalt")), challenge.optInt("iterations"))
         profilePinRequest("remove", profile.id, JSONObject().put("currentPinHash", hash))
+
+        val activeProfileId = authRepository.currentUser?.getIdTokenResult(false)?.await()?.claims?.get("profileId")
+        if (activeProfileId == profile.id) {
+            // Removing a PIN revokes that profile's sessions server-side.
+            // Re-open the now-unprotected active profile so the app never
+            // continues on a revoked local session.
+            val selected = profilePinRequest("select", profile.id)
+            val customToken = selected.optString("customToken")
+            val sessionId = selected.optString("sessionId")
+            require(customToken.isNotBlank() && PROFILE_ID.matches(sessionId)) {
+                "Vivid removed the PIN but could not refresh the active profile session."
+            }
+            val accountUid = authRepository.currentUser?.uid
+                ?: throw IllegalStateException("Your Vivid account is no longer signed in.")
+            val user = authRepository.signInWithCustomToken(customToken)
+            val claims = user.getIdTokenResult(true).await().claims
+            if (user.uid != accountUid || claims["profileId"] != profile.id || claims["profileSessionId"] != sessionId) {
+                authRepository.signOut()
+                throw SecurityException("Vivid could not confirm the refreshed profile session.")
+            }
+            sessionStore.save(accountUid, profile.id, sessionId)
+        }
     }
 
     suspend fun selectProfile(profile: NativeProfile, pin: String? = null): String {
