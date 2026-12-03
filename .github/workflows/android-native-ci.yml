@@ -22,6 +22,12 @@ on:
       - "cloudflare/package.json"
       - ".github/workflows/android-native-ci.yml"
   workflow_dispatch:
+    inputs:
+      build_apk:
+        description: "Build and upload the development APK only after all implementation phases are complete."
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -79,24 +85,11 @@ jobs:
         run: gradle -p android-native --no-daemon --console=plain --max-workers=2 --stacktrace :app:compileDebugAndroidTestKotlin
 
       - name: Assemble instrumentation test APK
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && inputs.build_apk
         run: gradle -p android-native --no-daemon --console=plain --max-workers=2 --stacktrace :app:assembleDebugAndroidTest
 
-      - name: Assemble development APK
-        if: github.event_name == 'workflow_dispatch'
-        run: gradle -p android-native --no-daemon --console=plain --max-workers=2 --stacktrace :app:assembleDebug
-
-      - name: Upload development APK
-        if: github.event_name == 'workflow_dispatch'
-        uses: actions/upload-artifact@v4
-        with:
-          name: vivid-cinema-native-android-debug
-          path: android-native/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Run native JNI and transfer instrumentation tests
-        if: github.event_name == 'workflow_dispatch'
+      - name: Run native JNI and transfer instrumentation tests on a notched device
+        if: github.event_name == 'workflow_dispatch' && inputs.build_apk
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -106,6 +99,31 @@ jobs:
           disable-animations: true
           disable-linux-hw-accel: false
           script: gradle -p android-native --no-daemon :app:connectedDebugAndroidTest
+
+      - name: Run native display-cutout tests on a hole-punch device
+        if: github.event_name == 'workflow_dispatch' && inputs.build_apk
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_4a
+          disable-animations: true
+          disable-linux-hw-accel: false
+          script: gradle -p android-native --no-daemon :app:connectedDebugAndroidTest
+
+      - name: Assemble development APK
+        if: github.event_name == 'workflow_dispatch' && inputs.build_apk
+        run: gradle -p android-native --no-daemon --console=plain --max-workers=2 --stacktrace :app:assembleDebug
+
+      - name: Upload development APK
+        if: github.event_name == 'workflow_dispatch' && inputs.build_apk
+        uses: actions/upload-artifact@v4
+        with:
+          name: vivid-cinema-native-android-debug
+          path: android-native/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
 
   cloudflare-functions:
     if: github.event_name != 'push' || contains(github.event.head_commit.message, '[cloudflare]')
