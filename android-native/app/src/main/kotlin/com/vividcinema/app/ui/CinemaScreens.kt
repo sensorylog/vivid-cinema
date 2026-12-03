@@ -359,30 +359,51 @@ private fun LibraryPoster(entry: LibraryEntry) {
 @Composable
 private fun PremiumContent(repository: NativePremiumRepository) {
     var membership by remember { mutableStateOf<NativeMembership?>(null) }
+    var pricing by remember { mutableStateOf<com.vividcinema.app.data.premium.NativePremiumPricing?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(true) }
     var country by remember { mutableStateOf("GH") }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     LaunchedEffect(repository) {
-        try { membership = repository.membership() }
-        catch (e: Exception) { error = e.message ?: "Premium status is unavailable." }
+        loading = true
+        try {
+            membership = repository.membership()
+            pricing = repository.pricing()
+        } catch (e: Exception) { error = e.message ?: "Premium information is temporarily unavailable." }
         finally { loading = false }
     }
-    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val currency = when (country) { "GH" -> "GHS"; "KE" -> "KES"; "NG" -> "NGN"; "ZA" -> "ZAR"; else -> "USD" }
+    val amount = pricing?.plans?.get(currency)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Vivid Anime Premium", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        Text("The vast anime catalogue is a Premium experience. The rest of Vivid remains free.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Unlock the vast anime catalogue, with an experience built for anime fans. Movies and TV outside the premium anime catalogue remain free on Vivid.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Surface(color = Color(0xFF191321), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text("ANIME, WITHOUT LIMITS", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium, letterSpacing = 2.sp)
+                Text("One membership. A whole anime universe.", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("Premium anime playback and offline downloads where the provider has authorized them. Your membership is checked securely by Vivid.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                if (amount != null) Text(String.format(java.util.Locale.US, "%.2f %s / month", amount, currency), color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                else Text("Price for this billing region is not currently available.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
         if (loading) CircularProgressIndicator()
         membership?.let {
-            Text(if (it.active) "Membership active" else "No active membership",
-                color = if (it.active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
-            Text("Status: " + it.status)
-            it.currentPeriodEnd?.let { date -> Text("Current period ends: " + date) }
-            if (it.active) Text("Plan: " + it.planId + " · " + it.renewalMode)
+            Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(if (it.active) "Premium is active" else "No active membership",
+                        color = if (it.active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                    Text("Status: " + it.status, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    it.currentPeriodEnd?.let { date -> Text("Current period ends: " + date, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    if (it.active) Text("Plan: " + it.planId + " · " + it.renewalMode, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
         }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         OutlinedTextField(country, { value -> country = value.uppercase().filter(Char::isLetter).take(2) },
             label = { Text("Billing country (2-letter code)") }, singleLine = true)
+        if (pricing?.checkoutEnabled == false) Text(pricing?.checkoutMessage.orEmpty(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         Button(onClick = {
             scope.launch {
                 loading = true; error = null
@@ -392,7 +413,8 @@ private fun PremiumContent(repository: NativePremiumRepository) {
                 } catch (e: Exception) { error = e.message ?: "Checkout could not be started." }
                 finally { loading = false }
             }
-        }, enabled = !loading && country.length == 2) { Text("Subscribe with mobile money") }
+        }, enabled = !loading && country in setOf("GH", "KE") && pricing?.checkoutEnabled == true && amount != null && membership?.active != true,
+            modifier = Modifier.fillMaxWidth()) { Text("Subscribe with mobile money") }
         Button(onClick = {
             scope.launch {
                 loading = true; error = null
@@ -402,9 +424,18 @@ private fun PremiumContent(repository: NativePremiumRepository) {
                 } catch (e: Exception) { error = e.message ?: "Checkout could not be started." }
                 finally { loading = false }
             }
-        }, enabled = !loading && country.length == 2) { Text("Subscribe with card") }
-        Button(onClick = { scope.launch { loading = true; error = null; try { membership = repository.membership() } catch (e: Exception) { error = e.message } finally { loading = false } } }) { Text("Refresh membership") }
-        Text("Checkout opens on Paystack's secure payment page. Your membership is confirmed by Vivid's server after payment verification.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }, enabled = !loading && country.length == 2 && pricing?.checkoutEnabled == true && amount != null && membership?.active != true,
+            modifier = Modifier.fillMaxWidth()) { Text("Subscribe with card") }
+        Button(onClick = {
+            scope.launch {
+                loading = true; error = null
+                try { membership = repository.membership(); pricing = repository.pricing() }
+                catch (e: Exception) { error = e.message ?: "Refresh failed." }
+                finally { loading = false }
+            }
+        }, enabled = !loading, modifier = Modifier.fillMaxWidth()) { Text("Refresh membership") }
+        Text("Payments are processed by Paystack. Vivid confirms membership on its server after payment verification. Availability and payment methods depend on your billing country.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
     }
 }
 
