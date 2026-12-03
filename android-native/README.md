@@ -41,15 +41,9 @@ The native app now has Firebase Authentication and App Check bootstrap code, ema
 
 ### Firebase Android configuration
 
-Register a separate Android app in the existing Firebase project `vivid-cinema` using package name `com.vividcinema.app`. Do not create a second Firebase project. Add the native app's SHA-256 certificate fingerprints in Firebase Console and configure App Check.
+Register a separate Android app in the existing Firebase project `vivid-cinema` using package name `com.vividcinema.app.dev` for the debug build. Do not create a second Firebase project. The production application ID is `com.vividcinema.app` and needs its own Firebase Android app registration before a production build. Add the native app's SHA-256 certificate fingerprints in Firebase Console and configure App Check.
 
-Provide these values locally as Gradle properties in `~/.gradle/gradle.properties` or as CI environment secrets:
-
-```properties
-VIVID_FIREBASE_API_KEY=...
-VIVID_FIREBASE_APP_ID=1:...:android:...
-VIVID_FIREBASE_PROJECT_ID=vivid-cinema
-```
+Place the downloaded debug registration file at `android-native/app/google-services.json`. Gradle reads the matching `com.vividcinema.app.dev` client entry and automatically supplies the Firebase API key, app ID, project ID and Google web client ID to the debug build. The file is intentionally gitignored and must not be committed. For GitHub Actions, add the file's base64-encoded contents as the repository Actions secret `VIVID_GOOGLE_SERVICES_JSON_BASE64`; the workflow can then materialize it for the build. Alternatively, provide the equivalent `VIVID_FIREBASE_API_KEY`, `VIVID_FIREBASE_APP_ID`, `VIVID_FIREBASE_PROJECT_ID` and `VIVID_GOOGLE_WEB_CLIENT_ID` values as CI environment secrets.
 
 The API key and app ID are Firebase client configuration, not service credentials. Never provide Firebase Admin service-account JSON, private signing keys, Cloudflare API tokens or R2 secrets to the Android build. The app intentionally builds without Firebase configuration and shows a setup-required screen; it does not use fake/demo authentication.
 
