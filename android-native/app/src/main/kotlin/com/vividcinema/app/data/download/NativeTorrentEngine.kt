@@ -245,7 +245,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                     val progress = handle.fileProgress()
                     (0 until storage.numFiles()).map { index ->
                         val relativePath = safeDisplayPath(storage.filePath(index))
-                        val localFile = File(record.directory, relativePath).canonicalFile
+                        val localFile = File(record.directory, storage.filePath(index)).canonicalFile
                         val safeLocalFile = localFile.takeIf { it.toPath().startsWith(record.directory.canonicalFile.toPath()) }
                         FileSnapshot(
                             index = index,
@@ -289,6 +289,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
     fun resume(id: String) {
         val record = synchronized(lock) { records[id] } ?: return
         start()
+        record.directory.mkdirs()
         val handle = record.handle?.takeIf { it.isValid }
         if (handle != null) {
             handle.resume()
@@ -370,10 +371,9 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         val videoIndices = (0 until storage.numFiles()).filter { index ->
             !storage.padFileAt(index) && storage.filePath(index).substringAfterLast('.', "").lowercase() in VIDEO_EXTENSIONS
         }
-        val selected = record.selectedIndices?.also { requested ->
-            require(requested.all { it in 0 until storage.numFiles() }) { "The selected download file no longer exists." }
-        } ?: videoIndices.toSet()
-        if (selected.isEmpty()) {
+        val requested = record.selectedIndices
+        val selected = requested ?: videoIndices.toSet()
+        if (selected.isEmpty() || selected.any { it !in 0 until storage.numFiles() }) {
             synchronized(lock) {
                 record.status = "failed"
                 record.error = "This release does not contain a supported video file."
