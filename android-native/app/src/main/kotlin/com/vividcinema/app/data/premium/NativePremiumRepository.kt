@@ -27,7 +27,7 @@ class NativePremiumRepository(
         require(country.matches(Regex("^[A-Z]{2}$"))) { "Choose a valid country code." }
         require(paymentMethod == "card" || paymentMethod == "mobile_money") { "Choose a supported payment method." }
         val user = auth.currentUser ?: error("Sign in to subscribe to Vivid Anime Premium.")
-        val idToken = user.getIdToken().await().token ?: error("Your Vivid sign-in needs refreshing.")
+        val idToken = user.getIdToken(false).await().token ?: error("Your Vivid sign-in needs refreshing.")
         val appCheckToken = appCheck.getAppCheckToken(false).await().token
         val connection = (URL(API_ORIGIN + "/api/anime-premium/checkout").openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
