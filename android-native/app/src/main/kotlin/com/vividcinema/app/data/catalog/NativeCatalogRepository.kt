@@ -65,12 +65,12 @@ class NativeCatalogRepository(private val apiKey: String, private val language: 
         require(mediaType in setOf("all", "tv", "movie")) { "Choose a valid anime catalogue type." }
         val tvParams = mutableMapOf(
             "page" to page.toString(), "with_genres" to "16", "with_original_language" to "ja",
-            "sort_by" to if (sort == "newest") "first_air_date.desc" else if (sort == "top-rated") "vote_average.desc" else "popularity.desc",
+            "sort_by" to when (sort) { "newest" -> "first_air_date.desc"; "oldest" -> "first_air_date.asc"; "top-rated" -> "vote_average.desc"; else -> "popularity.desc" },
             "include_adult" to "false"
         )
         val movieParams = mutableMapOf(
             "page" to page.toString(), "with_genres" to "16", "with_original_language" to "ja",
-            "sort_by" to if (sort == "newest") "primary_release_date.desc" else if (sort == "top-rated") "vote_average.desc" else "popularity.desc",
+            "sort_by" to when (sort) { "newest" -> "primary_release_date.desc"; "oldest" -> "primary_release_date.asc"; "top-rated" -> "vote_average.desc"; else -> "popularity.desc" },
             "include_adult" to "false"
         )
         if (year.matches(Regex("^\\d{4}$"))) {
@@ -89,6 +89,7 @@ class NativeCatalogRepository(private val apiKey: String, private val language: 
         CatalogPage(
             titles = when (sort) {
                 "newest" -> merged.sortedByDescending { it.releaseDate }
+                "oldest" -> merged.sortedBy { it.releaseDate }
                 "top-rated" -> merged.sortedByDescending { it.rating }
                 else -> merged.sortedByDescending { it.popularity }
             },
