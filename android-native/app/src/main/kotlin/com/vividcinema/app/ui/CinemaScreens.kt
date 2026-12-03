@@ -311,7 +311,7 @@ private fun SearchContent(catalog: NativeCatalogRepository, profile: NativeProfi
     var loading by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    val searchPrefs = remember(context) { context.getSharedPreferences("vivid_native_search", 0) }
+    val searchPrefs = remember(context, profile.id) { context.getSharedPreferences("vivid_native_search_${profile.id}", 0) }
     var recentQueries by remember(searchPrefs) { mutableStateOf(searchPrefs.getString("recent", "").orEmpty().split('\u001f').filter { it.isNotBlank() }.take(8)) }
     fun runSearch(value: String) {
         val clean = value.trim().take(120)
