@@ -57,13 +57,13 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
     var tab by remember { mutableStateOf(CinemaTab.HOME) }
     var refresh by remember { mutableStateOf(0) }
     var selectedTitle by remember { mutableStateOf<CinemaTitle?>(null) }
-    var selectedOffline by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var selectedOffline by remember { mutableStateOf<Triple<String, String, String>?>(null) }
     selectedTitle?.let { title ->
         NativePlayerScreen(title) { selectedTitle = null }
         return
     }
     selectedOffline?.let { media ->
-        NativeOfflinePlayerScreen(media.first, media.second) { selectedOffline = null }
+        NativeOfflinePlayerScreen(media.first, media.second, media.third) { selectedOffline = null }
         return
     }
     Column(Modifier.fillMaxSize()) {
@@ -90,7 +90,7 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
                 onSave = { title -> library.addToWatchLater(profile.id, title); refresh++ },
                 onFavorite = { title -> library.addFavorite(profile.id, title); refresh++ }, onPlay = { selectedTitle = it })
             CinemaTab.LIBRARY -> LibraryContent(library, profile, refresh)
-            CinemaTab.DOWNLOADS -> NativeDownloadsScreen(downloads) { uri, title -> selectedOffline = uri to title }
+            CinemaTab.DOWNLOADS -> NativeDownloadsScreen(downloads) { uri, title -> selectedOffline = Triple(uri, title, profile.id) }
             CinemaTab.PREMIUM -> PremiumContent(premium)
             CinemaTab.PROFILE -> ProfileManagementScreen(profile, profileRepository, onProfileChanged)
         }
