@@ -25,6 +25,8 @@ import java.util.concurrent.Executors
 data class AdaptiveDownloadSnapshot(
     val id: String,
     val title: String,
+    val profileId: String,
+    val contentId: String,
     val uri: Uri,
     val state: Int,
     val percent: Int
@@ -66,6 +68,7 @@ object NativeAdaptiveDownloadRuntime {
     fun enqueueAuthorized(
         context: android.content.Context,
         contentId: String,
+        profileId: String,
         title: String,
         manifestUrl: String,
         mimeType: String,
@@ -87,7 +90,7 @@ object NativeAdaptiveDownloadRuntime {
         val id = "vivid-adaptive-" + contentId.hashCode().toUInt().toString(16)
         val request = DownloadRequest.Builder(id, Uri.parse(manifestUrl))
             .setMimeType(normalizedMime)
-            .setData(("$contentId|$title|$authorizationExpiresAtMs").toByteArray())
+            .setData(("$contentId|$profileId|$title|$authorizationExpiresAtMs").toByteArray())
             .build()
         DownloadService.sendAddDownload(context, VividAdaptiveDownloadService::class.java, request, true)
         return id
@@ -98,7 +101,9 @@ object NativeAdaptiveDownloadRuntime {
             val parts = download.request.data.toString(Charsets.UTF_8).split("|")
             AdaptiveDownloadSnapshot(
                 id = download.request.id,
-                title = parts.getOrNull(1).orEmpty().ifBlank { "Offline video" },
+                title = parts.getOrNull(2).orEmpty().ifBlank { "Offline video" },
+                profileId = parts.getOrNull(1).orEmpty(),
+                contentId = parts.getOrNull(0).orEmpty(),
                 uri = download.request.uri,
                 state = download.state,
                 percent = download.percentDownloaded.toInt().coerceIn(0, 100)
