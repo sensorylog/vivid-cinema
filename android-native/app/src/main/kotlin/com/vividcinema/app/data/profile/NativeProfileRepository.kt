@@ -244,7 +244,7 @@ class NativeProfileRepository(
         val body = JSONObject()
             .put("name", name.trim())
             .put("avatarId", avatarId)
-            .put("avatarSource", "collection")
+            .put("avatarSource", when { !avatarData.isNullOrBlank() -> "upload"; !avatarUrl.isNullOrBlank() -> "google"; else -> "collection" })
             .put("isKids", isKids)
             .put("kidsAgeBand", kidsAgeBand)
         blockedGenreIds?.let { body.put("blockedGenreIds", JSONArray(it)) }
@@ -312,6 +312,14 @@ class NativeProfileRepository(
         allowUnrated?.let { body.put("allowUnrated", it) }
         movieRatingLimit?.let { body.put("movieRatingLimit", it) }
         tvRatingLimit?.let { body.put("tvRatingLimit", it) }
+        if (avatarUrl != null || avatarData != null) {
+            val source = when {
+                !avatarData.isNullOrBlank() -> "upload"
+                !avatarUrl.isNullOrBlank() -> "google"
+                else -> "collection"
+            }
+            body.put("avatarSource", source)
+        }
         avatarUrl?.let { body.put("avatarUrl", it) }
         avatarData?.let { body.put("avatarData", it) }
         request("/api/profiles/update", "PATCH", body)
