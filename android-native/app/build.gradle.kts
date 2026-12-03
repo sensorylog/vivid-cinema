@@ -14,11 +14,12 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
         debug {
-            // Keep development installs separate from the existing Capacitor APK.
+            // Keep development installs separate from the existing Capacitor app.
             applicationIdSuffix = ".dev"
             versionNameSuffix = "-dev"
         }
@@ -55,12 +56,15 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
 
-    // Phase 1 engine POC: verify Maven resolution and native ABI packaging.
+    // Phase 1 engine POC: verify Maven resolution, ABI packaging and JNI loading.
     implementation(libs.libtorrent4j)
     runtimeOnly(libs.libtorrent4j.android.arm)
     runtimeOnly(libs.libtorrent4j.android.arm64)
     runtimeOnly(libs.libtorrent4j.android.x86)
     runtimeOnly(libs.libtorrent4j.android.x86.64)
+
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
 
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
