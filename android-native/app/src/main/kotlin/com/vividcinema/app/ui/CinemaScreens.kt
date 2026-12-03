@@ -581,6 +581,15 @@ fun GuestCinemaScreen(
             TextButton(onClick = { onSignIn(GuestResumeState(selectedTitle, tab, query)) }) { Text("Sign in") }
         }
         when (tab) {
+            "Browse" -> NativeBrowseScreen(catalog, NativeProfile("guest", "Guest", "aurora", false, false, true), onOpenTitle = { selectedTitle = it; details = null })
+            "For You" -> NativeForYouScreen(catalog, NativeProfile("guest", "Guest", "aurora", false, false, true), onOpenTitle = { selectedTitle = it; details = null })
+            "News" -> NativeNewsroomScreen()
+            "Library" -> Column(Modifier.weight(1f).fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.Center) {
+                Text("Your Vivid Library", color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
+                Text("Sign in to sync your likes, watch-later list and viewing history across your devices. You can keep browsing and watching free titles as a guest.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
+                Button(onClick = { onCreateAccount(GuestResumeState(null, tab, query)) }, modifier = Modifier.fillMaxWidth()) { Text("Create free account") }
+                TextButton(onClick = { onSignIn(GuestResumeState(null, tab, query)) }, modifier = Modifier.fillMaxWidth()) { Text("Sign in") }
+            }
             "Search" -> Column(Modifier.weight(1f)) {
                 OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), label = { Text("Search movies, series and anime") }, singleLine = true)
                 Button(enabled = query.trim().length >= 2 && !searching, onClick = {
@@ -669,8 +678,8 @@ fun GuestCinemaScreen(
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().background(Color(0xFF111318)).navigationBarsPadding().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-            listOf("Home", "Search", "Anime", "Premium", "Join").forEach { item ->
+        Row(Modifier.fillMaxWidth().background(Color(0xFF111318)).navigationBarsPadding().horizontalScroll(rememberScrollState()).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            listOf("Home", "Browse", "For You", "Search", "Library", "News", "Anime", "Premium", "Join").forEach { item ->
                 TextButton(onClick = { tab = item }) {
                     Text(item, color = if (tab == item) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = if (tab == item) FontWeight.Bold else FontWeight.Normal)
