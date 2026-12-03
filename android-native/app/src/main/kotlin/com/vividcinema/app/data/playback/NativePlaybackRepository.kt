@@ -35,7 +35,7 @@ class NativePlaybackRepository(
 ) {
     fun isAllowedMediaUrl(value: String): Boolean = runCatching {
         val uri = URI(value)
-        uri.scheme == "https" && uri.host?.lowercase() in allowedHosts
+        uri.scheme == "https" && uri.host?.lowercase()?.let { it in allowedHosts } == true
     }.getOrDefault(false)
 
     suspend fun resolve(
