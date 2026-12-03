@@ -134,9 +134,14 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
                 if (title.isAnime) downloadScope.launch {
                     try {
                         premium.authorizeAnimePlayback(title.mediaType, title.id, season, episode)
+                        library.addToHistory(profile.id, title)
+                        refresh++
                         playingTitle = title
                     } catch (e: Exception) { premiumGateMessage = e.message ?: "Vivid could not verify your Anime Premium membership." }
-                } else playingTitle = title
+                } else {
+                    downloadScope.launch { runCatching { library.addToHistory(profile.id, title); refresh++ } }
+                    playingTitle = title
+                }
             },
             onSave = { downloadScope.launch { library.addToWatchLater(profile.id, title); refresh++ } },
             onFavorite = { downloadScope.launch { library.addFavorite(profile.id, title); refresh++ } },
@@ -366,11 +371,12 @@ private fun TitleRow(title: CinemaTitle, onSave: () -> Unit, onFavorite: () -> U
 private fun LibraryContent(library: NativeLibraryRepository, profile: NativeProfile, refresh: Int) {
     var favorites by remember { mutableStateOf<List<LibraryEntry>>(emptyList()) }
     var watchLater by remember { mutableStateOf<List<LibraryEntry>>(emptyList()) }
+    var history by remember { mutableStateOf<List<LibraryEntry>>(emptyList()) }
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(true) }
     LaunchedEffect(profile.id, refresh) {
         loading = true
-        try { favorites = library.favorites(profile.id); watchLater = library.watchLater(profile.id); error = null }
+        try { favorites = library.favorites(profile.id); watchLater = library.watchLater(profile.id); history = library.history(profile.id); error = null }
         catch (e: Exception) { error = e.message ?: "Your Vivid library could not load." }
         finally { loading = false }
     }
@@ -383,7 +389,9 @@ private fun LibraryContent(library: NativeLibraryRepository, profile: NativeProf
         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) { items(watchLater) { LibraryPoster(it) } }
         Text("Favourites · " + favorites.size, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 18.dp))
         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) { items(favorites) { LibraryPoster(it) } }
-        if (!loading && watchLater.isEmpty() && favorites.isEmpty()) Text("Your library is ready. Add titles from Discover or Search.")
+        Text("Recently watched · " + history.size, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 18.dp))
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) { items(history) { LibraryPoster(it) } }
+        if (!loading && watchLater.isEmpty() && favorites.isEmpty() && history.isEmpty()) Text("Your library is ready. Add titles from Discover or Search.")
     }
 }
 
