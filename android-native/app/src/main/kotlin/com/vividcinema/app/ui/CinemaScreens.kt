@@ -1,0 +1,234 @@
+package com.vividcinema.app.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+import com.vividcinema.app.data.catalog.CinemaTitle
+import com.vividcinema.app.data.catalog.NativeCatalogRepository
+import com.vividcinema.app.data.library.LibraryEntry
+import com.vividcinema.app.data.library.NativeLibraryRepository
+import com.vividcinema.app.data.premium.NativeMembership
+import com.vividcinema.app.data.premium.NativePremiumRepository
+import com.vividcinema.app.data.profile.NativeProfile
+import kotlinx.coroutines.launch
+
+private enum class CinemaTab(val label: String) { HOME("Home"), SEARCH("Search"), LIBRARY("My Vivid"), PREMIUM("Premium"), PROFILE("Profile") }
+
+@Composable
+fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository, library: NativeLibraryRepository,
+    premium: NativePremiumRepository, onSwitchProfile: () -> Unit, onSignOut: () -> Unit) {
+    var tab by remember { mutableStateOf(CinemaTab.HOME) }
+    var refresh by remember { mutableStateOf(0) }
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Column {
+                Text("VIVID", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge)
+                Text(profile.name, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+            }
+            TextButton(onClick = onSwitchProfile) { Text("Switch profile") }
+        }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+            CinemaTab.entries.forEach { item ->
+                TextButton(onClick = { tab = item }) {
+                    Text(item.label, color = if (tab == item) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = if (tab == item) FontWeight.Bold else FontWeight.Normal)
+                }
+            }
+        }
+        when (tab) {
+            CinemaTab.HOME -> HomeContent(catalog, profile, onSave = { title -> library.addToWatchLater(profile.id, title); refresh++ })
+            CinemaTab.SEARCH -> SearchContent(catalog, profile, onSave = { title -> library.addToWatchLater(profile.id, title); refresh++ })
+            CinemaTab.LIBRARY -> LibraryContent(library, profile, refresh)
+            CinemaTab.PREMIUM -> PremiumContent(premium)
+            CinemaTab.PROFILE -> ProfileContent(profile, onSwitchProfile, onSignOut)
+        }
+    }
+}
+
+@Composable
+private fun HomeContent(catalog: NativeCatalogRepository, profile: NativeProfile, onSave: suspend (CinemaTitle) -> Unit) {
+    var titles by remember { mutableStateOf<List<CinemaTitle>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(profile.id) {
+        loading = true
+        try { titles = catalog.trending().titles; error = null }
+        catch (e: Exception) { error = e.message ?: "Vivid catalogue could not load." }
+        finally { loading = false }
+    }
+    Column(Modifier.fillMaxSize()) {
+        Text(if (profile.isKids) "Made for your family" else "Discover something great", style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp))
+        Text("Trending this week", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 18.dp))
+        when {
+            loading -> CircularProgressIndicator(Modifier.padding(24.dp))
+            error != null -> Column(Modifier.padding(20.dp)) {
+                Text(error!!)
+                Button(onClick = { scope.launch { try { titles = catalog.trending().titles; error = null } catch (e: Exception) { error = e.message } }) { Text("Retry") }
+            }
+            else -> LazyColumn(Modifier.fillMaxSize()) {
+                items(titles.filter { !profile.isKids || (!it.adult && it.genreIds.none(profile.blockedGenreIds::contains)) }) { title ->
+                    TitleRow(title, onSave = { scope.launch { runCatching { onSave(title) }.onFailure { error = it.message } } })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchContent(catalog: NativeCatalogRepository, profile: NativeProfile, onSave: suspend (CinemaTitle) -> Unit) {
+    var query by remember { mutableStateOf("") }
+    var titles by remember { mutableStateOf<List<CinemaTitle>>(emptyList()) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var loading by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    Column(Modifier.fillMaxSize()) {
+        OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            label = { Text("Search movies and series") }, singleLine = true)
+        Button(enabled = query.trim().length >= 2 && !loading, onClick = {
+            scope.launch {
+                loading = true; error = null
+                try { titles = catalog.search(query).titles }
+                catch (e: Exception) { error = e.message ?: "Search failed." }
+                finally { loading = false }
+            }
+        }, modifier = Modifier.padding(horizontal = 16.dp)) { Text("Search Vivid") }
+        if (loading) CircularProgressIndicator(Modifier.padding(24.dp))
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp)) }
+        LazyColumn(Modifier.fillMaxSize()) {
+            items(titles.filter { !profile.isKids || (!it.adult && it.genreIds.none(profile.blockedGenreIds::contains)) }) { title ->
+                TitleRow(title, onSave = { scope.launch { runCatching { onSave(title) }.onFailure { error = it.message } } })
+            }
+        }
+    }
+}
+
+@Composable
+private fun TitleRow(title: CinemaTitle, onSave: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 7.dp)) {
+        if (title.posterUrl.isNotBlank()) {
+            AsyncImage(model = title.posterUrl, contentDescription = title.title,
+                modifier = Modifier.width(88.dp).height(128.dp).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Crop)
+        } else {
+            Surface(Modifier.width(88.dp).height(128.dp), shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+                Text("VIVID", modifier = Modifier.padding(16.dp))
+            }
+        }
+        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+            Text(title.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(title.mediaType.uppercase() + " · " + title.year.ifBlank { "Release date TBA" } + " · ★ " + "%.1f".format(title.rating),
+                color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+            Spacer(Modifier.height(6.dp))
+            Text(title.overview.ifBlank { "Discover this title on Vivid Cinema." }, maxLines = 3, style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.height(6.dp))
+            TextButton(onClick = onSave) { Text("＋ Add to watch later") }
+        }
+    }
+}
+
+@Composable
+private fun LibraryContent(library: NativeLibraryRepository, profile: NativeProfile, refresh: Int) {
+    var favorites by remember { mutableStateOf<List<LibraryEntry>>(emptyList()) }
+    var watchLater by remember { mutableStateOf<List<LibraryEntry>>(emptyList()) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var loading by remember { mutableStateOf(true) }
+    LaunchedEffect(profile.id, refresh) {
+        loading = true
+        try { favorites = library.favorites(profile.id); watchLater = library.watchLater(profile.id); error = null }
+        catch (e: Exception) { error = e.message ?: "Your Vivid library could not load." }
+        finally { loading = false }
+    }
+    Column(Modifier.fillMaxSize().padding(18.dp)) {
+        Text("Your library", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Text("Saved to " + profile.name, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (loading) CircularProgressIndicator(Modifier.padding(20.dp))
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        Text("Watch later · " + watchLater.size, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp))
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) { items(watchLater) { LibraryPoster(it) } }
+        Text("Favourites · " + favorites.size, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 18.dp))
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) { items(favorites) { LibraryPoster(it) } }
+        if (!loading && watchLater.isEmpty() && favorites.isEmpty()) Text("Your library is ready. Add titles from Discover or Search.")
+    }
+}
+
+@Composable
+private fun LibraryPoster(entry: LibraryEntry) {
+    Column(Modifier.width(112.dp)) {
+        val image = entry.posterPath.takeIf { it.startsWith("/") }?.let { "https://image.tmdb.org/t/p/w342" + it }
+        if (image != null) AsyncImage(image, entry.title, Modifier.width(112.dp).height(160.dp).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Crop)
+        else Surface(Modifier.width(112.dp).height(160.dp), shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.surfaceVariant) {}
+        Text(entry.title, style = MaterialTheme.typography.labelMedium, maxLines = 2)
+    }
+}
+
+@Composable
+private fun PremiumContent(repository: NativePremiumRepository) {
+    var membership by remember { mutableStateOf<NativeMembership?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var loading by remember { mutableStateOf(true) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(repository) {
+        try { membership = repository.membership() }
+        catch (e: Exception) { error = e.message ?: "Premium status is unavailable." }
+        finally { loading = false }
+    }
+    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Vivid Anime Premium", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Text("The vast anime catalogue is a Premium experience. The rest of Vivid remains free.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (loading) CircularProgressIndicator()
+        membership?.let {
+            Text(if (it.active) "Membership active" else "No active membership",
+                color = if (it.active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+            Text("Status: " + it.status)
+            it.currentPeriodEnd?.let { date -> Text("Current period ends: " + date) }
+            if (it.active) Text("Plan: " + it.planId + " · " + it.renewalMode)
+        }
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        Button(onClick = { scope.launch { loading = true; error = null; try { membership = repository.membership() } catch (e: Exception) { error = e.message } finally { loading = false } } }) { Text("Refresh membership") }
+        Text("To subscribe or manage billing, use the secure Vivid account page.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun ProfileContent(profile: NativeProfile, onSwitchProfile: () -> Unit, onSignOut: () -> Unit) {
+    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Profile & account", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Text(profile.name, style = MaterialTheme.typography.titleLarge)
+        Text(if (profile.isKids) "Kids profile · " + profile.kidsAgeBand else if (profile.isOwner) "Main profile" else "Viewing profile")
+        Text("Content limits: " + profile.movieRatingLimit + " movies · " + profile.tvRatingLimit + " television",
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Button(onClick = onSwitchProfile) { Text("Switch profile") }
+        TextButton(onClick = onSignOut) { Text("Sign out") }
+    }
+}
