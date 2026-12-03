@@ -3,7 +3,7 @@
 **Audit date:** 2026-12-03  
 **Branch:** `rebuild/android-native-v1`  
 **Audited head:** `a161dd52f8c33308f4d62f487cc540cf9729222c`  
-**Status:** Audit complete; native torrent engine and release-search integration are not implemented.  
+**Status:** Audit complete; libtorrent4j 2.1.0-39 is now wired into Gradle and a guarded JNI session adapter plus instrumentation tests have been added. End-to-end transfers, release discovery and device validation remain open.  
 **Delivery:** This work remains part of the single final PR containing all five Android rebuild phases. No PR is opened early.
 
 ## 1. Repository / PR state
@@ -41,7 +41,7 @@ Not implemented in that foundation:
 - Media3 HLS/DASH offline downloads.
 - Full Windows-level offline player controls and per-file playback-state persistence.
 
-The current Downloads screen only displays and manages already-enqueued direct-file jobs. It does not search for or start movie/TV torrent releases. The Android Gradle dependency catalog currently has no libtorrent4j dependency. A pre-existing instrumentation smoke-test source imports `org.libtorrent4j.swig.libtorrent`, but that import is not backed by a declared application dependency; the smoke test has not established that a native library is packaged or loadable.
+The current Downloads screen presents a Netflix-inspired user experience and only displays/manages already-enqueued direct-file jobs. It does not yet search for or start movie/TV native transfers. The Android Gradle catalog now declares the libtorrent4j 2.1.0-39 core plus ARM64, ARMv7 and x86_64 Android artifacts. The JNI smoke test now calls the native version method, and a session instrumentation test exercises start/stop plus rejection of an unapproved offline source. These tests have been added to CI compilation, but a clean run and on-device execution are still required.
 
 ## 3. Windows behaviour used as the parity baseline
 
@@ -74,7 +74,7 @@ Why:
 - The core and Android architecture artifacts are published under `org.libtorrent4j`; the upstream README requires selecting Android artifacts for the ABIs actually packaged.
 - The upstream project is MIT-licensed, making it a materially cleaner integration choice than embedding a complete GPL torrent client.
 
-**Decision:** libtorrent4j 2.1.0-39 is the selected implementation candidate for the Android native torrent engine. This is a technology decision, not a claim that it has already been integrated or passed device tests. Pin the core plus exact ABI artifacts, preserve license notices, verify the published artifacts and run seeded transfer tests before closing the phase.
+**Decision:** libtorrent4j 2.1.0-39 is the selected and initially integrated native engine. The branch pins the core plus ARM64, ARMv7 and x86_64 artifacts, includes the JNI keep rule and MIT notice, and has a guarded session adapter. This is not yet proof of a successful end-to-end transfer or physical-device compatibility; seeded transfer tests and ABI validation remain required.
 
 ### Alternatives reviewed
 - **LibreTorrent:** a mature, actively maintained Android torrent client with file selection, sequential playback, DHT/PEX, BitTorrent v2, storage controls and libtorrent4j underneath. It is GPL-3.0-or-later. Use it as a feature/UX reference, not as copied app code or a bundled client unless Vivid deliberately accepts the corresponding GPL obligations.
