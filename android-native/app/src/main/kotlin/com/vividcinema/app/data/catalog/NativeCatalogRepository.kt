@@ -19,8 +19,8 @@ data class CinemaTitle(
     val rating: Double, val adult: Boolean, val genreIds: List<Int>
 ) {
     val year: String get() = releaseDate.take(4)
-    val posterUrl: String get() = posterPath.takeIf { it.startsWith("/") }?.let { IMAGE_BASE + "w342" + it }.orEmpty()
-    val backdropUrl: String get() = backdropPath.takeIf { it.startsWith("/") }?.let { IMAGE_BASE + "w780" + it }.orEmpty()
+    val posterUrl: String get() = posterPath.takeIf { it.startsWith("/") }?.let { "https://image.tmdb.org/t/p/w342" + it }.orEmpty()
+    val backdropUrl: String get() = backdropPath.takeIf { it.startsWith("/") }?.let { "https://image.tmdb.org/t/p/w780" + it }.orEmpty()
 }
 data class CatalogPage(val titles: List<CinemaTitle>, val page: Int, val totalPages: Int)
 
