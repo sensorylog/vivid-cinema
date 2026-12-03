@@ -3,6 +3,15 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+val firebaseApiKey = providers.gradleProperty("VIVID_FIREBASE_API_KEY").orElse(providers.environmentVariable("VIVID_FIREBASE_API_KEY")).getOrElse("")
+val firebaseAppId = providers.gradleProperty("VIVID_FIREBASE_APP_ID").orElse(providers.environmentVariable("VIVID_FIREBASE_APP_ID")).getOrElse("")
+val firebaseDebugAppId = providers.gradleProperty("VIVID_FIREBASE_DEBUG_APP_ID").orElse(providers.environmentVariable("VIVID_FIREBASE_DEBUG_APP_ID")).getOrElse(firebaseAppId)
+val firebaseReleaseAppId = providers.gradleProperty("VIVID_FIREBASE_RELEASE_APP_ID").orElse(providers.environmentVariable("VIVID_FIREBASE_RELEASE_APP_ID")).getOrElse(firebaseAppId)
+val firebaseProjectId = providers.gradleProperty("VIVID_FIREBASE_PROJECT_ID").orElse(providers.environmentVariable("VIVID_FIREBASE_PROJECT_ID")).getOrElse("")
+// The same public TMDB key is already shipped by the website config. Override it locally/CI if rotated.
+val tmdbApiKey = providers.gradleProperty("VIVID_TMDB_API_KEY").orElse(providers.environmentVariable("VIVID_TMDB_API_KEY")).getOrElse("6a46c44a2b36f3b6c206e5f19cafa558")
+val googleWebClientId = providers.gradleProperty("VIVID_GOOGLE_WEB_CLIENT_ID").orElse(providers.environmentVariable("VIVID_GOOGLE_WEB_CLIENT_ID")).getOrElse("")
+
 android {
     namespace = "com.vividcinema.app"
     compileSdk = 36
@@ -15,14 +24,6 @@ android {
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        val firebaseApiKey = providers.gradleProperty("VIVID_FIREBASE_API_KEY").orElse(providers.environmentVariable("VIVID_FIREBASE_API_KEY")).getOrElse("")
-        val firebaseAppId = providers.gradleProperty("VIVID_FIREBASE_APP_ID").orElse(providers.environmentVariable("VIVID_FIREBASE_APP_ID")).getOrElse("")
-        val firebaseDebugAppId = providers.gradleProperty("VIVID_FIREBASE_DEBUG_APP_ID").orElse(providers.environmentVariable("VIVID_FIREBASE_DEBUG_APP_ID")).getOrElse(firebaseAppId)
-        val firebaseReleaseAppId = providers.gradleProperty("VIVID_FIREBASE_RELEASE_APP_ID").orElse(providers.environmentVariable("VIVID_FIREBASE_RELEASE_APP_ID")).getOrElse(firebaseAppId)
-        val firebaseProjectId = providers.gradleProperty("VIVID_FIREBASE_PROJECT_ID").orElse(providers.environmentVariable("VIVID_FIREBASE_PROJECT_ID")).getOrElse("")
-        // The same public TMDB key is already shipped by the website config. Override it locally/CI if rotated.
-        val tmdbApiKey = providers.gradleProperty("VIVID_TMDB_API_KEY").orElse(providers.environmentVariable("VIVID_TMDB_API_KEY")).getOrElse("6a46c44a2b36f3b6c206e5f19cafa558")
-        val googleWebClientId = providers.gradleProperty("VIVID_GOOGLE_WEB_CLIENT_ID").orElse(providers.environmentVariable("VIVID_GOOGLE_WEB_CLIENT_ID")).getOrElse("")
         buildConfigField("String", "TMDB_API_KEY", "\"$tmdbApiKey\"")
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
         buildConfigField("String", "FIREBASE_API_KEY", "\"$firebaseApiKey\"")
