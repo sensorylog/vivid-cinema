@@ -96,6 +96,23 @@ class NativeDownloadRepository(
         ))
     }
 
+    fun adaptiveJobs(): List<AdaptiveDownloadSnapshot> = NativeAdaptiveDownloadRuntime.snapshots(context)
+
+    fun pauseAdaptive(id: String) = NativeAdaptiveDownloadRuntime.pause(context, id)
+
+    suspend fun resumeAdaptive(id: String) {
+        val job = adaptiveJobs().firstOrNull { it.id == id }
+            ?: throw IllegalArgumentException("This adaptive download is no longer available.")
+        val renewed = (authorization ?: error("Secure offline downloads are unavailable."))
+            .authorize(job.contentId, job.profileId)
+        require(renewed.sourceType in setOf("hls", "dash") && renewed.sourceUrl == job.uri.toString()) {
+            "The provider's offline source changed. Remove this item and request a fresh download."
+        }
+        NativeAdaptiveDownloadRuntime.resume(context, id)
+    }
+
+    fun deleteAdaptive(id: String) = NativeAdaptiveDownloadRuntime.remove(context, id)
+
     suspend fun enqueueAuthorizedAdaptive(grant: OfflineDownloadGrant): String {
         val current = (authorization ?: error("Secure offline downloads are unavailable.")).revalidate(grant)
         require(current.sourceType == "hls" || current.sourceType == "dash") {
@@ -108,6 +125,7 @@ class NativeDownloadRepository(
         return NativeAdaptiveDownloadRuntime.enqueueAuthorized(
             context = context,
             contentId = current.contentId,
+            profileId = current.profileId,
             title = current.title,
             manifestUrl = current.sourceUrl,
             mimeType = mime,
