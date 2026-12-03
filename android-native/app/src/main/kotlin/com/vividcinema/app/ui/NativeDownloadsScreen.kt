@@ -248,6 +248,11 @@ fun NativeOfflinePlayerScreen(uri: String, title: String, profileId: String = "d
             override fun onPlayerError(error: PlaybackException) {
                 playbackError = error.localizedMessage ?: "This downloaded video could not be played."
             }
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_ENDED) {
+                    preferences.edit().remove(positionKey).apply()
+                }
+            }
         }
         player.addListener(listener)
         onDispose {
