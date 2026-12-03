@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -25,6 +26,7 @@ import com.vividcinema.app.data.catalog.CinemaTitle
 import com.vividcinema.app.data.catalog.NativeCatalogRepository
 import com.vividcinema.app.data.profile.NativeProfile
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
@@ -70,10 +72,10 @@ internal fun NativeBrowseScreen(
         loading = true
         try {
             val data = kotlinx.coroutines.coroutineScope {
-                val t = kotlinx.coroutines.async { catalog.filterForProfile(catalog.trending().titles, profile) }
-                val m = kotlinx.coroutines.async { catalog.filterForProfile(catalog.popularMovies().titles, profile) }
-                val s = kotlinx.coroutines.async { catalog.filterForProfile(catalog.popularTv().titles, profile) }
-                val a = kotlinx.coroutines.async { if (profile.isKids) emptyList() else catalog.anime().titles }
+                val t = async { catalog.filterForProfile(catalog.trending().titles, profile) }
+                val m = async { catalog.filterForProfile(catalog.popularMovies().titles, profile) }
+                val s = async { catalog.filterForProfile(catalog.popularTv().titles, profile) }
+                val a = async { if (profile.isKids) emptyList() else catalog.anime().titles }
                 listOf(t.await(), m.await(), s.await(), a.await())
             }
             trending = data[0]; movies = data[1]; shows = data[2]; anime = data[3]
@@ -87,7 +89,7 @@ internal fun NativeBrowseScreen(
             loading = true
             try {
                 val results = catalog.anime(page).titles
-                titles = results
+                titles = catalog.filterForProfile(results, profile)
                 totalPages = 500
                 error = null
             } catch (e: Exception) { error = e.message ?: "Anime catalogue could not load." }
@@ -121,8 +123,8 @@ internal fun NativeBrowseScreen(
             if (region != "Global") params["watch_region"] = regionOptions.first { it.first == region }.second
             if (type == "All") {
                 val pages = kotlinx.coroutines.coroutineScope {
-                    val movieTask = kotlinx.coroutines.async { catalog.discover("movie", page, params) }
-                    val tvTask = kotlinx.coroutines.async { catalog.discover("tv", page, params) }
+                    val movieTask = async { catalog.discover("movie", page, params) }
+                    val tvTask = async { catalog.discover("tv", page, params) }
                     listOf(movieTask.await(), tvTask.await())
                 }
                 titles = catalog.filterForProfile((pages[0].titles + pages[1].titles).sortedByDescending { it.rating }, profile)
