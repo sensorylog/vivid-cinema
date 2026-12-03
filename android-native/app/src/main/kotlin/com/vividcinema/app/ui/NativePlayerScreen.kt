@@ -10,6 +10,7 @@ import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -44,10 +45,9 @@ private enum class NativePlayerTab { PLAYER_ONE, PLAYER_TWO }
 private data class EmbedServer(val id: String, val name: String)
 private val PLAYER_ONE_SERVERS = listOf(
     EmbedServer("vidapi", "VidAPI · Primary"), EmbedServer("vidsrc", "VidSrc"),
-    EmbedServer("vidlink", "VidLink"), EmbedServer("embedwave", "EmbedWave"),
-    EmbedServer("vidfast", "VidFast"), EmbedServer("ezvidapi", "ezvidapi"),
-    EmbedServer("embedapistream", "Embed API Stream"), EmbedServer("moviesapi", "MoviesAPI"),
-    EmbedServer("vidplus", "VidPlus"), EmbedServer("vidking", "VidKing")
+    EmbedServer("embedwave", "EmbedWave"), EmbedServer("vidfast", "VidFast"),
+    EmbedServer("ezvidapi", "ezvidapi"), EmbedServer("embedapistream", "Embed API Stream"),
+    EmbedServer("moviesapi", "MoviesAPI")
 )
 private val PLAYER_TWO_SERVERS = listOf(
     EmbedServer("moviesapi", "Bard · MoviesAPI"), EmbedServer("vidsrc-embed", "Xayah · VidSrc Embed"),
@@ -130,6 +130,7 @@ fun NativePlayerScreen(title: CinemaTitle, onBack: () -> Unit) {
 @Composable
 private fun NativeEmbedWebView(url: String, visible: Boolean, reloadKey: Int, onStatus: (String) -> Unit) {
     val context = LocalContext.current
+    val container = remember(context) { FrameLayout(context) }
     val webView = remember(context) {
         WebView(context).apply {
             setBackgroundColor(android.graphics.Color.BLACK)
@@ -145,7 +146,25 @@ private fun NativeEmbedWebView(url: String, visible: Boolean, reloadKey: Int, on
             settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
             CookieManager.getInstance().setAcceptCookie(true)
             CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
-            webChromeClient = WebChromeClient()
+            val playerWebView = this
+            webChromeClient = object : WebChromeClient() {
+                private var customView: View? = null
+                private var customViewCallback: WebChromeClient.CustomViewCallback? = null
+                override fun onShowCustomView(view: View?, callback: WebChromeClient.CustomViewCallback?) {
+                    if (view == null) return
+                    customView = view
+                    customViewCallback = callback
+                    playerWebView.visibility = View.GONE
+                    container.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+                }
+                override fun onHideCustomView() {
+                    customView?.let { container.removeView(it) }
+                    customView = null
+                    customViewCallback?.onCustomViewHidden()
+                    customViewCallback = null
+                    playerWebView.visibility = View.VISIBLE
+                }
+            }
             webViewClient = object : WebViewClient() {
                 override fun onPageStarted(view: WebView?, pageUrl: String?, favicon: Bitmap?) { onStatus("Connecting to the selected third-party player…") }
                 override fun onPageFinished(view: WebView?, pageUrl: String?) { onStatus("Player page loaded. If playback does not begin, try another server.") }
@@ -161,14 +180,16 @@ private fun NativeEmbedWebView(url: String, visible: Boolean, reloadKey: Int, on
                     return scheme != "https" && scheme != "about" && scheme != "data" && scheme != "blob"
                 }
             }
+        }.also { view ->
+            container.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         }
     }
-    DisposableEffect(webView) {
+    DisposableEffect(webView, container) {
         onDispose {
             webView.stopLoading()
             webView.loadUrl("about:blank")
             webView.onPause()
-            webView.removeAllViews()
+            container.removeAllViews()
             webView.destroy()
         }
     }
