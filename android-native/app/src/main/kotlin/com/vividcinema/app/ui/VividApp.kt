@@ -41,6 +41,10 @@ import com.google.firebase.auth.FirebaseUser
 import com.vividcinema.app.data.auth.EmailVerificationRequiredException
 import com.vividcinema.app.data.auth.FirebaseAuthRepository
 import com.vividcinema.app.data.profile.NativeProfileRepository
+import com.vividcinema.app.data.catalog.NativeCatalogRepository
+import com.vividcinema.app.data.library.NativeLibraryRepository
+import com.vividcinema.app.data.premium.NativePremiumRepository
+import com.vividcinema.app.data.profile.NativeProfile
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 
@@ -73,10 +77,13 @@ private enum class AuthMode { SIGN_IN, CREATE_ACCOUNT, RESET_PASSWORD }
 fun VividApp(
     authRepository: FirebaseAuthRepository?,
     profileRepository: NativeProfileRepository?,
+    catalogRepository: NativeCatalogRepository?,
+    libraryRepository: NativeLibraryRepository?,
+    premiumRepository: NativePremiumRepository?,
     configurationError: String?
 ) {
     var user by remember(authRepository) { mutableStateOf(authRepository?.currentUser) }
-    var activeProfileId by remember(user?.uid) { mutableStateOf<String?>(null) }
+    var activeProfile by remember(user?.uid) { mutableStateOf<NativeProfile?>(null) }
     var profileCheckComplete by remember(user?.uid) { mutableStateOf(false) }
 
     DisposableEffect(authRepository) {
@@ -91,11 +98,13 @@ fun VividApp(
 
     LaunchedEffect(user?.uid, user?.isEmailVerified) {
         if (user == null || user?.isEmailVerified != true || profileRepository == null) {
-            activeProfileId = null
+            activeProfile = null
             profileCheckComplete = true
         } else {
             profileCheckComplete = false
-            activeProfileId = runCatching { profileRepository.restoreProfileSession() }.getOrNull()
+            val restoredId = runCatching { profileRepository.restoreProfileSession() }.getOrNull()
+            activeProfile = if (restoredId == null) null else
+                runCatching { profileRepository.fetchProfiles().firstOrNull { it.id == restoredId } }.getOrNull()
             profileCheckComplete = true
         }
     }
@@ -107,17 +116,22 @@ fun VividApp(
             )
             user == null -> AuthScreen(authRepository)
             user?.isEmailVerified != true -> VerificationScreen(authRepository, user!!)
-            profileRepository == null -> ConfigurationScreen("The secure Vivid profile service could not be initialized.")
+            profileRepository == null || catalogRepository == null || libraryRepository == null || premiumRepository == null ->
+                ConfigurationScreen("The secure Vivid services could not be initialized.")
             !profileCheckComplete -> ConfigurationScreen("Restoring your secure Vivid profile session…")
-            activeProfileId == null -> ProfileChooserScreen(
+            activeProfile == null -> ProfileChooserScreen(
                 repository = profileRepository,
-                onSelected = { activeProfileId = it }
+                onSelected = { activeProfile = it }
             )
-            else -> ProfileUnlockedScreen(
-                profileId = activeProfileId!!,
-                onSwitchProfile = { activeProfileId = null },
+            else -> NativeCinemaScreen(
+                profile = activeProfile!!,
+                catalog = catalogRepository,
+                library = libraryRepository,
+                premium = premiumRepository,
+                onSwitchProfile = { activeProfile = null },
                 onSignOut = {
                     profileRepository.clearSession(user!!.uid)
+                    activeProfile = null
                     authRepository.signOut()
                 }
             )
