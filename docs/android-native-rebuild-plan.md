@@ -12,7 +12,7 @@
 2. Build a genuinely native Android application. Do not wrap the website in a WebView or copy the Capacitor shell.
 3. Reuse the existing Vivid Firebase project, user identities, Firestore data contracts and Cloudflare Pages/Workers services where those contracts are suitable for a native client.
 4. Keep the Windows application and its existing download engine unchanged. Android receives its own native implementation.
-5. Android torrent support is **deferred / no-go for this build** until a lawful native prototype passes compatibility, recovery, background, battery, ABI and licensing checks. Direct downloads require an explicit offline authorization contract.
+5. Android must preserve the Windows movie/TV download capability, including torrent discovery and magnet downloads, using a native Android engine. Do not ship a downloads screen that can only accept hypothetical direct URLs. Validate the native engine with seeded test torrents, ABI checks, process recovery, background execution and battery tests. Keep direct-file and Media3 offline downloads as additional supported paths where providers explicitly authorize them.
 6. Support both private app storage (default) and user-selected storage via Android's Storage Access Framework. Downloads must remain recoverable if a selected destination becomes unavailable.
 7. Preserve the existing catalogue, account, Premium and playback behaviour where supported by the current backend. Do not invent backend capabilities.
 8. No Watch Together / Watch Rooms feature in this rebuild.
@@ -154,7 +154,7 @@ Do not commit to libtorrent4j or another torrent engine merely because it exists
 - Unified native download queue with Room-backed job state and deterministic job transitions.
 - Direct-file adapter for explicitly authorized HTTP(S) download sources.
 - Media3 DownloadManager for supported offline HLS/DASH/progressive sources and supported track selection.
-- Torrent adapter only if Phase 1 gate passes.
+- Native torrent adapter is a required Android capability: provider search, magnet resolution, video-file selection, multi-file/season-pack support, tracker/DHT discovery, queueing, pause/resume, fast-resume persistence, cancellation and per-profile isolation. Use libtorrent4j as the current candidate and prove it with seeded integration tests before final acceptance.
 - Private app storage by default plus user-selected folder support through Storage Access Framework.
 - Safe pause/resume/retry/cancel, network constraints, integrity verification, expiry handling, low-storage recovery, notification progress, reboot/process recovery and cleanup.
 - Offline library grouped by movies and TV episodes; local playback uses Media3 and durable content URIs, not external iframe URLs.
@@ -181,11 +181,13 @@ Do not commit to libtorrent4j or another torrent engine merely because it exists
 - Profiles, PIN/Kids restrictions and Premium state behave according to verified backend rules.
 - Catalogue, search, movie/TV/anime details and supported navigation use real data.
 - Verified supported playback sources play; unsupported sources have explicit safe fallbacks.
-- Authorized download sources can be queued and managed; no false download options are displayed.
+- Movie and TV torrent search results can be selected and downloaded; multi-file releases expose the same video-file selection semantics as Windows.
+- Torrent jobs survive pause/resume and process death using verified native resume data.
+- Explicitly authorized direct-file and Media3 offline sources can also be queued where available.
 - Download queue survives process death and device restart where Android's APIs allow it.
 - Pause/resume/retry/cancel, progress, storage-full and network-loss states work.
 - Private storage and user-selected storage both work; revoked/unavailable folder access is recoverable.
-- Completed supported downloads play offline without a streaming provider or network.
+- Completed movie files and TV episodes play inside Vivid offline without a streaming provider or network.
 - Native notifications work with permission granted and degrade cleanly when denied.
 - No service-account/private Cloudflare secrets are embedded in the APK.
 - Existing Windows downloader and website workflows remain unchanged and their regression tests pass.
