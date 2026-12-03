@@ -140,12 +140,19 @@ export async function onRequestPost({ request, env }) {
     }
     const snapshot = await db.collection("offlineDownloadAuthorizations").doc(contentId).get();
     const source = sourceFromRecord(snapshot.exists ? snapshot.data() : null, contentId, now);
-    const profileId = String(body.profileId || (action === "validate" ? "" : "")).trim().slice(0, 128);
+    const sourceHash = b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", json({ url: source.sourceUrl, version: source.sourceVersion }))));
+    if (action === "validate") {
+      const prior = await verifyGrant(body.grant, env);
+      if (prior.providerId !== source.providerId || prior.sourceType !== source.sourceType || prior.sourceHash !== sourceHash) {
+        throw new AnimePremiumError(403, "offline-source-changed", "The provider changed this download. Request a fresh offline permission.");
+      }
+    }
+    const profileId = String(body.profileId || "").trim().slice(0, 128);
     const expiresAt = Math.min(now + GRANT_TTL_MS, source.rightsExpiresAt);
     const grantPayload = {
       v: 1, uid: claims.uid, contentId, profileId,
       providerId: source.providerId, sourceType: source.sourceType,
-      sourceHash: b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", json({ url: source.sourceUrl, version: source.sourceVersion })))),
+      sourceHash,
       exp: expiresAt, iat: now
     };
     const grant = await signGrant(grantPayload, env);
