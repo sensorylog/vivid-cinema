@@ -172,7 +172,7 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
                 CinemaTab.LIBRARY -> LibraryContent(library, profile, refresh)
                 CinemaTab.DOWNLOADS -> NativeDownloadsScreen(downloads, profile.id) { uri, title -> selectedOffline = Triple(uri, title, profile.id) }
                 CinemaTab.PREMIUM -> PremiumContent(premium)
-                CinemaTab.PROFILE -> ProfileManagementScreen(profile, profileRepository, onProfileChanged)
+                CinemaTab.PROFILE -> ProfileManagementScreen(profile, profileRepository, onProfileChanged, onSignOut)
             }
         }
         Row(Modifier.fillMaxWidth().background(Color(0xFF111318)).navigationBarsPadding().padding(vertical = 4.dp),
