@@ -23,6 +23,38 @@ class NativePremiumRepository(
     private val auth: FirebaseAuth,
     private val appCheck: FirebaseAppCheck
 ) {
+    suspend fun startCheckout(country: String, paymentMethod: String): String = withContext(Dispatchers.IO) {
+        require(country.matches(Regex("^[A-Z]{2}$"))) { "Choose a valid country code." }
+        require(paymentMethod == "card" || paymentMethod == "mobile_money") { "Choose a supported payment method." }
+        val user = auth.currentUser ?: error("Sign in to subscribe to Vivid Anime Premium.")
+        val idToken = user.getIdToken().await().token ?: error("Your Vivid sign-in needs refreshing.")
+        val appCheckToken = appCheck.getAppCheckToken(false).await().token
+        val connection = (URL(API_ORIGIN + "/api/anime-premium/checkout").openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 10_000
+            readTimeout = 20_000
+            doOutput = true
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            setRequestProperty("Authorization", "Bearer " + idToken)
+            setRequestProperty("X-Vivid-Client", "android-native")
+            setRequestProperty("X-Firebase-AppCheck", appCheckToken)
+        }
+        try {
+            val body = JSONObject().put("country", country).put("paymentMethod", paymentMethod)
+            connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val response = runCatching { JSONObject(stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()) }.getOrElse { JSONObject() }
+            val checkoutUrl = response.optString("authorizationUrl")
+            if (status !in 200..299 || !response.optBoolean("ok", false) ||
+                !checkoutUrl.startsWith("https://checkout.paystack.com/")) {
+                throw IllegalStateException(response.optString("message").ifBlank { "Vivid could not start checkout." })
+            }
+            checkoutUrl
+        } finally { connection.disconnect() }
+    }
+
     suspend fun membership(): NativeMembership = withContext(Dispatchers.IO) {
         val user = auth.currentUser ?: error("Sign in to check your Vivid Premium membership.")
         val idToken = user.getIdToken().await().token ?: error("Your Vivid sign-in needs refreshing.")
