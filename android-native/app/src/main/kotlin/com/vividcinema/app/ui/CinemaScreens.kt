@@ -40,13 +40,15 @@ import com.vividcinema.app.data.library.NativeLibraryRepository
 import com.vividcinema.app.data.premium.NativeMembership
 import com.vividcinema.app.data.premium.NativePremiumRepository
 import com.vividcinema.app.data.profile.NativeProfile
+import com.vividcinema.app.data.profile.NativeProfileRepository
 import kotlinx.coroutines.launch
 
 private enum class CinemaTab(val label: String) { HOME("Home"), SEARCH("Search"), LIBRARY("My Vivid"), PREMIUM("Premium"), PROFILE("Profile") }
 
 @Composable
 fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository, library: NativeLibraryRepository,
-    premium: NativePremiumRepository, onSwitchProfile: () -> Unit, onSignOut: () -> Unit) {
+    premium: NativePremiumRepository, profileRepository: NativeProfileRepository,
+    onSwitchProfile: () -> Unit, onSignOut: () -> Unit, onProfileChanged: () -> Unit) {
     var tab by remember { mutableStateOf(CinemaTab.HOME) }
     var refresh by remember { mutableStateOf(0) }
     Column(Modifier.fillMaxSize()) {
@@ -70,7 +72,7 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
             CinemaTab.SEARCH -> SearchContent(catalog, profile, onSave = { title -> library.addToWatchLater(profile.id, title); refresh++ })
             CinemaTab.LIBRARY -> LibraryContent(library, profile, refresh)
             CinemaTab.PREMIUM -> PremiumContent(premium)
-            CinemaTab.PROFILE -> ProfileContent(profile, onSwitchProfile, onSignOut)
+            CinemaTab.PROFILE -> ProfileManagementScreen(profile, profileRepository, onProfileChanged)
         }
     }
 }
