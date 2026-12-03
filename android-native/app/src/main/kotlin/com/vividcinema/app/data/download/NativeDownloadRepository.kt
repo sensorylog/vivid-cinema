@@ -56,15 +56,21 @@ class NativeDownloadRepository(private val context: Context) {
     private val db = DownloadDb(context)
     private val secrets = EncryptedDownloadSources(context)
     private val work = WorkManager.getInstance(context)
-    private val torrentEngine = NativeTorrentEngineProvider.get(context).apply { restore() }
+    private val torrentEngine = NativeTorrentEngineProvider.get(context)
 
-    init {
-        if (torrentEngine.hasActiveTransfers()) startTorrentService()
+    fun restoreTorrentTransfers() {
+        Thread({
+            torrentEngine.restore()
+            if (torrentEngine.hasActiveTransfers()) {
+                android.os.Handler(android.os.Looper.getMainLooper()).post { startTorrentService() }
+            }
+        }, "vivid-download-restore").apply { isDaemon = true; start() }
     }
 
     fun torrentJobs(profileId: String? = null): List<NativeTorrentEngine.TransferSnapshot> = torrentEngine.snapshots(profileId)
 
     fun enqueueTorrent(source: NativeTorrentEngine.AuthorizedTransferSource): String {
+        torrentEngine.restore()
         startTorrentService()
         return torrentEngine.enqueue(source)
     }
@@ -72,6 +78,7 @@ class NativeDownloadRepository(private val context: Context) {
     fun pauseTorrent(id: String) = torrentEngine.pause(id)
 
     fun resumeTorrent(id: String) {
+        torrentEngine.restore()
         startTorrentService()
         torrentEngine.resume(id)
     }
