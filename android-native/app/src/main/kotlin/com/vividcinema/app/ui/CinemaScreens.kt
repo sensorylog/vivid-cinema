@@ -309,6 +309,23 @@ private fun SearchContent(catalog: NativeCatalogRepository, profile: NativeProfi
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val searchPrefs = remember(context) { context.getSharedPreferences("vivid_native_search", 0) }
+    var recentQueries by remember(searchPrefs) { mutableStateOf(searchPrefs.getString("recent", "").orEmpty().split('\u001f').filter { it.isNotBlank() }.take(8)) }
+    fun runSearch(value: String) {
+        val clean = value.trim().take(120)
+        if (clean.length < 2 || loading) return
+        query = clean
+        scope.launch {
+            loading = true; error = null
+            try {
+                titles = catalog.filterForProfile(catalog.search(clean).titles, profile)
+                recentQueries = (listOf(clean) + recentQueries.filterNot { it.equals(clean, true) }).take(8)
+                searchPrefs.edit().putString("recent", recentQueries.joinToString("\u001f")).apply()
+            } catch (e: Exception) { error = e.message ?: "Search failed." }
+            finally { loading = false }
+        }
+    }
     LaunchedEffect(initialQuery) {
         if (initialQuery.trim().length >= 2) {
             loading = true
@@ -321,14 +338,16 @@ private fun SearchContent(catalog: NativeCatalogRepository, profile: NativeProfi
         OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             label = { Text("Search movies and series") }, singleLine = true)
         if (profile.isKids && !profile.kidsSearchEnabled) Text("Search is disabled for this Kids profile by its parent.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
-        Button(enabled = query.trim().length >= 2 && !loading && (!profile.isKids || profile.kidsSearchEnabled), onClick = {
-            scope.launch {
-                loading = true; error = null
-                try { titles = catalog.filterForProfile(catalog.search(query).titles, profile) }
-                catch (e: Exception) { error = e.message ?: "Search failed." }
-                finally { loading = false }
+        Button(enabled = query.trim().length >= 2 && !loading && (!profile.isKids || profile.kidsSearchEnabled), onClick = { runSearch(query) }, modifier = Modifier.padding(horizontal = 16.dp)) { Text("Search Vivid") }
+        if (query.isBlank() && recentQueries.isNotEmpty()) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Recent searches", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+                    TextButton(onClick = { recentQueries = emptyList(); searchPrefs.edit().remove("recent").apply() }) { Text("Clear") }
+                }
+                recentQueries.forEach { recent -> TextButton(onClick = { runSearch(recent) }) { Text(recent) } }
             }
-        }, modifier = Modifier.padding(horizontal = 16.dp)) { Text("Search Vivid") }
+        }
         if (loading) CircularProgressIndicator(Modifier.padding(24.dp))
         error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp)) }
         LazyColumn(Modifier.fillMaxSize()) {
