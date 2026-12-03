@@ -48,6 +48,8 @@ kotlin {
 }
 
 dependencies {
+    val torrentVersion = libs.versions.libtorrent4j.get()
+
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.ui)
@@ -57,11 +59,11 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
 
     // Phase 1 engine POC: verify Maven resolution, ABI packaging and JNI loading.
-    implementation("org.libtorrent4j:libtorrent4j:2.1.0-39")
-    runtimeOnly("org.libtorrent4j:libtorrent4j-android-arm:2.1.0-39")
-    runtimeOnly("org.libtorrent4j:libtorrent4j-android-arm64:2.1.0-39")
-    runtimeOnly("org.libtorrent4j:libtorrent4j-android-x86:2.1.0-39")
-    runtimeOnly("org.libtorrent4j:libtorrent4j-android-x86_64:2.1.0-39")
+    implementation("org.libtorrent4j:libtorrent4j:$torrentVersion")
+    runtimeOnly("org.libtorrent4j:libtorrent4j-android-arm:$torrentVersion")
+    runtimeOnly("org.libtorrent4j:libtorrent4j-android-arm64:$torrentVersion")
+    runtimeOnly("org.libtorrent4j:libtorrent4j-android-x86:$torrentVersion")
+    runtimeOnly("org.libtorrent4j:libtorrent4j-android-x86_64:$torrentVersion")
 
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
