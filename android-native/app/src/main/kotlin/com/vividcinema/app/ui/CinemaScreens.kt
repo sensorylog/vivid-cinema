@@ -73,9 +73,9 @@ private enum class CinemaTab(val label: String) { HOME("Home"), SEARCH("Search")
 @Composable
 fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository, library: NativeLibraryRepository,
     premium: NativePremiumRepository, downloads: NativeDownloadRepository, profileRepository: NativeProfileRepository,
-    initialTitle: CinemaTitle? = null,
+    initialResume: GuestResumeState? = null,
     onSwitchProfile: () -> Unit, onSignOut: () -> Unit, onProfileChanged: () -> Unit) {
-    var tab by remember { mutableStateOf(CinemaTab.HOME) }
+    var tab by remember(initialResume?.tab) { mutableStateOf(when (initialResume?.tab) { "Search" -> CinemaTab.SEARCH; "Anime", "Premium" -> CinemaTab.PREMIUM; else -> CinemaTab.HOME }) }
     var refresh by remember { mutableStateOf(0) }
     var selectedTitle by remember(initialResume?.title) { mutableStateOf<CinemaTitle?>(initialResume?.title) }
     var playingTitle by remember { mutableStateOf<CinemaTitle?>(null) }
@@ -163,7 +163,7 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
                 onFavorite = { title -> library.addFavorite(profile.id, title); refresh++ },
                 onDownload = requestDownload,
                 onPlay = { selectedTitle = it })
-            CinemaTab.SEARCH -> SearchContent(catalog, profile,
+            CinemaTab.SEARCH -> SearchContent(catalog, profile, initialQuery = initialResume?.query.orEmpty(),
                 onSave = { title -> library.addToWatchLater(profile.id, title); refresh++ },
                 onFavorite = { title -> library.addFavorite(profile.id, title); refresh++ },
                 onDownload = requestDownload,
