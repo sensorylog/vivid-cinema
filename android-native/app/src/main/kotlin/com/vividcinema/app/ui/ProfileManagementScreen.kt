@@ -53,7 +53,14 @@ import com.vividcinema.app.data.profile.NativeProfile
 import com.vividcinema.app.data.profile.NativeProfileRepository
 import kotlinx.coroutines.launch
 
-private val PROFILE_AVATAR_IDS = listOf("aurora", "ember", "nebula", "eclipse", "nova", "prism", "orbit", "titan", "ripple", "halo", "flux", "onyx", "solstice", "comet", "vortex", "lumen")
+private val PROFILE_AVATARS = listOf(
+    "aurora" to "The Visionary", "ember" to "The Trailblazer", "nebula" to "The Dreamer",
+    "eclipse" to "The Strategist", "nova" to "The Explorer", "prism" to "The Artist",
+    "orbit" to "The Adventurer", "titan" to "The Guardian", "ripple" to "The Empath",
+    "halo" to "The Optimist", "flux" to "The Innovator", "onyx" to "The Maverick",
+    "solstice" to "The Classic", "comet" to "The Spark", "vortex" to "The Rebel",
+    "lumen" to "The Sage"
+)
 private val KIDS_GENRES = listOf(
     "Action" to 28, "Adventure" to 12, "Animation" to 16, "Comedy" to 35,
     "Crime" to 80, "Documentary" to 99, "Drama" to 18, "Family" to 10751,
@@ -184,8 +191,8 @@ fun ProfileManagementScreen(activeProfile: NativeProfile, repository: NativeProf
                             OutlinedTextField(name, { name = it }, label = { Text("Profile name") }, singleLine = true)
                             Text("Choose your profile character")
                             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                PROFILE_AVATAR_IDS.forEach { id ->
-                                    FilterChip(selected = avatarId == id, onClick = { avatarId = id }, label = { Text(id.replaceFirstChar(Char::uppercase)) })
+                                PROFILE_AVATARS.forEach { (id, label) ->
+                                    FilterChip(selected = avatarId == id, onClick = { avatarId = id }, label = { Text(label) })
                                 }
                             }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -224,8 +231,8 @@ fun ProfileManagementScreen(activeProfile: NativeProfile, repository: NativeProf
                             OutlinedTextField(name, { name = it }, label = { Text("Profile name") }, singleLine = true)
                             Text("Choose your profile character")
                             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                PROFILE_AVATAR_IDS.forEach { id ->
-                                    FilterChip(selected = avatarId == id, onClick = { avatarId = id }, label = { Text(id.replaceFirstChar(Char::uppercase)) })
+                                PROFILE_AVATARS.forEach { (id, label) ->
+                                    FilterChip(selected = avatarId == id, onClick = { avatarId = id }, label = { Text(label) })
                                 }
                             }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -404,7 +411,7 @@ private fun ProfileChoiceMenu(label: String, selected: String, options: List<Str
     }
 }
 
-private fun parseBlockedTitleIds(value: String): List<String> = value.split(",", "\\n", " ", ";")
+private fun parseBlockedTitleIds(value: String): List<String> = value.split(Regex("[,;\\s]+"))
     .map { it.trim().lowercase() }
     .filter { it.isNotEmpty() }
     .flatMap { token ->
