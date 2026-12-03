@@ -55,6 +55,7 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.ui.PlayerView
@@ -178,6 +179,7 @@ private fun formatBytes(bytes: Long): String {
     return String.format(Locale.US, "%.1f %s", value, units[unit])
 }
 
+@OptIn(UnstableApi::class)
 @Composable
 fun NativeOfflinePlayerScreen(uri: String, title: String, profileId: String = "default", onBack: () -> Unit) {
     val context = LocalContext.current
@@ -303,10 +305,10 @@ fun NativeOfflinePlayerScreen(uri: String, title: String, profileId: String = "d
                     }
                 }
                 OutlinedButton(onClick = {
-                    TrackSelectionDialogBuilder(context, "Audio", trackSelector, C.TRACK_TYPE_AUDIO).build().show()
+                    TrackSelectionDialogBuilder(context, "Audio", player, C.TRACK_TYPE_AUDIO).build().show()
                 }) { Text("Audio") }
                 OutlinedButton(onClick = {
-                    TrackSelectionDialogBuilder(context, "Subtitles", trackSelector, C.TRACK_TYPE_TEXT).build().show()
+                    TrackSelectionDialogBuilder(context, "Subtitles", player, C.TRACK_TYPE_TEXT).build().show()
                 }) { Text("Subtitles") }
                 OutlinedButton(onClick = onBack) { Text("Done") }
             }
