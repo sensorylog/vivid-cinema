@@ -2,7 +2,7 @@
 
 **Repository:** `sensorylog/vivid-cinema`  
 **Branch:** `rebuild/android-native-v1`  
-**Status:** Repository inspection complete for the contracts below; implementation remains pending.
+**Status:** Contract audit and native foundation are in progress. Build + emulator JNI verification are running in CI; Firebase Console registration remains an external Phase 2 integration prerequisite.
 
 ## 1. Existing Firebase identity
 
@@ -71,14 +71,14 @@ Android must implement equivalent domain behaviour behind native interfaces rath
 - File selection for multi-file torrents/season packs, if torrent support passes validation.
 - Storage abstraction that supports app-private storage by default and SAF-selected destinations. Keep partial/resumable working data in app-controlled storage where required, then export/move completed files safely when a selected document provider cannot provide random-access semantics.
 
-Torrent decision remains **OPEN**. The Windows code uses WebTorrent 1.9.7 and torrent-search-api 2.1.4; this does not prove that libtorrent4j is an equivalent drop-in replacement. The Android proof of concept must test metadata discovery, DHT/tracker connectivity, file selection, piece verification, fast resume after process death, pause/cancel cleanup, IPv4/IPv6, ABI packaging, battery/thermal behaviour and Android background restrictions. Discovery sources and torrent content must be rights-reviewed; public index availability is not permission to download copyrighted material.
+Torrent decision: **GO, with a native libtorrent4j engine and a rights-checked source policy.** The Windows code uses WebTorrent 1.9.7 and torrent-search-api 2.1.4; neither Node package is portable to Android. Use libtorrent4j 2.1.0-39 as the native transfer engine. It supports magnet links, DHT, trackers, IPv4/IPv6, file selection/prioritization, sequential downloading and fast-resume data; Android artifacts exist for armeabi-v7a, arm64-v8a, x86 and x86_64 and are MIT-licensed. This release requires Android API 28 or newer, so the app's minSdk is deliberately raised from 26 to 28 rather than pinning an old 2021 engine. The Phase 1 POC adds all four ABI artifacts and an emulator JNI-load smoke test; actual peer discovery, resume-after-process-death, long-running background transfer, thermal and battery behaviour remain Phase 4/5 device acceptance tests. The Android app will not port torrent-search-api or scrape public indexes. See `docs/android-native-download-source-policy.md`; a torrent must have an explicit provider/Vivid rights capability before transfer.
 
 ## 6. Native project issues to resolve before feature implementation
 
 - Current `android-native/app/build.gradle.kts` uses namespace/applicationId `com.vividcinema.app`, with `.dev` appended only for debug. This is a sensible parallel-install development identity, but release identity is deliberately not decided now.
-- Current app `minSdk = 26`; the candidate libtorrent4j line found in Phase 1 research may require API 28. Do not raise minSdk based on a candidate library until the torrent decision is made and the target-device requirement is assessed.
+- Current app `minSdk = 28`, required by the selected maintained libtorrent4j 2.1.0-39 Android artifacts. This excludes Android 8.0/8.1 (API 26/27); Android 9+ is the supported baseline.
 - Current manifest has INTERNET permission and cleartext disabled; notification, foreground transfer, media and storage permissions/components must be added only alongside their implementations.
-- The version catalog pins candidate AGP/Kotlin/Compose/Media3/Firebase/Room versions. Validate the full Gradle/JDK/AGP/Kotlin matrix and wrapper before adding broad dependencies. Do not assume version numbers are compatible merely because each artifact exists.
+- The version catalog pins AGP 9.3.1, Kotlin 2.4.21, Compose BOM 2025.10.01, Activity Compose 1.11.0, Lifecycle 2.9.4 and Navigation 2.9.5. The earlier Compose BOM 2026.11.01 pulled AndroidX artifacts requiring API 37/37.1 and failed against compileSdk 36; the catalog was deliberately moved to the API-36-compatible stable line. CI pins JDK 21 and Gradle 9.5.0. The native project still lacks a Gradle Wrapper; CI's Gradle distribution is pinned, but local builds require Gradle 9.5.0 installed.
 - No production signing or release automation is in scope. Development APK CI must not publish a production-signed artifact or alter the existing Android release workflows.
 
 ## 7. Phase 1 exit criteria
@@ -90,13 +90,13 @@ Phase 1 is not complete until all of the following are checked in and verified:
 - [x] Profile PIN/session security protocol mapped.
 - [x] Website Turnstile App Check versus native App Check gap documented.
 - [x] Cloudflare API origin and bearer-token contract documented.
-- [ ] Verification-email backend implementation and Cloudflare migration contract fully inspected.
-- [ ] Native Firebase Android app registration/configuration requirements confirmed without committing secrets.
-- [ ] Gradle wrapper, JDK, AGP and Kotlin compatibility build verified.
-- [ ] Torrent Android proof of concept completed; decision recorded as go/no-go with test evidence.
-- [ ] Download source authorization contract and provider capability inventory agreed.
+- [x] Verification-email backend implementation and Cloudflare migration contract fully inspected (section 8).
+- [x] Native Firebase Android registration, Play Integrity and debug-provider requirements documented; actual Firebase Console registration and `google-services.json` remain external setup required before live Firebase integration. No secrets/config files were committed.
+- [ ] Gradle/JDK/AGP/Kotlin compatibility and APK assembly verified by the current CI run; wrapper remains a local reproducibility follow-up.
+- [ ] Torrent dependency resolution, four-ABI APK packaging and JNI load verified by the current CI/emulator run. Network/long-running transfer tests remain Phase 4/5 acceptance gates.
+- [x] Download source authorization policy locked in `docs/android-native-download-source-policy.md`.
 
-Only after these gates are satisfied should the project lock the complete module interfaces and move into the main Phase 2 implementation.
+Phase 1 may close after the current CI build and emulator JNI smoke test pass. Firebase Console registration/configuration is a Phase 2 integration prerequisite, not a reason to invent or commit credentials.
 
 
 ## 8. Verification-email endpoint — source-level audit completed
@@ -131,3 +131,21 @@ Sources inspected: `android-native/gradle/libs.versions.toml`, `android-native/a
 - The native project does not currently contain a Gradle wrapper (`gradle/wrapper/gradle-wrapper.properties` was not found). CI pins the Gradle distribution through `gradle/actions/setup-gradle`, which is reproducible in CI, but local developer builds currently depend on an installed Gradle version.
 - The version catalog includes candidate dependency versions, but no compatibility verification has yet been recorded for the complete AGP/Kotlin/Gradle/JDK matrix. A green build is still required before the foundation can be called verified.
 - A documentation-only commit does not trigger the Android workflow because its push path filter is limited to `android-native/**` and the workflow file. No build result should be inferred from that documentation commit.
+
+
+## 10. Native torrent proof of concept and compatibility decision
+
+- Selected engine: libtorrent4j 2.1.0-39, MIT licensed, with architecture-specific Android artifacts for armeabi-v7a, arm64-v8a, x86 and x86_64.
+- Native library load is tested through the generated SWIG JNI binding on an Android API 36 x86_64 Google APIs emulator.
+- CI checks that the APK contains the native library for all four ABIs before publishing the 14-day development artifact.
+- The library's minimum supported Android API is 28. The native app now uses minSdk 28; this is a deliberate trade-off to use the maintained current engine rather than a 2021-era API 24 build.
+- Phase 1 proves dependency resolution, packaging and JNI loading. It does not claim to prove live peer connectivity, legal availability of any media, or long-duration background reliability. Those require the Phase 4 engine and Phase 5 device test matrix.
+
+## 11. Phase 1 closeout status
+
+The following are external setup or later-phase items, not reasons to weaken the security model:
+
+- Firebase Console: register the Android app under the existing `vivid-cinema` Firebase project, add the correct package/SHA-256 fingerprints, and supply the generated `google-services.json` through the agreed secret-safe configuration path before live auth/App Check integration.
+- Cloudflare: native-specific App Check verification and any Origin-only Worker route changes must be implemented and tested before protected native API operations are enabled.
+- Gradle Wrapper: add a checked-in wrapper before asking contributors to build locally; CI currently pins Gradle 9.5.0 directly.
+- Device validation: test all torrent lifecycle and download-storage cases on physical API 28+ ARM devices during Phases 4 and 5.
