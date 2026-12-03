@@ -35,7 +35,9 @@ data class NativeProfile(
     val blockedTitles: List<String> = emptyList(),
     val allowUnrated: Boolean = true,
     val kidsSearchEnabled: Boolean = true,
-    val kidsAutoplayEnabled: Boolean = true
+    val kidsAutoplayEnabled: Boolean = true,
+    val avatarUrl: String = "",
+    val avatarData: String = ""
 )
 
 class ProfileApiException(
@@ -67,7 +69,7 @@ class NativeProfileRepository(
         val cached = cachedProfiles
         if (!forceRefresh && cached != null && System.currentTimeMillis() - cachedProfilesAtMs < PROFILE_CACHE_TTL_MS) return cached
         ensureOwnerProfile()
-        val result = request("/api/profiles?includeAvatars=0")
+        val result = request("/api/profiles?includeAvatars=1")
         migrationComplete = result.optBoolean("migrationComplete", false)
         val profiles = result.optJSONArray("profiles") ?: JSONArray()
         val parsedProfiles = buildList {
@@ -94,7 +96,9 @@ class NativeProfileRepository(
                         }.orEmpty(),
                         allowUnrated = item.optBoolean("allowUnrated", true),
                         kidsSearchEnabled = item.optBoolean("kidsSearchEnabled", true),
-                        kidsAutoplayEnabled = item.optBoolean("kidsAutoplayEnabled", true)
+                        kidsAutoplayEnabled = item.optBoolean("kidsAutoplayEnabled", true),
+                        avatarUrl = item.optString("avatarUrl"),
+                        avatarData = item.optString("avatarData")
                     )
                 )
             }
@@ -232,7 +236,9 @@ class NativeProfileRepository(
         blockedTitles: List<String>? = null,
         allowUnrated: Boolean? = null,
         movieRatingLimit: String? = null,
-        tvRatingLimit: String? = null
+        tvRatingLimit: String? = null,
+        avatarUrl: String? = null,
+        avatarData: String? = null
     ): NativeProfile {
         require(name.trim().isNotEmpty() && name.trim().length <= 48)
         val body = JSONObject()
@@ -246,6 +252,8 @@ class NativeProfileRepository(
         allowUnrated?.let { body.put("allowUnrated", it) }
         movieRatingLimit?.let { body.put("movieRatingLimit", it) }
         tvRatingLimit?.let { body.put("tvRatingLimit", it) }
+        avatarUrl?.let { body.put("avatarUrl", it) }
+        avatarData?.let { body.put("avatarData", it) }
         val response = request("/api/profiles", "POST", body)
         val profile = response.optJSONObject("profile") ?: error("Vivid did not return the new profile.")
         cachedProfiles = null
@@ -259,7 +267,11 @@ class NativeProfileRepository(
             kidsAgeBand = profile.optString("kidsAgeBand"),
             movieRatingLimit = profile.optString("movieRatingLimit", "PG"),
             tvRatingLimit = profile.optString("tvRatingLimit", "TV-PG"),
-            blockedGenreIds = profile.optJSONArray("blockedGenreIds")?.let { a -> buildList { for (i in 0 until a.length()) add(a.optInt(i)) } }.orEmpty()
+            blockedGenreIds = profile.optJSONArray("blockedGenreIds")?.let { a -> buildList { for (i in 0 until a.length()) add(a.optInt(i)) } }.orEmpty(),
+            blockedTitles = profile.optJSONArray("blockedTitles")?.let { a -> buildList { for (i in 0 until a.length()) add(a.optString(i)) } }.orEmpty(),
+            allowUnrated = profile.optBoolean("allowUnrated", false),
+            avatarUrl = profile.optString("avatarUrl"),
+            avatarData = profile.optString("avatarData")
         )
     }
 
@@ -274,7 +286,9 @@ class NativeProfileRepository(
         blockedTitles: List<String>? = null,
         allowUnrated: Boolean? = null,
         movieRatingLimit: String? = null,
-        tvRatingLimit: String? = null
+        tvRatingLimit: String? = null,
+        avatarUrl: String? = null,
+        avatarData: String? = null
     ) {
         require(name.trim().isNotEmpty() && name.trim().length <= 48)
         val body = JSONObject().put("profileId", profile.id).put("name", name.trim()).put("avatarId", avatarId)
@@ -298,6 +312,8 @@ class NativeProfileRepository(
         allowUnrated?.let { body.put("allowUnrated", it) }
         movieRatingLimit?.let { body.put("movieRatingLimit", it) }
         tvRatingLimit?.let { body.put("tvRatingLimit", it) }
+        avatarUrl?.let { body.put("avatarUrl", it) }
+        avatarData?.let { body.put("avatarData", it) }
         request("/api/profiles/update", "PATCH", body)
         cachedProfiles = null
     }
