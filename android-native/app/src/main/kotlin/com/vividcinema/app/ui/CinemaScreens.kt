@@ -506,18 +506,21 @@ fun GuestCinemaScreen(
         } catch (e: Exception) { error = e.message ?: "Vivid could not load the catalogue." }
         finally { loading = false }
     }
+    val titleForDetails = selectedTitle
+    LaunchedEffect(titleForDetails?.id, titleForDetails?.mediaType) {
+        if (titleForDetails != null) {
+            detailLoading = true
+            details = null
+            detailError = null
+            try { details = catalog.details(titleForDetails) }
+            catch (e: Exception) { detailError = e.message ?: "Title details are temporarily unavailable." }
+            finally { detailLoading = false }
+        }
+    }
     selectedTitle?.let { title ->
         if (playing) {
             NativePlayerScreen(title, onBack = { playing = false }, initialSeason = season, initialEpisode = episode)
             return
-        }
-        if (details == null && !detailLoading) {
-            LaunchedEffect(title.id, title.mediaType) {
-                detailLoading = true; detailError = null
-                try { details = catalog.details(title) }
-                catch (e: Exception) { detailError = e.message ?: "Title details are temporarily unavailable." }
-                finally { detailLoading = false }
-            }
         }
         GuestTitleDetails(
             title = title, details = details, loading = detailLoading, error = detailError,
