@@ -1,6 +1,8 @@
 package com.vividcinema.app.data.download
 
 import android.content.Context
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
 import org.json.JSONArray
 import org.json.JSONObject
 import org.libtorrent4j.AlertListener
@@ -24,6 +26,11 @@ import org.libtorrent4j.swig.torrent_flags_t
 import java.io.File
 import java.io.FileOutputStream
 import java.security.MessageDigest
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
 
 /**
  * Native transfer runtime. Discovery and rights decisions belong to a provider;
@@ -185,6 +192,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
             require(directory.mkdirs() || directory.isDirectory) {
                 "Vivid could not prepare device storage for this download."
             }
+            writeEncrypted(File(directory, "source.enc"), source.magnetUri.toByteArray(Charsets.UTF_8))
             records[id] = TransferRecord(
                 id = id,
                 profileId = source.profileId,
@@ -440,8 +448,8 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
             val params = alert.params()
             val resumeBytes = AddTorrentParams.writeResumeDataBuf(params)
             val torrentBytes = Vectors.byte_vector2bytes(libtorrent.write_torrent_file_buf_ex(params.swig()))
-            writeAtomically(File(record.directory, "fast-resume.dat"), resumeBytes)
-            writeAtomically(File(record.directory, "metadata.torrent"), torrentBytes)
+            writeEncrypted(File(record.directory, "fast-resume.enc"), resumeBytes)
+            writeEncrypted(File(record.directory, "metadata.torrent.enc"), torrentBytes)
         }.onFailure { error ->
             synchronized(lock) {
                 record.error = error.message ?: "Download recovery information could not be saved."
@@ -481,7 +489,9 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                     profileId = item.getString("profileId"),
                     contentId = item.getString("contentId"),
                     title = item.getString("title"),
-                    magnetUri = item.getString("magnetUri"),
+                    magnetUri = readEncrypted(File(directory, "source.enc"))?.toString(Charsets.UTF_8)
+                        ?: item.optString("magnetUri").takeIf { it.startsWith("magnet:?", true) }
+                        ?: throw IllegalStateException("Saved download source is unavailable."),
                     directory = directory,
                     status = item.optString("status", "queued").let { if (it == "downloading" || it == "preparing" || it == "verifying") "verifying" else it },
                     downloadedBytes = item.optLong("downloadedBytes", 0),
@@ -501,7 +511,6 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                 put("profileId", record.profileId)
                 put("contentId", record.contentId)
                 put("title", record.title)
-                put("magnetUri", record.magnetUri)
                 put("status", record.status)
                 put("downloadedBytes", record.downloadedBytes)
                 put("totalBytes", record.totalBytes)
@@ -513,6 +522,30 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         }
         writeAtomically(indexFile, array.toString().toByteArray())
     }
+
+    private fun encryptionKey(): SecretKey {
+        val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        (store.getKey("vivid_torrent_secret_key", null) as? SecretKey)?.let { return it }
+        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+        generator.init(KeyGenParameterSpec.Builder("vivid_torrent_secret_key", KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+            .setRandomizedEncryptionRequired(true).build())
+        return generator.generateKey()
+    }
+
+    private fun writeEncrypted(target: File, plain: ByteArray) {
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, encryptionKey()) }
+        writeAtomically(target, cipher.iv + cipher.doFinal(plain))
+    }
+
+    private fun readEncrypted(file: File): ByteArray? = runCatching {
+        val bytes = file.readBytes()
+        require(bytes.size > 12)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply {
+            init(Cipher.DECRYPT_MODE, encryptionKey(), GCMParameterSpec(128, bytes.copyOfRange(0, 12)))
+        }
+        cipher.doFinal(bytes.copyOfRange(12, bytes.size))
+    }.getOrNull()
 
     private fun writeAtomically(target: File, bytes: ByteArray) {
         val temporary = File(target.parentFile, target.name + ".tmp")
