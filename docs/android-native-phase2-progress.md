@@ -2,49 +2,97 @@
 
 **Branch:** `rebuild/android-native-v1`  
 **PR policy:** all five phases remain in this single branch and one final PR.  
-**Status:** Native account foundation implemented; profile/catalogue integration in progress.
+**Implementation status:** Phase 2 feature implementation is in place; CI and external Firebase/Cloudflare configuration are the remaining activation gates.
 
-## Delivered in this Phase 2 slice
+## Delivered
 
-- Replaced the Phase 1 placeholder screen with a native Jetpack Compose account experience.
-- Added Firebase Authentication and Firebase App Check dependencies.
-- Added a Firebase bootstrap that consumes native app configuration from Gradle properties or CI environment variables. It intentionally does not reuse the website's Web app ID as an Android app ID.
-- Added debug App Check provider for development and Play Integrity for release builds.
-- Implemented email/password sign-in, account creation, email verification, password-reset requests and sign-out.
-- Enforced the verified-email gate before an account can advance.
-- Added native Firestore bootstrap for the Main Profile, matching the existing profile schema and Firestore rules.
-- Added Cloudflare profile-summary and profile-PIN API integration, including no-PIN selection, PIN challenge and server verification.
-- Ported the existing 600,000-iteration PBKDF2-HMAC-SHA256 PIN verifier format; plaintext PINs and derived verifiers are not persisted.
-- Added Firebase custom-token exchange and verifies UID, profileId and profileSessionId claims before unlocking.
-- Added Android Keystore AES-GCM storage for the opaque profile session ID, plus server-backed session validation and restore.
-- Kept content/profile access locked until the server-issued Vivid profile session is validated. An account Firebase token alone is not sufficient.
-- No demo credentials, mock account or fake catalogue data.
+### Native identity and account
 
-## Security decisions preserved
+- Native Jetpack Compose account screens; no WebView-based app shell.
+- Firebase email/password sign-in, account creation and password-reset flow.
+- Native Google sign-in using Android Credential Manager and Firebase Google credentials.
+- Root `users/{uid}` account record synchronization using the existing Firestore schema.
+- Verified-email gate before profile/catalogue access.
+- Vivid-branded email verification through the new Cloudflare `/api/send-verification` endpoint, including server-generated Firebase action links, Resend delivery, UID rate limiting and no-origin native App Check validation.
+- Website Vercel verification endpoint is not removed or changed; web cutover remains a separately tested operation.
 
-- Register Android under the existing Firebase project `vivid-cinema`, keeping existing Firebase UIDs.
-- Do not store plaintext passwords or PINs.
-- Do not expose service-account credentials in the app.
-- Keep the existing browser Turnstile App Check path unchanged.
-- Do not bypass profile PIN challenges, custom-token claims, Kids restrictions or profile-session expiry.
-- Native API requests will need explicit server-side Firebase token, profile claim and App Check verification; absence of a browser Origin header must not be treated as authorization.
+### Profile security and management
 
-## Remaining Phase 2 implementation
+- Main Profile bootstrap with the existing Firestore profile schema.
+- Existing Cloudflare profile listing, creation, update and deletion APIs.
+- Profile chooser, PIN challenge, PIN verification, profile custom-token exchange and claim validation.
+- Existing 600,000-iteration PBKDF2-HMAC-SHA256 PIN proof format; four-digit PINs and derived proofs are never persisted.
+- PIN set, change and remove flows; existing server-side attempt lockout and parent PIN rules remain authoritative.
+- Profile-session restore and validation against the existing 8-hour absolute / 30-minute idle policy.
+- Opaque profile-session ID encrypted with Android Keystore AES-GCM.
+- Profile-specific Firestore favourites and Watch Later collections using existing security rules.
+- Kids profiles can be created and managed by an adult/Main Profile. Age bands, search/autoplay settings, rating limits and blocked-title/genre rules are represented in the native profile model.
+- Kids discovery/search filters use TMDB US content certifications. Unknown ratings fail closed for Kids profiles.
 
-1. **Profile security completion:** add profile creation/edit/delete and PIN management; complete post-selection legacy-data migration; test five-attempt/15-minute lockout, eight-hour absolute session and 30-minute idle expiry end-to-end.
-2. **Native Cloudflare access:** add native-specific App Check verification and explicit client authentication on the affected Workers. Do not relax website Origin validation.
-3. **Google sign-in:** use Android Credential Manager and link to the existing Firebase account.
-4. **Verification email parity:** migrate the Vivid-branded verification endpoint to Cloudflare and test web/native parity before removing Vercel.
-5. **Catalogue/search:** adapt the existing TMDB discovery and search contracts, keep API configuration out of source where possible, and apply Vivid adult/Kids and title-eligibility policies server-side or through verified policy data.
-6. **Profile-scoped data:** watchlist, viewing progress, account/profile settings and offline entitlement state.
-7. **Acceptance:** unit/instrumentation tests for authentication state, email verification, profile boundary, Kids restrictions, API outage and process recreation.
+### Catalogue and Premium
 
-## External setup dependency
+- Native TMDB trending catalogue and multi-search, reusing the same public TMDB key already shipped by the website.
+- Poster artwork via Coil and native Compose layouts.
+- Profile-specific favourites and Watch Later write/read.
+- Native Anime Premium membership status from the existing Cloudflare membership endpoint.
+- Secure Paystack card/mobile-money checkout handoff through the existing Cloudflare checkout endpoint. The app accepts a two-letter billing country code; Ghana is the initial UI default, not a forced account location.
+- Premium entitlement remains server-confirmed; the client never grants its own membership.
 
-Firebase Console access is required to register the Android app under `vivid-cinema`, obtain its native Firebase App ID, add SHA-256 fingerprints, and register the development App Check debug token. The build accepts:
+### Native API security
+
+- Native API calls send Firebase ID tokens and Firebase App Check tokens.
+- Cloudflare profile, Premium and branded verification paths require valid App Check attestations for requests marked `X-Vivid-Client: android-native`.
+- Cloudflare checks the App Check token's Firebase App ID against `VIVID_ANDROID_FIREBASE_APP_IDS` (comma-separated debug and release app IDs). The older singular `VIVID_ANDROID_FIREBASE_APP_ID` is accepted as a fallback.
+- Website Origin/Turnstile behavior remains separate and unchanged.
+- No service-account key is embedded in the APK.
+
+## External activation required
+
+The repository changes are not a substitute for Firebase Console and Cloudflare account access. These values must be configured before live native sign-in and native Cloudflare requests can succeed.
+
+### Gradle / CI properties
 
 - `VIVID_FIREBASE_API_KEY`
-- `VIVID_FIREBASE_APP_ID` (native Android app ID, not the web app ID)
 - `VIVID_FIREBASE_PROJECT_ID=vivid-cinema`
+- `VIVID_FIREBASE_DEBUG_APP_ID` — Firebase Android app registered for package `com.vividcinema.app.dev`
+- `VIVID_FIREBASE_RELEASE_APP_ID` — Firebase Android app registered for package `com.vividcinema.app`
+- `VIVID_GOOGLE_WEB_CLIENT_ID` — OAuth Web client ID from the same Firebase project
+- `VIVID_TMDB_API_KEY` is optional because the native build defaults to the already-public key in `scripts/config.js`.
 
-The app compiles without these values and presents a configuration-required state. This is deliberate: no credential is fabricated or committed.
+The compatibility property `VIVID_FIREBASE_APP_ID` can be used as a fallback for both variants, but separate debug/release Firebase app registrations are recommended.
+
+### Firebase Console
+
+1. Register both Android package IDs under the existing `vivid-cinema` Firebase project.
+2. Add the appropriate SHA-256 fingerprints for the development and eventual release certificates.
+3. Enable Google as an Authentication provider and configure the OAuth Web client ID.
+4. Enable Play Integrity App Check for the release app.
+5. Register the debug App Check token generated by the development app. Never ship a debug token in release.
+
+### Cloudflare
+
+Configure the following Worker/Pages variables and secrets:
+
+- `VIVID_ANDROID_FIREBASE_APP_IDS` — comma-separated native debug and release Firebase App IDs.
+- Existing `FIREBASE_SERVICE_ACCOUNT_JSON` with permission to verify Firebase ID/App Check tokens and `firebaseauth.users.sendEmail`.
+- `RESEND_API_KEY` and `VIVID_EMAIL_FROM` for branded verification mail.
+- Existing Premium/Paystack configuration for live checkout.
+
+The website's existing verification endpoint should remain in place until the new Cloudflare endpoint is tested against both web and native flows and the website is deliberately switched.
+
+## Boundaries and honest limitations
+
+- This is the Phase 2 app foundation and catalogue/library experience. Native playback, player recovery, downloads, offline HLS/DASH, torrent transfers, and media source adapters belong to Phases 3 and 4.
+- No Watch Together / Watch Rooms feature is included.
+- No production signing, production APK, Play Store release or release credential is configured.
+- Google sign-in remains unavailable until the Web OAuth client ID and Firebase Android app fingerprints are configured.
+- Native Firebase/Cloudflare flows remain configuration-gated until the external values above are added.
+- Kids certification uses TMDB US classifications for the current native catalogue implementation; unknown classifications are hidden rather than guessed.
+
+## Acceptance gates
+
+- [ ] Latest CI completes Kotlin compilation, unit tests and debug APK assembly.
+- [ ] CI verifies torrent native ABI packaging and JNI load (Phase 1 foundation).
+- [ ] Development Firebase app registration and App Check debug token are configured.
+- [ ] Cloudflare native App Check App ID allowlist and Resend secrets are configured.
+- [ ] Live sign-in, Google sign-in, branded verification, profile/PIN lifecycle, Kids filtering, library persistence, membership and Paystack handoff are smoke-tested against the real Vivid Firebase/Cloudflare project.
