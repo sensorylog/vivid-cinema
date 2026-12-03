@@ -90,7 +90,7 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
                 onSave = { title -> library.addToWatchLater(profile.id, title); refresh++ },
                 onFavorite = { title -> library.addFavorite(profile.id, title); refresh++ }, onPlay = { selectedTitle = it })
             CinemaTab.LIBRARY -> LibraryContent(library, profile, refresh)
-            CinemaTab.DOWNLOADS -> NativeDownloadsScreen(downloads) { uri, title -> selectedOffline = Triple(uri, title, profile.id) }
+            CinemaTab.DOWNLOADS -> NativeDownloadsScreen(downloads, profile.id) { uri, title -> selectedOffline = Triple(uri, title, profile.id) }
             CinemaTab.PREMIUM -> PremiumContent(premium)
             CinemaTab.PROFILE -> ProfileManagementScreen(profile, profileRepository, onProfileChanged)
         }
