@@ -14,6 +14,7 @@ import org.libtorrent4j.SessionManager
 import org.libtorrent4j.TorrentHandle
 import org.libtorrent4j.TorrentInfo
 import org.libtorrent4j.TorrentStatus
+import org.libtorrent4j.TorrentFlags
 import org.libtorrent4j.Vectors
 import org.libtorrent4j.alerts.AddTorrentAlert
 import org.libtorrent4j.alerts.Alert
@@ -476,6 +477,9 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
 
     private fun onTorrentFinished(handle: TorrentHandle) {
         val record = findRecord(handle) ?: return
+        // Disable libtorrent auto-management before pausing so a completed
+        // download cannot be automatically resumed as a seed.
+        handle.unsetFlags(TorrentFlags.AUTO_MANAGED)
         handle.pause()
         requestResumeSave(record, handle)
         synchronized(lock) {
