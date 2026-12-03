@@ -22,6 +22,7 @@ class MainActivity : ComponentActivity() {
                     catalogRepository = firebaseRuntime.catalogRepository,
                     libraryRepository = firebaseRuntime.libraryRepository,
                     premiumRepository = firebaseRuntime.premiumRepository,
+                    playbackRepository = firebaseRuntime.playbackRepository,
                     googleWebClientId = BuildConfig.GOOGLE_WEB_CLIENT_ID,
                     configurationError = firebaseRuntime.configurationError
                 )
