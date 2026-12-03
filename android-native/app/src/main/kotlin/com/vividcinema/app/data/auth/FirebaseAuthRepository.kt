@@ -45,6 +45,11 @@ class FirebaseAuthRepository internal constructor(
         auth.sendPasswordResetEmail(email.trim()).await()
     }
 
+    suspend fun signInWithCustomToken(customToken: String): FirebaseUser {
+        return auth.signInWithCustomToken(customToken).await().user
+            ?: error("Vivid could not open the selected profile session.")
+    }
+
     fun signOut() = auth.signOut()
 }
 
