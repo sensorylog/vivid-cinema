@@ -247,15 +247,17 @@ fun NativeOfflinePlayerScreen(uri: String, title: String, profileId: String = "d
     BackHandler(enabled = true) { if (fullscreen) fullscreen = false else onBack() }
 
     Column(Modifier.fillMaxSize().background(Color.Black)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("VIVID CINEMA", color = Color.White.copy(alpha = .72f),
-                    style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                Text(title, color = Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-            }
-            IconButton(onClick = { fullscreen = !fullscreen }) {
-                Text(if (fullscreen) "EXIT" else "FULL", color = Color.White, style = MaterialTheme.typography.labelSmall)
+        if (!fullscreen) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("VIVID CINEMA", color = Color.White.copy(alpha = .72f),
+                        style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                    Text(title, color = Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                }
+                IconButton(onClick = { fullscreen = true }) {
+                    Text("FULL", color = Color.White, style = MaterialTheme.typography.labelSmall)
+                }
             }
         }
         AndroidView(factory = { ctx ->
@@ -263,14 +265,19 @@ fun NativeOfflinePlayerScreen(uri: String, title: String, profileId: String = "d
                 this.player = player
                 useController = false
                 resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
+                setOnClickListener { fullscreen = !fullscreen }
                 layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             }
-        }, update = { it.player = player }, modifier = Modifier.fillMaxWidth().weight(1f))
-        playbackError?.let { message ->
-            Text(message, color = Color(0xFFFF8A80), modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp))
-        }
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        }, update = {
+            it.player = player
+            it.setOnClickListener { fullscreen = !fullscreen }
+        }, modifier = Modifier.fillMaxWidth().weight(1f))
+        if (!fullscreen) {
+            playbackError?.let { message ->
+                Text(message, color = Color(0xFFFF8A80), modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp))
+            }
+            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Slider(value = if (seeking) seekValue else position.toFloat(),
                 onValueChange = { seeking = true; seekValue = it },
                 onValueChangeFinished = { player.seekTo(seekValue.toLong()); seeking = false },
@@ -312,8 +319,9 @@ fun NativeOfflinePlayerScreen(uri: String, title: String, profileId: String = "d
                 }) { Text("Subtitles") }
                 OutlinedButton(onClick = onBack) { Text("Done") }
             }
-            Text("Playback progress is saved on this profile for your next visit.",
-                color = Color.White.copy(alpha = .58f), style = MaterialTheme.typography.labelSmall)
+                Text("Playback progress is saved on this profile for your next visit.",
+                    color = Color.White.copy(alpha = .58f), style = MaterialTheme.typography.labelSmall)
+            }
         }
     }
 }
