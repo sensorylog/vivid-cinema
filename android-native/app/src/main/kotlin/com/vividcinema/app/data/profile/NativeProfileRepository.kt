@@ -332,6 +332,11 @@ class NativeProfileRepository(
         cachedProfiles = null
     }
 
+    suspend fun resetPin(profileId: String) {
+        profilePinRequest("reset", profileId)
+        cachedProfiles = null
+    }
+
     suspend fun deleteProfile(profileId: String) {
         request("/api/profiles/delete", "DELETE", JSONObject().put("profileId", profileId))
         cachedProfiles = null
@@ -541,10 +546,10 @@ class NativeProfileRepository(
         }
     }
 
-    private fun derivePinHash(pin: String, salt: ByteArray, iterations: Int): String {
+    private suspend fun derivePinHash(pin: String, salt: ByteArray, iterations: Int): String = withContext(Dispatchers.Default) {
         require(PIN.matches(pin)) { "Enter a four-digit profile PIN." }
         val spec = PBEKeySpec(pin.toCharArray(), salt, iterations, PIN_HASH_BITS)
-        return try {
+        try {
             val bytes = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
                 .generateSecret(spec).encoded
             Base64.encodeToString(bytes, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
