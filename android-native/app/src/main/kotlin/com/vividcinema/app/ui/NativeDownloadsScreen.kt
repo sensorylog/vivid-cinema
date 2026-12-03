@@ -79,6 +79,7 @@ import kotlinx.coroutines.launch
 import java.security.MessageDigest
 import java.util.Locale
 
+@OptIn(UnstableApi::class)
 @Composable
 fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: String, onPlay: (String, String) -> Unit) {
     var refresh by remember { mutableIntStateOf(0) }
