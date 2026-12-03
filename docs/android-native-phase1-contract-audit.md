@@ -46,14 +46,14 @@ Source inspected: `scripts/firebase.js` and `docs/cloudflare-turnstile-app-check
 
 ## 4. Cloudflare API integration
 
-Source inspected: `scripts/cloudflare-api.js`, `cloudflare/functions/api/profile-pin.js`, and `cloudflare/functions/api/profiles.js` search results.
+Source inspected: `scripts/cloudflare-api.js`, `cloudflare/functions/api/profile-pin.js`, and the Cloudflare profile endpoint contract identified by repository search.
 
 - The website's canonical API origin is `https://vivid-cinema.pages.dev`.
 - Browser and local-origin clients use the same-site API helper; Electron/Capacitor clients are redirected to the canonical Cloudflare Pages origin.
 - Native Android should use an explicit HTTPS base URL and Retrofit/OkHttp. Send Firebase ID tokens in `Authorization: Bearer <token>` as the existing API expects.
 - Native HTTP clients do not gain browser CORS protections, and an `Origin` header is not an authentication mechanism. Worker routes must authenticate the Firebase token and authorize the user's UID/profile/entitlement on every protected operation.
 - Audit all routes used by the Android app for browser-only Origin checks, Turnstile assumptions, cookies, redirects, and same-origin credentials. Reuse compatible routes; add native-compatible contracts only where necessary.
-- The website currently calls a Vercel verification-email endpoint from `scripts/auth.js`. The rebuild baseline also identified the corresponding verification service dependency. This remains a backend migration item: move or deliberately proxy the function through Cloudflare without changing verification semantics or exposing secrets. It is not safe to simply replace the URL until the implementation, Resend configuration, rate limits and Firebase Admin identity are mapped.
+- The website currently calls `https://vivid-cinema-api.vercel.app/api/send-verification` from `scripts/auth.js`. The implementation in `api/send-verification.js` was inspected. It verifies the Firebase ID token (including revocation), permits only email/password provider accounts, loads the canonical Firebase user, returns already-verified status when appropriate, enforces a one-minute per-UID Firestore rate limit, generates a Firebase email-verification action link with a strict allowlist of return destinations, and sends branded HTML/plain text through Resend. The current endpoint requires an approved browser Origin and uses `FIREBASE_SERVICE_ACCOUNT_JSON`, `RESEND_API_KEY`, `VIVID_EMAIL_FROM`, and optional allowed-origin configuration. The native app cannot rely on browser CORS or fake an Origin. Move or deliberately proxy this function through Cloudflare without changing verification semantics, rate limiting, link allowlisting or email content; keep service credentials in Cloudflare secrets. Do not remove the existing Vercel endpoint until parity tests pass and the website has switched to the shared Cloudflare route.
 
 ## 5. Windows downloader contract — Android translation requirements
 
@@ -97,3 +97,37 @@ Phase 1 is not complete until all of the following are checked in and verified:
 - [ ] Download source authorization contract and provider capability inventory agreed.
 
 Only after these gates are satisfied should the project lock the complete module interfaces and move into the main Phase 2 implementation.
+
+
+## 8. Verification-email endpoint — source-level audit completed
+
+Source inspected: `api/send-verification.js` and its caller in `scripts/auth.js`.
+
+Verified behaviour:
+- The endpoint accepts POST only (plus OPTIONS), disables caching, and currently requires an approved browser Origin.
+- It requires a Bearer Firebase ID token and verifies it with revocation checking through Firebase Admin.
+- It only sends this verification email for Firebase email/password accounts; Google-authenticated accounts are rejected with a specific response.
+- It loads the authoritative Firebase user by UID, checks for an email address and returns `alreadyVerified` without sending if the address is already verified.
+- It enforces a 60-second resend interval per UID using the `emailVerificationRateLimits` Firestore collection and a transaction.
+- It generates a Firebase email-verification action link with a fixed Vivid continue URL and only two permitted return destinations.
+- It sends branded HTML and plain-text email using Resend. Provider timeout is 12 seconds.
+- Secrets/configuration currently used: `FIREBASE_SERVICE_ACCOUNT_JSON`, `RESEND_API_KEY`, `VIVID_EMAIL_FROM`, and optional `VIVID_ALLOWED_ORIGINS`.
+- The endpoint returns structured error codes; the website caller relies on those codes for user-facing handling.
+
+Native-compatible migration requirements:
+1. Preserve the same endpoint semantics and structured response codes.
+2. Verify Firebase ID tokens server-side and continue to key all operations by decoded UID.
+3. Preserve the provider check, already-verified check, one-minute Firestore rate limit, fixed continue URL and strict return-destination allowlist.
+4. Accept originless native HTTPS requests only under the native authentication/App Check policy; retain strict CORS allowlisting for browser requests.
+5. Keep Firebase Admin/service-account and Resend credentials exclusively in Cloudflare environment secrets.
+6. Switch the website and Android client to the Cloudflare endpoint only after parity tests. Keep the Vercel endpoint until the migration is proven.
+
+## 9. Native build pipeline audit
+
+Sources inspected: `android-native/gradle/libs.versions.toml`, `android-native/app/build.gradle.kts`, `android-native/gradle.properties`, and `.github/workflows/android-native-ci.yml`.
+
+- The workflow provisions Temurin JDK 21, Android SDK 36, and Gradle 9.5.0, then runs debug unit tests and assembles a debug APK.
+- The workflow uploads the debug APK as a 14-day artifact; it does not perform a production signing or public release.
+- The native project does not currently contain a Gradle wrapper (`gradle/wrapper/gradle-wrapper.properties` was not found). CI pins the Gradle distribution through `gradle/actions/setup-gradle`, which is reproducible in CI, but local developer builds currently depend on an installed Gradle version.
+- The version catalog includes candidate dependency versions, but no compatibility verification has yet been recorded for the complete AGP/Kotlin/Gradle/JDK matrix. A green build is still required before the foundation can be called verified.
+- A documentation-only commit does not trigger the Android workflow because its push path filter is limited to `android-native/**` and the workflow file. No build result should be inferred from that documentation commit.
