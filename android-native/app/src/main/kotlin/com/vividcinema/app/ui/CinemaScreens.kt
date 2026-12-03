@@ -1,5 +1,8 @@
 package com.vividcinema.app.ui
 
+import android.content.Intent
+import android.net.Uri
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,6 +35,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
 import coil.compose.AsyncImage
 import com.vividcinema.app.data.catalog.CinemaTitle
 import com.vividcinema.app.data.catalog.NativeCatalogRepository
@@ -207,6 +211,8 @@ private fun PremiumContent(repository: NativePremiumRepository) {
     var membership by remember { mutableStateOf<NativeMembership?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(true) }
+    var country by remember { mutableStateOf("GH") }
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     LaunchedEffect(repository) {
         try { membership = repository.membership() }
@@ -225,8 +231,30 @@ private fun PremiumContent(repository: NativePremiumRepository) {
             if (it.active) Text("Plan: " + it.planId + " · " + it.renewalMode)
         }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        OutlinedTextField(country, { value -> country = value.uppercase().filter(Char::isLetter).take(2) },
+            label = { Text("Billing country (2-letter code)") }, singleLine = true)
+        Button(onClick = {
+            scope.launch {
+                loading = true; error = null
+                try {
+                    val url = repository.startCheckout(country, "mobile_money")
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                } catch (e: Exception) { error = e.message ?: "Checkout could not be started." }
+                finally { loading = false }
+            }
+        }, enabled = !loading && country.length == 2) { Text("Subscribe with mobile money") }
+        Button(onClick = {
+            scope.launch {
+                loading = true; error = null
+                try {
+                    val url = repository.startCheckout(country, "card")
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                } catch (e: Exception) { error = e.message ?: "Checkout could not be started." }
+                finally { loading = false }
+            }
+        }, enabled = !loading && country.length == 2) { Text("Subscribe with card") }
         Button(onClick = { scope.launch { loading = true; error = null; try { membership = repository.membership() } catch (e: Exception) { error = e.message } finally { loading = false } } }) { Text("Refresh membership") }
-        Text("To subscribe or manage billing, use the secure Vivid account page.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Checkout opens on Paystack's secure payment page. Your membership is confirmed by Vivid's server after payment verification.", color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
