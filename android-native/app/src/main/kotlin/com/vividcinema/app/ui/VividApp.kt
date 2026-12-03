@@ -95,7 +95,7 @@ fun VividApp(
             profileCheckComplete = true
         } else {
             profileCheckComplete = false
-            activeProfileId = profileRepository.restoreProfileSession()
+            activeProfileId = runCatching { profileRepository.restoreProfileSession() }.getOrNull()
             profileCheckComplete = true
         }
     }
