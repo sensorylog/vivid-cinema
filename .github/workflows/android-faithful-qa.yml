@@ -1,0 +1,127 @@
+name: Vivid Android Faithful UI QA (no release)
+
+on:
+  push:
+    branches:
+      - fix/android-capacitor-faithful-vivid
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vivid-android-faithful-qa
+  cancel-in-progress: true
+
+jobs:
+  build-and-smoke-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install dependencies
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+        run: npm ci --no-audit --no-fund
+
+      - name: Run the complete web regression suite and syntax checks
+        run: |
+          npm test
+          npm run check:syntax
+
+      - name: Generate the Capacitor Android project
+        run: npx cap add android
+
+      - name: Bundle the actual Vivid website and sync Capacitor
+        run: npm run cap:sync
+
+      - name: Configure the existing Vivid native bridges
+        run: node automation/configure-android-native-project.mjs
+
+      - name: Apply the official Vivid launcher icon
+        run: node automation/apply-android-icon.mjs
+
+      - name: Build the debug APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x android/gradlew
+          cd android
+          ./gradlew --no-daemon assembleDebug
+          cd ..
+          mkdir -p release-output
+          cp android/app/build/outputs/apk/debug/app-debug.apk release-output/Vivid-Cinema-Android-QA.apk
+          apksigner_path="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner -print -quit)"
+          aapt_path="$(find "$ANDROID_HOME/build-tools" -type f -name aapt -print -quit)"
+          test -n "$apksigner_path"
+          test -n "$aapt_path"
+          "$apksigner_path" verify --verbose release-output/Vivid-Cinema-Android-QA.apk
+          "$aapt_path" dump badging release-output/Vivid-Cinema-Android-QA.apk | grep -F "package: name='com.vividcinema.app'"
+          echo "APK package identity verified: com.vividcinema.app"
+          sha256sum release-output/Vivid-Cinema-Android-QA.apk > release-output/SHA256SUMS.txt
+
+      - name: Verify the official Vivid launcher icon is embedded
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="release-output/Vivid-Cinema-Android-QA.apk"
+          expected="$(sha256sum icons/vivid-icon-180.png | cut -d ' ' -f 1)"
+          actual="$(unzip -p "$apk" res/drawable-nodpi-v4/vivid_icon_foreground.png | sha256sum | cut -d ' ' -f 1)"
+          test "$actual" = "$expected"
+          unzip -l "$apk" | grep -q 'res/mipmap-anydpi-v26/ic_launcher.xml'
+          echo "Official Vivid Cinema adaptive icon verified."
+
+      - name: Install, launch and resume on Android 15 emulator
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            apk="release-output/Vivid-Cinema-Android-QA.apk"
+            adb install -r "$apk"
+            launch="$(adb shell am start -W -n com.vividcinema.app/.MainActivity)"
+            printf '%s\\n' "$launch"
+            printf '%s' "$launch" | grep -q "Status: ok"
+            sleep 15
+            pid="$(adb shell pidof com.vividcinema.app | tr -d '\\r')"
+            test -n "$pid"
+            adb logcat -d --pid="$pid" > "$RUNNER_TEMP/vivid-android-emulator.log"
+            if grep -E "FATAL EXCEPTION|Fatal signal|Process: com\\.vividcinema\\.app" "$RUNNER_TEMP/vivid-android-emulator.log"; then
+              echo "Vivid Cinema crashed during Android emulator startup."
+              exit 1
+            fi
+            adb shell input keyevent KEYCODE_HOME
+            sleep 2
+            adb shell am start -W -n com.vividcinema.app/.MainActivity | grep -q "Status: ok"
+            sleep 3
+            test -n "$(adb shell pidof com.vividcinema.app | tr -d '\\r')"
+            echo "Android emulator install, launch, background and resume smoke test passed."
+
+      - name: Upload the QA APK (no release or deployment)
+        uses: actions/upload-artifact@v4
+        with:
+          name: vivid-cinema-faithful-android-qa
+          path: |
+            release-output/Vivid-Cinema-Android-QA.apk
+            release-output/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
