@@ -57,6 +57,10 @@ export async function requireProfileUser(request, env) {
     const claims = await verifyFirebaseIdToken(match[1], services.projectId, services.serviceAccount);
     return { ...services, user: claims };
   } catch (error) {
+    if (error instanceof AnimePremiumError) throw error;
+    if (request.headers.get("X-Vivid-Client") === "android-native") {
+      throw new AnimePremiumError(403, error?.code || "native-app-check-invalid", "This Android app could not be verified. Update Vivid and try again.");
+    }
     throw new AnimePremiumError(401, error?.code || "invalid-id-token", "Your Vivid sign-in needs refreshing. Please sign in again.");
   }
 }
