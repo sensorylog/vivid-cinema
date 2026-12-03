@@ -15,7 +15,7 @@ The Downloads screen is intentionally Netflix-inspired, with a premium dark cine
 - SQLite job metadata and AES-GCM encrypted source credentials backed by Android Keystore.
 - HTTPS allowlisting, redirect validation, HTTP Range resume and optional SHA-256 verification.
 - Private app storage and user-selected Storage Access Framework destination.
-- Premium Media3 offline movie player for completed files: seeking, elapsed/total time, 10-second rewind, 30-second forward, playback speed, audio/subtitle track selection where present, immersive fullscreen, clear playback errors, and playback-position persistence scoped to the active profile.
+- Premium Media3 offline movie player for completed files: seeking, elapsed/total time, 10-second rewind, 30-second forward, playback speed, audio/subtitle track selection where present, external SRT/VTT/ASS/SSA subtitle loading, immersive tap-to-exit fullscreen, clear playback errors, and playback-position persistence scoped to the active profile.
 - Netflix-inspired Downloads library UI with clean status labels, progress and pause/resume/retry/remove/play controls.
 - Pinned libtorrent4j 2.1.0-39 core and Android native artifacts for ARM64, ARMv7 and x86_64 emulator builds.
 - Native session adapter with explicit offline-authorization gate, safe per-content staging paths, magnet ingestion, start/pause/resume/stop lifecycle, and pause-on-completion so completed transfers do not silently remain active for upload.
@@ -30,7 +30,7 @@ The Downloads screen is intentionally Netflix-inspired, with a premium dark cine
 - Implement torrent metadata acquisition, file listing, video-only selection, sequential playback prioritization, pause/resume/cancel/retry and integrity verification.
 - Build the title/movie/TV/season/episode download entry points against a rights-cleared provider catalogue.
 - Implement Media3 offline HLS/DASH with provider authorization and any required offline DRM licence.
-- Validate offline playback on real movie and TV files, including external subtitle support and playback-position restoration after process death. Next-episode auto-advance still needs episode identity/order metadata in the authorized provider and download queue.
+- Validate offline playback on real movie and TV files, including embedded and external subtitle support, subtitle permission persistence, and playback-position restoration after process death. Next-episode auto-advance still needs episode identity/order metadata in the authorized provider and download queue.
 - Validate low storage, network loss, battery saver, SAF permission revocation, Android 14+ UIDT and foreground-service lifecycle constraints.
 
 ## Discovery and rights boundary
