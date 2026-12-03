@@ -29,6 +29,7 @@ data class AdaptiveDownloadSnapshot(
     val profileId: String,
     val contentId: String,
     val releaseId: String,
+    val mimeType: String,
     val uri: Uri,
     val state: Int,
     val percent: Int
@@ -116,6 +117,7 @@ object NativeAdaptiveDownloadRuntime {
                 profileId = parts.getOrNull(1).orEmpty(),
                 contentId = parts.getOrNull(0).orEmpty(),
                 releaseId = parts.getOrNull(2).orEmpty().ifBlank { "default" },
+                mimeType = download.request.mimeType.orEmpty(),
                 uri = download.request.uri,
                 state = download.state,
                 percent = download.percentDownloaded.toInt().coerceIn(0, 100)
