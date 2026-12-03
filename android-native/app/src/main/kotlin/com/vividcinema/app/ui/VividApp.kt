@@ -106,6 +106,8 @@ fun VividApp(
     var profileCheckComplete by remember(user?.uid) { mutableStateOf(false) }
     var guestMode by remember { mutableStateOf(false) }
     var entryChoice by remember { mutableStateOf<String?>(null) }
+    var returnToGuest by remember { mutableStateOf(false) }
+    var pendingGuestTitle by remember { mutableStateOf<com.vividcinema.app.data.catalog.CinemaTitle?>(null) }
 
     DisposableEffect(authRepository) {
         if (authRepository == null) {
@@ -134,19 +136,19 @@ fun VividApp(
         when {
             guestMode -> if (catalogRepository == null) ConfigurationScreen("The Vivid catalogue is temporarily unavailable.") else GuestCinemaScreen(
                 catalog = catalogRepository,
-                onSignIn = { guestMode = false; entryChoice = "sign-in" },
-                onCreateAccount = { guestMode = false; entryChoice = "create-account" }
+                onSignIn = { title -> pendingGuestTitle = title; returnToGuest = true; guestMode = false; entryChoice = "sign-in" },
+                onCreateAccount = { title -> pendingGuestTitle = title; returnToGuest = true; guestMode = false; entryChoice = "create-account" }
             )
             user == null && entryChoice == null -> WelcomeScreen(
                 catalog = catalogRepository,
-                onSignIn = { entryChoice = "sign-in" },
-                onCreateAccount = { entryChoice = "create-account" },
+                onSignIn = { returnToGuest = false; entryChoice = "sign-in" },
+                onCreateAccount = { returnToGuest = false; entryChoice = "create-account" },
                 onGuest = { guestMode = true }
             )
             authRepository == null -> ConfigurationScreen(
                 message = configurationError ?: "Native account services are not configured."
             )
-            user == null -> AuthScreen(authRepository, googleSignInRepository, entryChoice == "create-account")
+            user == null -> AuthScreen(authRepository, googleSignInRepository, entryChoice == "create-account", onBack = { guestMode = returnToGuest; returnToGuest = false; entryChoice = null })
             user?.isEmailVerified != true -> VerificationScreen(authRepository, user!!) { authRefreshKey++ }
             profileRepository == null || catalogRepository == null || libraryRepository == null || premiumRepository == null ->
                 ConfigurationScreen("The secure Vivid services could not be initialized.")
@@ -161,6 +163,7 @@ fun VividApp(
                 library = libraryRepository,
                 premium = premiumRepository,
                 downloads = downloadRepository,
+                initialTitle = pendingGuestTitle,
                 profileRepository = profileRepository,
                 onSwitchProfile = { activeProfile = null },
                 onProfileChanged = {
@@ -173,6 +176,7 @@ fun VividApp(
                     activeProfile = null
                     authRepository.signOut()
                     entryChoice = null
+                    pendingGuestTitle = null
                 }
             )
         }
@@ -189,7 +193,7 @@ private fun BrandHeader(subtitle: String) {
 }
 
 @Composable
-private fun AuthScreen(repository: FirebaseAuthRepository, googleSignInRepository: GoogleSignInRepository?, createAccountFirst: Boolean = false) {
+private fun AuthScreen(repository: FirebaseAuthRepository, googleSignInRepository: GoogleSignInRepository?, createAccountFirst: Boolean = false, onBack: () -> Unit = {}) {
     var mode by remember(createAccountFirst) { mutableStateOf(if (createAccountFirst) AuthMode.CREATE_ACCOUNT else AuthMode.SIGN_IN) }
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
@@ -203,6 +207,7 @@ private fun AuthScreen(repository: FirebaseAuthRepository, googleSignInRepositor
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 26.dp, vertical = 34.dp),
         verticalArrangement = Arrangement.Center
     ) {
+        TextButton(onClick = onBack) { Text("‹ Back") }
         BrandHeader(
             when (mode) {
                 AuthMode.SIGN_IN -> "Your stories. Your screen. Your Vivid."
