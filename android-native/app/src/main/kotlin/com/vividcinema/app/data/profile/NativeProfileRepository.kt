@@ -232,6 +232,8 @@ class NativeProfileRepository(
         avatarId: String,
         isKids: Boolean = false,
         kidsAgeBand: String = "older",
+        kidsSearchEnabled: Boolean? = null,
+        kidsAutoplayEnabled: Boolean? = null,
         blockedGenreIds: List<Int>? = null,
         blockedTitles: List<String>? = null,
         allowUnrated: Boolean? = null,
@@ -247,6 +249,8 @@ class NativeProfileRepository(
             .put("avatarSource", when { !avatarData.isNullOrBlank() -> "upload"; !avatarUrl.isNullOrBlank() -> "google"; else -> "collection" })
             .put("isKids", isKids)
             .put("kidsAgeBand", kidsAgeBand)
+        kidsSearchEnabled?.let { body.put("kidsSearchEnabled", it) }
+        kidsAutoplayEnabled?.let { body.put("kidsAutoplayEnabled", it) }
         blockedGenreIds?.let { body.put("blockedGenreIds", JSONArray(it)) }
         blockedTitles?.let { body.put("blockedTitles", JSONArray(it)) }
         allowUnrated?.let { body.put("allowUnrated", it) }
