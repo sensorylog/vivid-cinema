@@ -20,7 +20,9 @@ android {
         val firebaseProjectId = providers.gradleProperty("VIVID_FIREBASE_PROJECT_ID").orElse(providers.environmentVariable("VIVID_FIREBASE_PROJECT_ID")).getOrElse("")
         // The same public TMDB key is already shipped by the website config. Override it locally/CI if rotated.
         val tmdbApiKey = providers.gradleProperty("VIVID_TMDB_API_KEY").orElse(providers.environmentVariable("VIVID_TMDB_API_KEY")).getOrElse("6a46c44a2b36f3b6c206e5f19cafa558")
+        val googleWebClientId = providers.gradleProperty("VIVID_GOOGLE_WEB_CLIENT_ID").orElse(providers.environmentVariable("VIVID_GOOGLE_WEB_CLIENT_ID")).getOrElse("")
         buildConfigField("String", "TMDB_API_KEY", "\"$tmdbApiKey\"")
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
         buildConfigField("String", "FIREBASE_API_KEY", "\"$firebaseApiKey\"")
         buildConfigField("String", "FIREBASE_APP_ID", "\"$firebaseAppId\"")
         buildConfigField("String", "FIREBASE_PROJECT_ID", "\"$firebaseProjectId\"")
@@ -67,6 +69,9 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.coil.compose)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services)
+    implementation(libs.googleid)
 
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
