@@ -109,6 +109,54 @@ class NativeDownloadRepository(private val context: Context) {
         return id
     }
 
+    suspend fun exportTorrentFile(profileId: String, jobId: String, fileIndex: Int): String = withContext(Dispatchers.IO) {
+        val transfer = torrentEngine.snapshots(profileId).firstOrNull { it.id == jobId }
+            ?: throw IllegalArgumentException("This download is not in the active profile.")
+        val media = transfer.files.firstOrNull { it.index == fileIndex && it.selected }
+            ?: throw IllegalArgumentException("The selected video file is unavailable.")
+        val sourceFile = Uri.parse(media.localUri).path?.let(::File)
+            ?: throw IllegalStateException("The saved video file could not be located.")
+        val stagingRoot = File(context.filesDir, "native-transfers").canonicalFile
+        val canonicalSource = sourceFile.canonicalFile
+        require(canonicalSource.toPath().startsWith(stagingRoot.toPath()) && canonicalSource.isFile) {
+            "The saved video file is outside Vivid's offline storage."
+        }
+        val tree = destination() ?: return@withContext canonicalSource.toURI().toString()
+        val treeUri = tree
+        val parent = DocumentsContract.buildDocumentUriUsingTree(treeUri, DocumentsContract.getTreeDocumentId(treeUri))
+        val extension = canonicalSource.extension.lowercase()
+        val mime = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension)
+            ?: "application/octet-stream"
+        val created = DocumentsContract.createDocument(context.contentResolver, parent, mime, canonicalSource.name)
+            ?: throw IllegalStateException("The selected folder could not create this file.")
+        try {
+            context.contentResolver.openOutputStream(created, "w")?.use { output ->
+                FileInputStream(canonicalSource).use { input -> input.copyTo(output, 1024 * 1024) }
+            } ?: throw IllegalStateException("The selected folder is no longer writable.")
+            val copied = context.contentResolver.openInputStream(created)?.use { input ->
+                val digest = MessageDigest.getInstance("SHA-256")
+                val buffer = ByteArray(128 * 1024)
+                var count = 0L
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    digest.update(buffer, 0, read)
+                    count += read
+                }
+                count to digest.digest().joinToString("") { "%02x".format(it) }
+            } ?: throw IllegalStateException("Vivid could not verify the copied video.")
+            val originalHash = MessageDigest.getInstance("SHA-256").digest(FileInputStream(canonicalSource).use { it.readBytes() })
+                .joinToString("") { "%02x".format(it) }
+            require(copied.first == canonicalSource.length() && copied.second == originalHash) {
+                "The copied video did not pass its integrity check."
+            }
+            created.toString()
+        } catch (error: Exception) {
+            runCatching { context.contentResolver.delete(created, null, null) }
+            throw error
+        }
+    }
+
     fun jobs(): List<NativeDownloadJob> = db.all()
     fun setDestination(treeUri: Uri) {
         context.contentResolver.takePersistableUriPermission(treeUri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
