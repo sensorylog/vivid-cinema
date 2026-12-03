@@ -423,8 +423,8 @@ private fun ProfileContent(profile: NativeProfile, onSwitchProfile: () -> Unit, 
 @Composable
 fun GuestCinemaScreen(
     catalog: NativeCatalogRepository,
-    onSignIn: () -> Unit,
-    onCreateAccount: () -> Unit
+    onSignIn: (CinemaTitle?) -> Unit,
+    onCreateAccount: (CinemaTitle?) -> Unit
 ) {
     var tab by remember { mutableStateOf("Home") }
     var trending by remember { mutableStateOf<List<CinemaTitle>>(emptyList()) }
@@ -487,7 +487,7 @@ fun GuestCinemaScreen(
                 Text("VIVID", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge, letterSpacing = 3.sp)
                 Text("CINEMA · GUEST", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
             }
-            TextButton(onClick = onSignIn) { Text("Sign in") }
+            TextButton(onClick = { onSignIn(null) }) { Text("Sign in") }
         }
         when (tab) {
             "Search" -> Column(Modifier.weight(1f)) {
@@ -516,8 +516,8 @@ fun GuestCinemaScreen(
             "Join" -> Column(Modifier.weight(1f).padding(24.dp), verticalArrangement = Arrangement.Center) {
                 Text("Make Vivid yours.", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
                 Text("Create a free account to keep your favourites, watchlist and viewing progress together. Anime Premium is optional.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Button(onClick = onCreateAccount, modifier = Modifier.fillMaxWidth()) { Text("Create your free account") }
-                TextButton(onClick = onSignIn) { Text("Already a member? Sign in") }
+                Button(onClick = { onCreateAccount(null) }, modifier = Modifier.fillMaxWidth()) { Text("Create your free account") }
+                TextButton(onClick = { onSignIn(null) }) { Text("Already a member? Sign in") }
             }
             else -> {
                 LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 12.dp)) {
@@ -559,8 +559,8 @@ fun GuestCinemaScreen(
         onDismissRequest = { showJoinPrompt = false },
         title = { Text("Keep your Vivid favourites") },
         text = { Text(if (selectedTitle?.isAnime == true) "Anime Premium is required for this collection. Sign in to check your membership or join Vivid to subscribe. You can keep browsing as a guest." else "Create a free account or sign in to save this title and sync your personal library. You can keep browsing as a guest.") },
-        confirmButton = { TextButton(onClick = { showJoinPrompt = false; onCreateAccount() }) { Text("Create account") } },
-        dismissButton = { TextButton(onClick = { showJoinPrompt = false; onSignIn() }) { Text("Sign in") } }
+        confirmButton = { TextButton(onClick = { showJoinPrompt = false; onCreateAccount(selectedTitle) }) { Text("Create account") } },
+        dismissButton = { TextButton(onClick = { showJoinPrompt = false; onSignIn(selectedTitle) }) { Text("Sign in") } }
     )
 }
 
