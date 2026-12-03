@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.lazy.LazyColumn
@@ -132,8 +133,8 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
                     } catch (e: Exception) { premiumGateMessage = e.message ?: "Vivid could not verify your Anime Premium membership." }
                 } else playingTitle = title
             },
-            onSave = { library.addToWatchLater(profile.id, title); refresh++ },
-            onFavorite = { library.addFavorite(profile.id, title); refresh++ },
+            onSave = { downloadScope.launch { library.addToWatchLater(profile.id, title); refresh++ } },
+            onFavorite = { downloadScope.launch { library.addFavorite(profile.id, title); refresh++ } },
             onDownload = { requestDownload(title) }
         )
         return
