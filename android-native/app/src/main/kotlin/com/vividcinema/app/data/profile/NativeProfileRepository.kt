@@ -1,6 +1,7 @@
 package com.vividcinema.app.data.profile
 
 import android.util.Base64
+import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
@@ -12,6 +13,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.SecureRandom
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
 
@@ -21,7 +23,11 @@ data class NativeProfile(
     val avatarId: String,
     val hasPin: Boolean,
     val isKids: Boolean,
-    val isOwner: Boolean
+    val isOwner: Boolean,
+    val kidsAgeBand: String = "",
+    val movieRatingLimit: String = "NC-17",
+    val tvRatingLimit: String = "TV-MA",
+    val blockedGenreIds: List<Int> = emptyList()
 )
 
 class ProfileApiException(
@@ -34,7 +40,8 @@ class ProfileApiException(
 class NativeProfileRepository(
     private val authRepository: FirebaseAuthRepository,
     private val sessionStore: ProfileSessionStore,
-    private val firestore: FirebaseFirestore
+    private val firestore: FirebaseFirestore,
+    private val appCheck: FirebaseAppCheck
 ) {
     suspend fun fetchProfiles(): List<NativeProfile> {
         ensureOwnerProfile()
@@ -45,9 +52,6 @@ class NativeProfileRepository(
                 val item = profiles.optJSONObject(index) ?: continue
                 val id = item.optString("id")
                 if (!PROFILE_ID.matches(id)) continue
-                // Kids profiles are intentionally not offered while Vivid's
-                // Kids Mode product switch is disabled. Server rules remain final.
-                if (item.optBoolean("isKids")) continue
                 add(
                     NativeProfile(
                         id = id,
@@ -55,7 +59,13 @@ class NativeProfileRepository(
                         avatarId = item.optString("avatarId", "aurora"),
                         hasPin = item.optBoolean("hasPin"),
                         isKids = item.optBoolean("isKids"),
-                        isOwner = item.optBoolean("isOwner")
+                        isOwner = item.optBoolean("isOwner"),
+                        kidsAgeBand = item.optString("kidsAgeBand"),
+                        movieRatingLimit = item.optString("movieRatingLimit", "NC-17"),
+                        tvRatingLimit = item.optString("tvRatingLimit", "TV-MA"),
+                        blockedGenreIds = item.optJSONArray("blockedGenreIds")?.let { array ->
+                            buildList { for (i in 0 until array.length()) add(array.optInt(i)) }
+                        }.orEmpty()
                     )
                 )
             }
@@ -98,6 +108,64 @@ class NativeProfileRepository(
             "updatedAt" to timestamp
         )
         reference.set(owner).await()
+    }
+
+    suspend fun createProfile(name: String, avatarId: String, isKids: Boolean = false, kidsAgeBand: String = "older"): NativeProfile {
+        require(name.trim().isNotEmpty() && name.trim().length <= 48)
+        val body = JSONObject()
+            .put("name", name.trim())
+            .put("avatarId", avatarId)
+            .put("avatarSource", "collection")
+            .put("isKids", isKids)
+            .put("kidsAgeBand", kidsAgeBand)
+        val response = request("/api/profiles", "POST", body)
+        val profile = response.optJSONObject("profile") ?: error("Vivid did not return the new profile.")
+        return NativeProfile(
+            id = profile.getString("id"),
+            name = profile.optString("name"),
+            avatarId = profile.optString("avatarId", "aurora"),
+            hasPin = false,
+            isKids = profile.optBoolean("isKids"),
+            isOwner = profile.optBoolean("isOwner"),
+            kidsAgeBand = profile.optString("kidsAgeBand"),
+            movieRatingLimit = profile.optString("movieRatingLimit", "PG"),
+            tvRatingLimit = profile.optString("tvRatingLimit", "TV-PG"),
+            blockedGenreIds = profile.optJSONArray("blockedGenreIds")?.let { a -> buildList { for (i in 0 until a.length()) add(a.optInt(i)) } }.orEmpty()
+        )
+    }
+
+    suspend fun updateProfile(profile: NativeProfile, name: String, avatarId: String) {
+        require(name.trim().isNotEmpty() && name.trim().length <= 48)
+        request("/api/profiles/update", "PATCH", JSONObject()
+            .put("profileId", profile.id).put("name", name.trim()).put("avatarId", avatarId))
+    }
+
+    suspend fun deleteProfile(profileId: String) {
+        request("/api/profiles/delete", "DELETE", JSONObject().put("profileId", profileId))
+    }
+
+    suspend fun setPin(profile: NativeProfile, newPin: String, currentPin: String? = null) {
+        require(PIN.matches(newPin)) { "A profile PIN must contain four digits." }
+        val details = JSONObject()
+        if (profile.hasPin) {
+            require(currentPin != null && PIN.matches(currentPin)) { "Enter the current four-digit PIN first." }
+            val challenge = profilePinRequest("challenge", profile.id)
+            details.put("currentPinHash", derivePinHash(currentPin, decodeSalt(challenge.optString("pinSalt")), challenge.optInt("iterations")))
+        }
+        val salt = ByteArray(PIN_SALT_BYTES).also { SecureRandom().nextBytes(it) }
+        val encodedSalt = Base64.encodeToString(salt, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+        val hash = derivePinHash(newPin, salt, PIN_ITERATIONS)
+        details.put("pinSalt", encodedSalt).put("pinHash", hash).put("iterations", PIN_ITERATIONS)
+        val activeId = authRepository.currentUser?.getIdTokenResult(false)?.await()?.claims?.get("profileId")
+        details.put("openSession", activeId == profile.id)
+        profilePinRequest("set", profile.id, details)
+    }
+
+    suspend fun removePin(profile: NativeProfile, currentPin: String) {
+        require(PIN.matches(currentPin)) { "Enter the current four-digit PIN." }
+        val challenge = profilePinRequest("challenge", profile.id)
+        val hash = derivePinHash(currentPin, decodeSalt(challenge.optString("pinSalt")), challenge.optInt("iterations"))
+        profilePinRequest("remove", profile.id, JSONObject().put("currentPinHash", hash))
     }
 
     suspend fun selectProfile(profile: NativeProfile, pin: String? = null): String {
@@ -222,6 +290,8 @@ class NativeProfileRepository(
                 useCaches = false
                 setRequestProperty("Accept", "application/json")
                 setRequestProperty("Authorization", "Bearer $token")
+                setRequestProperty("X-Vivid-Client", "android-native")
+                setRequestProperty("X-Firebase-AppCheck", appCheck.getAppCheckToken(false).await().token)
                 if (body != null) {
                     doOutput = true
                     setRequestProperty("Content-Type", "application/json; charset=utf-8")
@@ -280,6 +350,7 @@ class NativeProfileRepository(
         const val READ_TIMEOUT_MS = 15_000
         const val PIN_SALT_BYTES = 16
         const val PIN_HASH_BITS = 256
+        const val PIN_ITERATIONS = 600000
         val PROFILE_ID = Regex("^[A-Za-z0-9_-]{1,64}$")
         val PIN = Regex("^\\d{4}$")
     }
