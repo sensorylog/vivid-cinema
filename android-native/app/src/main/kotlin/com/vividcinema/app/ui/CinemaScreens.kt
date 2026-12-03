@@ -67,10 +67,11 @@ private enum class CinemaTab(val label: String) { HOME("Home"), SEARCH("Search")
 @Composable
 fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository, library: NativeLibraryRepository,
     premium: NativePremiumRepository, downloads: NativeDownloadRepository, profileRepository: NativeProfileRepository,
+    initialTitle: CinemaTitle? = null,
     onSwitchProfile: () -> Unit, onSignOut: () -> Unit, onProfileChanged: () -> Unit) {
     var tab by remember { mutableStateOf(CinemaTab.HOME) }
     var refresh by remember { mutableStateOf(0) }
-    var selectedTitle by remember { mutableStateOf<CinemaTitle?>(null) }
+    var selectedTitle by remember(initialTitle) { mutableStateOf<CinemaTitle?>(initialTitle) }
     var playingTitle by remember { mutableStateOf<CinemaTitle?>(null) }
     var playbackSeason by remember { mutableStateOf(1) }
     var playbackEpisode by remember { mutableStateOf(1) }
