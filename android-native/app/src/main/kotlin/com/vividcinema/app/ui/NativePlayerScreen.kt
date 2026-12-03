@@ -66,10 +66,11 @@ fun NativePlayerScreen(title: CinemaTitle, onBack: () -> Unit) {
     var statusTwo by remember { mutableStateOf("Choose a server to begin playback.") }
     var reloadOne by remember { mutableStateOf(0) }
     var reloadTwo by remember { mutableStateOf(0) }
+    var playerTwoStarted by remember { mutableStateOf(false) }
     val season = seasonText.toIntOrNull()?.coerceIn(1, 100) ?: 1
     val episode = episodeText.toIntOrNull()?.coerceIn(1, 10000) ?: 1
     val urlOne = remember(title.id, title.mediaType, serverOne, season, episode) { buildPlayerOneUrl(serverOne, title, season, episode) }
-    val urlTwo = remember(title.id, title.mediaType, serverTwo, season, episode, activeTab) { if (activeTab == NativePlayerTab.PLAYER_TWO) buildPlayerTwoUrl(serverTwo, title, season, episode) else "" }
+    val urlTwo = remember(title.id, title.mediaType, serverTwo, season, episode, activeTab, playerTwoStarted) { if (activeTab == NativePlayerTab.PLAYER_TWO && playerTwoStarted) buildPlayerTwoUrl(serverTwo, title, season, episode) else "" }
     BackHandler { onBack() }
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -100,15 +101,19 @@ fun NativePlayerScreen(title: CinemaTitle, onBack: () -> Unit) {
             }
             val servers = if (activeTab == NativePlayerTab.PLAYER_ONE) PLAYER_ONE_SERVERS else PLAYER_TWO_SERVERS
             val selected = if (activeTab == NativePlayerTab.PLAYER_ONE) serverOne else serverTwo
+            if (activeTab == NativePlayerTab.PLAYER_TWO && !playerTwoStarted) {
+                Button(onClick = { playerTwoStarted = true; statusTwo = "Loading Player 2…" }, modifier = Modifier.fillMaxWidth()) { Text("Start playback") }
+            }
             servers.chunked(2).forEach { pair ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     pair.forEach { item ->
+                        val blocked = activeTab == NativePlayerTab.PLAYER_TWO && title.id == 1477104L && item.id in setOf("cinesrc", "vidfast")
                         val click = {
                             if (activeTab == NativePlayerTab.PLAYER_ONE) { serverOne = item.id; statusOne = "Loading " + item.name + "…" }
-                            else { serverTwo = item.id; statusTwo = "Loading " + item.name + "…" }
+                            else { serverTwo = item.id; playerTwoStarted = true; statusTwo = "Loading " + item.name + "…" }
                         }
-                        if (selected == item.id) Button(onClick = click, modifier = Modifier.weight(1f)) { Text(item.name) }
-                        else OutlinedButton(onClick = click, modifier = Modifier.weight(1f)) { Text(item.name) }
+                        if (selected == item.id) Button(onClick = click, enabled = !blocked, modifier = Modifier.weight(1f)) { Text(if (blocked) item.name + " · unavailable" else item.name) }
+                        else OutlinedButton(onClick = click, enabled = !blocked, modifier = Modifier.weight(1f)) { Text(if (blocked) item.name + " · unavailable" else item.name) }
                     }
                     if (pair.size == 1) Box(Modifier.weight(1f))
                 }
