@@ -136,10 +136,15 @@ class NativeDownloadRepository(
 
     fun pauseTorrent(id: String) = torrentEngine.pause(id)
 
-    fun resumeTorrent(id: String) {
+    suspend fun resumeTorrent(id: String) {
+        val transfer = torrentEngine.snapshots().firstOrNull { it.id == id }
+            ?: throw IllegalArgumentException("This download is no longer available.")
+        val renewed = (authorization ?: error("Secure offline downloads are unavailable."))
+            .authorize(transfer.contentId, transfer.profileId)
+        require(renewed.sourceType == "magnet") { "The provider no longer offers this torrent source." }
         torrentEngine.restore()
         startTorrentService()
-        torrentEngine.resume(id)
+        torrentEngine.resume(id, renewed.grant, renewed.expiresAtEpochMs)
     }
 
     fun cancelTorrent(id: String) = torrentEngine.cancel(id)
