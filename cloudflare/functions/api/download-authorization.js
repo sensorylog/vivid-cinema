@@ -164,8 +164,8 @@ export async function onRequestPost({ request, env }) {
 
     const { db, projectId, serviceAccount } = getPremiumServices(env);
     const claims = await verifyFirebaseIdToken(match[1], projectId, serviceAccount);
-    await enforceRateLimit(db, claims.uid, "offline-download", 120, 60 * 60 * 1000);
     if (claims.email_verified !== true) throw new AnimePremiumError(403, "email-not-verified", "Verify your Vivid email before downloading.");
+    await enforceRateLimit(db, claims.uid, "offline-download", 120, 60 * 60 * 1000);
     const raw = await request.text();
     if (raw.length > MAX_BODY_BYTES) throw new AnimePremiumError(413, "request-too-large", "The download request is too large.");
     let body;
