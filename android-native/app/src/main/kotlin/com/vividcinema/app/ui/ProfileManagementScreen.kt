@@ -71,7 +71,16 @@ fun ProfileManagementScreen(activeProfile: NativeProfile, repository: NativeProf
                     Text(profile.name + if (profile.isKids) " · Kids" else if (profile.isOwner) " · Main" else "",
                         style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     if (!activeProfile.isKids) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        TextButton(onClick = { selected = profile; name = profile.name; avatarId = profile.avatarId; action = ProfileAction.EDIT; error = null }) { Text("Edit") }
+                        TextButton(onClick = {
+                            selected = profile
+                            name = profile.name
+                            avatarId = profile.avatarId
+                            ageBand = profile.kidsAgeBand.ifBlank { "older" }
+                            kidsSearchEnabled = profile.kidsSearchEnabled
+                            kidsAutoplayEnabled = profile.kidsAutoplayEnabled
+                            action = ProfileAction.EDIT
+                            error = null
+                        }) { Text("Edit") }
                         TextButton(onClick = { selected = profile; currentPin = ""; newPin = ""; action = if (profile.hasPin) ProfileAction.PIN else ProfileAction.PIN; error = null }) { Text(if (profile.hasPin) "Change PIN" else "Set PIN") }
                         if (profile.hasPin) TextButton(onClick = { selected = profile; currentPin = ""; action = ProfileAction.REMOVE_PIN; error = null }) { Text("Remove PIN") }
                         if (!profile.isOwner) TextButton(onClick = { selected = profile; action = ProfileAction.DELETE; error = null }) { Text("Delete") }
