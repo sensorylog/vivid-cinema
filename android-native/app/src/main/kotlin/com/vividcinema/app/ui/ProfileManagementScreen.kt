@@ -260,7 +260,6 @@ fun ProfileManagementScreen(activeProfile: NativeProfile, repository: NativeProf
                                         tvRatingLimit = tvRatingLimit, onTvRating = { tvRatingLimit = it },
                                         blockedGenreIds = blockedGenreIds, onBlockedGenres = { blockedGenreIds = it },
                                         blockedTitlesText = blockedTitlesText, onBlockedTitles = { blockedTitlesText = it },
-                                        allowUnrated = allowUnrated, onAllowUnrated = { allowUnrated = it },
                                         kidsSearchEnabled = kidsSearchEnabled, onKidsSearch = { kidsSearchEnabled = it },
                                         kidsAutoplayEnabled = kidsAutoplayEnabled, onKidsAutoplay = { kidsAutoplayEnabled = it }
                                     )
