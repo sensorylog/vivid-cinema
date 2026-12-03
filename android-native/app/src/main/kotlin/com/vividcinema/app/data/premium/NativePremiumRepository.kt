@@ -1,0 +1,61 @@
+package com.vividcinema.app.data.premium
+
+import com.google.firebase.appcheck.FirebaseAppCheck
+import com.google.firebase.auth.FirebaseAuth
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+
+data class NativeMembership(
+    val active: Boolean,
+    val status: String,
+    val planId: String,
+    val currency: String?,
+    val renewalMode: String,
+    val currentPeriodEnd: String?,
+    val cancelAtPeriodEnd: Boolean
+)
+
+class NativePremiumRepository(
+    private val auth: FirebaseAuth,
+    private val appCheck: FirebaseAppCheck
+) {
+    suspend fun membership(): NativeMembership = withContext(Dispatchers.IO) {
+        val user = auth.currentUser ?: error("Sign in to check your Vivid Premium membership.")
+        val idToken = user.getIdToken().await().token ?: error("Your Vivid sign-in needs refreshing.")
+        val appCheckToken = appCheck.getAppCheckToken(false).await().token
+        val connection = (URL(API_ORIGIN + "/api/anime-premium/membership").openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 10_000
+            readTimeout = 15_000
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("Authorization", "Bearer $idToken")
+            setRequestProperty("X-Vivid-Client", "android-native")
+            setRequestProperty("X-Firebase-AppCheck", appCheckToken)
+        }
+        try {
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            val root = runCatching { JSONObject(body) }.getOrElse { JSONObject() }
+            if (status !in 200..299 || !root.optBoolean("ok", false)) {
+                throw IllegalStateException(root.optString("message").ifBlank { "Vivid Premium status is unavailable." })
+            }
+            val data = root.optJSONObject("membership") ?: JSONObject()
+            NativeMembership(
+                active = data.optBoolean("active"),
+                status = data.optString("status", "inactive"),
+                planId = data.optString("planId", "monthly"),
+                currency = data.optString("currency").takeIf { it.isNotBlank() && it != "null" },
+                renewalMode = data.optString("renewalMode", "manual"),
+                currentPeriodEnd = data.optString("currentPeriodEnd").takeIf { it.isNotBlank() && it != "null" },
+                cancelAtPeriodEnd = data.optBoolean("cancelAtPeriodEnd")
+            )
+        } finally { connection.disconnect() }
+    }
+
+    private companion object { const val API_ORIGIN = "https://vivid-cinema.pages.dev" }
+}
