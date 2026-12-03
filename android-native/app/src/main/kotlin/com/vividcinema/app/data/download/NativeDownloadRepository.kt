@@ -85,8 +85,8 @@ class NativeDownloadRepository(private val context: Context) {
     fun resume(id: String) {
         val job = db.find(id) ?: return
         if (job.status == "completed") return
-        schedule(id)
         db.updateStatus(id, "queued", null)
+        schedule(id)
     }
     fun cancel(id: String) {
         work.cancelUniqueWork(workName(id))
@@ -118,7 +118,7 @@ class NativeDownloadRepository(private val context: Context) {
         val uri = source.destinationTreeUri?.let { tree ->
             val treeUri = Uri.parse(tree)
             val parentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, DocumentsContract.getTreeDocumentId(treeUri))
-            val mime = when (part.extension.lowercase()) { "mp4" -> "video/mp4"; "mkv" -> "video/x-matroska"; "webm" -> "video/webm"; else -> "application/octet-stream" }
+            val mime = when (source.fileName.substringAfterLast(".").lowercase()) { "mp4" -> "video/mp4"; "mkv" -> "video/x-matroska"; "webm" -> "video/webm"; else -> "application/octet-stream" }
             val created = DocumentsContract.createDocument(context.contentResolver, parentUri, mime, source.fileName)
                 ?: throw IllegalStateException("Could not create the file in the selected folder.")
             context.contentResolver.openOutputStream(created, "w")?.use { output -> FileInputStream(part).use { it.copyTo(output, 1024 * 1024) } }
@@ -238,7 +238,7 @@ class AuthorizedFileDownloadWorker(context: Context, params: WorkerParameters) :
     }
 }
 
-private class DownloadDb(context: Context) : android.database.sqlite.SQLiteOpenHelper(context, "vivid-downloads.db", null, 1) {
+internal class DownloadDb(context: Context) : android.database.sqlite.SQLiteOpenHelper(context, "vivid-downloads.db", null, 1) {
     override fun onCreate(db: android.database.sqlite.SQLiteDatabase) {
         db.execSQL("CREATE TABLE jobs (id TEXT PRIMARY KEY, content_id TEXT NOT NULL, title TEXT NOT NULL, file_name TEXT NOT NULL, host TEXT NOT NULL, status TEXT NOT NULL, downloaded INTEGER NOT NULL, total INTEGER NOT NULL, error TEXT, local_uri TEXT, updated_at INTEGER NOT NULL)")
     }
