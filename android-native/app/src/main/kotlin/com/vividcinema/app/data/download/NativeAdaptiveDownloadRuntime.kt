@@ -5,13 +5,17 @@ import android.net.Uri
 import com.vividcinema.app.R
 import androidx.core.app.NotificationCompat
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.ResolvingDataSource
+import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.NoOpCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.exoplayer.offline.DefaultDownloadIndex
 import androidx.media3.exoplayer.offline.DefaultDownloaderFactory
+import androidx.media3.exoplayer.offline.Downloader
+import androidx.media3.exoplayer.offline.DownloaderFactory
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadRequest
@@ -20,7 +24,12 @@ import androidx.media3.exoplayer.scheduler.Scheduler
 import java.io.File
 import java.net.URL
 import java.security.MessageDigest
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import okhttp3.OkHttpClient
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.IOException
 
 /** Persistent Media3 offline pipeline for provider-authorized VOD HLS/DASH. */
 @UnstableApi
@@ -41,6 +50,7 @@ object NativeAdaptiveDownloadRuntime {
     private const val USER_STOP_REASON = 1
     @Volatile private var manager: DownloadManager? = null
     @Volatile private var cache: SimpleCache? = null
+    @Volatile private var downloadExecutor: ExecutorService? = null
 
     @Synchronized
     fun downloadManager(context: android.content.Context): DownloadManager {
@@ -49,20 +59,60 @@ object NativeAdaptiveDownloadRuntime {
         val database = StandaloneDatabaseProvider(app)
         val directory = File(app.filesDir, "adaptive-offline-cache").apply { mkdirs() }
         val downloadCache = SimpleCache(directory, NoOpCacheEvictor(), database)
-        val upstream = DefaultHttpDataSource.Factory()
-            .setAllowCrossProtocolRedirects(false)
-            .setConnectTimeoutMs(20_000)
-            .setReadTimeoutMs(30_000)
-        val cacheFactory = CacheDataSource.Factory().setCache(downloadCache).setUpstreamDataSourceFactory(upstream)
         val executor = Executors.newFixedThreadPool(2) { runnable ->
             Thread(runnable, "vivid-adaptive-download").apply { isDaemon = true }
         }
-        val created = DownloadManager(app, DefaultDownloadIndex(database),
-            DefaultDownloaderFactory(cacheFactory, executor)).apply {
+        val downloaderFactory = object : DownloaderFactory {
+            override fun createDownloader(request: DownloadRequest): Downloader {
+                val metadata = JSONObject(request.data.toString(Charsets.UTF_8))
+                val hostArray = metadata.optJSONArray("allowedHosts") ?: JSONArray()
+                val hosts = buildSet {
+                    for (index in 0 until hostArray.length()) {
+                        hostArray.optString(index).lowercase().takeIf { it.isNotBlank() }?.let(::add)
+                    }
+                }
+                require(hosts.isNotEmpty()) { "The saved adaptive download has no approved host list." }
+                val client = OkHttpClient.Builder()
+                    .followRedirects(false)
+                    .followSslRedirects(false)
+                    .addInterceptor { chain ->
+                        var current = chain.request()
+                        for (attempt in 0..5) {
+                            val response = chain.proceed(current)
+                            if (response.code !in 300..399) return@addInterceptor response
+                            val location = response.header("Location") ?: return@addInterceptor response
+                            val target = current.url.resolve(location)
+                                ?: run { response.close(); throw IOException("Invalid adaptive redirect.") }
+                            if (target.scheme != "https" || target.host.lowercase() !in hosts || target.encodedQuery != null || target.encodedFragment != null) {
+                                response.close()
+                                throw IOException("Adaptive redirect is outside the provider's approved hosts.")
+                            }
+                            response.close()
+                            current = current.newBuilder().url(target).build()
+                        }
+                        throw IOException("Too many adaptive redirects.")
+                    }
+                    .build()
+                val http = OkHttpDataSource.Factory(client)
+                val allowlisted = ResolvingDataSource.Factory(http) { spec: DataSpec ->
+                    val host = spec.uri.host?.lowercase()
+                    if (spec.uri.scheme != "https" || host !in hosts || spec.uri.query != null || spec.uri.fragment != null) {
+                        throw IOException("Adaptive segment is outside the provider's approved HTTPS hosts.")
+                    }
+                    spec
+                }
+                val cacheFactory = CacheDataSource.Factory()
+                    .setCache(downloadCache)
+                    .setUpstreamDataSourceFactory(allowlisted)
+                return DefaultDownloaderFactory(cacheFactory, executor).createDownloader(request)
+            }
+        }
+        val created = DownloadManager(app, DefaultDownloadIndex(database), downloaderFactory).apply {
             maxParallelDownloads = 1
             minRetryCount = 4
         }
         cache = downloadCache
+        downloadExecutor = executor
         manager = created
         return created
     }
@@ -91,7 +141,8 @@ object NativeAdaptiveDownloadRuntime {
         require(authorizationReference.isNotBlank()) { "Offline permission is missing." }
         require(authorizationExpiresAtMs > System.currentTimeMillis()) { "Offline permission has expired." }
         val url = URL(manifestUrl)
-        require(url.protocol.equals("https", true) && url.host.lowercase() in allowedHosts.map { it.lowercase() }) {
+        require(url.protocol.equals("https", true) && url.query == null && url.ref == null &&
+            url.host.lowercase() in allowedHosts.map { it.lowercase() }) {
             "The adaptive stream is outside the approved provider host list."
         }
         val normalizedMime = mimeType.lowercase()
@@ -102,9 +153,16 @@ object NativeAdaptiveDownloadRuntime {
         val id = "vivid-adaptive-" + MessageDigest.getInstance("SHA-256")
             .digest(identity.toByteArray(Charsets.UTF_8))
             .take(16).joinToString("") { "%02x".format(it) }
+        val metadata = JSONObject()
+            .put("contentId", contentId)
+            .put("profileId", profileId)
+            .put("releaseId", releaseId)
+            .put("title", title)
+            .put("authorizationExpiresAt", authorizationExpiresAtMs)
+            .put("allowedHosts", JSONArray(allowedHosts.map { it.lowercase() }))
         val request = DownloadRequest.Builder(id, Uri.parse(manifestUrl))
             .setMimeType(normalizedMime)
-            .setData(("$contentId|$profileId|$releaseId|$title|$authorizationExpiresAtMs").toByteArray())
+            .setData(metadata.toString().toByteArray())
             .build()
         DownloadService.sendAddDownload(context, VividAdaptiveDownloadService::class.java, request, true)
         return id
@@ -117,13 +175,13 @@ object NativeAdaptiveDownloadRuntime {
             buildList {
                 while (cursor.moveToNext()) {
                     val download = cursor.download
-                    val parts = download.request.data.toString(Charsets.UTF_8).split("|")
+                    val metadata = runCatching { JSONObject(download.request.data.toString(Charsets.UTF_8)) }.getOrElse { JSONObject() }
                     add(AdaptiveDownloadSnapshot(
                         id = download.request.id,
-                        title = parts.getOrNull(3).orEmpty().ifBlank { "Offline video" },
-                        profileId = parts.getOrNull(1).orEmpty(),
-                        contentId = parts.getOrNull(0).orEmpty(),
-                        releaseId = parts.getOrNull(2).orEmpty().ifBlank { "default" },
+                        title = metadata.optString("title", "Offline video").ifBlank { "Offline video" },
+                        profileId = metadata.optString("profileId"),
+                        contentId = metadata.optString("contentId"),
+                        releaseId = metadata.optString("releaseId", "default"),
                         mimeType = download.request.mimeType.orEmpty(),
                         uri = download.request.uri,
                         state = download.state,
