@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/vivid_splash_background"/>
-    <item android:gravity="center" android:width="190dp" android:height="190dp">
-        <drawable android:drawable="@drawable/vivid_logo"/>
-    </item>
+    <item android:gravity="center" android:width="190dp" android:height="190dp" android:drawable="@drawable/vivid_logo"/>
 </layer-list>
