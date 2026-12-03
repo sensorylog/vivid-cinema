@@ -70,7 +70,7 @@ function sourceFromRecord(record, contentId, now, releaseId = "") {
     String(item?.id || (index === 0 ? "default" : "")).trim() === releaseId
   );
   if (!release) throw new AnimePremiumError(404, "offline-release-not-found", "That download option is no longer available.");
-  if (release.enabled === false || (release.status && release.status !== "active")) {
+  if (Array.isArray(record.releases) && (release.enabled !== true || release.status !== "active")) {
     throw new AnimePremiumError(403, "offline-release-disabled", "That download option is not currently available.");
   }
   const providerId = String(release.providerId || record.providerId || "").trim();
@@ -124,7 +124,7 @@ function listReleaseOptions(record, contentId, now) {
   const releases = Array.isArray(record.releases) ? record.releases : [{ ...record, id: "default" }];
   return releases.map((release, index) => {
     const id = String(release?.id || (index === 0 ? "default" : "")).trim();
-    if (!id || release?.enabled === false || (release?.status && release.status !== "active")) return null;
+    if (!id || (Array.isArray(record.releases) && (release?.enabled !== true || release?.status !== "active"))) return null;
     try {
       const source = sourceFromRecord({ ...record, ...release, enabled: record.enabled, status: "active" }, contentId, now, id);
       return { id, quality: source.quality, sizeBytes: source.sizeBytes, sourceType: source.sourceType };
