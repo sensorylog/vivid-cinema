@@ -3,6 +3,8 @@ package com.vividcinema.app.data.playback
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.appcheck.FirebaseAppCheck
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -53,8 +55,7 @@ class NativePlaybackRepository(
             .header("X-Firebase-AppCheck", appCheckToken)
             .header("X-Vivid-Client", "android-native")
             .post(payload.toString().toRequestBody("application/json".toMediaType())).build()
-        val response = http.newCall(request).execute()
-        val body = response.use {
+        val body = withContext(Dispatchers.IO) { http.newCall(request).execute().use {
             if (!it.isSuccessful) error(when (it.code) {
                 401, 403 -> "Vivid could not authorize this playback request."
                 404 -> "This title is not available on this Vivid server."
@@ -62,7 +63,7 @@ class NativePlaybackRepository(
                 else -> "The Vivid streaming server is temporarily unavailable (" + it.code + ")."
             })
             it.body?.string() ?: error("The Vivid streaming server returned an empty response.")
-        }
+        } }
         val json = JSONObject(body)
         val streamUrl = json.optString("url")
         val streamUri = URI(streamUrl)
