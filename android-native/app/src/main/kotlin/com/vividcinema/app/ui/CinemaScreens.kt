@@ -175,7 +175,7 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
                 CinemaTab.PROFILE -> ProfileManagementScreen(profile, profileRepository, onProfileChanged)
             }
         }
-        Row(Modifier.fillMaxWidth().background(Color(0xFF111119)).navigationBarsPadding().padding(vertical = 4.dp),
+        Row(Modifier.fillMaxWidth().background(Color(0xFF111318)).navigationBarsPadding().padding(vertical = 4.dp),
             horizontalArrangement = Arrangement.SpaceEvenly) {
             CinemaTab.entries.forEach { item ->
                 TextButton(onClick = { tab = item }) {
@@ -244,7 +244,7 @@ private fun HomeContent(catalog: NativeCatalogRepository, profile: NativeProfile
         } catch (e: Exception) { error = e.message ?: "Vivid catalogue could not load." }
         finally { loading = false }
     }
-    Column(Modifier.fillMaxSize().background(Color(0xFF08080D))) {
+    Column(Modifier.fillMaxSize().background(Color(0xFF080A0E))) {
         if (loading && trending.isEmpty()) CircularProgressIndicator(Modifier.padding(24.dp))
         error?.let { message ->
             Column(Modifier.fillMaxWidth().padding(18.dp)) {
@@ -269,11 +269,11 @@ private fun HomeContent(catalog: NativeCatalogRepository, profile: NativeProfile
             if (hero != null) item {
                 Box(Modifier.fillMaxWidth().height(340.dp)) {
                     AsyncImage(hero.backdropUrl.ifBlank { hero.posterUrl }, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x11000000), Color(0xFF08080D)))))
+                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x11000000), Color(0xFF080A0E)))))
                     Column(Modifier.align(androidx.compose.ui.Alignment.BottomStart).padding(20.dp)) {
                         Text(if (profile.isKids) "PICKED FOR YOUR FAMILY" else "VIVID SPOTLIGHT", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium, letterSpacing = 2.sp)
                         Text(hero.title, color = Color.White, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Black)
-                        Text(hero.overview, color = Color(0xFFE4E0E9), maxLines = 2, style = MaterialTheme.typography.bodySmall)
+                        Text(hero.overview, color = Color(0xFFF4F2ED), maxLines = 2, style = MaterialTheme.typography.bodySmall)
                         Button(onClick = { onPlay(hero) }) { Text("Explore title") }
                     }
                 }
@@ -417,7 +417,7 @@ private fun PremiumContent(repository: NativePremiumRepository) {
         Text("Vivid Anime Premium", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Text("Unlock the vast anime catalogue, with an experience built for anime fans. Movies and TV outside the premium anime catalogue remain free on Vivid.",
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Surface(color = Color(0xFF191321), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+        Surface(color = Color(0xFF111318), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Text("ANIME, WITHOUT LIMITS", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium, letterSpacing = 2.sp)
                 Text("One membership. A whole anime universe.", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -569,7 +569,7 @@ fun GuestCinemaScreen(
         )
         return
     }
-    Column(Modifier.fillMaxSize().background(Color(0xFF08080D))) {
+    Column(Modifier.fillMaxSize().background(Color(0xFF080A0E))) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             Column {
                 Text("VIVID", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge, letterSpacing = 3.sp)
@@ -604,7 +604,7 @@ fun GuestCinemaScreen(
             "Premium" -> Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text("Vivid Anime Premium", color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
                 Text("The vast anime catalogue is a premium experience. Vivid movies and TV outside that catalogue remain free.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Surface(color = Color(0xFF191321), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+                Surface(color = Color(0xFF111318), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("ANIME, WITHOUT LIMITS", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
                         Text("Discover your next obsession.", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -647,11 +647,11 @@ fun GuestCinemaScreen(
                     if (hero != null) item {
                         Box(Modifier.fillMaxWidth().height(390.dp)) {
                             AsyncImage(hero.backdropUrl.ifBlank { hero.posterUrl }, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x22000000), Color(0xEE08080D), Color(0xFF08080D)))))
+                            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x22000000), Color(0xEE080A0E), Color(0xFF080A0E)))))
                             Column(Modifier.align(androidx.compose.ui.Alignment.BottomStart).padding(22.dp)) {
                                 Text("FEATURED THIS WEEK", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium, letterSpacing = 2.sp)
                                 Text(hero.title, color = Color.White, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Black, maxLines = 2)
-                                Text(hero.overview, color = Color(0xFFE4E0E9), maxLines = 3, style = MaterialTheme.typography.bodySmall)
+                                Text(hero.overview, color = Color(0xFFF4F2ED), maxLines = 3, style = MaterialTheme.typography.bodySmall)
                                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     Button(onClick = { selectedTitle = hero; details = null }) { Text("Explore title") }
                                     TextButton(onClick = { showJoinPrompt = true }) { Text("＋ My List") }
@@ -666,7 +666,7 @@ fun GuestCinemaScreen(
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().background(Color(0xFF111119)).navigationBarsPadding().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+        Row(Modifier.fillMaxWidth().background(Color(0xFF111318)).navigationBarsPadding().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
             listOf("Home", "Search", "Anime", "Premium", "Join").forEach { item ->
                 TextButton(onClick = { tab = item }) {
                     Text(item, color = if (tab == item) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -729,10 +729,10 @@ private fun GuestTitleDetails(
     onSave: () -> Unit
 ) {
     BackHandler(onBack = onBack)
-    Column(Modifier.fillMaxSize().background(Color(0xFF08080D))) {
+    Column(Modifier.fillMaxSize().background(Color(0xFF080A0E))) {
         Box(Modifier.fillMaxWidth().height(270.dp)) {
             AsyncImage(title.backdropUrl.ifBlank { title.posterUrl }, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x22000000), Color(0xFF08080D)))))
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x22000000), Color(0xFF080A0E)))))
             TextButton(onClick = onBack, modifier = Modifier.padding(12.dp)) { Text("‹ Back", color = Color.White) }
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -761,7 +761,7 @@ private fun GuestTitleDetails(
                     }
                 }
             }
-            Text(title.overview, color = Color(0xFFE4E0E9), style = MaterialTheme.typography.bodyMedium)
+            Text(title.overview, color = Color(0xFFF4F2ED), style = MaterialTheme.typography.bodyMedium)
             Button(onClick = onPlay, modifier = Modifier.fillMaxWidth()) { Text(if (title.mediaType == "tv") "Play S$season · E$episode" else "Play now") }
             TextButton(onClick = onSave, modifier = Modifier.fillMaxWidth()) { Text("＋ Add to My List") }
         }
@@ -790,10 +790,10 @@ private fun CinemaTitleDetailsScreen(
         catch (e: Exception) { error = e.message ?: "Title details are temporarily unavailable." }
         finally { loading = false }
     }
-    Column(Modifier.fillMaxSize().background(Color(0xFF08080D))) {
+    Column(Modifier.fillMaxSize().background(Color(0xFF080A0E))) {
         Box(Modifier.fillMaxWidth().height(280.dp)) {
             AsyncImage(title.backdropUrl.ifBlank { title.posterUrl }, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x22000000), Color(0xFF08080D)))))
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x22000000), Color(0xFF080A0E)))))
             TextButton(onClick = onBack, modifier = Modifier.padding(10.dp)) { Text("‹ Back", color = Color.White) }
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -822,7 +822,7 @@ private fun CinemaTitleDetailsScreen(
                     }
                 }
             }
-            Text(title.overview, color = Color(0xFFE4E0E9), style = MaterialTheme.typography.bodyMedium)
+            Text(title.overview, color = Color(0xFFF4F2ED), style = MaterialTheme.typography.bodyMedium)
             Button(onClick = { onPlay(season, episode) }, modifier = Modifier.fillMaxWidth()) { Text(if (title.isAnime) "Unlock with Anime Premium" else if (title.mediaType == "tv") "Play S$season · E$episode" else "Play now") }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                 TextButton(onClick = onSave) { Text("＋ Watch later") }
