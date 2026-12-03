@@ -60,7 +60,7 @@ fun ProfileManagementScreen(activeProfile: NativeProfile, repository: NativeProf
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (activeProfile.isKids) Text("Kids profiles can view their own profile settings but cannot manage household profiles.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (!activeProfile.isKids && activeProfile.isOwner && profiles.size < 5) {
-            Button(onClick = { selected = null; action = ProfileAction.CREATE; name = ""; avatarId = "aurora"; kids = false; error = null }) {
+            Button(onClick = { selected = null; action = ProfileAction.CREATE; name = ""; avatarId = "aurora"; kids = false; ageBand = "older"; kidsSearchEnabled = true; kidsAutoplayEnabled = true; error = null }) {
                 Text("＋ Add profile")
             }
         }
