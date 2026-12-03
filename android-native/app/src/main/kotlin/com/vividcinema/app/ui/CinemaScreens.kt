@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -582,6 +583,7 @@ fun GuestCinemaScreen(
             } finally { episodesLoading = false }
         } else {
             seasonEpisodes = emptyList()
+            episodesLoading = false
         }
     }
     LaunchedEffect(titleForDetails?.id, titleForDetails?.mediaType) {
