@@ -23,11 +23,42 @@ data class CinemaTitle(
     val backdropUrl: String get() = backdropPath.takeIf { it.startsWith("/") }?.let { "https://image.tmdb.org/t/p/w780" + it }.orEmpty()
 }
 data class CatalogPage(val titles: List<CinemaTitle>, val page: Int, val totalPages: Int)
+data class CinemaDetails(
+    val title: CinemaTitle,
+    val tagline: String,
+    val genres: List<String>,
+    val runtimeMinutes: Int?,
+    val status: String,
+    val seasons: List<Int>,
+    val episodeCounts: Map<Int, Int>,
+    val cast: List<String>,
+    val creators: List<String>
+)
 
 class NativeCatalogRepository(private val apiKey: String, private val language: String = "en-US") {
     suspend fun trending(page: Int = 1) = get("trending/all/week", mapOf("page" to page.toString(), "include_adult" to "false"))
     suspend fun popularMovies(page: Int = 1) = get("movie/popular", mapOf("page" to page.toString(), "include_adult" to "false"))
     suspend fun popularTv(page: Int = 1) = get("tv/popular", mapOf("page" to page.toString(), "include_adult" to "false"))
+    suspend fun anime(page: Int = 1) = get("discover/tv", mapOf(
+        "page" to page.toString(), "with_genres" to "16", "with_original_language" to "ja",
+        "sort_by" to "popularity.desc", "include_adult" to "false"
+    ))
+    suspend fun details(title: CinemaTitle): CinemaDetails = withContext(Dispatchers.IO) {
+        val kind = if (title.mediaType == "movie") "movie" else "tv"
+        val root = getJson("$kind/${title.id}")
+        val genresJson = root.optJSONArray("genres")
+        val genres = buildList { if (genresJson != null) for (i in 0 until genresJson.length()) genresJson.optJSONObject(i)?.optString("name")?.takeIf { it.isNotBlank() }?.let(::add) }
+        val seasonsJson = root.optJSONArray("seasons")
+        val seasons = buildList { if (seasonsJson != null) for (i in 0 until seasonsJson.length()) { val season = seasonsJson.optJSONObject(i) ?: continue; val number = season.optInt("season_number", -1); if (number > 0) add(number) } }
+        val episodeCounts = buildMap { if (seasonsJson != null) for (i in 0 until seasonsJson.length()) { val season = seasonsJson.optJSONObject(i) ?: continue; val number = season.optInt("season_number", -1); if (number > 0) put(number, season.optInt("episode_count")) } }
+        val credits = runCatching { getJson("$kind/${title.id}/credits") }.getOrNull()
+        val castJson = credits?.optJSONArray("cast")
+        val cast = buildList { if (castJson != null) for (i in 0 until minOf(8, castJson.length())) castJson.optJSONObject(i)?.optString("name")?.takeIf { it.isNotBlank() }?.let(::add) }
+        val crewJson = credits?.optJSONArray("crew")
+        val creators = buildList { if (crewJson != null) for (i in 0 until crewJson.length()) { val crew = crewJson.optJSONObject(i) ?: continue; if (crew.optString("job") in listOf("Director", "Executive Producer", "Creator")) crew.optString("name").takeIf { it.isNotBlank() }?.let(::add) } }.distinct().take(5)
+        CinemaDetails(title, root.optString("tagline"), genres, root.optInt("runtime").takeIf { it > 0 }, root.optString("status"), seasons, episodeCounts,
+            cast, creators)
+    }
     suspend fun search(query: String, page: Int = 1): CatalogPage {
         require(query.trim().length >= 2) { "Enter at least two characters to search." }
         return get("search/multi", mapOf("query" to query.trim(), "page" to page.toString(), "include_adult" to "false"))
