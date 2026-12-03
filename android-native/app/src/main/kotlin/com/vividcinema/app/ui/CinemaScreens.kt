@@ -179,38 +179,51 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
 
 @Composable
 private fun HomeContent(catalog: NativeCatalogRepository, profile: NativeProfile, onSave: suspend (CinemaTitle) -> Unit, onFavorite: suspend (CinemaTitle) -> Unit, onDownload: (CinemaTitle) -> Unit, onPlay: (CinemaTitle) -> Unit) {
-    var titles by remember { mutableStateOf<List<CinemaTitle>>(emptyList()) }
+    var trending by remember { mutableStateOf<List<CinemaTitle>>(emptyList()) }
+    var movies by remember { mutableStateOf<List<CinemaTitle>>(emptyList()) }
+    var shows by remember { mutableStateOf<List<CinemaTitle>>(emptyList()) }
+    var anime by remember { mutableStateOf<List<CinemaTitle>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(profile.id) {
         loading = true
-        try { titles = catalog.filterForProfile(catalog.trending().titles, profile); error = null }
-        catch (e: Exception) { error = e.message ?: "Vivid catalogue could not load." }
+        try {
+            trending = catalog.filterForProfile(catalog.trending().titles, profile)
+            movies = catalog.filterForProfile(catalog.popularMovies().titles, profile)
+            shows = catalog.filterForProfile(catalog.popularTv().titles, profile)
+            if (!profile.isKids) anime = catalog.anime().titles
+            error = null
+        } catch (e: Exception) { error = e.message ?: "Vivid catalogue could not load." }
         finally { loading = false }
     }
-    Column(Modifier.fillMaxSize()) {
-        Text(if (profile.isKids) "Made for your family" else "Discover something great", style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp))
-        Text("Trending this week", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 18.dp))
-        when {
-            loading -> CircularProgressIndicator(Modifier.padding(24.dp))
-            error != null -> Column(Modifier.padding(20.dp)) {
-                Text(error!!)
-                Button(onClick = {
-                    scope.launch {
-                        try {
-                            titles = catalog.filterForProfile(catalog.trending().titles, profile)
-                            error = null
-                        } catch (e: Exception) {
-                            error = e.message ?: "Vivid catalogue could not load."
-                        }
+    Column(Modifier.fillMaxSize().background(Color(0xFF08080D))) {
+        if (loading && trending.isEmpty()) CircularProgressIndicator(Modifier.padding(24.dp))
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(18.dp)) }
+        val hero = trending.firstOrNull()
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 14.dp)) {
+            if (hero != null) item {
+                Box(Modifier.fillMaxWidth().height(340.dp)) {
+                    AsyncImage(hero.backdropUrl.ifBlank { hero.posterUrl }, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x11000000), Color(0xFF08080D)))))
+                    Column(Modifier.align(androidx.compose.ui.Alignment.BottomStart).padding(20.dp)) {
+                        Text(if (profile.isKids) "PICKED FOR YOUR FAMILY" else "VIVID SPOTLIGHT", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium, letterSpacing = 2.sp)
+                        Text(hero.title, color = Color.White, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Black)
+                        Text(hero.overview, color = Color(0xFFE4E0E9), maxLines = 2, style = MaterialTheme.typography.bodySmall)
+                        Button(onClick = { onPlay(hero) }) { Text("Explore title") }
                     }
-                }) { Text("Retry") }
+                }
             }
-            else -> LazyColumn(Modifier.fillMaxSize()) {
-                items(titles) { title ->
-                    TitleRow(title, onSave = { scope.launch { runCatching { onSave(title) }.onFailure { error = it.message } } }, onFavorite = { scope.launch { runCatching { onFavorite(title) }.onFailure { error = it.message } } }, onDownload = { onDownload(title) }, onPlay = { onPlay(title) })
+            item { GuestPosterRail(if (profile.isKids) "Made for your family" else "Trending now", trending, onPlay) }
+            item { GuestPosterRail("Popular movies", movies, onPlay) }
+            item { GuestPosterRail("Series to get lost in", shows, onPlay) }
+            if (!profile.isKids) item { GuestPosterRail("Anime universe", anime, onPlay) }
+            if (trending.isNotEmpty()) item {
+                Text("Make it yours", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(18.dp))
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    TextButton(onClick = { scope.launch { runCatching { onSave(trending.first()) }.onFailure { error = it.message } } }) { Text("＋ Watch later") }
+                    TextButton(onClick = { scope.launch { runCatching { onFavorite(trending.first()) }.onFailure { error = it.message } } }) { Text("♥ Favourite") }
+                    TextButton(onClick = { onDownload(trending.first()) }) { Text("↓ Download") }
                 }
             }
         }
