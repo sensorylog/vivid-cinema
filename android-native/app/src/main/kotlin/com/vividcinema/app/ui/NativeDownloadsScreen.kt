@@ -3,6 +3,7 @@ package com.vividcinema.app.ui
 import android.app.Activity
 import android.content.Context
 import android.net.Uri
+import android.provider.OpenableColumns
 import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -207,13 +208,7 @@ fun NativeOfflinePlayerScreen(uri: String, title: String, profileId: String = "d
         ExoPlayer.Builder(context).setTrackSelector(trackSelector).build().apply {
             val mediaItem = MediaItem.Builder().setUri(Uri.parse(uri))
             externalSubtitleUri?.let { subtitle ->
-                val extension = Uri.parse(subtitle).lastPathSegment.orEmpty().substringAfterLast('.', "").lowercase()
-                val mimeType = when (extension) {
-                    "srt" -> MimeTypes.APPLICATION_SUBRIP
-                    "vtt" -> MimeTypes.TEXT_VTT
-                    "ass", "ssa" -> MimeTypes.TEXT_SSA
-                    else -> MimeTypes.TEXT_UNKNOWN
-                }
+                val mimeType = subtitleMimeType(context, Uri.parse(subtitle))
                 val configuration = MediaItem.SubtitleConfiguration.Builder(Uri.parse(subtitle))
                     .setMimeType(mimeType)
                     .setLanguage("und")
@@ -360,6 +355,20 @@ fun NativeOfflinePlayerScreen(uri: String, title: String, profileId: String = "d
                     color = Color.White.copy(alpha = .58f), style = MaterialTheme.typography.labelSmall)
             }
         }
+    }
+}
+
+private fun subtitleMimeType(context: Context, uri: Uri): String {
+    val displayName = runCatching {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) cursor.getString(0).orEmpty() else ""
+        }.orEmpty()
+    }.getOrDefault("")
+    return when (displayName.substringAfterLast('.', "").lowercase()) {
+        "srt" -> MimeTypes.APPLICATION_SUBRIP
+        "vtt" -> MimeTypes.TEXT_VTT
+        "ass", "ssa" -> MimeTypes.TEXT_SSA
+        else -> MimeTypes.TEXT_UNKNOWN
     }
 }
 
