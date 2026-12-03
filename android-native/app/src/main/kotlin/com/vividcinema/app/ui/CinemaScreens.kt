@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import coil.compose.AsyncImage
 import com.vividcinema.app.data.catalog.CinemaTitle
+import com.vividcinema.app.data.catalog.CinemaEpisode
 import com.vividcinema.app.data.download.NativeDownloadRepository
 import com.vividcinema.app.data.download.OfflineReleaseOption
 import com.vividcinema.app.data.catalog.NativeCatalogRepository
@@ -545,6 +546,8 @@ fun GuestCinemaScreen(
     var detailError by remember { mutableStateOf<String?>(null) }
     var season by remember { mutableStateOf(1) }
     var episode by remember { mutableStateOf(1) }
+    var seasonEpisodes by remember { mutableStateOf<List<CinemaEpisode>>(emptyList()) }
+    var episodesLoading by remember { mutableStateOf(false) }
     var showJoinPrompt by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
@@ -566,6 +569,21 @@ fun GuestCinemaScreen(
         finally { loading = false }
     }
     val titleForDetails = selectedTitle
+    LaunchedEffect(titleForDetails?.id, titleForDetails?.mediaType, season) {
+        if (titleForDetails?.mediaType == "tv") {
+            episodesLoading = true
+            try {
+                seasonEpisodes = catalog.seasonEpisodes(titleForDetails, season)
+                if (seasonEpisodes.none { it.episodeNumber == episode }) {
+                    episode = seasonEpisodes.firstOrNull()?.episodeNumber ?: 1
+                }
+            } catch (_: Exception) {
+                seasonEpisodes = emptyList()
+            } finally { episodesLoading = false }
+        } else {
+            seasonEpisodes = emptyList()
+        }
+    }
     LaunchedEffect(titleForDetails?.id, titleForDetails?.mediaType) {
         if (titleForDetails != null) {
             detailLoading = true
@@ -583,7 +601,7 @@ fun GuestCinemaScreen(
         }
         GuestTitleDetails(
             title = title, details = details, loading = detailLoading, error = detailError,
-            season = season, episode = episode,
+            season = season, episode = episode, episodes = seasonEpisodes, episodesLoading = episodesLoading,
             onSeason = { season = it; episode = 1 },
             onEpisode = { episode = it },
             onBack = { selectedTitle = null; details = null; detailError = null },
@@ -761,6 +779,8 @@ private fun GuestTitleDetails(
     error: String?,
     season: Int,
     episode: Int,
+    episodes: List<CinemaEpisode>,
+    episodesLoading: Boolean,
     onSeason: (Int) -> Unit,
     onEpisode: (Int) -> Unit,
     onBack: () -> Unit,
@@ -792,11 +812,27 @@ private fun GuestTitleDetails(
                             androidx.compose.material3.FilterChip(selected = season == number, onClick = { onSeason(number) }, label = { Text("Season " + number) })
                         }
                     }
-                    Text("Episode", color = Color.White, fontWeight = FontWeight.Bold)
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        TextButton(onClick = { onEpisode((episode - 1).coerceAtLeast(1)) }) { Text("−") }
-                        Text("Episode $episode", color = Color.White)
-                        TextButton(onClick = { onEpisode((episode + 1).coerceAtMost(it.episodeCounts[season] ?: 100)) }) { Text("+") }
+                    Text("Episodes", color = Color.White, fontWeight = FontWeight.Bold)
+                    if (episodesLoading) CircularProgressIndicator()
+                    if (!episodesLoading && episodes.isEmpty()) Text("Episode details are temporarily unavailable.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    episodes.forEach { item ->
+                        Row(
+                            Modifier.fillMaxWidth()
+                                .background(if (episode == item.episodeNumber) Color(0xFF202A1B) else Color(0xFF111318), RoundedCornerShape(12.dp))
+                                .clickable { onEpisode(item.episodeNumber) }
+                                .padding(9.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            if (item.stillUrl.isNotBlank()) AsyncImage(item.stillUrl, item.name,
+                                Modifier.width(104.dp).height(66.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text("E${item.episodeNumber} · ${item.name}", color = Color.White, fontWeight = FontWeight.SemiBold)
+                                Text(listOfNotNull(item.airDate.takeIf { it.isNotBlank() }, item.runtimeMinutes?.let { "$it min" }).joinToString(" · "),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+                                if (item.overview.isNotBlank()) Text(item.overview, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 2, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
                     }
                 }
             }
@@ -823,11 +859,28 @@ private fun CinemaTitleDetailsScreen(
     var error by remember(title.id, title.mediaType) { mutableStateOf<String?>(null) }
     var season by remember(title.id) { mutableStateOf(1) }
     var episode by remember(title.id) { mutableStateOf(1) }
+    var seasonEpisodes by remember(title.id) { mutableStateOf<List<CinemaEpisode>>(emptyList()) }
+    var episodesLoading by remember(title.id) { mutableStateOf(false) }
     BackHandler(onBack = onBack)
     LaunchedEffect(title.id, title.mediaType) {
         try { details = catalog.details(title) }
         catch (e: Exception) { error = e.message ?: "Title details are temporarily unavailable." }
         finally { loading = false }
+    }
+    LaunchedEffect(title.id, title.mediaType, season) {
+        if (title.mediaType == "tv") {
+            episodesLoading = true
+            try {
+                seasonEpisodes = catalog.seasonEpisodes(title, season)
+                if (seasonEpisodes.none { it.episodeNumber == episode }) {
+                    episode = seasonEpisodes.firstOrNull()?.episodeNumber ?: 1
+                }
+            } catch (_: Exception) {
+                seasonEpisodes = emptyList()
+            } finally { episodesLoading = false }
+        } else {
+            seasonEpisodes = emptyList()
+        }
     }
     Column(Modifier.fillMaxSize().background(Color(0xFF080A0E))) {
         Box(Modifier.fillMaxWidth().height(280.dp)) {
@@ -854,10 +907,27 @@ private fun CinemaTitleDetailsScreen(
                             androidx.compose.material3.FilterChip(selected = season == number, onClick = { season = number; episode = 1 }, label = { Text("Season " + number) })
                         }
                     }
-                    Text("Episode " + episode, color = Color.White)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = { episode = (episode - 1).coerceAtLeast(1) }) { Text("Previous") }
-                        TextButton(onClick = { episode = (episode + 1).coerceAtMost(info.episodeCounts[season] ?: 100) }) { Text("Next") }
+                    Text("Episodes", color = Color.White, fontWeight = FontWeight.Bold)
+                    if (episodesLoading) CircularProgressIndicator()
+                    if (!episodesLoading && seasonEpisodes.isEmpty()) Text("Episode details are temporarily unavailable.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    seasonEpisodes.forEach { item ->
+                        Row(
+                            Modifier.fillMaxWidth()
+                                .background(if (episode == item.episodeNumber) Color(0xFF202A1B) else Color(0xFF111318), RoundedCornerShape(12.dp))
+                                .clickable { episode = item.episodeNumber }
+                                .padding(9.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            if (item.stillUrl.isNotBlank()) AsyncImage(item.stillUrl, item.name,
+                                Modifier.width(104.dp).height(66.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text("E${item.episodeNumber} · ${item.name}", color = Color.White, fontWeight = FontWeight.SemiBold)
+                                Text(listOfNotNull(item.airDate.takeIf { it.isNotBlank() }, item.runtimeMinutes?.let { "$it min" }).joinToString(" · "),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+                                if (item.overview.isNotBlank()) Text(item.overview, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 2, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
                     }
                 }
             }
