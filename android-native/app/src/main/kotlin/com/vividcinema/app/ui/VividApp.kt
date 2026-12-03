@@ -130,6 +130,7 @@ fun VividApp(
                 onCreateAccount = { guestMode = false; entryChoice = "create-account" }
             )
             user == null && entryChoice == null -> WelcomeScreen(
+                catalog = catalogRepository,
                 onSignIn = { entryChoice = "sign-in" },
                 onCreateAccount = { entryChoice = "create-account" },
                 onGuest = { guestMode = true }
