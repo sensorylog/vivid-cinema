@@ -45,16 +45,22 @@ import com.vividcinema.app.data.premium.NativeMembership
 import com.vividcinema.app.data.premium.NativePremiumRepository
 import com.vividcinema.app.data.profile.NativeProfile
 import com.vividcinema.app.data.profile.NativeProfileRepository
+import com.vividcinema.app.data.playback.NativePlaybackRepository
 import kotlinx.coroutines.launch
 
 private enum class CinemaTab(val label: String) { HOME("Home"), SEARCH("Search"), LIBRARY("My Vivid"), PREMIUM("Premium"), PROFILE("Profile") }
 
 @Composable
 fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository, library: NativeLibraryRepository,
-    premium: NativePremiumRepository, profileRepository: NativeProfileRepository,
+    premium: NativePremiumRepository, playback: NativePlaybackRepository, profileRepository: NativeProfileRepository,
     onSwitchProfile: () -> Unit, onSignOut: () -> Unit, onProfileChanged: () -> Unit) {
     var tab by remember { mutableStateOf(CinemaTab.HOME) }
     var refresh by remember { mutableStateOf(0) }
+    var selectedTitle by remember { mutableStateOf<CinemaTitle?>(null) }
+    selectedTitle?.let { title ->
+        NativePlayerScreen(title, playback) { selectedTitle = null }
+        return
+    }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             Column {
@@ -74,10 +80,10 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
         when (tab) {
             CinemaTab.HOME -> HomeContent(catalog, profile,
                 onSave = { title -> library.addToWatchLater(profile.id, title); refresh++ },
-                onFavorite = { title -> library.addFavorite(profile.id, title); refresh++ })
+                onFavorite = { title -> library.addFavorite(profile.id, title); refresh++ }, onPlay = { selectedTitle = it })
             CinemaTab.SEARCH -> SearchContent(catalog, profile,
                 onSave = { title -> library.addToWatchLater(profile.id, title); refresh++ },
-                onFavorite = { title -> library.addFavorite(profile.id, title); refresh++ })
+                onFavorite = { title -> library.addFavorite(profile.id, title); refresh++ }, onPlay = { selectedTitle = it })
             CinemaTab.LIBRARY -> LibraryContent(library, profile, refresh)
             CinemaTab.PREMIUM -> PremiumContent(premium)
             CinemaTab.PROFILE -> ProfileManagementScreen(profile, profileRepository, onProfileChanged)
@@ -86,7 +92,7 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
 }
 
 @Composable
-private fun HomeContent(catalog: NativeCatalogRepository, profile: NativeProfile, onSave: suspend (CinemaTitle) -> Unit, onFavorite: suspend (CinemaTitle) -> Unit) {
+private fun HomeContent(catalog: NativeCatalogRepository, profile: NativeProfile, onSave: suspend (CinemaTitle) -> Unit, onFavorite: suspend (CinemaTitle) -> Unit, onPlay: (CinemaTitle) -> Unit) {
     var titles by remember { mutableStateOf<List<CinemaTitle>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -118,7 +124,7 @@ private fun HomeContent(catalog: NativeCatalogRepository, profile: NativeProfile
             }
             else -> LazyColumn(Modifier.fillMaxSize()) {
                 items(titles) { title ->
-                    TitleRow(title, onSave = { scope.launch { runCatching { onSave(title) }.onFailure { error = it.message } } }, onFavorite = { scope.launch { runCatching { onFavorite(title) }.onFailure { error = it.message } } })
+                    TitleRow(title, onSave = { scope.launch { runCatching { onSave(title) }.onFailure { error = it.message } } }, onFavorite = { scope.launch { runCatching { onFavorite(title) }.onFailure { error = it.message } } }, onPlay = { onPlay(title) })
                 }
             }
         }
@@ -126,7 +132,7 @@ private fun HomeContent(catalog: NativeCatalogRepository, profile: NativeProfile
 }
 
 @Composable
-private fun SearchContent(catalog: NativeCatalogRepository, profile: NativeProfile, onSave: suspend (CinemaTitle) -> Unit, onFavorite: suspend (CinemaTitle) -> Unit) {
+private fun SearchContent(catalog: NativeCatalogRepository, profile: NativeProfile, onSave: suspend (CinemaTitle) -> Unit, onFavorite: suspend (CinemaTitle) -> Unit, onPlay: (CinemaTitle) -> Unit) {
     var query by remember { mutableStateOf("") }
     var titles by remember { mutableStateOf<List<CinemaTitle>>(emptyList()) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -155,7 +161,7 @@ private fun SearchContent(catalog: NativeCatalogRepository, profile: NativeProfi
 }
 
 @Composable
-private fun TitleRow(title: CinemaTitle, onSave: () -> Unit, onFavorite: () -> Unit) {
+private fun TitleRow(title: CinemaTitle, onSave: () -> Unit, onFavorite: () -> Unit, onPlay: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 7.dp)) {
         if (title.posterUrl.isNotBlank()) {
             AsyncImage(model = title.posterUrl, contentDescription = title.title,
@@ -173,6 +179,7 @@ private fun TitleRow(title: CinemaTitle, onSave: () -> Unit, onFavorite: () -> U
             Text(title.overview.ifBlank { "Discover this title on Vivid Cinema." }, maxLines = 3, style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(6.dp))
             Row {
+                TextButton(onClick = onPlay) { Text("▶ Play") }
                 TextButton(onClick = onSave) { Text("＋ Watch later") }
                 TextButton(onClick = onFavorite) { Text("♥ Favourite") }
             }
