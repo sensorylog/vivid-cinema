@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import coil.compose.AsyncImage
 import com.vividcinema.app.data.catalog.CinemaTitle
+import com.vividcinema.app.data.download.NativeDownloadRepository
 import com.vividcinema.app.data.catalog.NativeCatalogRepository
 import com.vividcinema.app.data.library.LibraryEntry
 import com.vividcinema.app.data.library.NativeLibraryRepository
@@ -47,17 +48,22 @@ import com.vividcinema.app.data.profile.NativeProfile
 import com.vividcinema.app.data.profile.NativeProfileRepository
 import kotlinx.coroutines.launch
 
-private enum class CinemaTab(val label: String) { HOME("Home"), SEARCH("Search"), LIBRARY("My Vivid"), PREMIUM("Premium"), PROFILE("Profile") }
+private enum class CinemaTab(val label: String) { HOME("Home"), SEARCH("Search"), LIBRARY("My Vivid"), DOWNLOADS("Downloads"), PREMIUM("Premium"), PROFILE("Profile") }
 
 @Composable
 fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository, library: NativeLibraryRepository,
-    premium: NativePremiumRepository, profileRepository: NativeProfileRepository,
+    premium: NativePremiumRepository, downloads: NativeDownloadRepository, profileRepository: NativeProfileRepository,
     onSwitchProfile: () -> Unit, onSignOut: () -> Unit, onProfileChanged: () -> Unit) {
     var tab by remember { mutableStateOf(CinemaTab.HOME) }
     var refresh by remember { mutableStateOf(0) }
     var selectedTitle by remember { mutableStateOf<CinemaTitle?>(null) }
+    var selectedOffline by remember { mutableStateOf<Pair<String, String>?>(null) }
     selectedTitle?.let { title ->
         NativePlayerScreen(title) { selectedTitle = null }
+        return
+    }
+    selectedOffline?.let { media ->
+        NativeOfflinePlayerScreen(media.first, media.second) { selectedOffline = null }
         return
     }
     Column(Modifier.fillMaxSize()) {
@@ -84,6 +90,7 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
                 onSave = { title -> library.addToWatchLater(profile.id, title); refresh++ },
                 onFavorite = { title -> library.addFavorite(profile.id, title); refresh++ }, onPlay = { selectedTitle = it })
             CinemaTab.LIBRARY -> LibraryContent(library, profile, refresh)
+            CinemaTab.DOWNLOADS -> NativeDownloadsScreen(downloads) { uri, title -> selectedOffline = uri to title }
             CinemaTab.PREMIUM -> PremiumContent(premium)
             CinemaTab.PROFILE -> ProfileManagementScreen(profile, profileRepository, onProfileChanged)
         }
