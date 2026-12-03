@@ -211,7 +211,7 @@ class NativeDownloadRepository(
         val id = java.util.UUID.randomUUID().toString()
         val resolvedSource = if (source.destinationTreeUri == null) source.copy(destinationTreeUri = destination()?.toString()) else source
         secrets.write(id, resolvedSource)
-        db.upsert(NativeDownloadJob(id, source.contentId, source.title, source.fileName, host, "queued", 0, 0, null, null, System.currentTimeMillis()))
+        db.upsert(NativeDownloadJob(id, source.contentId, source.title, source.fileName, host, "queued", 0, 0, null, null, System.currentTimeMillis(), source.profileId, source.releaseId))
         schedule(id)
         return id
     }
