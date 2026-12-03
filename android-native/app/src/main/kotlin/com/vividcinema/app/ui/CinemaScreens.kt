@@ -601,8 +601,8 @@ fun GuestCinemaScreen(
                         Text("Create an account or sign in to view your regional subscription options and check membership.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                Button(onClick = { onCreateAccount(null) }, modifier = Modifier.fillMaxWidth()) { Text("Join Vivid") }
-                TextButton(onClick = { onSignIn(null) }, modifier = Modifier.fillMaxWidth()) { Text("Already a member? Sign in") }
+                Button(onClick = { onCreateAccount(GuestResumeState(null, tab, query)) }, modifier = Modifier.fillMaxWidth()) { Text("Join Vivid") }
+                TextButton(onClick = { onSignIn(GuestResumeState(null, tab, query)) }, modifier = Modifier.fillMaxWidth()) { Text("Already a member? Sign in") }
             }
             "Join" -> Column(Modifier.weight(1f).padding(24.dp), verticalArrangement = Arrangement.Center) {
                 Text("Make Vivid yours.", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
@@ -669,8 +669,8 @@ fun GuestCinemaScreen(
         onDismissRequest = { showJoinPrompt = false },
         title = { Text("Keep your Vivid favourites") },
         text = { Text(if (selectedTitle?.isAnime == true) "Anime Premium is required for this collection. Sign in to check your membership or join Vivid to subscribe. You can keep browsing as a guest." else "Create a free account or sign in to save this title and sync your personal library. You can keep browsing as a guest.") },
-        confirmButton = { TextButton(onClick = { showJoinPrompt = false; onCreateAccount(selectedTitle) }) { Text("Create account") } },
-        dismissButton = { TextButton(onClick = { showJoinPrompt = false; onSignIn(selectedTitle) }) { Text("Sign in") } }
+        confirmButton = { TextButton(onClick = { showJoinPrompt = false; onCreateAccount(GuestResumeState(selectedTitle, tab, query)) }) { Text("Create account") } },
+        dismissButton = { TextButton(onClick = { showJoinPrompt = false; onSignIn(GuestResumeState(selectedTitle, tab, query)) }) { Text("Sign in") } }
     )
 }
 
