@@ -4,12 +4,14 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.ContentValues
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.provider.DocumentsContract
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.Data
@@ -54,14 +56,33 @@ class NativeDownloadRepository(private val context: Context) {
     private val db = DownloadDb(context)
     private val secrets = EncryptedDownloadSources(context)
     private val work = WorkManager.getInstance(context)
-    private val torrentEngine = NativeTorrentEngine(context).apply { restore() }
+    private val torrentEngine = NativeTorrentEngineProvider.get(context).apply { restore() }
+
+    init {
+        if (torrentEngine.hasActiveTransfers()) startTorrentService()
+    }
 
     fun torrentJobs(profileId: String? = null): List<NativeTorrentEngine.TransferSnapshot> = torrentEngine.snapshots(profileId)
-    fun enqueueTorrent(source: NativeTorrentEngine.AuthorizedTransferSource): String = torrentEngine.enqueue(source)
+
+    fun enqueueTorrent(source: NativeTorrentEngine.AuthorizedTransferSource): String {
+        startTorrentService()
+        return torrentEngine.enqueue(source)
+    }
+
     fun pauseTorrent(id: String) = torrentEngine.pause(id)
-    fun resumeTorrent(id: String) = torrentEngine.resume(id)
+
+    fun resumeTorrent(id: String) {
+        startTorrentService()
+        torrentEngine.resume(id)
+    }
+
     fun cancelTorrent(id: String) = torrentEngine.cancel(id)
     fun deleteTorrent(id: String) = torrentEngine.delete(id)
+
+    private fun startTorrentService() {
+        val intent = Intent(context, NativeTorrentTransferService::class.java)
+        ContextCompat.startForegroundService(context, intent)
+    }
 
     suspend fun enqueue(source: AuthorizedDownloadSource): String {
         require(source.explicitlyAuthorizedForOffline) { "This provider has not authorized offline downloads." }
