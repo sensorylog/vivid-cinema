@@ -64,8 +64,11 @@ jobs:
       - name: Run native unit tests
         run: gradle -p android-native --no-daemon --console=plain --max-workers=2 --stacktrace :app:testDebugUnitTest
 
-      - name: Compile Android instrumentation tests
-        run: gradle -p android-native --no-daemon --console=plain --max-workers=2 --stacktrace :app:compileDebugAndroidTestKotlin :app:assembleDebugAndroidTest
+      - name: Compile Android instrumentation sources
+        run: gradle -p android-native --no-daemon --console=plain --max-workers=2 --stacktrace :app:compileDebugAndroidTestKotlin
+
+      - name: Assemble instrumentation test APK
+        run: gradle -p android-native --no-daemon --console=plain --max-workers=2 --stacktrace :app:assembleDebugAndroidTest
 
       - name: Assemble development APK
         run: gradle -p android-native --no-daemon --console=plain --max-workers=2 --stacktrace :app:assembleDebug
