@@ -35,10 +35,9 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
-import androidx.media3.datasource.DefaultHttpDataSource
-import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.datasource.DataSpec
-import androidx.media3.datasource.ResolvingDataSource
+import androidx.media3.datasource.okhttp.OkHttpDataSource
+import okhttp3.OkHttpClient
+import java.io.IOException
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
@@ -86,19 +85,19 @@ fun NativePlayerScreen(title: CinemaTitle, repository: NativePlaybackRepository,
                             })
                         }
                     }.build()
-                val httpFactory = DefaultHttpDataSource.Factory().setConnectTimeoutMs(12_000)
-                    .setReadTimeoutMs(20_000).setAllowCrossProtocolRedirects(false)
-                    .setDefaultRequestProperties(resolved.headers)
-                val baseFactory = DefaultDataSource.Factory(context, httpFactory)
-                val guardedFactory = ResolvingDataSource.Factory(baseFactory, object : ResolvingDataSource.Resolver {
-                    override fun resolveDataSpec(dataSpec: DataSpec): DataSpec {
-                        require(repository.isAllowedMediaUrl(dataSpec.uri.toString())) {
-                            "A media segment or subtitle URL was outside Vivid's approved HTTPS hosts."
+                val mediaHttpClient = OkHttpClient.Builder()
+                    .connectTimeout(12, java.util.concurrent.TimeUnit.SECONDS)
+                    .readTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
+                    .addNetworkInterceptor { chain ->
+                        val request = chain.request()
+                        if (!repository.isAllowedMediaUrl(request.url.toString())) {
+                            throw IOException("A media segment, subtitle or redirect was outside Vivid's approved HTTPS hosts.")
                         }
-                        return dataSpec
-                    }
-                })
-                exoPlayer.setMediaSource(DefaultMediaSourceFactory(guardedFactory).createMediaSource(item))
+                        chain.proceed(request)
+                    }.build()
+                val mediaDataSourceFactory = OkHttpDataSource.Factory(mediaHttpClient)
+                    .setDefaultRequestProperties(resolved.headers)
+                exoPlayer.setMediaSource(DefaultMediaSourceFactory(mediaDataSourceFactory).createMediaSource(item))
                 exoPlayer.prepare()
                 exoPlayer.playWhenReady = true
                 exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters.buildUpon()
