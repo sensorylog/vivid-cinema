@@ -239,7 +239,7 @@ fun ProfileManagementScreen(activeProfile: NativeProfile, repository: NativeProf
                                     modifier = Modifier.fillMaxWidth().height(112.dp))
                                 Text("Custom profile photo selected", color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            if (activeProfile.isOwner) {
+                            if (activeProfile.isOwner && target?.isOwner != true) {
                                 Row {
                                     Checkbox(kids, { checked ->
                                         kids = checked
