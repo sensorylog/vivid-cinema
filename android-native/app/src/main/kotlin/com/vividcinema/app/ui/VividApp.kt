@@ -432,7 +432,7 @@ internal fun WelcomeScreen(
             val artwork = coroutineScope {
                 val filmsAndSeries = async { runCatching { catalog.trending().titles }.getOrDefault(emptyList()) }
                 val anime = async { runCatching { catalog.anime().titles }.getOrDefault(emptyList()) }
-                filmsAndSeries.await() + anime.await()
+                filmsAndSeries.await().take(10) + anime.await().take(8)
             }
             titles = artwork.distinctBy { it.mediaType + ":" + it.id }.take(18)
         }
