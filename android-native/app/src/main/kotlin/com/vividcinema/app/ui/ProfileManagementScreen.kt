@@ -243,7 +243,14 @@ fun ProfileManagementScreen(activeProfile: NativeProfile, repository: NativeProf
                                 Row {
                                     Checkbox(kids, { checked ->
                                         kids = checked
-                                        if (checked && ageBand.isBlank()) applyAgeBand("older")
+                                        if (checked && target?.isKids != true) {
+                                            applyAgeBand("older")
+                                            blockedGenreIds = setOf(27, 53, 80, 10752)
+                                            blockedTitlesText = ""
+                                            allowUnrated = false
+                                            kidsSearchEnabled = true
+                                            kidsAutoplayEnabled = true
+                                        }
                                     })
                                     Text("Kids profile", modifier = Modifier.padding(top = 12.dp))
                                 }
