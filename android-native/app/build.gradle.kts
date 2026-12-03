@@ -8,7 +8,6 @@ val firebaseAppId = providers.gradleProperty("VIVID_FIREBASE_APP_ID").orElse(pro
 val firebaseDebugAppId = providers.gradleProperty("VIVID_FIREBASE_DEBUG_APP_ID").orElse(providers.environmentVariable("VIVID_FIREBASE_DEBUG_APP_ID")).getOrElse(firebaseAppId)
 val firebaseReleaseAppId = providers.gradleProperty("VIVID_FIREBASE_RELEASE_APP_ID").orElse(providers.environmentVariable("VIVID_FIREBASE_RELEASE_APP_ID")).getOrElse(firebaseAppId)
 val firebaseProjectId = providers.gradleProperty("VIVID_FIREBASE_PROJECT_ID").orElse(providers.environmentVariable("VIVID_FIREBASE_PROJECT_ID")).getOrElse("")
-// The same public TMDB key is already shipped by the website config. Override it locally/CI if rotated.
 val tmdbApiKey = providers.gradleProperty("VIVID_TMDB_API_KEY").orElse(providers.environmentVariable("VIVID_TMDB_API_KEY")).getOrElse("6a46c44a2b36f3b6c206e5f19cafa558")
 val googleWebClientId = providers.gradleProperty("VIVID_GOOGLE_WEB_CLIENT_ID").orElse(providers.environmentVariable("VIVID_GOOGLE_WEB_CLIENT_ID")).getOrElse("")
 
@@ -23,7 +22,6 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-
         buildConfigField("String", "TMDB_API_KEY", "\"$tmdbApiKey\"")
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
         buildConfigField("String", "FIREBASE_API_KEY", "\"$firebaseApiKey\"")
@@ -51,17 +49,19 @@ android {
         buildConfig = true
     }
 
+    // Vivid's supported install base is Android ARM; x86_64 is retained for emulator CI.
+    // Keep all three ABIs aligned with the native artifacts below.
+    defaultConfig {
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
+    }
+
     packaging {
-        resources {
-            excludes += "/META-INF/{AL2.0,LGPL2.1}"
-        }
+        resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" }
     }
 }
 
 kotlin {
-    compilerOptions {
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
-    }
+    compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
 }
 
 dependencies {
@@ -82,6 +82,12 @@ dependencies {
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.ui)
 
+    // libtorrent4j is the native Android transfer engine. No Electron/Node runtime is embedded.
+    implementation(libs.libtorrent4j.core)
+    runtimeOnly(libs.libtorrent4j.android.arm64)
+    runtimeOnly(libs.libtorrent4j.android.arm)
+    runtimeOnly(libs.libtorrent4j.android.x86.64)
+
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
     implementation(libs.firebase.firestore)
@@ -90,9 +96,8 @@ dependencies {
     debugImplementation(libs.firebase.appcheck.debug)
     implementation(libs.kotlinx.coroutines.play.services)
 
-
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
-
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
+
