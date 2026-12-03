@@ -1,18 +1,22 @@
 package com.vividcinema.app.data.download
 
 import android.content.Context
+import org.libtorrent4j.AlertListener
 import org.libtorrent4j.LibTorrent
 import org.libtorrent4j.SessionManager
+import org.libtorrent4j.alerts.AddTorrentAlert
+import org.libtorrent4j.alerts.Alert
+import org.libtorrent4j.alerts.AlertType
+import org.libtorrent4j.alerts.TorrentFinishedAlert
 import org.libtorrent4j.swig.torrent_flags_t
 import java.io.File
-import java.util.concurrent.Executors
 
 /**
- * Native transfer runtime. The UI only receives ordinary download states;
- * engine-specific concepts remain internal to this adapter.
+ * Native transfer runtime. Engine-specific concepts remain internal to this adapter;
+ * app-facing screens use ordinary download labels and progress.
  *
- * A provider must explicitly authorize offline use before a source can enter
- * this engine. The engine never discovers titles or scrapes public indexes.
+ * Provider authorization is mandatory. This class does not discover titles,
+ * query public indexes, or scrape third-party player pages.
  */
 class NativeTorrentEngine(context: Context) : AutoCloseable {
     data class AuthorizedTransferSource(
@@ -22,21 +26,33 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         val explicitlyAuthorizedForOffline: Boolean
     )
 
-    private val appContext = context.applicationContext
-    private val root = File(appContext.filesDir, "native-transfers").apply { mkdirs() }
+    private val root = File(context.applicationContext.filesDir, "native-transfers").apply { mkdirs() }
     private val session = SessionManager()
-    private val lifecycleExecutor = Executors.newSingleThreadExecutor()
     @Volatile private var started = false
+
+    private val lifecycleListener = object : AlertListener {
+        override fun types(): IntArray = intArrayOf(
+            AlertType.ADD_TORRENT.swig(),
+            AlertType.TORRENT_FINISHED.swig()
+        )
+
+        override fun alert(alert: Alert<*>) {
+            when (alert) {
+                is AddTorrentAlert -> alert.handle().resume()
+                // Offline downloads stop once complete. Vivid does not silently
+                // keep completed files uploading in the background.
+                is TorrentFinishedAlert -> alert.handle().pause()
+            }
+        }
+    }
 
     fun engineVersion(): String = LibTorrent.libtorrent4jVersion()
 
     @Synchronized
     fun start() {
         if (started) return
+        session.addListener(lifecycleListener)
         session.start()
-        // Vivid is an offline-download client, not a sharing client. Completed
-        // transfers are not intentionally kept active for upload/seeding.
-        session.maxActiveSeeds(0)
         started = true
     }
 
@@ -75,14 +91,12 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
 
     @Synchronized
     override fun close() {
-        if (!started) {
-            lifecycleExecutor.shutdown()
-            return
-        }
+        if (!started) return
         started = false
-        lifecycleExecutor.execute {
-            runCatching { session.stop() }
-            lifecycleExecutor.shutdown()
+        session.removeListener(lifecycleListener)
+        Thread({ runCatching { session.stop() } }, "vivid-native-transfer-stop").apply {
+            isDaemon = true
+            start()
         }
     }
 }
