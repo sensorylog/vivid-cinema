@@ -242,7 +242,24 @@ private fun HomeContent(catalog: NativeCatalogRepository, profile: NativeProfile
     }
     Column(Modifier.fillMaxSize().background(Color(0xFF08080D))) {
         if (loading && trending.isEmpty()) CircularProgressIndicator(Modifier.padding(24.dp))
-        error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(18.dp)) }
+        error?.let { message ->
+            Column(Modifier.fillMaxWidth().padding(18.dp)) {
+                Text(message, color = MaterialTheme.colorScheme.error)
+                TextButton(onClick = {
+                    scope.launch {
+                        loading = true
+                        try {
+                            trending = catalog.filterForProfile(catalog.trending().titles, profile)
+                            movies = catalog.filterForProfile(catalog.popularMovies().titles, profile)
+                            shows = catalog.filterForProfile(catalog.popularTv().titles, profile)
+                            if (!profile.isKids) anime = catalog.anime().titles
+                            error = null
+                        } catch (e: Exception) { error = e.message ?: "Please try again." }
+                        finally { loading = false }
+                    }
+                }) { Text("Retry catalogue") }
+            }
+        }
         val hero = trending.firstOrNull()
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 14.dp)) {
             if (hero != null) item {
@@ -587,7 +604,26 @@ fun GuestCinemaScreen(
             else -> {
                 LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 12.dp)) {
                     if (loading) item { CircularProgressIndicator(Modifier.padding(24.dp)) }
-                    error?.let { item { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(18.dp)) } }
+                    error?.let { message ->
+                        item {
+                            Column(Modifier.padding(18.dp)) {
+                                Text(message, color = MaterialTheme.colorScheme.error)
+                                TextButton(onClick = {
+                                    scope.launch {
+                                        loading = true
+                                        try {
+                                            trending = catalog.trending().titles
+                                            movies = catalog.popularMovies().titles
+                                            series = catalog.popularTv().titles
+                                            anime = catalog.anime().titles
+                                            error = null
+                                        } catch (e: Exception) { error = e.message ?: "Please try again." }
+                                        finally { loading = false }
+                                    }
+                                }) { Text("Retry catalogue") }
+                            }
+                        }
+                    }
                     val hero = trending.firstOrNull()
                     if (hero != null) item {
                         Box(Modifier.fillMaxWidth().height(390.dp)) {
