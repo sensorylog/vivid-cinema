@@ -54,18 +54,23 @@ class NativeProfileRepository(
     @Volatile var migrationComplete: Boolean = false
         private set
 
+    @Volatile private var cachedProfiles: List<NativeProfile>? = null
+    @Volatile private var cachedProfilesAtMs: Long = 0L
+
     private val httpClient = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(15, TimeUnit.SECONDS)
         .callTimeout(25, TimeUnit.SECONDS)
         .build()
 
-    suspend fun fetchProfiles(): List<NativeProfile> {
+    suspend fun fetchProfiles(forceRefresh: Boolean = false): List<NativeProfile> {
+        val cached = cachedProfiles
+        if (!forceRefresh && cached != null && System.currentTimeMillis() - cachedProfilesAtMs < PROFILE_CACHE_TTL_MS) return cached
         ensureOwnerProfile()
         val result = request("/api/profiles?includeAvatars=0")
         migrationComplete = result.optBoolean("migrationComplete", false)
         val profiles = result.optJSONArray("profiles") ?: JSONArray()
-        return buildList {
+        val parsedProfiles = buildList {
             for (index in 0 until profiles.length()) {
                 val item = profiles.optJSONObject(index) ?: continue
                 val id = item.optString("id")
@@ -94,6 +99,9 @@ class NativeProfileRepository(
                 )
             }
         }
+        cachedProfiles = parsedProfiles
+        cachedProfilesAtMs = System.currentTimeMillis()
+        return parsedProfiles
     }
 
     private suspend fun ensureOwnerProfile() {
@@ -225,6 +233,7 @@ class NativeProfileRepository(
             .put("kidsAgeBand", kidsAgeBand)
         val response = request("/api/profiles", "POST", body)
         val profile = response.optJSONObject("profile") ?: error("Vivid did not return the new profile.")
+        cachedProfiles = null
         return NativeProfile(
             id = profile.getString("id"),
             name = profile.optString("name"),
@@ -265,10 +274,12 @@ class NativeProfileRepository(
         if (kidsSearchEnabled != null) body.put("kidsSearchEnabled", kidsSearchEnabled)
         if (kidsAutoplayEnabled != null) body.put("kidsAutoplayEnabled", kidsAutoplayEnabled)
         request("/api/profiles/update", "PATCH", body)
+        cachedProfiles = null
     }
 
     suspend fun deleteProfile(profileId: String) {
         request("/api/profiles/delete", "DELETE", JSONObject().put("profileId", profileId))
+        cachedProfiles = null
     }
 
     suspend fun setPin(profile: NativeProfile, newPin: String, currentPin: String? = null) {
@@ -495,6 +506,7 @@ class NativeProfileRepository(
     }
 
     private companion object {
+        const val PROFILE_CACHE_TTL_MS = 15_000L
         const val API_ORIGIN = "https://vivid-cinema.pages.dev"
         val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
         const val CONNECT_TIMEOUT_MS = 10_000
