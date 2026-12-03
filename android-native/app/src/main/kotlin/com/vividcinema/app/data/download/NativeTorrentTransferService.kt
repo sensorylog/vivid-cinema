@@ -7,8 +7,8 @@ import android.app.Service
 import android.content.Intent
 import android.os.Build
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.IBinder
-import android.os.Looper
 import androidx.core.app.NotificationCompat
 
 /**
@@ -17,7 +17,8 @@ import androidx.core.app.NotificationCompat
  */
 class NativeTorrentTransferService : Service() {
     private lateinit var engine: NativeTorrentEngine
-    private val handler = Handler(Looper.getMainLooper())
+    private lateinit var workerThread: HandlerThread
+    private lateinit var handler: Handler
     private val refreshTask = object : Runnable {
         override fun run() {
             if (!::engine.isInitialized) return
@@ -36,6 +37,8 @@ class NativeTorrentTransferService : Service() {
     override fun onCreate() {
         super.onCreate()
         engine = NativeTorrentEngineProvider.get(applicationContext)
+        workerThread = HandlerThread("vivid-native-transfer-monitor").apply { start() }
+        handler = Handler(workerThread.looper)
         createNotificationChannel()
         startForeground(NOTIFICATION_ID, buildNotification("Preparing your downloads", 0, 0))
     }
@@ -58,7 +61,8 @@ class NativeTorrentTransferService : Service() {
     }
 
     override fun onDestroy() {
-        handler.removeCallbacksAndMessages(null)
+        if (::handler.isInitialized) handler.removeCallbacksAndMessages(null)
+        if (::workerThread.isInitialized) workerThread.quitSafely()
         super.onDestroy()
     }
 
