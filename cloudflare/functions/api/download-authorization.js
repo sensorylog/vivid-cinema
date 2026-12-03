@@ -2,6 +2,7 @@ import {
   allowedOrigin, AnimePremiumError, getPremiumServices, jsonResponse
 } from "../lib/anime-premium-service.js";
 import { verifyAppCheckToken, verifyFirebaseIdToken } from "../lib/firebase-token-verification.js";
+import { requireUnlockedProfile } from "../lib/profile-service.js";
 
 const GRANT_TTL_MS = 10 * 60 * 1000;
 const MAX_BODY_BYTES = 8192;
@@ -171,8 +172,10 @@ export async function onRequestPost({ request, env }) {
     const action = String(body.action || "authorize");
     const profileId = String(body.profileId || "").trim().slice(0, 128);
     if (!profileId) throw new AnimePremiumError(400, "invalid-profile", "Choose a Vivid profile before downloading.");
-    const profileSnapshot = await db.collection("users").doc(claims.uid).collection("profiles").doc(profileId).get();
-    if (!profileSnapshot.exists) throw new AnimePremiumError(403, "profile-not-owned", "That Vivid profile is not available on this account.");
+    const profileData = await requireUnlockedProfile(db, claims, profileId);
+    if (profileData.downloadsDisabled === true) {
+      throw new AnimePremiumError(403, "profile-downloads-disabled", "Offline downloads are disabled for this profile.");
+    }
     const now = Date.now();
     let contentId;
     let requestedReleaseId = String(body.releaseId || "").trim().slice(0, 100);
