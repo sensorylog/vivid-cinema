@@ -126,8 +126,8 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
                 playbackSeason = season; playbackEpisode = episode
                 if (title.isAnime) downloadScope.launch {
                     try {
-                        if (premium.membership().active) playingTitle = title
-                        else { tab = CinemaTab.PREMIUM; premiumGateMessage = "Anime Premium is required to play this title. Subscribe or refresh your membership to continue." }
+                        premium.authorizeAnimePlayback(title.mediaType, title.id, season, episode)
+                        playingTitle = title
                     } catch (e: Exception) { premiumGateMessage = e.message ?: "Vivid could not verify your Anime Premium membership." }
                 } else playingTitle = title
             },
