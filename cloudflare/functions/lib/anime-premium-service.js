@@ -229,11 +229,11 @@ export function publicPricing(env = {}) {
   const { defaultCurrency, plans } = parsePlanConfig(env);
   return {
     defaultCurrency,
-    checkoutEnabled: Boolean(env.FIREBASE_SERVICE_ACCOUNT_JSON && (env.PAYSTACK_WEBHOOK_SECRET || env.PAYSTACK_SECRET_KEY)),
+    checkoutEnabled: Boolean(env.FIREBASE_SERVICE_ACCOUNT_JSON && env.PAYSTACK_SECRET_KEY),
     checkoutMessage: !env.FIREBASE_SERVICE_ACCOUNT_JSON
       ? "Vivid membership authentication is not configured on this deployment."
-      : !(env.PAYSTACK_WEBHOOK_SECRET || env.PAYSTACK_SECRET_KEY)
-        ? "Paystack webhook verification is not configured. Add a Paystack webhook signing secret or server-only legacy secret key in Cloudflare."
+      : !env.PAYSTACK_SECRET_KEY
+        ? "Paystack API credentials are not configured. Add the server-only Paystack secret key in Cloudflare."
         : "",
     supportedCurrencies: SUPPORTED_PAYSTACK_CURRENCIES.filter(currency => Boolean(plans[currency])),
     mobileMoneyCountries: [...MOBILE_MONEY_COUNTRIES],
