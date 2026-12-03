@@ -83,7 +83,7 @@ object NativeAdaptiveDownloadRuntime {
     ): String {
         require(contentId.isNotBlank() && title.isNotBlank())
         val cacheDirectory = File(context.applicationContext.filesDir, "adaptive-offline-cache").apply { mkdirs() }
-        val requiredSpace = expectedBytes.coerceAtLeast(0L) + 128L * 1024L * 1024L
+        val requiredSpace = expectedBytes.coerceIn(0L, 10_000_000_000_000L) + 128L * 1024L * 1024L
         require(cacheDirectory.usableSpace >= requiredSpace) { "There is not enough free device storage for this offline download." }
         require(authorizationReference.isNotBlank()) { "Offline permission is missing." }
         require(authorizationExpiresAtMs > System.currentTimeMillis()) { "Offline permission has expired." }
