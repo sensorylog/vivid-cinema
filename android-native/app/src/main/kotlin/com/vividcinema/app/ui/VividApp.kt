@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.safeContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.lazy.LazyRow
@@ -139,7 +139,7 @@ fun VividApp(
     }
 
     Surface(modifier = Modifier.fillMaxSize(), color = VividBackground) {
-        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeContent), contentAlignment = Alignment.TopCenter) {
             Box(Modifier.widthIn(max = 1200.dp).fillMaxSize()) {
         when {
             guestMode -> if (catalogRepository == null) ConfigurationScreen("The Vivid catalogue is temporarily unavailable.") else GuestCinemaScreen(
