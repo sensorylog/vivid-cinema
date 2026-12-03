@@ -23,7 +23,8 @@ data class OfflineDownloadGrant(
     val fileName: String,
     val mimeType: String,
     val grant: String,
-    val expiresAtEpochMs: Long
+    val expiresAtEpochMs: Long,
+    val sourceExpiresAtEpochMs: Long
 ) {
     fun isValidNow(now: Long = System.currentTimeMillis()): Boolean = grant.isNotBlank() && expiresAtEpochMs > now
 }
@@ -146,7 +147,8 @@ class DownloadAuthorizationRepository(
                     fileName = source.optString("fileName"),
                     mimeType = source.optString("mimeType"),
                     grant = response.getString("grant"),
-                    expiresAtEpochMs = response.getLong("expiresAt")
+                    expiresAtEpochMs = response.getLong("expiresAt"),
+                    sourceExpiresAtEpochMs = source.optLong("sourceExpiresAt", response.getLong("expiresAt"))
                 )
             } finally {
                 connection.disconnect()
