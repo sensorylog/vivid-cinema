@@ -46,6 +46,7 @@ import com.vividcinema.app.data.profile.NativeProfileRepository
 import com.vividcinema.app.data.catalog.NativeCatalogRepository
 import com.vividcinema.app.data.library.NativeLibraryRepository
 import com.vividcinema.app.data.premium.NativePremiumRepository
+import com.vividcinema.app.data.download.NativeDownloadRepository
 import com.vividcinema.app.data.profile.NativeProfile
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
@@ -83,7 +84,8 @@ fun VividApp(
     libraryRepository: NativeLibraryRepository?,
     premiumRepository: NativePremiumRepository?,
     googleWebClientId: String,
-    configurationError: String?
+    configurationError: String?,
+    downloadRepository: NativeDownloadRepository
 ) {
     var user by remember(authRepository) { mutableStateOf(authRepository?.currentUser) }
     var authRefreshKey by remember { mutableStateOf(0) }
@@ -137,6 +139,7 @@ fun VividApp(
                 catalog = catalogRepository,
                 library = libraryRepository,
                 premium = premiumRepository,
+                downloads = downloadRepository,
                 profileRepository = profileRepository,
                 onSwitchProfile = { activeProfile = null },
                 onProfileChanged = {
