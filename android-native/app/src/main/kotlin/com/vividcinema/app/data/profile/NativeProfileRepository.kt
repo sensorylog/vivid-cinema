@@ -294,7 +294,7 @@ class NativeProfileRepository(
         val hash = derivePinHash(currentPin, decodeSalt(challenge.optString("pinSalt")), challenge.optInt("iterations"))
         profilePinRequest("remove", profile.id, JSONObject().put("currentPinHash", hash))
 
-        val activeProfileId = authRepository.currentUser?.getIdTokenResult(false)?.await()?.claims?.get("profileId")
+        val activeProfileId = authRepository.currentUser?.getIdToken(false)?.await()?.claims?.get("profileId")
         if (activeProfileId == profile.id) {
             // Removing a PIN revokes that profile's sessions server-side.
             // Re-open the now-unprotected active profile so the app never
@@ -346,7 +346,7 @@ class NativeProfileRepository(
             authRepository.signOut()
             throw SecurityException("The selected profile belongs to a different Vivid account.")
         }
-        val claims = selectedUser.getIdTokenResult(true).await().claims
+        val claims = selectedUser.getIdToken(true).await().claims
         if (claims["profileId"] != profile.id || claims["profileSessionId"] != sessionId) {
             authRepository.signOut()
             throw SecurityException("Vivid could not verify the selected profile session.")
@@ -363,7 +363,7 @@ class NativeProfileRepository(
     suspend fun restoreProfileSession(): String? {
         val user = authRepository.currentUser ?: return null
         runCatching { fetchProfiles() }.getOrElse { return null }
-        val claims = runCatching { user.getIdTokenResult(false).await().claims }.getOrDefault(emptyMap())
+        val claims = runCatching { user.getIdToken(false).await().claims }.getOrDefault(emptyMap())
         val claimProfileId = claims["profileId"] as? String
         val claimSessionId = claims["profileSessionId"] as? String
         val stored = sessionStore.read(user.uid)
@@ -402,7 +402,7 @@ class NativeProfileRepository(
             require(customToken.isNotBlank() && sessionId == candidate.sessionId)
             val restoredUser = authRepository.signInWithCustomToken(customToken)
             if (restoredUser.uid != user.uid) throw SecurityException("Restored Vivid session belongs to another account.")
-            val restoredClaims = restoredUser.getIdTokenResult(true).await().claims
+            val restoredClaims = restoredUser.getIdToken(true).await().claims
             if (restoredClaims["profileId"] != candidate.profileId ||
                 restoredClaims["profileSessionId"] != candidate.sessionId) {
                 throw SecurityException("Vivid could not confirm the restored profile.")
