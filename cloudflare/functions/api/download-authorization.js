@@ -1,0 +1,159 @@
+import {
+  allowedOrigin, AnimePremiumError, getPremiumServices, jsonResponse
+} from "../lib/anime-premium-service.js";
+import { verifyAppCheckToken, verifyFirebaseIdToken } from "../lib/firebase-token-verification.js";
+
+const GRANT_TTL_MS = 10 * 60 * 1000;
+const MAX_BODY_BYTES = 8192;
+
+function b64url(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+}
+function fromB64url(value) {
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const binary = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
+  return Uint8Array.from(binary, char => char.charCodeAt(0));
+}
+function json(value) { return new TextEncoder().encode(JSON.stringify(value)); }
+async function signingKey(env) {
+  const secret = String(env.VIVID_DOWNLOAD_GRANT_SECRET || "");
+  if (secret.length < 32) throw new AnimePremiumError(503, "download-grants-not-configured", "Offline downloads are not configured yet.");
+  return crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
+}
+async function signGrant(payload, env) {
+  const key = await signingKey(env);
+  const encoded = b64url(json(payload));
+  const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(encoded));
+  return encoded + "." + b64url(new Uint8Array(signature));
+}
+async function verifyGrant(token, env) {
+  if (typeof token !== "string" || token.length > 8192) throw new AnimePremiumError(401, "invalid-download-grant", "The offline permission has expired. Request it again.");
+  const [encoded, signature, extra] = token.split(".");
+  if (!encoded || !signature || extra) throw new AnimePremiumError(401, "invalid-download-grant", "The offline permission is invalid.");
+  const valid = await crypto.subtle.verify("HMAC", await signingKey(env), fromB64url(signature), new TextEncoder().encode(encoded));
+  if (!valid) throw new AnimePremiumError(401, "invalid-download-grant", "The offline permission is invalid.");
+  let payload;
+  try { payload = JSON.parse(new TextDecoder().decode(fromB64url(encoded))); }
+  catch { throw new AnimePremiumError(401, "invalid-download-grant", "The offline permission is invalid."); }
+  if (!payload.uid || !payload.contentId || !Number.isFinite(payload.exp) || payload.exp <= Date.now()) {
+    throw new AnimePremiumError(401, "expired-download-grant", "The offline permission has expired. Request it again.");
+  }
+  return payload;
+}
+function expiryMillis(value) {
+  if (typeof value?.toMillis === "function") return value.toMillis();
+  if (typeof value === "number") return value;
+  if (typeof value === "string") return Date.parse(value);
+  return 0;
+}
+function normalizedHosts(value) {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value.map(item => String(item || "").trim().toLowerCase()).filter(host =>
+    host.length <= 253 && /^[a-z0-9.-]+$/.test(host) && !host.startsWith(".") && !host.endsWith(".")
+  ))].slice(0, 20);
+}
+function sourceFromRecord(record, contentId, now) {
+  if (!record || record.enabled !== true || record.status !== "active") {
+    throw new AnimePremiumError(403, "offline-not-authorized", "This title is not currently authorized for offline viewing.");
+  }
+  const providerId = String(record.providerId || "").trim();
+  const sourceType = String(record.sourceType || "").trim().toLowerCase();
+  const sourceUrl = String(record.sourceUrl || "").trim();
+  const allowedHosts = normalizedHosts(record.allowedHosts);
+  const rightsExpiry = expiryMillis(record.rightsExpiresAt);
+  if (!providerId || !["https", "magnet", "hls", "dash"].includes(sourceType) ||
+      !sourceUrl || allowedHosts.length === 0 || rightsExpiry <= now) {
+    throw new AnimePremiumError(403, "offline-rights-invalid", "The provider's offline permission is incomplete or expired.");
+  }
+  if (sourceType === "https" || sourceType === "hls" || sourceType === "dash") {
+    let parsed;
+    try { parsed = new URL(sourceUrl); } catch { throw new AnimePremiumError(403, "offline-source-invalid", "The provider's offline source is invalid."); }
+    if (parsed.protocol !== "https:" || !allowedHosts.includes(parsed.hostname.toLowerCase())) {
+      throw new AnimePremiumError(403, "offline-source-invalid", "The provider's offline source is outside its approved hosts.");
+    }
+  } else if (!sourceUrl.toLowerCase().startsWith("magnet:?")) {
+    throw new AnimePremiumError(403, "offline-source-invalid", "The provider's torrent source is invalid.");
+  }
+  return {
+    contentId,
+    providerId,
+    sourceType,
+    sourceUrl,
+    allowedHosts,
+    title: String(record.title || contentId).slice(0, 180),
+    fileName: String(record.fileName || "").slice(0, 180),
+    mimeType: String(record.mimeType || "").slice(0, 100),
+    rightsExpiresAt: rightsExpiry,
+    sourceVersion: String(record.sourceVersion || "1").slice(0, 80)
+  };
+}
+function response(payload, status, origin, env) { return jsonResponse(payload, status, origin || "", env); }
+
+export async function onRequestOptions({ request, env }) {
+  const origin = request.headers.get("Origin") || "";
+  if (origin && !allowedOrigin(origin, env)) return response({ ok: false }, 403, "", env);
+  return new Response(null, { status: 204, headers: {
+    "Access-Control-Allow-Origin": origin || "https://vivid-cinema.pages.dev",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Vivid-Client, X-Firebase-AppCheck",
+    "Access-Control-Max-Age": "600", "Vary": "Origin", "Cache-Control": "no-store"
+  }});
+}
+
+export async function onRequestPost({ request, env }) {
+  const origin = request.headers.get("Origin") || "";
+  const native = request.headers.get("X-Vivid-Client") === "android-native";
+  if (origin && !allowedOrigin(origin, env)) return response({ ok: false, code: "origin-not-allowed" }, 403, "", env);
+  if (!origin && !native) return response({ ok: false, code: "origin-not-allowed" }, 403, "", env);
+  try {
+    if (!native) throw new AnimePremiumError(403, "native-client-required", "Offline grants are available only to the verified Vivid app.");
+    const authorization = request.headers.get("Authorization") || "";
+    const match = authorization.match(/^Bearer\\s+(.+)$/i);
+    if (!match) throw new AnimePremiumError(401, "unauthenticated", "Sign in to Vivid before downloading.");
+    const appCheck = request.headers.get("X-Firebase-AppCheck") || "";
+    const appIds = new Set(String(env.VIVID_ANDROID_FIREBASE_APP_IDS || env.VIVID_ANDROID_FIREBASE_APP_ID || "").split(",").map(x => x.trim()).filter(Boolean));
+    if (!appCheck || appIds.size === 0) throw new AnimePremiumError(403, "native-app-check-required", "This Android app is not registered for secure Vivid access yet.");
+    const appClaims = await verifyAppCheckToken(appCheck);
+    if (!appIds.has(appClaims.sub)) throw new AnimePremiumError(403, "native-app-check-app-mismatch", "This Android app could not be verified.");
+
+    const { db, projectId, serviceAccount } = getPremiumServices(env);
+    const claims = await verifyFirebaseIdToken(match[1], projectId, serviceAccount);
+    if (claims.email_verified !== true) throw new AnimePremiumError(403, "email-not-verified", "Verify your Vivid email before downloading.");
+    const raw = await request.text();
+    if (raw.length > MAX_BODY_BYTES) throw new AnimePremiumError(413, "request-too-large", "The download request is too large.");
+    let body;
+    try { body = JSON.parse(raw); } catch { throw new AnimePremiumError(400, "invalid-request", "A valid offline-download request is required."); }
+    const action = String(body.action || "authorize");
+    const now = Date.now();
+    let contentId;
+    if (action === "authorize") {
+      contentId = String(body.contentId || "").trim();
+      if (!contentId || contentId.length > 180) throw new AnimePremiumError(400, "invalid-content", "A valid title is required.");
+    } else if (action === "validate") {
+      const payload = await verifyGrant(body.grant, env);
+      if (payload.uid !== claims.uid) throw new AnimePremiumError(403, "grant-owner-mismatch", "This offline permission belongs to another Vivid account.");
+      contentId = payload.contentId;
+    } else {
+      throw new AnimePremiumError(400, "invalid-action", "The offline-download action is not supported.");
+    }
+    const snapshot = await db.collection("offlineDownloadAuthorizations").doc(contentId).get();
+    const source = sourceFromRecord(snapshot.exists ? snapshot.data() : null, contentId, now);
+    const profileId = String(body.profileId || (action === "validate" ? "" : "")).trim().slice(0, 128);
+    const expiresAt = Math.min(now + GRANT_TTL_MS, source.rightsExpiresAt);
+    const grantPayload = {
+      v: 1, uid: claims.uid, contentId, profileId,
+      providerId: source.providerId, sourceType: source.sourceType,
+      sourceHash: b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", json({ url: source.sourceUrl, version: source.sourceVersion })))),
+      exp: expiresAt, iat: now
+    };
+    const grant = await signGrant(grantPayload, env);
+    return response({ ok: true, grant, expiresAt, source }, 200, origin, env);
+  } catch (error) {
+    const status = error instanceof AnimePremiumError ? error.status : 500;
+    if (status === 500) console.error("Vivid download authorization failed:", error?.message || error);
+    return response({ ok: false, code: error?.code || "download-authorization-failed",
+      message: error instanceof AnimePremiumError ? error.message : "Vivid could not verify offline-download permission." }, status, origin, env);
+  }
+}
