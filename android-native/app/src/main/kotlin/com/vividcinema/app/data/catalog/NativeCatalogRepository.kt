@@ -147,7 +147,7 @@ class NativeCatalogRepository(private val apiKey: String, private val language: 
                     val item = results.optJSONObject(index) ?: continue
                     val mediaType = when (item.optString("media_type")) {
                         "movie" -> "movie"; "tv" -> "tv"
-                        else -> if (path.startsWith("movie/")) "movie" else if (path.startsWith("tv/")) "tv" else continue
+                        else -> if (path.startsWith("movie/")) "movie" else if (path.startsWith("tv/") || path.startsWith("discover/tv")) "tv" else continue
                     }
                     val id = item.optLong("id")
                     if (id <= 0 || item.optBoolean("adult", false)) continue
