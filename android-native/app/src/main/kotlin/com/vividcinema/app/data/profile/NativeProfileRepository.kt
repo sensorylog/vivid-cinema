@@ -297,6 +297,7 @@ class NativeProfileRepository(
         val activeId = authRepository.currentUser?.getIdToken(false)?.await()?.claims?.get("profileId")
         details.put("openSession", activeId == profile.id)
         profilePinRequest("set", profile.id, details)
+        cachedProfiles = null
     }
 
     suspend fun removePin(profile: NativeProfile, currentPin: String) {
@@ -304,6 +305,7 @@ class NativeProfileRepository(
         val challenge = profilePinRequest("challenge", profile.id)
         val hash = derivePinHash(currentPin, decodeSalt(challenge.optString("pinSalt")), challenge.optInt("iterations"))
         profilePinRequest("remove", profile.id, JSONObject().put("currentPinHash", hash))
+        cachedProfiles = null
 
         val activeProfileId = authRepository.currentUser?.getIdToken(false)?.await()?.claims?.get("profileId")
         if (activeProfileId == profile.id) {
