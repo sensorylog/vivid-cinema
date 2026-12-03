@@ -113,6 +113,7 @@ fun ProfileManagementScreen(activeProfile: NativeProfile, repository: NativeProf
         movieRatingLimit = limits.first
         tvRatingLimit = limits.second
         allowUnrated = false
+        kidsSearchEnabled = band != "little"
     }
 
     suspend fun reload() { profiles = repository.fetchProfiles(forceRefresh = true) }
@@ -278,6 +279,8 @@ fun ProfileManagementScreen(activeProfile: NativeProfile, repository: NativeProf
                             when (action) {
                                 ProfileAction.CREATE -> repository.createProfile(
                                     name, avatarId, kids, ageBand,
+                                    kidsSearchEnabled = if (kids) kidsSearchEnabled else null,
+                                    kidsAutoplayEnabled = if (kids) kidsAutoplayEnabled else null,
                                     blockedGenreIds = if (kids) blockedGenreIds.toList() else null,
                                     blockedTitles = if (kids) parseBlockedTitleIds(blockedTitlesText) else null,
                                     allowUnrated = if (kids) allowUnrated else null,
