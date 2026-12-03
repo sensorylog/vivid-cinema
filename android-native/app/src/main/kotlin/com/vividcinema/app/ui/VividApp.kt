@@ -1,6 +1,5 @@
 package com.vividcinema.app.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,6 +23,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -40,6 +40,7 @@ import com.google.firebase.auth.AuthStateListener
 import com.google.firebase.auth.FirebaseUser
 import com.vividcinema.app.data.auth.EmailVerificationRequiredException
 import com.vividcinema.app.data.auth.FirebaseAuthRepository
+import com.vividcinema.app.data.profile.NativeProfileRepository
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 
@@ -69,8 +70,14 @@ fun VividNativeTheme(content: @Composable () -> Unit) {
 private enum class AuthMode { SIGN_IN, CREATE_ACCOUNT, RESET_PASSWORD }
 
 @Composable
-fun VividApp(authRepository: FirebaseAuthRepository?, configurationError: String?) {
+fun VividApp(
+    authRepository: FirebaseAuthRepository?,
+    profileRepository: NativeProfileRepository?,
+    configurationError: String?
+) {
     var user by remember(authRepository) { mutableStateOf(authRepository?.currentUser) }
+    var activeProfileId by remember(user?.uid) { mutableStateOf<String?>(null) }
+    var profileCheckComplete by remember(user?.uid) { mutableStateOf(false) }
 
     DisposableEffect(authRepository) {
         if (authRepository == null) {
@@ -82,6 +89,17 @@ fun VividApp(authRepository: FirebaseAuthRepository?, configurationError: String
         }
     }
 
+    LaunchedEffect(user?.uid, user?.isEmailVerified) {
+        if (user == null || user?.isEmailVerified != true || profileRepository == null) {
+            activeProfileId = null
+            profileCheckComplete = true
+        } else {
+            profileCheckComplete = false
+            activeProfileId = profileRepository.restoreProfileSession()
+            profileCheckComplete = true
+        }
+    }
+
     Surface(modifier = Modifier.fillMaxSize(), color = VividBackground) {
         when {
             authRepository == null -> ConfigurationScreen(
@@ -89,7 +107,20 @@ fun VividApp(authRepository: FirebaseAuthRepository?, configurationError: String
             )
             user == null -> AuthScreen(authRepository)
             user?.isEmailVerified != true -> VerificationScreen(authRepository, user!!)
-            else -> ProfileSecurityGate(authRepository, user!!)
+            profileRepository == null -> ConfigurationScreen("The secure Vivid profile service could not be initialized.")
+            !profileCheckComplete -> ConfigurationScreen("Restoring your secure Vivid profile session…")
+            activeProfileId == null -> ProfileChooserScreen(
+                repository = profileRepository,
+                onSelected = { activeProfileId = it }
+            )
+            else -> ProfileUnlockedScreen(
+                profileId = activeProfileId!!,
+                onSwitchProfile = { activeProfileId = null },
+                onSignOut = {
+                    profileRepository.clearSession(user!!.uid)
+                    authRepository.signOut()
+                }
+            )
         }
     }
 }
