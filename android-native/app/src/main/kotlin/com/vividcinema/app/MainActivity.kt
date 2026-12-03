@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import com.vividcinema.app.BuildConfig
 import com.vividcinema.app.data.auth.FirebaseBootstrap
+import com.vividcinema.app.data.download.NativeDownloadRepository
 import com.vividcinema.app.ui.VividApp
 import com.vividcinema.app.ui.VividNativeTheme
 
@@ -13,6 +14,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         val firebaseRuntime = FirebaseBootstrap.initialize(applicationContext)
+        val downloadRepository = NativeDownloadRepository(applicationContext)
 
         setContent {
             VividNativeTheme {
@@ -23,7 +25,8 @@ class MainActivity : ComponentActivity() {
                     libraryRepository = firebaseRuntime.libraryRepository,
                     premiumRepository = firebaseRuntime.premiumRepository,
                     googleWebClientId = BuildConfig.GOOGLE_WEB_CLIENT_ID,
-                    configurationError = firebaseRuntime.configurationError
+                    configurationError = firebaseRuntime.configurationError,
+                    downloadRepository = downloadRepository
                 )
             }
         }
