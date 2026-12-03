@@ -385,8 +385,8 @@ private fun KidsPolicyEditor(
         value = blockedTitlesText,
         onValueChange = onBlockedTitles,
         modifier = Modifier.fillMaxWidth(),
-        label = { Text("Blocked title IDs (comma-separated)") },
-        supportingText = { Text("Use TMDB IDs to block specific titles.") }
+        label = { Text("Blocked TMDB title IDs") },
+        supportingText = { Text("Enter numeric IDs or movie:ID / tv:ID. A plain ID blocks both formats.") }
     )
     Row {
         Checkbox(kidsSearchEnabled, onKidsSearch)
@@ -412,8 +412,15 @@ private fun ProfileChoiceMenu(label: String, selected: String, options: List<Str
 }
 
 private fun parseBlockedTitleIds(value: String): List<String> = value.split(",", "\\n", " ", ";")
-    .map { it.trim() }
-    .filter { it.isNotEmpty() && it.all(Char::isDigit) }
+    .map { it.trim().lowercase() }
+    .filter { it.isNotEmpty() }
+    .flatMap { token ->
+        when {
+            token.matches(Regex("^[1-9][0-9]{0,11}$")) -> listOf("movie:$token", "tv:$token")
+            token.matches(Regex("^(movie|tv):[1-9][0-9]{0,11}$")) -> listOf(token)
+            else -> emptyList()
+        }
+    }
     .distinct()
     .take(100)
 
