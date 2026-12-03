@@ -53,6 +53,8 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.ui.PlayerView
@@ -198,6 +200,7 @@ fun NativeOfflinePlayerScreen(uri: String, title: String, profileId: String = "d
     var seekValue by remember(uri) { mutableFloatStateOf(0f) }
     var fullscreen by remember { mutableStateOf(false) }
     var speedMenu by remember { mutableStateOf(false) }
+    var playbackError by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(player) {
         val saved = preferences.getLong(positionKey, 0L)
@@ -212,8 +215,15 @@ fun NativeOfflinePlayerScreen(uri: String, title: String, profileId: String = "d
         }
     }
     DisposableEffect(player) {
+        val listener = object : Player.Listener {
+            override fun onPlayerError(error: PlaybackException) {
+                playbackError = error.localizedMessage ?: "This downloaded video could not be played."
+            }
+        }
+        player.addListener(listener)
         onDispose {
             preferences.edit().putLong(positionKey, player.currentPosition.coerceAtLeast(0L)).apply()
+            player.removeListener(listener)
             player.release()
         }
     }
@@ -254,6 +264,9 @@ fun NativeOfflinePlayerScreen(uri: String, title: String, profileId: String = "d
                 layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             }
         }, update = { it.player = player }, modifier = Modifier.fillMaxWidth().weight(1f))
+        playbackError?.let { message ->
+            Text(message, color = Color(0xFFFF8A80), modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp))
+        }
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Slider(value = if (seeking) seekValue else position.toFloat(),
