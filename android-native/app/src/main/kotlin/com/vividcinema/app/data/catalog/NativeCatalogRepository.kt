@@ -2,6 +2,12 @@ package com.vividcinema.app.data.catalog
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import com.vividcinema.app.data.profile.NativeProfile
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -26,6 +32,67 @@ class NativeCatalogRepository(private val apiKey: String, private val language: 
         require(query.trim().length >= 2) { "Enter at least two characters to search." }
         return get("search/multi", mapOf("query" to query.trim(), "page" to page.toString(), "include_adult" to "false"))
     }
+    suspend fun filterForProfile(titles: List<CinemaTitle>, profile: NativeProfile): List<CinemaTitle> {
+        if (!profile.isKids) return titles
+        val basic = titles.filter { title ->
+            !title.adult &&
+                title.genreIds.none(profile.blockedGenreIds::contains) &&
+                (title.mediaType + ":" + title.id) !in profile.blockedTitles
+        }
+        val semaphore = Semaphore(4)
+        return coroutineScope {
+            basic.map { title ->
+                async {
+                    semaphore.withPermit { hasAllowedCertification(title, profile) }
+                }
+            }.mapIndexedNotNull { index, result -> if (result.await()) basic[index] else null }
+        }
+    }
+
+    private suspend fun hasAllowedCertification(title: CinemaTitle, profile: NativeProfile): Boolean {
+        return try {
+            val path = if (title.mediaType == "movie") "movie/" + title.id + "/release_dates"
+                else "tv/" + title.id + "/content_ratings"
+            val json = getJson(path)
+            val results = json.optJSONArray("results") ?: return profile.allowUnrated
+            var rating = ""
+            for (index in 0 until results.length()) {
+                val item = results.optJSONObject(index) ?: continue
+                if (item.optString("iso_3166_1") != "US") continue
+                if (title.mediaType == "movie") {
+                    val releases = item.optJSONArray("release_dates") ?: continue
+                    for (releaseIndex in 0 until releases.length()) {
+                        val candidate = releases.optJSONObject(releaseIndex)?.optString("certification").orEmpty()
+                        if (candidate.isNotBlank()) { rating = candidate; break }
+                    }
+                } else {
+                    rating = item.optString("rating")
+                }
+                if (rating.isNotBlank()) break
+            }
+            if (rating.isBlank()) return profile.allowUnrated
+            val allowed = if (title.mediaType == "movie") MOVIE_RATINGS[profile.movieRatingLimit] else TV_RATINGS[profile.tvRatingLimit]
+            val actual = if (title.mediaType == "movie") MOVIE_RATINGS[rating] else TV_RATINGS[rating]
+            actual != null && allowed != null && actual <= allowed
+        } catch (_: Exception) {
+            // Kids content fails closed when the certification service cannot be checked.
+            false
+        }
+    }
+
+    private suspend fun getJson(path: String): JSONObject = withContext(Dispatchers.IO) {
+        val query = "api_key=" + URLEncoder.encode(apiKey, Charsets.UTF_8.name()) +
+            "&language=" + URLEncoder.encode(language, Charsets.UTF_8.name())
+        val connection = (URL("$BASE_URL/$path?$query").openConnection() as HttpURLConnection).apply {
+            connectTimeout = 8_000; readTimeout = 10_000; setRequestProperty("Accept", "application/json")
+        }
+        try {
+            val status = connection.responseCode
+            if (status !in 200..299) error("Content-rating lookup failed.")
+            JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
+        } finally { connection.disconnect() }
+    }
+
     private suspend fun get(path: String, params: Map<String, String>): CatalogPage = withContext(Dispatchers.IO) {
         require(apiKey.isNotBlank()) { "The Vivid catalogue API key is not configured." }
         val query = (params + mapOf("api_key" to apiKey, "language" to language)).entries.joinToString("&") { (key, value) ->
@@ -67,6 +134,8 @@ class NativeCatalogRepository(private val apiKey: String, private val language: 
         } finally { connection.disconnect() }
     }
     private companion object {
+        val MOVIE_RATINGS = mapOf("G" to 1, "PG" to 2, "PG-13" to 3, "R" to 4, "NC-17" to 5)
+        val TV_RATINGS = mapOf("TV-Y" to 1, "TV-Y7" to 2, "TV-G" to 3, "TV-PG" to 4, "TV-14" to 5, "TV-MA" to 6)
         const val BASE_URL = "https://api.themoviedb.org/3"
         const val IMAGE_BASE = "https://image.tmdb.org/t/p/"
     }
