@@ -27,7 +27,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: vivid-native-android-${{ github.ref }}-${{ github.sha }}
+  group: vivid-native-android-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
