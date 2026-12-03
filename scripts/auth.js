@@ -142,7 +142,11 @@ async function finishGoogleSignIn(credential){
   return googleFinishPromise;
 }
 function isStandaloneApp(){
-  return window.matchMedia?.("(display-mode: standalone)")?.matches ||
+  // Capacitor's Android WebView is an installed app even though it does not
+  // necessarily report the browser's standalone display-mode media query.
+  // Use the redirect OAuth flow there; popup OAuth is unreliable in WebViews.
+  return window.Capacitor?.isNativePlatform?.() === true ||
+    window.matchMedia?.("(display-mode: standalone)")?.matches ||
     window.navigator.standalone === true;
 }
 function markGoogleRedirectPending(){
