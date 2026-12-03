@@ -2,6 +2,7 @@ package com.vividcinema.app.ui
 
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -669,6 +670,7 @@ private fun GuestTitleDetails(
     onPlay: () -> Unit,
     onSave: () -> Unit
 ) {
+    BackHandler(onBack = onBack)
     Column(Modifier.fillMaxSize().background(Color(0xFF08080D))) {
         Box(Modifier.fillMaxWidth().height(270.dp)) {
             AsyncImage(title.backdropUrl.ifBlank { title.posterUrl }, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -724,6 +726,7 @@ private fun CinemaTitleDetailsScreen(
     var error by remember(title.id, title.mediaType) { mutableStateOf<String?>(null) }
     var season by remember(title.id) { mutableStateOf(1) }
     var episode by remember(title.id) { mutableStateOf(1) }
+    BackHandler(onBack = onBack)
     LaunchedEffect(title.id, title.mediaType) {
         try { details = catalog.details(title) }
         catch (e: Exception) { error = e.message ?: "Title details are temporarily unavailable." }
