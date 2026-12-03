@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.dp
 import com.vividcinema.app.data.profile.NativeProfile
 import com.vividcinema.app.data.profile.NativeProfileRepository
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import com.vividcinema.app.data.profile.ProfileApiException
 
 @Composable
 fun ProfileChooserScreen(repository: NativeProfileRepository, onSelected: (NativeProfile) -> Unit) {
@@ -42,6 +44,8 @@ fun ProfileChooserScreen(repository: NativeProfileRepository, onSelected: (Nativ
     var loading by remember { mutableStateOf(true) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var retryUntilMs by remember { mutableStateOf(0L) }
+    var retrySeconds by remember { mutableStateOf(0) }
     var pinProfile by remember { mutableStateOf<NativeProfile?>(null) }
     var pin by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
@@ -52,13 +56,26 @@ fun ProfileChooserScreen(repository: NativeProfileRepository, onSelected: (Nativ
         try {
             profiles = repository.fetchProfiles()
         } catch (exception: Exception) {
-            error = exception.message ?: "Vivid profiles could not be loaded."
+            val retryAfter = (exception as? ProfileApiException)?.retryAfterMs ?: 0L
+            if (retryAfter > 0L) {
+                retryUntilMs = System.currentTimeMillis() + retryAfter
+                error = "For your security, wait " + ((retryAfter + 999) / 1000) + " seconds before trying again."
+            } else {
+                error = exception.message ?: "Vivid profiles could not be loaded."
+            }
         } finally {
             loading = false
         }
     }
 
     LaunchedEffect(repository) { loadProfiles() }
+    LaunchedEffect(retryUntilMs) {
+        while (retryUntilMs > System.currentTimeMillis()) {
+            retrySeconds = ((retryUntilMs - System.currentTimeMillis() + 999) / 1000).toInt()
+            delay(1000)
+        }
+        retrySeconds = 0
+    }
     val availableProfiles = if (repository.migrationComplete) profiles else profiles.filter { it.isOwner }
 
     Column(
@@ -81,7 +98,7 @@ fun ProfileChooserScreen(repository: NativeProfileRepository, onSelected: (Nativ
             error != null -> {
                 Text(error!!, color = Color(0xFFFF9B9B))
                 Spacer(Modifier.height(12.dp))
-                Button(onClick = { scope.launch { loadProfiles() } }) { Text("Try again") }
+                Button(enabled = retrySeconds == 0, onClick = { scope.launch { loadProfiles() } }) { Text(if (retrySeconds > 0) "Try again in " + retrySeconds + "s" else "Try again") }
             }
             availableProfiles.isEmpty() -> {
                 Text("No viewing profiles were returned for this account. Complete profile setup on Vivid first; we won't create or guess a profile on your behalf.", color = MaterialTheme.colorScheme.onSurfaceVariant)
