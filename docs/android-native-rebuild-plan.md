@@ -266,3 +266,28 @@ Official version references:
 - [ ] Complete the Firebase Android app registration and native App Check design.
 - [ ] Finish the native torrent proof-of-concept and make the documented go/no-go decision.
 - [ ] Complete the feature/source capability matrix and Phase 1 exit review.
+
+
+## Phase 1 — Android torrent candidate research
+
+The current strongest candidate for a native torrent proof of concept is **libtorrent4j**, not a direct attempt to run the Windows Node/WebTorrent package inside Android.
+
+Evidence reviewed:
+
+- The upstream `aldenml/libtorrent4j` project describes a SWIG Java interface to libtorrent and lists Android ABIs: `armeabi-v7a`, `arm64-v8a`, `x86` and `x86_64`.
+- Its current tagged release discovered during this audit is `2.1.0-39`, published to Maven Central, under the MIT license.
+- Its release notes state minimum Android API 28 and updates to libtorrent, Android NDK r29, OpenSSL 3.5.5 and Boost 1.90.0.
+- The upstream project documents Android native builds and ABI-specific artifacts.
+- LibreTorrent is a real Android client built on libtorrent4j and demonstrates file selection, pause/resume, moving files, sequential download and background/network controls. LibreTorrent itself is GPLv3+; do not copy its app code into Vivid without a separate license review.
+- A recent small Android sample, SimpleTorrent, demonstrates libtorrent4j with Compose and WebTorrent peer support; treat it as a research reference, not a production dependency or proof of Vivid compatibility.
+
+**Preliminary assessment:** libtorrent4j is a credible native engine candidate and may support the Windows app's magnet-transfer workflow, including WebTorrent peers. It does not provide Vivid's torrent search/discovery service. The Windows `torrent-search-api` package is a Node.js dependency and cannot simply be imported into Kotlin; discovery needs a separate, reviewed provider adapter or a server-side API.
+
+**Decision remains OPEN.** Before choosing it, Phase 1 must verify the exact release's supported ABIs and API floor, library maintenance/security posture, WebTorrent tracker compatibility with Vivid's existing magnets, multi-file selection, resume data durability, storage access, foreground/background execution, battery and memory use on physical devices, and distribution/licensing obligations. If API 28 is too restrictive for Vivid's supported device range, compare alternatives before changing `minSdk`.
+
+Research references:
+- https://github.com/aldenml/libtorrent4j
+- https://github.com/aldenml/libtorrent4j/releases
+- https://central.sonatype.com/artifact/org.libtorrent4j/libtorrent4j
+- https://github.com/jpcottin/SimpleTorrent
+- https://f-droid.org/en/packages/org.proninyaroslav.libretorrent/
