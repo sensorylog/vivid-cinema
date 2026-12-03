@@ -78,6 +78,7 @@ jobs:
           target: google_apis
           profile: pixel_2
           disable-animations: true
+          disable-linux-hw-accel: false
           script: gradle -p android-native --no-daemon :app:connectedDebugAndroidTest
 
   cloudflare-functions:
@@ -103,5 +104,7 @@ jobs:
       - name: Build static site and Cloudflare Pages Functions
         run: npm run build:web
 
-      - name: Validate native verification endpoint syntax
-        run: node --check cloudflare/functions/api/send-verification.js
+      - name: Validate native API endpoint syntax
+        run: |
+          node --check cloudflare/functions/api/send-verification.js
+          node --check cloudflare/functions/api/download-authorization.js
