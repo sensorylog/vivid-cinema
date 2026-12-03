@@ -17,7 +17,8 @@ import java.util.concurrent.ConcurrentHashMap
 data class CinemaTitle(
     val id: Long, val mediaType: String, val title: String, val overview: String,
     val posterPath: String, val backdropPath: String, val releaseDate: String,
-    val rating: Double, val adult: Boolean, val genreIds: List<Int>, val isAnime: Boolean = false
+    val rating: Double, val adult: Boolean, val genreIds: List<Int>, val isAnime: Boolean = false,
+    val popularity: Double = 0.0
 ) {
     val year: String get() = releaseDate.take(4)
     val posterUrl: String get() = posterPath.takeIf { it.startsWith("/") }?.let { "https://image.tmdb.org/t/p/w342" + it }.orEmpty()
@@ -89,7 +90,7 @@ class NativeCatalogRepository(private val apiKey: String, private val language: 
             titles = when (sort) {
                 "newest" -> merged.sortedByDescending { it.releaseDate }
                 "top-rated" -> merged.sortedByDescending { it.rating }
-                else -> merged.sortedByDescending { it.rating }
+                else -> merged.sortedByDescending { it.popularity }
             },
             page = page,
             totalPages = maxOf(tv?.totalPages ?: 1, movies?.totalPages ?: 1)
@@ -270,7 +271,7 @@ class NativeCatalogRepository(private val apiKey: String, private val language: 
                     add(CinemaTitle(id, mediaType, title, item.optString("overview"), item.optString("poster_path"),
                         item.optString("backdrop_path"), item.optString(if (mediaType == "movie") "release_date" else "first_air_date"),
                         item.optDouble("vote_average", 0.0), item.optBoolean("adult", false),
-                        genreIds, isAnime))
+                        genreIds, isAnime, item.optDouble("popularity", 0.0)))
                 }
             }
             CatalogPage(titles, json.optInt("page", 1), json.optInt("total_pages", 1))
