@@ -24,6 +24,7 @@ class NativeTorrentTransferJobService : JobService() {
     @Volatile private var activeParams: JobParameters? = null
 
     override fun onStartJob(params: JobParameters): Boolean {
+        activeJob = true
         activeParams = params
         createNotificationChannel()
         worker = HandlerThread("vivid-transfer-uidt").apply { start() }
@@ -39,6 +40,7 @@ class NativeTorrentTransferJobService : JobService() {
                 val active = engine.snapshots().filter { it.status in ACTIVE_STATES }
                 if (active.isEmpty()) {
                     jobFinished(params, false)
+                    activeJob = false
                     stopWorker()
                     return
                 }
@@ -56,6 +58,7 @@ class NativeTorrentTransferJobService : JobService() {
 
     override fun onStopJob(params: JobParameters): Boolean {
         runCatching { NativeTorrentEngineProvider.get(applicationContext).pauseAll() }
+        activeJob = false
         stopWorker()
         return true
     }
@@ -87,20 +90,25 @@ class NativeTorrentTransferJobService : JobService() {
     }
 
     companion object {
+        @Volatile private var activeJob = false
         private const val JOB_ID = 7403
         private const val NOTIFICATION_ID = 7403
         private const val CHANNEL_ID = "vivid_native_transfer_uidt"
         private const val POLL_MS = 1_500L
         private val ACTIVE_STATES = setOf("queued", "preparing", "verifying", "downloading")
 
+        @Synchronized
         fun schedule(context: Context): Boolean {
             if (Build.VERSION.SDK_INT < 34) return false
-            val scheduler = context.getSystemService(JobScheduler::class.java)
-            val job = JobInfo.Builder(JOB_ID, ComponentName(context, NativeTorrentTransferJobService::class.java))
-                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-                .setUserInitiated(true)
-                .build()
-            return scheduler.schedule(job) == JobScheduler.RESULT_SUCCESS
+            if (activeJob) return true
+            return runCatching {
+                val scheduler = context.getSystemService(JobScheduler::class.java)
+                val job = JobInfo.Builder(JOB_ID, ComponentName(context, NativeTorrentTransferJobService::class.java))
+                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                    .setUserInitiated(true)
+                    .build()
+                scheduler.schedule(job) == JobScheduler.RESULT_SUCCESS
+            }.getOrDefault(false)
         }
     }
 }
