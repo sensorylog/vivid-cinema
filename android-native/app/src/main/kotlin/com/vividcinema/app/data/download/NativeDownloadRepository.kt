@@ -41,7 +41,8 @@ data class AuthorizedDownloadSource(
     val contentId: String, val title: String, val fileName: String, val url: String,
     val allowedHosts: Set<String>, val explicitlyAuthorizedForOffline: Boolean,
     val expiresAtEpochMs: Long? = null, val expectedSha256: String? = null,
-    val headers: Map<String, String> = emptyMap(), val destinationTreeUri: String? = null
+    val headers: Map<String, String> = emptyMap(), val destinationTreeUri: String? = null,
+    val authorizationGrant: String? = null, val authorizationExpiresAtEpochMs: Long = 0L
 )
 
 data class NativeDownloadJob(
@@ -97,7 +98,9 @@ class NativeDownloadRepository(
             url = current.sourceUrl,
             allowedHosts = current.allowedHosts,
             explicitlyAuthorizedForOffline = true,
-            expiresAtEpochMs = current.sourceExpiresAtEpochMs
+            expiresAtEpochMs = current.sourceExpiresAtEpochMs,
+            authorizationGrant = current.grant,
+            authorizationExpiresAtEpochMs = current.expiresAtEpochMs
         ))
     }
 
@@ -181,7 +184,10 @@ class NativeDownloadRepository(
     }
 
     suspend fun enqueue(source: AuthorizedDownloadSource): String {
-        require(source.explicitlyAuthorizedForOffline) { "This provider has not authorized offline downloads." }
+        require(source.explicitlyAuthorizedForOffline && !source.authorizationGrant.isNullOrBlank() &&
+            source.authorizationExpiresAtEpochMs > System.currentTimeMillis()) {
+            "A current server-verified offline permission is required."
+        }
         require(source.contentId.isNotBlank() && source.title.isNotBlank()) { "Download content identity is missing." }
         require(source.url.startsWith("https://", true)) { "Only HTTPS download sources are supported." }
         val host = URL(source.url).host.lowercase()
@@ -451,6 +457,8 @@ private class EncryptedDownloadSources(private val context: Context) {
             put("allowedHosts", source.allowedHosts.joinToString(",")); put("authorized", source.explicitlyAuthorizedForOffline)
             put("expiresAt", source.expiresAtEpochMs ?: JSONObject.NULL); put("sha256", source.expectedSha256 ?: JSONObject.NULL)
             put("destination", source.destinationTreeUri ?: JSONObject.NULL); put("headers", JSONObject(source.headers))
+            put("authorizationGrant", source.authorizationGrant ?: JSONObject.NULL)
+            put("authorizationExpiresAt", source.authorizationExpiresAtEpochMs)
         }.toString().toByteArray()
         val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key()) }
         val encrypted = cipher.doFinal(json)
@@ -466,7 +474,9 @@ private class EncryptedDownloadSources(private val context: Context) {
             if (json.isNull("expiresAt")) null else json.getLong("expiresAt"),
             if (json.isNull("sha256")) null else json.getString("sha256"),
             json.getJSONObject("headers").let { h -> h.keys().asSequence().associateWith { h.getString(it) } },
-            if (json.isNull("destination")) null else json.getString("destination"))
+            if (json.isNull("destination")) null else json.getString("destination"),
+            if (json.isNull("authorizationGrant")) null else json.getString("authorizationGrant"),
+            json.optLong("authorizationExpiresAt", 0L))
     }.getOrNull()
     fun delete(id: String) { File(dir, id + ".bin").delete() }
     private fun key(): SecretKey {
