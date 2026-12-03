@@ -1,7 +1,8 @@
 # Phase 3 — native third-party embed playback
 
 **Branch:** `rebuild/android-native-v1`  
-**PR policy:** Phase 3 stays on the same branch; all five phases are delivered in one final PR.
+**PR policy:** Phase 3 stays on the same branch; all five phases are delivered in one final PR.  
+**CI:** Android unit tests and development APK build passed in workflow run [47024325013](https://github.com/sensorylog/vivid-cinema/actions/runs/47024325013); Cloudflare validation passed in the same run.
 
 ## Implementation
 
@@ -22,7 +23,7 @@ The app opens the provider's HTTPS embed page as a WebView. It does not scrape p
 
 ## Verification still required
 
-- Build the development APK and run native unit tests.
+- [x] Build the development APK and run native unit tests in CI.
 - Test Player 1 and Player 2 on real Android devices with representative movie and TV titles.
 - Confirm each provider's current embed policies and domain behaviour. A WebView page-load event alone does not prove that the provider has started video playback.
 - Check fullscreen, hardware decoding, captions, audio selection and provider-side episode navigation on device.
