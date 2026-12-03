@@ -58,6 +58,9 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
     var refresh by remember { mutableStateOf(0) }
     var selectedTitle by remember { mutableStateOf<CinemaTitle?>(null) }
     var selectedOffline by remember { mutableStateOf<Triple<String, String, String>?>(null) }
+    var downloadNotice by remember { mutableStateOf<String?>(null) }
+    var downloadBusy by remember { mutableStateOf(false) }
+    val downloadScope = rememberCoroutineScope()
     selectedTitle?.let { title ->
         NativePlayerScreen(title) { selectedTitle = null }
         return
@@ -74,6 +77,7 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
             }
             TextButton(onClick = onSwitchProfile) { Text("Switch profile") }
         }
+        downloadNotice?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp)) }
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
             CinemaTab.entries.forEach { item ->
                 TextButton(onClick = { tab = item }) {
@@ -85,10 +89,46 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
         when (tab) {
             CinemaTab.HOME -> HomeContent(catalog, profile,
                 onSave = { title -> library.addToWatchLater(profile.id, title); refresh++ },
-                onFavorite = { title -> library.addFavorite(profile.id, title); refresh++ }, onPlay = { selectedTitle = it })
+                onFavorite = { title -> library.addFavorite(profile.id, title); refresh++ },
+                onDownload = { title ->
+                    downloadScope.launch {
+                        downloadBusy = true
+                        downloadNotice = "Checking offline availability…"
+                        try {
+                            val grant = downloads.authorizeOffline(title.mediaType + "_" + title.id, profile.id)
+                            when (grant.sourceType) {
+                                "magnet" -> downloads.enqueueAuthorizedTorrent(grant)
+                                "https" -> downloads.enqueueAuthorizedFile(grant)
+                                "hls", "dash" -> downloads.enqueueAuthorizedAdaptive(grant)
+                                else -> error("This provider's download format is not supported.")
+                            }
+                            downloadNotice = "Added to My Downloads."
+                        } catch (error: Exception) {
+                            downloadNotice = error.message ?: "Offline download is unavailable for this title."
+                        } finally { downloadBusy = false }
+                    }
+                }, onPlay = { selectedTitle = it })
             CinemaTab.SEARCH -> SearchContent(catalog, profile,
                 onSave = { title -> library.addToWatchLater(profile.id, title); refresh++ },
-                onFavorite = { title -> library.addFavorite(profile.id, title); refresh++ }, onPlay = { selectedTitle = it })
+                onFavorite = { title -> library.addFavorite(profile.id, title); refresh++ },
+                onDownload = { title ->
+                    downloadScope.launch {
+                        downloadBusy = true
+                        downloadNotice = "Checking offline availability…"
+                        try {
+                            val grant = downloads.authorizeOffline(title.mediaType + "_" + title.id, profile.id)
+                            when (grant.sourceType) {
+                                "magnet" -> downloads.enqueueAuthorizedTorrent(grant)
+                                "https" -> downloads.enqueueAuthorizedFile(grant)
+                                "hls", "dash" -> downloads.enqueueAuthorizedAdaptive(grant)
+                                else -> error("This provider's download format is not supported.")
+                            }
+                            downloadNotice = "Added to My Downloads."
+                        } catch (error: Exception) {
+                            downloadNotice = error.message ?: "Offline download is unavailable for this title."
+                        } finally { downloadBusy = false }
+                    }
+                }, onPlay = { selectedTitle = it })
             CinemaTab.LIBRARY -> LibraryContent(library, profile, refresh)
             CinemaTab.DOWNLOADS -> NativeDownloadsScreen(downloads, profile.id) { uri, title -> selectedOffline = Triple(uri, title, profile.id) }
             CinemaTab.PREMIUM -> PremiumContent(premium)
@@ -98,7 +138,7 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
 }
 
 @Composable
-private fun HomeContent(catalog: NativeCatalogRepository, profile: NativeProfile, onSave: suspend (CinemaTitle) -> Unit, onFavorite: suspend (CinemaTitle) -> Unit, onPlay: (CinemaTitle) -> Unit) {
+private fun HomeContent(catalog: NativeCatalogRepository, profile: NativeProfile, onSave: suspend (CinemaTitle) -> Unit, onFavorite: suspend (CinemaTitle) -> Unit, onDownload: (CinemaTitle) -> Unit, onPlay: (CinemaTitle) -> Unit) {
     var titles by remember { mutableStateOf<List<CinemaTitle>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -130,7 +170,7 @@ private fun HomeContent(catalog: NativeCatalogRepository, profile: NativeProfile
             }
             else -> LazyColumn(Modifier.fillMaxSize()) {
                 items(titles) { title ->
-                    TitleRow(title, onSave = { scope.launch { runCatching { onSave(title) }.onFailure { error = it.message } } }, onFavorite = { scope.launch { runCatching { onFavorite(title) }.onFailure { error = it.message } } }, onPlay = { onPlay(title) })
+                    TitleRow(title, onSave = { scope.launch { runCatching { onSave(title) }.onFailure { error = it.message } } }, onFavorite = { scope.launch { runCatching { onFavorite(title) }.onFailure { error = it.message } } }, onDownload = { onDownload(title) }, onPlay = { onPlay(title) })
                 }
             }
         }
@@ -138,7 +178,7 @@ private fun HomeContent(catalog: NativeCatalogRepository, profile: NativeProfile
 }
 
 @Composable
-private fun SearchContent(catalog: NativeCatalogRepository, profile: NativeProfile, onSave: suspend (CinemaTitle) -> Unit, onFavorite: suspend (CinemaTitle) -> Unit, onPlay: (CinemaTitle) -> Unit) {
+private fun SearchContent(catalog: NativeCatalogRepository, profile: NativeProfile, onSave: suspend (CinemaTitle) -> Unit, onFavorite: suspend (CinemaTitle) -> Unit, onDownload: (CinemaTitle) -> Unit, onPlay: (CinemaTitle) -> Unit) {
     var query by remember { mutableStateOf("") }
     var titles by remember { mutableStateOf<List<CinemaTitle>>(emptyList()) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -160,14 +200,14 @@ private fun SearchContent(catalog: NativeCatalogRepository, profile: NativeProfi
         error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp)) }
         LazyColumn(Modifier.fillMaxSize()) {
             items(titles) { title ->
-                TitleRow(title, onSave = { scope.launch { runCatching { onSave(title) }.onFailure { error = it.message } } }, onFavorite = { scope.launch { runCatching { onFavorite(title) }.onFailure { error = it.message } } }, onPlay = { onPlay(title) })
+                TitleRow(title, onSave = { scope.launch { runCatching { onSave(title) }.onFailure { error = it.message } } }, onFavorite = { scope.launch { runCatching { onFavorite(title) }.onFailure { error = it.message } } }, onDownload = { onDownload(title) }, onPlay = { onPlay(title) })
             }
         }
     }
 }
 
 @Composable
-private fun TitleRow(title: CinemaTitle, onSave: () -> Unit, onFavorite: () -> Unit, onPlay: () -> Unit) {
+private fun TitleRow(title: CinemaTitle, onSave: () -> Unit, onFavorite: () -> Unit, onDownload: () -> Unit, onPlay: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 7.dp)) {
         if (title.posterUrl.isNotBlank()) {
             AsyncImage(model = title.posterUrl, contentDescription = title.title,
@@ -188,6 +228,7 @@ private fun TitleRow(title: CinemaTitle, onSave: () -> Unit, onFavorite: () -> U
                 TextButton(onClick = onPlay) { Text("▶ Play") }
                 TextButton(onClick = onSave) { Text("＋ Watch later") }
                 TextButton(onClick = onFavorite) { Text("♥ Favourite") }
+                TextButton(onClick = onDownload) { Text("↓ Download") }
             }
         }
     }
