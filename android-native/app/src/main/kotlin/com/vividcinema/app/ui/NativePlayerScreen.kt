@@ -64,10 +64,12 @@ fun NativePlayerScreen(title: CinemaTitle, onBack: () -> Unit) {
     var episodeText by remember { mutableStateOf("1") }
     var statusOne by remember { mutableStateOf("Choose a server to begin playback.") }
     var statusTwo by remember { mutableStateOf("Choose a server to begin playback.") }
+    var reloadOne by remember { mutableStateOf(0) }
+    var reloadTwo by remember { mutableStateOf(0) }
     val season = seasonText.toIntOrNull()?.coerceIn(1, 100) ?: 1
     val episode = episodeText.toIntOrNull()?.coerceIn(1, 10000) ?: 1
     val urlOne = remember(title.id, title.mediaType, serverOne, season, episode) { buildPlayerOneUrl(serverOne, title, season, episode) }
-    val urlTwo = remember(title.id, title.mediaType, serverTwo, season, episode) { buildPlayerTwoUrl(serverTwo, title, season, episode) }
+    val urlTwo = remember(title.id, title.mediaType, serverTwo, season, episode, activeTab) { if (activeTab == NativePlayerTab.PLAYER_TWO) buildPlayerTwoUrl(serverTwo, title, season, episode) else "" }
     BackHandler { onBack() }
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -84,8 +86,8 @@ fun NativePlayerScreen(title: CinemaTitle, onBack: () -> Unit) {
             else OutlinedButton(onClick = { activeTab = NativePlayerTab.PLAYER_TWO }, modifier = Modifier.weight(1f)) { Text("Player 2") }
         }
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).padding(top = 8.dp).background(androidx.compose.ui.graphics.Color.Black)) {
-            NativeEmbedWebView(urlOne, activeTab == NativePlayerTab.PLAYER_ONE) { statusOne = it }
-            NativeEmbedWebView(urlTwo, activeTab == NativePlayerTab.PLAYER_TWO) { statusTwo = it }
+            NativeEmbedWebView(urlOne, activeTab == NativePlayerTab.PLAYER_ONE, reloadOne) { statusOne = it }
+            NativeEmbedWebView(urlTwo, activeTab == NativePlayerTab.PLAYER_TWO, reloadTwo) { statusTwo = it }
         }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(if (activeTab == NativePlayerTab.PLAYER_ONE) "PLAYER 1 · VIVID PRIMARY SOURCES" else "PLAYER 2 · ADDITIONAL EMBED SOURCES",
@@ -112,6 +114,7 @@ fun NativePlayerScreen(title: CinemaTitle, onBack: () -> Unit) {
                 }
             }
             Text(if (activeTab == NativePlayerTab.PLAYER_ONE) statusOne else statusTwo, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(onClick = { if (activeTab == NativePlayerTab.PLAYER_ONE) reloadOne++ else reloadTwo++ }) { Text("Reload selected player") }
             Text("Vivid loads the same third-party embed players used by the website. Playback controls, quality, captions and provider-side server choices are supplied by the selected provider.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         }
@@ -120,7 +123,7 @@ fun NativePlayerScreen(title: CinemaTitle, onBack: () -> Unit) {
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-private fun NativeEmbedWebView(url: String, visible: Boolean, onStatus: (String) -> Unit) {
+private fun NativeEmbedWebView(url: String, visible: Boolean, reloadKey: Int, onStatus: (String) -> Unit) {
     val context = LocalContext.current
     val webView = remember(context) {
         WebView(context).apply {
@@ -183,7 +186,7 @@ private fun buildPlayerOneUrl(server: String, title: CinemaTitle, season: Int, e
         "vidsrc" -> "https://vidsrc.sh/embed" + episodePath + "?ds_lang=en"
         "vidlink" -> "https://vidlink.pro" + episodePath + "?primaryColor=e50914&secondaryColor=1b1b1b&iconColor=ffffff&title=false&poster=false&autoplay=true"
         "embedwave" -> "https://embedwave.cc/embed" + episodePath + "?autoplay=true"
-        "vidfast" -> "https://vidfast.to" + episodePath
+        "vidfast" -> "https://vidfast.to/embed" + episodePath
         "ezvidapi" -> "https://ezvidapi.com/embed" + episodePath
         "embedapistream" -> "https://watch.embed-api.stream/embed" + episodePath
         "moviesapi" -> "https://moviesapi.to" + path + "?theme=e50914"
