@@ -8,6 +8,7 @@ import com.google.firebase.appcheck.AppCheckProviderFactory
 import com.google.firebase.appcheck.FirebaseAppCheck
 import com.vividcinema.app.data.catalog.NativeCatalogRepository
 import com.vividcinema.app.data.library.NativeLibraryRepository
+import com.vividcinema.app.data.premium.NativePremiumRepository
 import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
@@ -20,6 +21,7 @@ data class FirebaseRuntime(
     val profileRepository: NativeProfileRepository?,
     val catalogRepository: NativeCatalogRepository?,
     val libraryRepository: NativeLibraryRepository?,
+    val premiumRepository: NativePremiumRepository?,
     val configurationError: String?
 )
 
@@ -37,6 +39,7 @@ object FirebaseBootstrap {
                 profileRepository = null,
                 catalogRepository = null,
                 libraryRepository = null,
+                premiumRepository = null,
                 configurationError = "Firebase Android app configuration is not installed yet. Add the native app values from the existing vivid-cinema Firebase project to your local Gradle properties or CI secrets."
             )
         }
@@ -53,7 +56,7 @@ object FirebaseBootstrap {
             )
 
             if (app == null) {
-                FirebaseRuntime(null, null, null, null, "Firebase could not initialize. Check the native Firebase app configuration.")
+                FirebaseRuntime(null, null, null, null, null, "Firebase could not initialize. Check the native Firebase app configuration.")
             } else {
                 // App Check is initialized before Auth/Firestore are accessed.
                 // The debug factory is loaded reflectively because its artifact
@@ -73,11 +76,13 @@ object FirebaseBootstrap {
                 val profileRepository = NativeProfileRepository(authRepository, ProfileSessionStore(context), firestore, appCheck)
                 val catalogRepository = NativeCatalogRepository(BuildConfig.TMDB_API_KEY)
                 val libraryRepository = NativeLibraryRepository(auth, firestore)
-                FirebaseRuntime(authRepository, profileRepository, catalogRepository, libraryRepository, null)
+                val premiumRepository = NativePremiumRepository(auth, appCheck)
+                FirebaseRuntime(authRepository, profileRepository, catalogRepository, libraryRepository, premiumRepository, null)
             }
         } catch (error: Exception) {
             Log.e(TAG, "Native Firebase initialization failed", error)
             FirebaseRuntime(
+                null,
                 null,
                 null,
                 null,
