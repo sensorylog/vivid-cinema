@@ -50,7 +50,7 @@ async function verifyRs256(token, jwksUrl) {
   if (!valid) throw new Error("Token signature is invalid.");
   return parsed.claims;
 }
-async function serviceAccountAccessToken(serviceAccount) {
+export async function serviceAccountAccessToken(serviceAccount) {
   if (oauthCache?.expiresAt > Date.now() + 60000) return oauthCache.value;
   const now = Math.floor(Date.now() / 1000);
   const header = base64Url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
