@@ -73,6 +73,10 @@ function sourceFromRecord(record, contentId, now, releaseId = "") {
   const providerId = String(release.providerId || record.providerId || "").trim();
   const sourceType = String(release.sourceType || record.sourceType || "").trim().toLowerCase();
   const sourceUrl = String(release.sourceUrl || record.sourceUrl || "").trim();
+  if (release.isLive === true || record.isLive === true || release.drmProtected === true || record.drmProtected === true ||
+      release.requiresOfflineLicense === true || record.requiresOfflineLicense === true) {
+    throw new AnimePremiumError(403, "offline-format-not-supported", "This live or DRM-protected stream does not support Vivid offline downloads.");
+  }
   const allowedHosts = normalizedHosts(release.allowedHosts || record.allowedHosts);
   const rightsExpiry = expiryMillis(release.rightsExpiresAt || record.rightsExpiresAt);
   if (!providerId || !["https", "magnet", "hls", "dash"].includes(sourceType) ||
@@ -101,6 +105,7 @@ function sourceFromRecord(record, contentId, now, releaseId = "") {
     fileName: String(release.fileName || record.fileName || "").slice(0, 180),
     mimeType: String(release.mimeType || record.mimeType || "").slice(0, 100),
     rightsExpiresAt: rightsExpiry,
+    sourceExpiresAt: expiryMillis(release.sourceExpiresAt || record.sourceExpiresAt) || rightsExpiry,
     sourceVersion: String(release.sourceVersion || record.sourceVersion || "1").slice(0, 80)
   };
 }
