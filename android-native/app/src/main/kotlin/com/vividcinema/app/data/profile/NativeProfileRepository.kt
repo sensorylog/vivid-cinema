@@ -1,0 +1,243 @@
+package com.vividcinema.app.data.profile
+
+import android.util.Base64
+import com.vividcinema.app.data.auth.FirebaseAuthRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.PBEKeySpec
+
+data class NativeProfile(
+    val id: String,
+    val name: String,
+    val avatarId: String,
+    val hasPin: Boolean,
+    val isKids: Boolean,
+    val isOwner: Boolean
+)
+
+class ProfileApiException(
+    message: String,
+    val code: String = "profile-request-failed",
+    val retryAfterMs: Long = 0
+) : Exception(message)
+
+/** Native client for Vivid's existing Cloudflare profile/session protocol. */
+class NativeProfileRepository(
+    private val authRepository: FirebaseAuthRepository,
+    private val sessionStore: ProfileSessionStore
+) {
+    suspend fun fetchProfiles(): List<NativeProfile> {
+        val result = request("/api/profiles?includeAvatars=0")
+        val profiles = result.optJSONArray("profiles") ?: JSONArray()
+        return buildList {
+            for (index in 0 until profiles.length()) {
+                val item = profiles.optJSONObject(index) ?: continue
+                val id = item.optString("id")
+                if (!PROFILE_ID.matches(id)) continue
+                // Kids profiles are intentionally not offered while Vivid's
+                // Kids Mode product switch is disabled. Server rules remain final.
+                if (item.optBoolean("isKids")) continue
+                add(
+                    NativeProfile(
+                        id = id,
+                        name = item.optString("name", "Vivid Profile"),
+                        avatarId = item.optString("avatarId", "aurora"),
+                        hasPin = item.optBoolean("hasPin"),
+                        isKids = item.optBoolean("isKids"),
+                        isOwner = item.optBoolean("isOwner")
+                    )
+                )
+            }
+        }
+    }
+
+    suspend fun selectProfile(profile: NativeProfile, pin: String? = null): String {
+        val response = if (profile.hasPin) {
+            require(pin != null && PIN.matches(pin)) { "Enter the profile's four-digit PIN." }
+            val challenge = profilePinRequest("challenge", profile.id)
+            val salt = decodeSalt(challenge.optString("pinSalt"))
+            val iterations = challenge.optInt("iterations", 0)
+            require(iterations in 100_000..1_000_000) { "Vivid returned invalid profile PIN security settings." }
+            val pinHash = derivePinHash(pin, salt, iterations)
+            profilePinRequest("verify", profile.id, JSONObject().put("pinHash", pinHash))
+        } else {
+            profilePinRequest("select", profile.id)
+        }
+
+        val customToken = response.optString("customToken")
+        val sessionId = response.optString("sessionId")
+        require(customToken.isNotBlank() && PROFILE_ID.matches(sessionId)) {
+            "Vivid did not return a valid profile session."
+        }
+
+        val accountUid = authRepository.currentUser?.uid
+            ?: throw IllegalStateException("Your Vivid account is no longer signed in.")
+        val selectedUser = authRepository.signInWithCustomToken(customToken)
+        if (selectedUser.uid != accountUid) {
+            authRepository.signOut()
+            throw SecurityException("The selected profile belongs to a different Vivid account.")
+        }
+        val claims = selectedUser.getIdTokenResult(true).await().claims
+        if (claims["profileId"] != profile.id || claims["profileSessionId"] != sessionId) {
+            authRepository.signOut()
+            throw SecurityException("Vivid could not verify the selected profile session.")
+        }
+        sessionStore.save(accountUid, profile.id, sessionId)
+        return profile.id
+    }
+
+    /**
+     * Revalidates a live profile token on app start, or restores it using the
+     * encrypted session identifier. Returns null when the chooser is required.
+     */
+    suspend fun restoreProfileSession(): String? {
+        val user = authRepository.currentUser ?: return null
+        val claims = runCatching { user.getIdTokenResult(false).await().claims }.getOrDefault(emptyMap())
+        val claimProfileId = claims["profileId"] as? String
+        val claimSessionId = claims["profileSessionId"] as? String
+        val stored = sessionStore.read(user.uid)
+        val candidate = when {
+            claimProfileId != null && claimSessionId != null &&
+                PROFILE_ID.matches(claimProfileId) && PROFILE_ID.matches(claimSessionId) ->
+                StoredProfileSession(claimProfileId, claimSessionId)
+            stored != null -> stored
+            else -> null
+        } ?: return null
+
+        if (claimProfileId == candidate.profileId && claimSessionId == candidate.sessionId) {
+            try {
+                profilePinRequest("validate", candidate.profileId)
+                sessionStore.save(user.uid, candidate.profileId, candidate.sessionId)
+                return candidate.profileId
+            } catch (_: Exception) {
+                // An expired/idle session may still be restored if the server
+                // confirms the stored session ID; never trust local state alone.
+            }
+        }
+
+        return try {
+            val restored = profilePinRequest(
+                "restore",
+                candidate.profileId,
+                JSONObject().put("sessionId", candidate.sessionId)
+            )
+            val customToken = restored.optString("customToken")
+            val sessionId = restored.optString("sessionId")
+            require(customToken.isNotBlank() && sessionId == candidate.sessionId)
+            val restoredUser = authRepository.signInWithCustomToken(customToken)
+            if (restoredUser.uid != user.uid) throw SecurityException("Restored Vivid session belongs to another account.")
+            val restoredClaims = restoredUser.getIdTokenResult(true).await().claims
+            if (restoredClaims["profileId"] != candidate.profileId ||
+                restoredClaims["profileSessionId"] != candidate.sessionId) {
+                throw SecurityException("Vivid could not confirm the restored profile.")
+            }
+            sessionStore.save(user.uid, candidate.profileId, candidate.sessionId)
+            candidate.profileId
+        } catch (_: Exception) {
+            sessionStore.clear(user.uid)
+            null
+        }
+    }
+
+    fun clearSession(uid: String) = sessionStore.clear(uid)
+
+    private suspend fun profilePinRequest(
+        action: String,
+        profileId: String,
+        details: JSONObject = JSONObject()
+    ): JSONObject {
+        val body = JSONObject().put("action", action).put("profileId", profileId)
+        val keys = details.keys()
+        while (keys.hasNext()) {
+            val key = keys.next()
+            body.put(key, details.get(key))
+        }
+        return request("/api/profile-pin", "POST", body)
+    }
+
+    private suspend fun request(
+        path: String,
+        method: String = "GET",
+        body: JSONObject? = null
+    ): JSONObject {
+        val user = authRepository.currentUser
+            ?: throw IllegalStateException("Sign in with your Vivid account to continue.")
+        val token = user.getIdToken().await().token
+            ?: throw IllegalStateException("Your Vivid sign-in could not be refreshed.")
+
+        return withContext(Dispatchers.IO) {
+            val connection = (URL(API_ORIGIN + path).openConnection() as HttpURLConnection).apply {
+                requestMethod = method
+                connectTimeout = CONNECT_TIMEOUT_MS
+                readTimeout = READ_TIMEOUT_MS
+                useCaches = false
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $token")
+                if (body != null) {
+                    doOutput = true
+                    setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                }
+            }
+            try {
+                if (body != null) {
+                    connection.outputStream.use { output ->
+                        output.write(body.toString().toByteArray(Charsets.UTF_8))
+                    }
+                }
+                val status = connection.responseCode
+                val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+                val responseText = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                val response = runCatching { JSONObject(responseText) }.getOrElse { JSONObject() }
+                if (status !in 200..299 || response.optBoolean("ok", true).not()) {
+                    throw ProfileApiException(
+                        response.optString("message").ifBlank { "Vivid profile service is temporarily unavailable." },
+                        response.optString("code", "profile-request-failed"),
+                        response.optLong("retryAfterMs", 0)
+                    )
+                }
+                response
+            } finally {
+                connection.disconnect()
+            }
+        }
+    }
+
+    private fun derivePinHash(pin: String, salt: ByteArray, iterations: Int): String {
+        require(PIN.matches(pin)) { "Enter a four-digit profile PIN." }
+        val spec = PBEKeySpec(pin.toCharArray(), salt, iterations, PIN_HASH_BITS)
+        return try {
+            val bytes = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+                .generateSecret(spec).encoded
+            Base64.encodeToString(bytes, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+        } finally {
+            spec.clearPassword()
+        }
+    }
+
+    private fun decodeSalt(encoded: String): ByteArray {
+        val normalized = encoded.replace('-', '+').replace('_', '/')
+        val salt = try {
+            Base64.decode(normalized, Base64.DEFAULT)
+        } catch (_: IllegalArgumentException) {
+            throw IllegalStateException("Vivid returned invalid profile PIN security data.")
+        }
+        require(salt.size == PIN_SALT_BYTES) { "Vivid returned invalid profile PIN security data." }
+        return salt
+    }
+
+    private companion object {
+        const val API_ORIGIN = "https://vivid-cinema.pages.dev"
+        const val CONNECT_TIMEOUT_MS = 10_000
+        const val READ_TIMEOUT_MS = 15_000
+        const val PIN_SALT_BYTES = 16
+        const val PIN_HASH_BITS = 256
+        val PROFILE_ID = Regex("^[A-Za-z0-9_-]{1,64}$")
+        val PIN = Regex("^\\d{4}$")
+    }
+}
