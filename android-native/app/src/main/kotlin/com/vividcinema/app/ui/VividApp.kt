@@ -57,6 +57,8 @@ import com.vividcinema.app.data.premium.NativePremiumRepository
 import com.vividcinema.app.data.download.NativeDownloadRepository
 import com.vividcinema.app.data.profile.NativeProfile
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.tasks.await
 
 private val VividBackground = Color(0xFF09090D)
@@ -425,7 +427,14 @@ internal fun WelcomeScreen(
 ) {
     var titles by remember { mutableStateOf<List<com.vividcinema.app.data.catalog.CinemaTitle>>(emptyList()) }
     LaunchedEffect(catalog) {
-        if (catalog != null) runCatching { catalog.trending().titles }.onSuccess { titles = it }
+        if (catalog != null) {
+            val artwork = coroutineScope {
+                val filmsAndSeries = async { runCatching { catalog.trending().titles }.getOrDefault(emptyList()) }
+                val anime = async { runCatching { catalog.anime().titles }.getOrDefault(emptyList()) }
+                filmsAndSeries.await() + anime.await()
+            }
+            titles = artwork.distinctBy { it.mediaType + ":" + it.id }.take(18)
+        }
     }
     val featured = titles.firstOrNull()
     Box(Modifier.fillMaxSize().background(Color(0xFF050509))) {
