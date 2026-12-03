@@ -57,6 +57,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         val name: String,
         val sizeBytes: Long,
         val downloadedBytes: Long,
+        val isVideo: Boolean,
         val selected: Boolean,
         val localUri: String
     )
@@ -283,6 +284,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                             name = relativePath,
                             sizeBytes = storage.fileSize(index),
                             downloadedBytes = progress.getOrElse(index) { 0L },
+                            isVideo = storage.fileName(index).substringAfterLast('.', "").lowercase() in VIDEO_EXTENSIONS,
                             selected = record.selectedIndices?.contains(index) ?: false,
                             localUri = safeLocalFile?.toURI()?.toString().orEmpty()
                         )
@@ -304,6 +306,26 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                 error = record.error
             )
         }.sortedByDescending { it.id }
+    }
+
+    fun selectFiles(id: String, selectedIndices: Set<Int>) {
+        require(selectedIndices.isNotEmpty()) { "Choose at least one video file." }
+        val record = synchronized(lock) { records[id] } ?: throw IllegalArgumentException("This download is no longer available.")
+        val handle = record.handle?.takeIf { it.isValid }
+            ?: throw IllegalStateException("Wait until Vivid has finished checking the release files.")
+        val info = handle.torrentFile()
+        require(info != null && info.isValid) { "The release file list is not ready yet." }
+        val storage = info.files()
+        val videoIndices = (0 until storage.numFiles()).filter { index ->
+            !storage.padFileAt(index) && storage.fileSize(index) > 0L &&
+                storage.fileName(index).substringAfterLast('.', "").lowercase() in VIDEO_EXTENSIONS
+        }.toSet()
+        require(selectedIndices.all { it in videoIndices }) { "Only video files can be selected." }
+        synchronized(lock) {
+            record.selectedIndices = selectedIndices
+            persistIndexLocked()
+        }
+        selectVideoFiles(record, handle)
     }
 
     fun pause(id: String) {
