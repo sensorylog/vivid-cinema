@@ -5,6 +5,7 @@ import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
+import com.google.firebase.Timestamp
 import com.vividcinema.app.data.auth.FirebaseAuthRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
@@ -50,6 +51,9 @@ class NativeProfileRepository(
     private val firestore: FirebaseFirestore,
     private val appCheck: FirebaseAppCheck
 ) {
+    @Volatile var migrationComplete: Boolean = false
+        private set
+
     private val httpClient = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(15, TimeUnit.SECONDS)
@@ -59,6 +63,7 @@ class NativeProfileRepository(
     suspend fun fetchProfiles(): List<NativeProfile> {
         ensureOwnerProfile()
         val result = request("/api/profiles?includeAvatars=0")
+        migrationComplete = result.optBoolean("migrationComplete", false)
         val profiles = result.optJSONArray("profiles") ?: JSONArray()
         return buildList {
             for (index in 0 until profiles.length()) {
@@ -127,6 +132,87 @@ class NativeProfileRepository(
             "updatedAt" to timestamp
         )
         reference.set(owner).await()
+    }
+
+    /**
+     * Copies legacy account-level library documents into the Main Profile.
+     * The original source collections are never deleted. Every destination
+     * collection is re-read and verified before the completion marker is set.
+     */
+    suspend fun migrateLegacyProfileData() {
+        if (migrationComplete) return
+        val user = authRepository.currentUser
+            ?: throw IllegalStateException("Sign in to finish setting up your Vivid library.")
+        val owner = firestore.collection("users").document(user.uid)
+            .collection("profiles").document(OWNER_PROFILE_ID)
+        val markerRef = owner.collection("migrations").document(MIGRATION_ID)
+        val marker = markerRef.get(Source.SERVER).await()
+        if (marker.getString("status") == "complete") {
+            migrationComplete = true
+            return
+        }
+
+        val summary = hashMapOf<String, Any>()
+        for (collectionName in PROFILE_DATA_COLLECTIONS) {
+            val sourceRef = firestore.collection("users").document(user.uid).collection(collectionName)
+            val destinationRef = owner.collection(collectionName)
+            val source = sourceRef.get(Source.SERVER).await()
+            val destination = destinationRef.get(Source.SERVER).await()
+            val destinationById = destination.documents.associateBy { it.id }
+            val pending = source.documents.filter { sourceDocument ->
+                val oldData = sourceDocument.data ?: emptyMap()
+                val newData = destinationById[sourceDocument.id]?.data
+                newData == null || latestDataTime(oldData) > latestDataTime(newData)
+            }
+
+            pending.chunked(350).forEach { chunk ->
+                val batch = firestore.batch()
+                chunk.forEach { document ->
+                    val data = document.data ?: emptyMap()
+                    batch.set(destinationRef.document(document.id), data)
+                }
+                batch.commit().await()
+            }
+
+            val verified = destinationRef.get(Source.SERVER).await()
+            val verifiedById = verified.documents.associateBy { it.id }
+            val missing = source.documents.filter { verifiedById[it.id] == null }
+            val mismatched = pending.filter { document ->
+                document.data != verifiedById[document.id]?.data
+            }
+            if (missing.isNotEmpty() || mismatched.isNotEmpty()) {
+                throw IllegalStateException(
+                    "Vivid could not verify the " + collectionName +
+                        " library migration. Your original data is safe; retry the setup."
+                )
+            }
+            summary[collectionName] = mapOf(
+                "sourceCount" to source.size(),
+                "destinationCount" to verified.size(),
+                "copiedCount" to pending.size
+            )
+        }
+
+        markerRef.set(
+            mapOf(
+                "migrationId" to MIGRATION_ID,
+                "status" to "complete",
+                "schemaVersion" to 1,
+                "collections" to summary,
+                "completedAt" to FieldValue.serverTimestamp()
+            )
+        ).await()
+        migrationComplete = true
+    }
+
+    private fun latestDataTime(data: Map<String, Any>): Long {
+        return listOf("updatedAt", "deletedAt", "occurredAt").maxOfOrNull { key ->
+            when (val value = data[key]) {
+                is Timestamp -> value.toDate().time
+                is Number -> value.toLong()
+                else -> 0L
+            }
+        } ?: 0L
     }
 
     suspend fun createProfile(name: String, avatarId: String, isKids: Boolean = false, kidsAgeBand: String = "older"): NativeProfile {
@@ -210,6 +296,9 @@ class NativeProfileRepository(
     }
 
     suspend fun selectProfile(profile: NativeProfile, pin: String? = null): String {
+        if (!migrationComplete && profile.id != OWNER_PROFILE_ID) {
+            throw IllegalStateException("Open your Main Profile once so Vivid can safely move your existing library into profile storage.")
+        }
         val response = if (profile.hasPin) {
             require(pin != null && PIN.matches(pin)) { "Enter the profile's four-digit PIN." }
             val challenge = profilePinRequest("challenge", profile.id)
@@ -241,6 +330,7 @@ class NativeProfileRepository(
             throw SecurityException("Vivid could not verify the selected profile session.")
         }
         sessionStore.save(accountUid, profile.id, sessionId)
+        if (profile.id == OWNER_PROFILE_ID) migrateLegacyProfileData()
         return profile.id
     }
 
@@ -250,6 +340,7 @@ class NativeProfileRepository(
      */
     suspend fun restoreProfileSession(): String? {
         val user = authRepository.currentUser ?: return null
+        runCatching { fetchProfiles() }.getOrElse { return null }
         val claims = runCatching { user.getIdTokenResult(false).await().claims }.getOrDefault(emptyMap())
         val claimProfileId = claims["profileId"] as? String
         val claimSessionId = claims["profileSessionId"] as? String
@@ -261,11 +352,16 @@ class NativeProfileRepository(
             stored != null -> stored
             else -> null
         } ?: return null
+        if (!migrationComplete && candidate.profileId != OWNER_PROFILE_ID) {
+            sessionStore.clear(user.uid)
+            return null
+        }
 
         if (claimProfileId == candidate.profileId && claimSessionId == candidate.sessionId) {
             try {
                 profilePinRequest("validate", candidate.profileId)
                 sessionStore.save(user.uid, candidate.profileId, candidate.sessionId)
+                if (candidate.profileId == OWNER_PROFILE_ID) migrateLegacyProfileData()
                 return candidate.profileId
             } catch (_: Exception) {
                 // An expired/idle session may still be restored if the server
@@ -290,6 +386,7 @@ class NativeProfileRepository(
                 throw SecurityException("Vivid could not confirm the restored profile.")
             }
             sessionStore.save(user.uid, candidate.profileId, candidate.sessionId)
+            if (candidate.profileId == OWNER_PROFILE_ID) migrateLegacyProfileData()
             candidate.profileId
         } catch (_: Exception) {
             sessionStore.clear(user.uid)
@@ -383,6 +480,12 @@ class NativeProfileRepository(
         const val PIN_SALT_BYTES = 16
         const val PIN_HASH_BITS = 256
         const val PIN_ITERATIONS = 600000
+        const val OWNER_PROFILE_ID = "owner"
+        const val MIGRATION_ID = "account-data-to-owner-profile-v1"
+        val PROFILE_DATA_COLLECTIONS = listOf(
+            "favorites", "watchLater", "history", "completed", "progress",
+            "libraryTombstones", "feedback", "events", "taste", "animePreferences", "achievements"
+        )
         val PROFILE_ID = Regex("^[A-Za-z0-9_-]{1,64}$")
         val PIN = Regex("^\\d{4}$")
     }
