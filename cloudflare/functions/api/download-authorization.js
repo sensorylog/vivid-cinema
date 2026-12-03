@@ -130,10 +130,13 @@ export async function onRequestPost({ request, env }) {
     let contentId;
     if (action === "authorize") {
       contentId = String(body.contentId || "").trim();
-      if (!contentId || contentId.length > 180) throw new AnimePremiumError(400, "invalid-content", "A valid title is required.");
+      if (!/^[A-Za-z0-9_-]{1,180}$/.test(contentId)) throw new AnimePremiumError(400, "invalid-content", "A valid title is required.");
     } else if (action === "validate") {
       const payload = await verifyGrant(body.grant, env);
       if (payload.uid !== claims.uid) throw new AnimePremiumError(403, "grant-owner-mismatch", "This offline permission belongs to another Vivid account.");
+      if (body.profileId && String(body.profileId) !== String(payload.profileId || "")) {
+        throw new AnimePremiumError(403, "grant-profile-mismatch", "This offline permission belongs to another Vivid profile.");
+      }
       contentId = payload.contentId;
     } else {
       throw new AnimePremiumError(400, "invalid-action", "The offline-download action is not supported.");
