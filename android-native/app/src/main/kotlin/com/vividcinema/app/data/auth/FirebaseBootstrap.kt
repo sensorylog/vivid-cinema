@@ -6,6 +6,8 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.appcheck.AppCheckProviderFactory
 import com.google.firebase.appcheck.FirebaseAppCheck
+import com.vividcinema.app.data.catalog.NativeCatalogRepository
+import com.vividcinema.app.data.library.NativeLibraryRepository
 import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
@@ -16,6 +18,8 @@ import com.vividcinema.app.data.profile.ProfileSessionStore
 data class FirebaseRuntime(
     val authRepository: FirebaseAuthRepository?,
     val profileRepository: NativeProfileRepository?,
+    val catalogRepository: NativeCatalogRepository?,
+    val libraryRepository: NativeLibraryRepository?,
     val configurationError: String?
 )
 
@@ -31,6 +35,8 @@ object FirebaseBootstrap {
             return FirebaseRuntime(
                 authRepository = null,
                 profileRepository = null,
+                catalogRepository = null,
+                libraryRepository = null,
                 configurationError = "Firebase Android app configuration is not installed yet. Add the native app values from the existing vivid-cinema Firebase project to your local Gradle properties or CI secrets."
             )
         }
@@ -47,7 +53,7 @@ object FirebaseBootstrap {
             )
 
             if (app == null) {
-                FirebaseRuntime(null, null, "Firebase could not initialize. Check the native Firebase app configuration.")
+                FirebaseRuntime(null, null, null, null, "Firebase could not initialize. Check the native Firebase app configuration.")
             } else {
                 // App Check is initialized before Auth/Firestore are accessed.
                 // The debug factory is loaded reflectively because its artifact
@@ -59,14 +65,21 @@ object FirebaseBootstrap {
                     } else {
                         PlayIntegrityAppCheckProviderFactory.getInstance()
                     }
-                FirebaseAppCheck.getInstance(app).installAppCheckProviderFactory(providerFactory)
-                val authRepository = FirebaseAuthRepository(FirebaseAuth.getInstance(app))
-                val profileRepository = NativeProfileRepository(authRepository, ProfileSessionStore(context), FirebaseFirestore.getInstance(app))
-                FirebaseRuntime(authRepository, profileRepository, null)
+                val appCheck = FirebaseAppCheck.getInstance(app)
+                appCheck.installAppCheckProviderFactory(providerFactory)
+                val auth = FirebaseAuth.getInstance(app)
+                val authRepository = FirebaseAuthRepository(auth)
+                val firestore = FirebaseFirestore.getInstance(app)
+                val profileRepository = NativeProfileRepository(authRepository, ProfileSessionStore(context), firestore, appCheck)
+                val catalogRepository = NativeCatalogRepository(BuildConfig.TMDB_API_KEY)
+                val libraryRepository = NativeLibraryRepository(auth, firestore)
+                FirebaseRuntime(authRepository, profileRepository, catalogRepository, libraryRepository, null)
             }
         } catch (error: Exception) {
             Log.e(TAG, "Native Firebase initialization failed", error)
             FirebaseRuntime(
+                null,
+                null,
                 null,
                 null,
                 "Firebase initialization failed. Check the Android app registration, App Check provider and API key restrictions."
