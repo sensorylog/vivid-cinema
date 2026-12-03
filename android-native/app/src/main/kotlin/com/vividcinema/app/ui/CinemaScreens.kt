@@ -105,7 +105,16 @@ private fun HomeContent(catalog: NativeCatalogRepository, profile: NativeProfile
             loading -> CircularProgressIndicator(Modifier.padding(24.dp))
             error != null -> Column(Modifier.padding(20.dp)) {
                 Text(error!!)
-                Button(onClick = { scope.launch { try { titles = catalog.filterForProfile(catalog.trending().titles, profile); error = null } catch (e: Exception) { error = e.message } }) { Text("Retry") }
+                Button(onClick = {
+                    scope.launch {
+                        try {
+                            titles = catalog.filterForProfile(catalog.trending().titles, profile)
+                            error = null
+                        } catch (e: Exception) {
+                            error = e.message ?: "Vivid catalogue could not load."
+                        }
+                    }
+                }) { Text("Retry") }
             }
             else -> LazyColumn(Modifier.fillMaxSize()) {
                 items(titles) { title ->
