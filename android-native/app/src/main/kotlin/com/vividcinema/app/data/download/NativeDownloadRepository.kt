@@ -96,9 +96,9 @@ class NativeDownloadRepository(
         ))
     }
 
-    fun enqueueAuthorizedAdaptive(grant: OfflineDownloadGrant): String {
-        require(grant.isValidNow()) { "This offline permission has expired. Request it again." }
-        require(grant.sourceType == "hls" || grant.sourceType == "dash") {
+    suspend fun enqueueAuthorizedAdaptive(grant: OfflineDownloadGrant): String {
+        val current = (authorization ?: error("Secure offline downloads are unavailable.")).revalidate(grant)
+        require(current.sourceType == "hls" || current.sourceType == "dash") {
             "This provider source is not an adaptive stream."
         }
         val mime = when (grant.sourceType) {
@@ -107,13 +107,13 @@ class NativeDownloadRepository(
         }
         return NativeAdaptiveDownloadRuntime.enqueueAuthorized(
             context = context,
-            contentId = grant.contentId,
-            title = grant.title,
-            manifestUrl = grant.sourceUrl,
+            contentId = current.contentId,
+            title = current.title,
+            manifestUrl = current.sourceUrl,
             mimeType = mime,
-            allowedHosts = grant.allowedHosts,
-            authorizationReference = grant.grant,
-            authorizationExpiresAtMs = grant.expiresAtEpochMs
+            allowedHosts = current.allowedHosts,
+            authorizationReference = current.grant,
+            authorizationExpiresAtMs = current.expiresAtEpochMs
         )
     }
 
