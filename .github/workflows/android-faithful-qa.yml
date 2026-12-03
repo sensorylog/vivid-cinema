@@ -116,6 +116,16 @@ jobs:
           unzip -l "$apk" | grep -q 'res/mipmap-anydpi-v26/ic_launcher.xml'
           echo "Official Vivid Cinema adaptive icon verified."
 
+      - name: Upload the QA APK (no release or deployment)
+        uses: actions/upload-artifact@v4
+        with:
+          name: vivid-cinema-faithful-android-qa
+          path: |
+            release-output/Vivid-Cinema-Android-QA.apk
+            release-output/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Install, launch and resume on Android 15 emulator
         uses: ReactiveCircus/android-emulator-runner@v2
         with:
@@ -146,12 +156,3 @@ jobs:
             test -n "$(adb shell pidof com.vividcinema.app | xargs)"
             echo "Android emulator install, launch, background and resume smoke test passed."
 
-      - name: Upload the QA APK (no release or deployment)
-        uses: actions/upload-artifact@v4
-        with:
-          name: vivid-cinema-faithful-android-qa
-          path: |
-            release-output/Vivid-Cinema-Android-QA.apk
-            release-output/SHA256SUMS.txt
-          if-no-files-found: error
-          retention-days: 14
