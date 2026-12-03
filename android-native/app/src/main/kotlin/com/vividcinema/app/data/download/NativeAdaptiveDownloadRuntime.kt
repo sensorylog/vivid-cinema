@@ -27,6 +27,7 @@ data class AdaptiveDownloadSnapshot(
     val title: String,
     val profileId: String,
     val contentId: String,
+    val releaseId: String,
     val uri: Uri,
     val state: Int,
     val percent: Int
@@ -69,6 +70,7 @@ object NativeAdaptiveDownloadRuntime {
         context: android.content.Context,
         contentId: String,
         profileId: String,
+        releaseId: String,
         title: String,
         manifestUrl: String,
         mimeType: String,
@@ -90,7 +92,7 @@ object NativeAdaptiveDownloadRuntime {
         val id = "vivid-adaptive-" + contentId.hashCode().toUInt().toString(16)
         val request = DownloadRequest.Builder(id, Uri.parse(manifestUrl))
             .setMimeType(normalizedMime)
-            .setData(("$contentId|$profileId|$title|$authorizationExpiresAtMs").toByteArray())
+            .setData(("$contentId|$profileId|$releaseId|$title|$authorizationExpiresAtMs").toByteArray())
             .build()
         DownloadService.sendAddDownload(context, VividAdaptiveDownloadService::class.java, request, true)
         return id
@@ -101,9 +103,10 @@ object NativeAdaptiveDownloadRuntime {
             val parts = download.request.data.toString(Charsets.UTF_8).split("|")
             AdaptiveDownloadSnapshot(
                 id = download.request.id,
-                title = parts.getOrNull(2).orEmpty().ifBlank { "Offline video" },
+                title = parts.getOrNull(3).orEmpty().ifBlank { "Offline video" },
                 profileId = parts.getOrNull(1).orEmpty(),
                 contentId = parts.getOrNull(0).orEmpty(),
+                releaseId = parts.getOrNull(2).orEmpty().ifBlank { "default" },
                 uri = download.request.uri,
                 state = download.state,
                 percent = download.percentDownloaded.toInt().coerceIn(0, 100)
