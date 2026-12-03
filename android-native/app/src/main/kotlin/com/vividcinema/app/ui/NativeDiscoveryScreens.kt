@@ -91,7 +91,7 @@ internal fun NativeBrowseScreen(
             try {
                 val mediaType = when (animeType) { "Series" -> "tv"; "Films" -> "movie"; else -> "all" }
                 val yearValue = year.takeIf { it != "Any year" }.orEmpty()
-                val sortValue = when (sort) { "Newest" -> "newest"; "Top rated" -> "top-rated"; else -> "popularity.desc" }
+                val sortValue = when (sort) { "Newest" -> "newest"; "Oldest" -> "oldest"; "Top rated" -> "top-rated"; else -> "popularity.desc" }
                 val ratingValue = rating.removeSuffix("+").takeIf { rating != "Any rating" }.orEmpty()
                 val result = catalog.anime(page, mediaType, yearValue, sortValue, ratingValue)
                 titles = catalog.filterForProfile(result.titles, profile)
