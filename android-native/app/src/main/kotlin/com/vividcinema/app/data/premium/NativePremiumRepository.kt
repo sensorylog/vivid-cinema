@@ -9,6 +9,8 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
+data class NativePremiumPricing(val checkoutEnabled: Boolean, val checkoutMessage: String, val plans: Map<String, Double>)
+
 data class NativeMembership(
     val active: Boolean,
     val status: String,
@@ -52,6 +54,29 @@ class NativePremiumRepository(
                 throw IllegalStateException(response.optString("message").ifBlank { "Vivid could not start checkout." })
             }
             checkoutUrl
+        } finally { connection.disconnect() }
+    }
+
+    suspend fun pricing(): NativePremiumPricing = withContext(Dispatchers.IO) {
+        val connection = (URL(API_ORIGIN + "/api/anime-premium/pricing").openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"; connectTimeout = 8_000; readTimeout = 10_000
+            setRequestProperty("Accept", "application/json")
+        }
+        try {
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val root = runCatching { JSONObject(stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()) }.getOrElse { JSONObject() }
+            if (status !in 200..299 || !root.optBoolean("ok", false)) throw IllegalStateException(root.optString("message").ifBlank { "Anime Premium pricing is unavailable." })
+            val plansJson = root.optJSONObject("plans") ?: JSONObject()
+            val plans = buildMap {
+                val keys = plansJson.keys()
+                while (keys.hasNext()) {
+                    val currency = keys.next()
+                    val amount = plansJson.optJSONObject(currency)?.optDouble("amountMajor", 0.0) ?: 0.0
+                    if (amount > 0.0) put(currency, amount)
+                }
+            }
+            NativePremiumPricing(root.optBoolean("checkoutEnabled"), root.optString("checkoutMessage"), plans)
         } finally { connection.disconnect() }
     }
 
