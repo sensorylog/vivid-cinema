@@ -76,7 +76,7 @@ class NativeDownloadRepository(
             profileId = current.profileId,
             contentId = current.contentId,
             releaseId = current.releaseId,
-            displayTitle = current.title,
+            displayTitle = current.title + " · " + current.quality,
             magnetUri = current.sourceUrl,
             explicitlyAuthorizedForOffline = true,
             authorizationGrant = current.grant,
@@ -92,12 +92,12 @@ class NativeDownloadRepository(
         require(current.fileName.isNotBlank()) { "The provider did not supply a download filename." }
         return enqueue(AuthorizedDownloadSource(
             contentId = current.contentId,
-            title = current.title,
+            title = current.title + " · " + current.quality,
             fileName = current.fileName,
             url = current.sourceUrl,
             allowedHosts = current.allowedHosts,
             explicitlyAuthorizedForOffline = true,
-            expiresAtEpochMs = current.expiresAtEpochMs
+            expiresAtEpochMs = current.sourceExpiresAtEpochMs
         ))
     }
 
@@ -132,7 +132,7 @@ class NativeDownloadRepository(
             contentId = current.contentId,
             profileId = current.profileId,
             releaseId = current.releaseId,
-            title = current.title,
+            title = current.title + " · " + current.quality,
             manifestUrl = current.sourceUrl,
             mimeType = mime,
             allowedHosts = current.allowedHosts,
