@@ -4,6 +4,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.ContentValues
 import android.content.Context
+import androidx.media3.common.util.UnstableApi
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -54,6 +55,7 @@ data class NativeDownloadJob(
     val progress: Int get() = if (totalBytes > 0) ((downloadedBytes * 100) / totalBytes).toInt().coerceIn(0, 100) else 0
 }
 
+@OptIn(UnstableApi::class)
 class NativeDownloadRepository(
     private val context: Context,
     private val authorization: DownloadAuthorizationRepository? = null
