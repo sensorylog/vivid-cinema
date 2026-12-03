@@ -127,8 +127,15 @@ object NativeAdaptiveDownloadRuntime {
     fun pause(context: android.content.Context, id: String) =
         DownloadService.sendSetStopReason(context, VividAdaptiveDownloadService::class.java, id, Download.STOP_REASON_USER, true)
 
-    fun resume(context: android.content.Context, id: String) =
-        DownloadService.sendSetStopReason(context, VividAdaptiveDownloadService::class.java, id, Download.STOP_REASON_NONE, true)
+    fun resume(context: android.content.Context, id: String) {
+        val existing = downloadManager(context).currentDownloads.firstOrNull { it.request.id == id }
+        if (existing?.state == Download.STATE_FAILED) {
+            DownloadService.sendRemoveDownload(context, VividAdaptiveDownloadService::class.java, id, true)
+            DownloadService.sendAddDownload(context, VividAdaptiveDownloadService::class.java, existing.request, true)
+        } else {
+            DownloadService.sendSetStopReason(context, VividAdaptiveDownloadService::class.java, id, Download.STOP_REASON_NONE, true)
+        }
+    }
 
     fun remove(context: android.content.Context, id: String) =
         DownloadService.sendRemoveDownload(context, VividAdaptiveDownloadService::class.java, id, true)
