@@ -37,8 +37,9 @@ test("Windows desktop login explicitly selects durable localStorage auth persist
   assert.match(auth, /auth\/unsupported-persistence-type/);
 });
 
-test("installed PWAs use redirect-based Google sign-in instead of popup flow", () => {
+test("installed PWAs and Capacitor Android use redirect-based Google sign-in instead of popup flow", () => {
   assert.match(auth, /function isStandaloneApp\(\)/);
+  assert.match(auth, /window\.Capacitor\?\.isNativePlatform\?\.\(\) === true/);
   assert.match(auth, /display-mode: standalone/);
   assert.match(auth, /if\(isStandaloneApp\(\)\)\{\s*await beginGoogleRedirect\(provider\);\s*return;/);
   assert.match(auth, /function markGoogleRedirectPending\(\)/);
@@ -61,6 +62,7 @@ test("external API verifies Firebase identity before sending a custom email", ()
   assert.match(api, /function verificationContinueUrl\(body\)/);
   assert.match(api, /url: verificationContinueUrl\(req\.body\)/);
   assert.match(api, /"https:\/\/vivid-cinema\.pages\.dev"/);
+  assert.match(api, /"https:\/\/android\.vivid-cinema\.pages\.dev"/);
   assert.match(api, /new Set\(\[\.\.\.DEFAULT_ALLOWED_ORIGINS, \.\.\.configured\]\)/);
   assert.match(packageJson, /"firebase-admin": "\^14\.5\.0"/);
   assert.match(firebaseConfig, /https:\/\/vivid-cinema-api\.vercel\.app/);
