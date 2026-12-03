@@ -141,6 +141,7 @@ class NativeDownloadRepository(
             title = current.title + " · " + current.quality,
             manifestUrl = current.sourceUrl,
             mimeType = mime,
+            expectedBytes = current.sizeBytes,
             allowedHosts = current.allowedHosts,
             authorizationReference = current.grant,
             authorizationExpiresAtMs = current.expiresAtEpochMs
