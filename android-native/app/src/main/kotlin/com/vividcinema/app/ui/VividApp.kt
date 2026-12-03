@@ -36,7 +36,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.google.firebase.auth.AuthStateListener
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.vividcinema.app.data.auth.EmailVerificationRequiredException
 import com.vividcinema.app.data.auth.FirebaseAuthRepository
@@ -99,7 +99,7 @@ fun VividApp(
         if (authRepository == null) {
             onDispose { }
         } else {
-            val listener = AuthStateListener { auth -> user = auth.currentUser }
+            val listener = FirebaseAuth.AuthStateListener { auth -> user = auth.currentUser }
             authRepository.addAuthStateListener(listener)
             onDispose { authRepository.removeAuthStateListener(listener) }
         }
