@@ -33,7 +33,7 @@ class NativePlaybackRepository(
         .connectTimeout(12, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS)
         .callTimeout(25, TimeUnit.SECONDS).build()
 ) {
-    suspend fun resolve(
+    fun isAllowedMediaUrl(value: String): Boolean = runCatching {\n        val uri = URI(value)\n        uri.scheme == "https" && uri.host?.lowercase() in allowedHosts\n    }.getOrDefault(false)\n\n    suspend fun resolve(
         tmdbId: Long, mediaType: String, title: String, server: PlaybackServer,
         season: Int? = null, episode: Int? = null
     ): NativePlaybackSource {
