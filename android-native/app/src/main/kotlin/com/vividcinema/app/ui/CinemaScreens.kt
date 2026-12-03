@@ -157,21 +157,23 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
             TextButton(onClick = onSwitchProfile) { Text("Switch profile") }
         }
         downloadNotice?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp)) }
-        when (tab) {
-            CinemaTab.HOME -> HomeContent(catalog, profile,
-                onSave = { title -> library.addToWatchLater(profile.id, title); refresh++ },
-                onFavorite = { title -> library.addFavorite(profile.id, title); refresh++ },
-                onDownload = requestDownload,
-                onPlay = { selectedTitle = it })
-            CinemaTab.SEARCH -> SearchContent(catalog, profile, initialQuery = initialResume?.query.orEmpty(),
-                onSave = { title -> library.addToWatchLater(profile.id, title); refresh++ },
-                onFavorite = { title -> library.addFavorite(profile.id, title); refresh++ },
-                onDownload = requestDownload,
-                onPlay = { selectedTitle = it })
-            CinemaTab.LIBRARY -> LibraryContent(library, profile, refresh)
-            CinemaTab.DOWNLOADS -> NativeDownloadsScreen(downloads, profile.id) { uri, title -> selectedOffline = Triple(uri, title, profile.id) }
-            CinemaTab.PREMIUM -> PremiumContent(premium)
-            CinemaTab.PROFILE -> ProfileManagementScreen(profile, profileRepository, onProfileChanged)
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            when (tab) {
+                CinemaTab.HOME -> HomeContent(catalog, profile,
+                    onSave = { title -> library.addToWatchLater(profile.id, title); refresh++ },
+                    onFavorite = { title -> library.addFavorite(profile.id, title); refresh++ },
+                    onDownload = requestDownload,
+                    onPlay = { selectedTitle = it })
+                CinemaTab.SEARCH -> SearchContent(catalog, profile, initialQuery = initialResume?.query.orEmpty(),
+                    onSave = { title -> library.addToWatchLater(profile.id, title); refresh++ },
+                    onFavorite = { title -> library.addFavorite(profile.id, title); refresh++ },
+                    onDownload = requestDownload,
+                    onPlay = { selectedTitle = it })
+                CinemaTab.LIBRARY -> LibraryContent(library, profile, refresh)
+                CinemaTab.DOWNLOADS -> NativeDownloadsScreen(downloads, profile.id) { uri, title -> selectedOffline = Triple(uri, title, profile.id) }
+                CinemaTab.PREMIUM -> PremiumContent(premium)
+                CinemaTab.PROFILE -> ProfileManagementScreen(profile, profileRepository, onProfileChanged)
+            }
         }
         Row(Modifier.fillMaxWidth().background(Color(0xFF111119)).navigationBarsPadding().padding(vertical = 4.dp),
             horizontalArrangement = Arrangement.SpaceEvenly) {
