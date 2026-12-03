@@ -14,7 +14,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         val firebaseRuntime = FirebaseBootstrap.initialize(applicationContext)
-        val downloadRepository = NativeDownloadRepository(applicationContext)
+        val downloadRepository = NativeDownloadRepository(applicationContext, firebaseRuntime.downloadAuthorizationRepository)
         downloadRepository.restoreTorrentTransfers()
 
         setContent {
