@@ -12,7 +12,12 @@
 - Added debug App Check provider for development and Play Integrity for release builds.
 - Implemented email/password sign-in, account creation, email verification, password-reset requests and sign-out.
 - Enforced the verified-email gate before an account can advance.
-- Kept the app's content/profile access locked until a server-issued Vivid profile session is implemented. An account Firebase token alone is not sufficient.
+- Added native Firestore bootstrap for the Main Profile, matching the existing profile schema and Firestore rules.
+- Added Cloudflare profile-summary and profile-PIN API integration, including no-PIN selection, PIN challenge and server verification.
+- Ported the existing 600,000-iteration PBKDF2-HMAC-SHA256 PIN verifier format; plaintext PINs and derived verifiers are not persisted.
+- Added Firebase custom-token exchange and verifies UID, profileId and profileSessionId claims before unlocking.
+- Added Android Keystore AES-GCM storage for the opaque profile session ID, plus server-backed session validation and restore.
+- Kept content/profile access locked until the server-issued Vivid profile session is validated. An account Firebase token alone is not sufficient.
 - No demo credentials, mock account or fake catalogue data.
 
 ## Security decisions preserved
@@ -26,7 +31,7 @@
 
 ## Remaining Phase 2 implementation
 
-1. **Profile security:** port the profile-summary, create, select, challenge, PBKDF2, custom-token, restore and validate flows. Preserve 600,000 PBKDF2 iterations, salt/verifier format, five-attempt/15-minute lockout, eight-hour absolute session and 30-minute idle expiry.
+1. **Profile security completion:** add profile creation/edit/delete and PIN management; complete post-selection legacy-data migration; test five-attempt/15-minute lockout, eight-hour absolute session and 30-minute idle expiry end-to-end.
 2. **Native Cloudflare access:** add native-specific App Check verification and explicit client authentication on the affected Workers. Do not relax website Origin validation.
 3. **Google sign-in:** use Android Credential Manager and link to the existing Firebase account.
 4. **Verification email parity:** migrate the Vivid-branded verification endpoint to Cloudflare and test web/native parity before removing Vercel.
