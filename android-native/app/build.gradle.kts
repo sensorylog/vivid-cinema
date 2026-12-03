@@ -9,17 +9,22 @@ android {
 
     defaultConfig {
         applicationId = "com.vividcinema.app"
-        // API 28 is the minimum supported by the maintained libtorrent4j 2.1 line.
         minSdk = 28
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        val firebaseApiKey = providers.gradleProperty("VIVID_FIREBASE_API_KEY").orElse(providers.environmentVariable("VIVID_FIREBASE_API_KEY")).getOrElse("")
+        val firebaseAppId = providers.gradleProperty("VIVID_FIREBASE_APP_ID").orElse(providers.environmentVariable("VIVID_FIREBASE_APP_ID")).getOrElse("")
+        val firebaseProjectId = providers.gradleProperty("VIVID_FIREBASE_PROJECT_ID").orElse(providers.environmentVariable("VIVID_FIREBASE_PROJECT_ID")).getOrElse("")
+        buildConfigField("String", "FIREBASE_API_KEY", "\"$firebaseApiKey\"")
+        buildConfigField("String", "FIREBASE_APP_ID", "\"$firebaseAppId\"")
+        buildConfigField("String", "FIREBASE_PROJECT_ID", "\"$firebaseProjectId\"")
     }
 
     buildTypes {
         debug {
-            // Keep development installs separate from the existing Capacitor app.
             applicationIdSuffix = ".dev"
             versionNameSuffix = "-dev"
         }
@@ -32,6 +37,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     packaging {
@@ -57,6 +63,14 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
+
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.firestore)
+    implementation(libs.firebase.appcheck)
+    debugImplementation(libs.firebase.appcheck.debug)
+    releaseImplementation(libs.firebase.appcheck.playintegrity)
+    implementation(libs.kotlinx.coroutines.play.services)
 
     // Phase 1 engine POC: verify Maven resolution, ABI packaging and JNI loading.
     implementation("org.libtorrent4j:libtorrent4j:$torrentVersion")
