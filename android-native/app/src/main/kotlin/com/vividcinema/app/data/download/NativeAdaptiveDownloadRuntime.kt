@@ -170,7 +170,7 @@ object NativeAdaptiveDownloadRuntime {
 
     fun snapshots(context: android.content.Context): List<AdaptiveDownloadSnapshot> {
         val index = downloadManager(context).downloadIndex
-        val cursor = index.getDownloads(intArrayOf())
+        val cursor = index.getDownloads()
         return try {
             buildList {
                 while (cursor.moveToNext()) {
