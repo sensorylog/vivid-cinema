@@ -7,6 +7,8 @@ import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -53,6 +55,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -186,10 +189,39 @@ fun NativeOfflinePlayerScreen(uri: String, title: String, profileId: String = "d
     val activity = context.findActivity()
     val preferences = remember(profileId) { context.getSharedPreferences("vivid-offline-playback", Context.MODE_PRIVATE) }
     val positionKey = remember(uri, profileId) { "position_" + digest("$profileId|$uri") }
+    val subtitleKey = remember(uri, profileId) { "subtitle_" + positionKey }
+    var externalSubtitleUri by remember(uri, profileId) {
+        mutableStateOf(preferences.getString(subtitleKey, null))
+    }
+    val subtitlePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { picked ->
+        if (picked != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(picked, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            preferences.edit().putString(subtitleKey, picked.toString()).apply()
+            externalSubtitleUri = picked.toString()
+        }
+    }
     val trackSelector = remember(uri) { DefaultTrackSelector(context) }
-    val player = remember(uri) {
+    val player = remember(uri, externalSubtitleUri) {
         ExoPlayer.Builder(context).setTrackSelector(trackSelector).build().apply {
-            setMediaItem(MediaItem.fromUri(Uri.parse(uri)))
+            val mediaItem = MediaItem.Builder().setUri(Uri.parse(uri))
+            externalSubtitleUri?.let { subtitle ->
+                val extension = Uri.parse(subtitle).lastPathSegment.orEmpty().substringAfterLast('.', "").lowercase()
+                val mimeType = when (extension) {
+                    "srt" -> MimeTypes.APPLICATION_SUBRIP
+                    "vtt" -> MimeTypes.TEXT_VTT
+                    "ass", "ssa" -> MimeTypes.TEXT_SSA
+                    else -> MimeTypes.TEXT_UNKNOWN
+                }
+                val configuration = MediaItem.SubtitleConfiguration.Builder(Uri.parse(subtitle))
+                    .setMimeType(mimeType)
+                    .setLanguage("und")
+                    .setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
+                    .build()
+                mediaItem.setSubtitleConfigurations(listOf(configuration))
+            }
+            setMediaItem(mediaItem.build())
             prepare()
             playWhenReady = true
         }
@@ -317,6 +349,11 @@ fun NativeOfflinePlayerScreen(uri: String, title: String, profileId: String = "d
                 OutlinedButton(onClick = {
                     TrackSelectionDialogBuilder(context, "Subtitles", player, C.TRACK_TYPE_TEXT).build().show()
                 }) { Text("Subtitles") }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                OutlinedButton(onClick = { subtitlePicker.launch(arrayOf("text/*", "application/octet-stream")) }) {
+                    Text(if (externalSubtitleUri == null) "Load subtitle file" else "Change subtitle file")
+                }
                 OutlinedButton(onClick = onBack) { Text("Done") }
             }
                 Text("Playback progress is saved on this profile for your next visit.",
