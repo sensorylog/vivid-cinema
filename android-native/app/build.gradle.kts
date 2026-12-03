@@ -86,7 +86,7 @@ dependencies {
     implementation(libs.libtorrent4j.core)
     runtimeOnly(libs.libtorrent4j.android.arm64)
     runtimeOnly(libs.libtorrent4j.android.arm)
-    runtimeOnly(libs.libtorrent4j.android.x86.64)
+    runtimeOnly(libs.libtorrent4j.android.x8664)
 
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
