@@ -214,7 +214,6 @@ fun ProfileManagementScreen(activeProfile: NativeProfile, repository: NativeProf
                                     tvRatingLimit = tvRatingLimit, onTvRating = { tvRatingLimit = it },
                                     blockedGenreIds = blockedGenreIds, onBlockedGenres = { blockedGenreIds = it },
                                     blockedTitlesText = blockedTitlesText, onBlockedTitles = { blockedTitlesText = it },
-                                    allowUnrated = allowUnrated, onAllowUnrated = { allowUnrated = it },
                                     kidsSearchEnabled = kidsSearchEnabled, onKidsSearch = { kidsSearchEnabled = it },
                                     kidsAutoplayEnabled = kidsAutoplayEnabled, onKidsAutoplay = { kidsAutoplayEnabled = it }
                                 )
@@ -348,8 +347,6 @@ private fun KidsPolicyEditor(
     onBlockedGenres: (Set<Int>) -> Unit,
     blockedTitlesText: String,
     onBlockedTitles: (String) -> Unit,
-    allowUnrated: Boolean,
-    onAllowUnrated: (Boolean) -> Unit,
     kidsSearchEnabled: Boolean,
     onKidsSearch: (Boolean) -> Unit,
     kidsAutoplayEnabled: Boolean,
@@ -364,10 +361,6 @@ private fun KidsPolicyEditor(
     }
     ProfileChoiceMenu("Maximum movie rating", movieRatingLimit, listOf("G", "PG", "PG-13", "R", "NC-17"), onMovieRating)
     ProfileChoiceMenu("Maximum TV rating", tvRatingLimit, listOf("TV-Y", "TV-Y7", "TV-G", "TV-PG", "TV-14", "TV-MA"), onTvRating)
-    Row {
-        Checkbox(allowUnrated, onAllowUnrated)
-        Text("Allow unrated titles", modifier = Modifier.padding(top = 12.dp))
-    }
     Text("Blocked genres", fontWeight = FontWeight.SemiBold)
     KIDS_GENRES.chunked(2).forEach { pair ->
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
