@@ -57,12 +57,12 @@ private val PLAYER_TWO_SERVERS = listOf(
 )
 
 @Composable
-fun NativePlayerScreen(title: CinemaTitle, onBack: () -> Unit) {
+fun NativePlayerScreen(title: CinemaTitle, onBack: () -> Unit, initialSeason: Int = 1, initialEpisode: Int = 1) {
     var activeTab by remember { mutableStateOf(NativePlayerTab.PLAYER_ONE) }
     var serverOne by remember { mutableStateOf("vidapi") }
     var serverTwo by remember { mutableStateOf("moviesapi") }
-    var seasonText by remember { mutableStateOf("1") }
-    var episodeText by remember { mutableStateOf("1") }
+    var seasonText by remember(title.id, initialSeason) { mutableStateOf(initialSeason.toString()) }
+    var episodeText by remember(title.id, initialEpisode) { mutableStateOf(initialEpisode.toString()) }
     var statusOne by remember { mutableStateOf("Choose a server to begin playback.") }
     var statusTwo by remember { mutableStateOf("Choose a server to begin playback.") }
     var reloadOne by remember { mutableStateOf(0) }
