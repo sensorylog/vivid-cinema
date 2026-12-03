@@ -1,195 +1,206 @@
 package com.vividcinema.app.ui
 
-import android.view.ViewGroup
+import android.annotation.SuppressLint
+import android.graphics.Bitmap
+import android.net.http.SslError
+import android.view.View
+import android.webkit.CookieManager
+import android.webkit.SslErrorHandler
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.unit.dp
-import androidx.media3.common.C
-import androidx.media3.common.MediaItem
-import androidx.media3.common.PlaybackException
-import androidx.media3.common.Player
-import androidx.media3.datasource.okhttp.OkHttpDataSource
-import okhttp3.OkHttpClient
-import java.io.IOException
-import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
-import androidx.media3.ui.PlayerView
+import androidx.compose.ui.viewinterop.AndroidView
 import com.vividcinema.app.data.catalog.CinemaTitle
-import com.vividcinema.app.data.playback.NativePlaybackRepository
-import com.vividcinema.app.data.playback.PlaybackServer
-import kotlinx.coroutines.launch
+
+private enum class NativePlayerTab { PLAYER_ONE, PLAYER_TWO }
+private data class EmbedServer(val id: String, val name: String)
+private val PLAYER_ONE_SERVERS = listOf(
+    EmbedServer("vidapi", "VidAPI · Primary"), EmbedServer("vidsrc", "VidSrc"),
+    EmbedServer("vidlink", "VidLink"), EmbedServer("embedwave", "EmbedWave"),
+    EmbedServer("vidfast", "VidFast"), EmbedServer("ezvidapi", "ezvidapi"),
+    EmbedServer("embedapistream", "Embed API Stream"), EmbedServer("moviesapi", "MoviesAPI"),
+    EmbedServer("vidplus", "VidPlus"), EmbedServer("vidking", "VidKing")
+)
+private val PLAYER_TWO_SERVERS = listOf(
+    EmbedServer("moviesapi", "Bard · MoviesAPI"), EmbedServer("vidsrc-embed", "Xayah · VidSrc Embed"),
+    EmbedServer("cinesrc", "Ekko · CineSRC"), EmbedServer("vidfast", "Naafiri · VidFast"),
+    EmbedServer("vidlink", "Ryze · VidLink")
+)
 
 @Composable
-fun NativePlayerScreen(title: CinemaTitle, repository: NativePlaybackRepository, onBack: () -> Unit) {
-    var server by remember { mutableStateOf(PlaybackServer.PRIMARY) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var loading by remember { mutableStateOf(true) }
-    var subtitlesEnabled by remember { mutableStateOf(true) }
-    var speed by remember { mutableFloatStateOf(1f) }
+fun NativePlayerScreen(title: CinemaTitle, onBack: () -> Unit) {
+    var activeTab by remember { mutableStateOf(NativePlayerTab.PLAYER_ONE) }
+    var serverOne by remember { mutableStateOf("vidapi") }
+    var serverTwo by remember { mutableStateOf("moviesapi") }
     var seasonText by remember { mutableStateOf("1") }
     var episodeText by remember { mutableStateOf("1") }
-    var duration by remember { mutableStateOf(0L) }
-    var position by remember { mutableStateOf(0L) }
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val exoPlayer = remember { ExoPlayer.Builder(context).build() }
-
-    fun start(selectedServer: PlaybackServer) {
-        server = selectedServer
-        loading = true
-        error = null
-        exoPlayer.stop()
-        scope.launch {
-            try {
-                val season = seasonText.toIntOrNull()
-                val episode = episodeText.toIntOrNull()
-                val resolved = repository.resolve(title.id, title.mediaType, title.title, selectedServer,
-                    if (title.mediaType == "tv") season else null,
-                    if (title.mediaType == "tv") episode else null)
-                val item = MediaItem.Builder().setUri(resolved.url)
-                    .apply { resolved.mimeType?.let { setMimeType(it) } }
-                    .setMediaMetadata(androidx.media3.common.MediaMetadata.Builder().setTitle(title.title).build())
-                    .apply {
-                        if (resolved.subtitles.isNotEmpty()) {
-                            setSubtitleConfigurations(resolved.subtitles.map { subtitle ->
-                                MediaItem.SubtitleConfiguration.Builder(android.net.Uri.parse(subtitle.url))
-                                    .setMimeType(subtitle.mimeType).setLanguage(subtitle.language)
-                                    .setLabel(subtitle.label).setSelectionFlags(C.SELECTION_FLAG_DEFAULT).build()
-                            })
-                        }
-                    }.build()
-                val mediaHttpClient = OkHttpClient.Builder()
-                    .connectTimeout(12, java.util.concurrent.TimeUnit.SECONDS)
-                    .readTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
-                    .addNetworkInterceptor { chain ->
-                        val request = chain.request()
-                        if (!repository.isAllowedMediaUrl(request.url.toString())) {
-                            throw IOException("A media segment, subtitle or redirect was outside Vivid's approved HTTPS hosts.")
-                        }
-                        chain.proceed(request)
-                    }.build()
-                val mediaDataSourceFactory = OkHttpDataSource.Factory(mediaHttpClient)
-                    .setDefaultRequestProperties(resolved.headers)
-                exoPlayer.setMediaSource(DefaultMediaSourceFactory(mediaDataSourceFactory).createMediaSource(item))
-                exoPlayer.prepare()
-                exoPlayer.playWhenReady = true
-                exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters.buildUpon()
-                    .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !subtitlesEnabled).build()
-            } catch (e: Exception) {
-                error = e.message ?: "Vivid could not start this stream."
-            } finally { loading = false }
-        }
-    }
-
-    LaunchedEffect(Unit) { start(PlaybackServer.PRIMARY) }
-    DisposableEffect(exoPlayer) {
-        val listener = object : Player.Listener {
-            override fun onPlaybackStateChanged(playbackState: Int) {
-                duration = exoPlayer.duration.coerceAtLeast(0L)
-                position = exoPlayer.currentPosition.coerceAtLeast(0L)
-            }
-            override fun onPlayerError(playbackException: PlaybackException) {
-                error = when (playbackException.errorCode) {
-                    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
-                    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT ->
-                        "Connection lost. Check your network or try the other Vivid server."
-                    PlaybackException.ERROR_CODE_DECODING_FAILED,
-                    PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED ->
-                        "This stream format or encoding is not supported on this device."
-                    else -> "Playback stopped unexpectedly. Try the other Vivid server."
-                }
-            }
-        }
-        exoPlayer.addListener(listener)
-        onDispose { exoPlayer.removeListener(listener); exoPlayer.release() }
-    }
-
+    var statusOne by remember { mutableStateOf("Choose a server to begin playback.") }
+    var statusTwo by remember { mutableStateOf("Choose a server to begin playback.") }
+    val season = seasonText.toIntOrNull()?.coerceIn(1, 100) ?: 1
+    val episode = episodeText.toIntOrNull()?.coerceIn(1, 10000) ?: 1
+    val urlOne = remember(title.id, title.mediaType, serverOne, season, episode) { buildPlayerOneUrl(serverOne, title, season, episode) }
+    val urlTwo = remember(title.id, title.mediaType, serverTwo, season, episode) { buildPlayerTwoUrl(serverTwo, title, season, episode) }
+    BackHandler { onBack() }
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedButton(onClick = onBack) { Text("Back") }
-            Text(title.title, modifier = Modifier.weight(1f).padding(start = 12.dp),
-                maxLines = 1, style = MaterialTheme.typography.titleMedium)
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Text(title.title, maxLines = 1, style = MaterialTheme.typography.titleMedium)
+                Text(title.mediaType.uppercase() + " · " + title.year, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+            }
         }
-        Box(Modifier.fillMaxWidth().height(240.dp).background(androidx.compose.ui.graphics.Color.Black),
-            contentAlignment = Alignment.Center) {
-            AndroidView(factory = { viewContext ->
-                PlayerView(viewContext).apply {
-                    player = exoPlayer
-                    useController = true
-                    layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-                }
-            }, update = { it.player = exoPlayer }, modifier = Modifier.fillMaxSize())
-            if (loading) CircularProgressIndicator()
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (activeTab == NativePlayerTab.PLAYER_ONE) Button(onClick = { activeTab = NativePlayerTab.PLAYER_ONE }, modifier = Modifier.weight(1f)) { Text("Player 1") }
+            else OutlinedButton(onClick = { activeTab = NativePlayerTab.PLAYER_ONE }, modifier = Modifier.weight(1f)) { Text("Player 1") }
+            if (activeTab == NativePlayerTab.PLAYER_TWO) Button(onClick = { activeTab = NativePlayerTab.PLAYER_TWO }, modifier = Modifier.weight(1f)) { Text("Player 2") }
+            else OutlinedButton(onClick = { activeTab = NativePlayerTab.PLAYER_TWO }, modifier = Modifier.weight(1f)) { Text("Player 2") }
         }
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Streaming with " + server.label, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).padding(top = 8.dp).background(androidx.compose.ui.graphics.Color.Black)) {
+            NativeEmbedWebView(urlOne, activeTab == NativePlayerTab.PLAYER_ONE) { statusOne = it }
+            NativeEmbedWebView(urlTwo, activeTab == NativePlayerTab.PLAYER_TWO) { statusTwo = it }
+        }
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(if (activeTab == NativePlayerTab.PLAYER_ONE) "PLAYER 1 · VIVID PRIMARY SOURCES" else "PLAYER 2 · ADDITIONAL EMBED SOURCES",
+                style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             if (title.mediaType == "tv") {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(seasonText, { seasonText = it.filter(Char::isDigit).take(3) },
-                        modifier = Modifier.weight(1f), label = { Text("Season") }, singleLine = true)
-                    OutlinedTextField(episodeText, { episodeText = it.filter(Char::isDigit).take(3) },
-                        modifier = Modifier.weight(1f), label = { Text("Episode") }, singleLine = true)
-                }
-                Button(onClick = { start(server) }, enabled = !loading && (seasonText.toIntOrNull() ?: 0) > 0 && (episodeText.toIntOrNull() ?: 0) > 0) {
-                    Text("Play episode")
+                    OutlinedTextField(seasonText, { seasonText = it.filter(Char::isDigit).take(3) }, modifier = Modifier.weight(1f), label = { Text("Season") }, singleLine = true)
+                    OutlinedTextField(episodeText, { episodeText = it.filter(Char::isDigit).take(4) }, modifier = Modifier.weight(1f), label = { Text("Episode") }, singleLine = true)
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PlaybackServer.entries.forEach { candidate ->
-                    if (candidate == server) Button(onClick = { if (!loading) start(candidate) }) { Text(candidate.label) }
-                    else OutlinedButton(onClick = { if (!loading) start(candidate) }) { Text(candidate.label) }
+            val servers = if (activeTab == NativePlayerTab.PLAYER_ONE) PLAYER_ONE_SERVERS else PLAYER_TWO_SERVERS
+            val selected = if (activeTab == NativePlayerTab.PLAYER_ONE) serverOne else serverTwo
+            servers.chunked(2).forEach { pair ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    pair.forEach { item ->
+                        val click = {
+                            if (activeTab == NativePlayerTab.PLAYER_ONE) { serverOne = item.id; statusOne = "Loading " + item.name + "…" }
+                            else { serverTwo = item.id; statusTwo = "Loading " + item.name + "…" }
+                        }
+                        if (selected == item.id) Button(onClick = click, modifier = Modifier.weight(1f)) { Text(item.name) }
+                        else OutlinedButton(onClick = click, modifier = Modifier.weight(1f)) { Text(item.name) }
+                    }
+                    if (pair.size == 1) Box(Modifier.weight(1f))
                 }
             }
-            if (error != null) {
-                Text(error!!, color = MaterialTheme.colorScheme.error)
-                Button(onClick = { start(server) }, enabled = !loading) { Text("Retry server") }
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Subtitles", modifier = Modifier.weight(1f))
-                OutlinedButton(onClick = {
-                    subtitlesEnabled = !subtitlesEnabled
-                    exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters.buildUpon()
-                        .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !subtitlesEnabled).build()
-                }) { Text(if (subtitlesEnabled) "On" else "Off") }
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Speed")
-                listOf(0.75f, 1f, 1.25f, 1.5f, 2f).forEach { rate ->
-                    if (speed == rate) Button(onClick = { speed = rate; exoPlayer.setPlaybackSpeed(rate) }) { Text(rate.toString() + "×") }
-                    else OutlinedButton(onClick = { speed = rate; exoPlayer.setPlaybackSpeed(rate) }) { Text(rate.toString() + "×") }
-                }
-            }
-            if (duration > 0) Text("Playback position: " + position / 1000 + "s / " + duration / 1000 + "s",
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("Switch to Server 2 if Server 1 cannot play this title. Vivid only plays secure, approved media URLs.",
+            Text(if (activeTab == NativePlayerTab.PLAYER_ONE) statusOne else statusTwo, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            Text("Vivid loads the same third-party embed players used by the website. Playback controls, quality, captions and provider-side server choices are supplied by the selected provider.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         }
+    }
+}
+
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
+private fun NativeEmbedWebView(url: String, visible: Boolean, onStatus: (String) -> Unit) {
+    val context = LocalContext.current
+    val webView = remember(context) {
+        WebView(context).apply {
+            setBackgroundColor(android.graphics.Color.BLACK)
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.databaseEnabled = true
+            settings.mediaPlaybackRequiresUserGesture = false
+            settings.loadsImagesAutomatically = true
+            settings.javaScriptCanOpenWindowsAutomatically = false
+            settings.setSupportMultipleWindows(false)
+            settings.useWideViewPort = true
+            settings.loadWithOverviewMode = true
+            settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            CookieManager.getInstance().setAcceptCookie(true)
+            CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+            webChromeClient = WebChromeClient()
+            webViewClient = object : WebViewClient() {
+                override fun onPageStarted(view: WebView?, pageUrl: String?, favicon: Bitmap?) { onStatus("Connecting to the selected third-party player…") }
+                override fun onPageFinished(view: WebView?, pageUrl: String?) { onStatus("Player page loaded. If playback does not begin, try another server.") }
+                override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: android.webkit.WebResourceError?) {
+                    if (request?.isForMainFrame == true) onStatus("This provider could not load. Check your connection or switch servers.")
+                }
+                override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: SslError?) {
+                    handler?.cancel()
+                    onStatus("The provider's secure connection could not be verified.")
+                }
+                override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                    val scheme = request?.url?.scheme?.lowercase()
+                    return scheme != "https" && scheme != "about" && scheme != "data" && scheme != "blob"
+                }
+            }
+        }
+    }
+    DisposableEffect(webView) {
+        onDispose {
+            webView.stopLoading()
+            webView.loadUrl("about:blank")
+            webView.onPause()
+            webView.removeAllViews()
+            webView.destroy()
+        }
+    }
+    AndroidView(factory = { webView }, modifier = Modifier.fillMaxSize(), update = { view ->
+        view.visibility = if (visible) View.VISIBLE else View.GONE
+        if (url.isNotBlank() && view.tag != url) {
+            view.tag = url
+            view.loadUrl(url, mapOf("Referer" to "https://vivid-cinema.pages.dev/"))
+        }
+    })
+}
+
+private fun buildPlayerOneUrl(server: String, title: CinemaTitle, season: Int, episode: Int): String {
+    val id = title.id.toString()
+    val type = title.mediaType
+    val path = if (type == "tv") "/tv/" + id + "/" + season + "/" + episode else "/movie/" + id
+    val episodePath = if (type == "tv") "/tv/" + id + "/" + season + "/" + episode else "/movie/" + id
+    return when (server) {
+        "vidapi" -> "https://vaplayer.ru/embed" + episodePath + "?autoplay=1&controls=1&overlay=1"
+        "vidsrc" -> "https://vidsrc.sh/embed" + episodePath + "?ds_lang=en"
+        "vidlink" -> "https://vidlink.pro" + episodePath + "?primaryColor=e50914&secondaryColor=1b1b1b&iconColor=ffffff&title=false&poster=false&autoplay=true"
+        "embedwave" -> "https://embedwave.cc/embed" + episodePath + "?autoplay=true"
+        "vidfast" -> "https://vidfast.to" + episodePath
+        "ezvidapi" -> "https://ezvidapi.com/embed" + episodePath
+        "embedapistream" -> "https://watch.embed-api.stream/embed" + episodePath
+        "moviesapi" -> "https://moviesapi.to" + path + "?theme=e50914"
+        "vidplus" -> "https://player.vidplus.to/embed" + episodePath + "?autoplay=true&primarycolor=e50914&secondarycolor=171717&iconcolor=ffffff"
+        "vidking" -> "https://www.vidking.net/embed" + episodePath + "?color=e50914&autoPlay=true"
+        else -> ""
+    }
+}
+
+private fun buildPlayerTwoUrl(server: String, title: CinemaTitle, season: Int, episode: Int): String {
+    val id = title.id.toString()
+    return when (server) {
+        "moviesapi" -> if (title.mediaType == "tv") "https://moviesapi.to/tv/" + id + "-" + season + "-" + episode else "https://moviesapi.to/movie/" + id
+        "vidsrc-embed" -> if (title.mediaType == "tv") "https://vidsrc-embed.ru/embed/tv?tmdb=" + id + "&season=" + season + "&episode=" + episode + "&autoplay=1" else "https://vidsrc-embed.ru/embed/movie?tmdb=" + id + "&autoplay=1"
+        "cinesrc" -> if (title.mediaType == "tv") "https://cinesrc.st/embed/tv/" + id + "?s=" + season + "&e=" + episode + "&autoplay=true&autonext=true&prioritize=true&lastserver=wave" else "https://cinesrc.st/embed/movie/" + id + "?autoplay=true&prioritize=true&lastserver=wave"
+        "vidfast" -> if (title.mediaType == "tv") "https://vidfast.vc/tv/" + id + "/" + season + "/" + episode + "?autoPlay=true" else "https://vidfast.vc/movie/" + id + "?autoPlay=true"
+        "vidlink" -> if (title.mediaType == "tv") "https://vidlink.pro/tv/" + id + "/" + season + "/" + episode + "?title=true&poster=true&autoplay=true&nextbutton=true" else "https://vidlink.pro/movie/" + id + "?title=true&poster=true&autoplay=true"
+        else -> ""
     }
 }
