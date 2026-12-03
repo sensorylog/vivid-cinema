@@ -164,6 +164,8 @@ class NativeDownloadRepository(
         return torrentEngine.enqueue(source)
     }
 
+    fun selectTorrentFiles(id: String, selectedIndices: Set<Int>) = torrentEngine.selectFiles(id, selectedIndices)
+
     fun pauseTorrent(id: String) = torrentEngine.pause(id)
 
     suspend fun resumeTorrent(id: String) {
