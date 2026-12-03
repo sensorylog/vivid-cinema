@@ -58,15 +58,23 @@ function normalizedHosts(value) {
     host.length <= 253 && /^[a-z0-9.-]+$/.test(host) && !host.startsWith(".") && !host.endsWith(".")
   ))].slice(0, 20);
 }
-function sourceFromRecord(record, contentId, now) {
+function sourceFromRecord(record, contentId, now, releaseId = "") {
   if (!record || record.enabled !== true || record.status !== "active") {
     throw new AnimePremiumError(403, "offline-not-authorized", "This title is not currently authorized for offline viewing.");
   }
-  const providerId = String(record.providerId || "").trim();
-  const sourceType = String(record.sourceType || "").trim().toLowerCase();
-  const sourceUrl = String(record.sourceUrl || "").trim();
-  const allowedHosts = normalizedHosts(record.allowedHosts);
-  const rightsExpiry = expiryMillis(record.rightsExpiresAt);
+  const releases = Array.isArray(record.releases) ? record.releases : [record];
+  const release = releases.find((item, index) =>
+    String(item?.id || (index === 0 ? "default" : "")).trim() === releaseId
+  );
+  if (!release) throw new AnimePremiumError(404, "offline-release-not-found", "That download option is no longer available.");
+  if (release.enabled === false || (release.status && release.status !== "active")) {
+    throw new AnimePremiumError(403, "offline-release-disabled", "That download option is not currently available.");
+  }
+  const providerId = String(release.providerId || record.providerId || "").trim();
+  const sourceType = String(release.sourceType || record.sourceType || "").trim().toLowerCase();
+  const sourceUrl = String(release.sourceUrl || record.sourceUrl || "").trim();
+  const allowedHosts = normalizedHosts(release.allowedHosts || record.allowedHosts);
+  const rightsExpiry = expiryMillis(release.rightsExpiresAt || record.rightsExpiresAt);
   if (!providerId || !["https", "magnet", "hls", "dash"].includes(sourceType) ||
       !sourceUrl || allowedHosts.length === 0 || rightsExpiry <= now) {
     throw new AnimePremiumError(403, "offline-rights-invalid", "The provider's offline permission is incomplete or expired.");
@@ -82,16 +90,33 @@ function sourceFromRecord(record, contentId, now) {
   }
   return {
     contentId,
+    releaseId: String(release.id || releaseId || "default").slice(0, 100),
     providerId,
     sourceType,
     sourceUrl,
     allowedHosts,
-    title: String(record.title || contentId).slice(0, 180),
-    fileName: String(record.fileName || "").slice(0, 180),
-    mimeType: String(record.mimeType || "").slice(0, 100),
+    title: String(release.title || record.title || contentId).slice(0, 180),
+    quality: String(release.quality || release.resolution || "Available").slice(0, 40),
+    sizeBytes: Math.max(0, Number(release.sizeBytes || 0)),
+    fileName: String(release.fileName || record.fileName || "").slice(0, 180),
+    mimeType: String(release.mimeType || record.mimeType || "").slice(0, 100),
     rightsExpiresAt: rightsExpiry,
-    sourceVersion: String(record.sourceVersion || "1").slice(0, 80)
+    sourceVersion: String(release.sourceVersion || record.sourceVersion || "1").slice(0, 80)
   };
+}
+function listReleaseOptions(record, contentId, now) {
+  if (!record || record.enabled !== true || record.status !== "active") {
+    throw new AnimePremiumError(403, "offline-not-authorized", "This title is not currently authorized for offline viewing.");
+  }
+  const releases = Array.isArray(record.releases) ? record.releases : [{ ...record, id: "default" }];
+  return releases.map((release, index) => {
+    const id = String(release?.id || (index === 0 ? "default" : "")).trim();
+    if (!id || release?.enabled === false || (release?.status && release.status !== "active")) return null;
+    try {
+      const source = sourceFromRecord({ ...record, ...release, enabled: record.enabled, status: "active" }, contentId, now, id);
+      return { id, quality: source.quality, sizeBytes: source.sizeBytes, sourceType: source.sourceType };
+    } catch { return null; }
+  }).filter(Boolean).slice(0, 20);
 }
 function response(payload, status, origin, env) { return jsonResponse(payload, status, origin || "", env); }
 
@@ -132,25 +157,40 @@ export async function onRequestPost({ request, env }) {
     const action = String(body.action || "authorize");
     const now = Date.now();
     let contentId;
-    if (action === "authorize") {
+    let requestedReleaseId = String(body.releaseId || "").trim().slice(0, 100);
+    let priorGrant = null;
+    if (action === "authorize" || action === "list") {
       contentId = String(body.contentId || "").trim();
       if (!/^[A-Za-z0-9_:-]{1,180}$/.test(contentId)) throw new AnimePremiumError(400, "invalid-content", "A valid title is required.");
     } else if (action === "validate") {
-      const payload = await verifyGrant(body.grant, env);
-      if (payload.uid !== claims.uid) throw new AnimePremiumError(403, "grant-owner-mismatch", "This offline permission belongs to another Vivid account.");
-      if (body.profileId && String(body.profileId) !== String(payload.profileId || "")) {
+      priorGrant = await verifyGrant(body.grant, env);
+      if (priorGrant.uid !== claims.uid) throw new AnimePremiumError(403, "grant-owner-mismatch", "This offline permission belongs to another Vivid account.");
+      if (body.profileId && String(body.profileId) !== String(priorGrant.profileId || "")) {
         throw new AnimePremiumError(403, "grant-profile-mismatch", "This offline permission belongs to another Vivid profile.");
       }
-      contentId = payload.contentId;
+      contentId = priorGrant.contentId;
+      requestedReleaseId = priorGrant.releaseId || "default";
     } else {
       throw new AnimePremiumError(400, "invalid-action", "The offline-download action is not supported.");
     }
     const snapshot = await db.collection("offlineDownloadAuthorizations").doc(contentId).get();
-    const source = sourceFromRecord(snapshot.exists ? snapshot.data() : null, contentId, now);
+    const record = snapshot.exists ? snapshot.data() : null;
+    if (action === "list") {
+      const releases = listReleaseOptions(record, contentId, now);
+      if (!releases.length) throw new AnimePremiumError(404, "offline-no-releases", "No approved offline download options are available for this title.");
+      return response({ ok: true, title: String(record.title || contentId), releases }, 200, origin, env);
+    }
+    if (action === "authorize" && !requestedReleaseId) {
+      const releases = listReleaseOptions(record, contentId, now);
+      if (releases.length !== 1) throw new AnimePremiumError(409, "release-selection-required", "Choose a download quality before continuing.");
+      requestedReleaseId = releases[0].id;
+    }
+    const source = sourceFromRecord(record, contentId, now, requestedReleaseId || "default");
     const sourceHash = b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", json({ url: source.sourceUrl, version: source.sourceVersion }))));
     if (action === "validate") {
       const prior = await verifyGrant(body.grant, env);
-      if (prior.providerId !== source.providerId || prior.sourceType !== source.sourceType || prior.sourceHash !== sourceHash) {
+      if (prior.providerId !== source.providerId || prior.sourceType !== source.sourceType ||
+          prior.releaseId !== source.releaseId || prior.sourceHash !== sourceHash) {
         throw new AnimePremiumError(403, "offline-source-changed", "The provider changed this download. Request a fresh offline permission.");
       }
     }
@@ -158,7 +198,7 @@ export async function onRequestPost({ request, env }) {
     const expiresAt = Math.min(now + GRANT_TTL_MS, source.rightsExpiresAt);
     const grantPayload = {
       v: 1, uid: claims.uid, contentId, profileId,
-      providerId: source.providerId, sourceType: source.sourceType,
+      providerId: source.providerId, sourceType: source.sourceType, releaseId: source.releaseId,
       sourceHash,
       exp: expiresAt, iat: now
     };
