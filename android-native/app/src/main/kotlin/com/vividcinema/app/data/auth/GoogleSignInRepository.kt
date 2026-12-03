@@ -11,7 +11,7 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 
 class GoogleSignInRepository(
-    context: Context,
+    private val context: Context,
     private val webClientId: String,
     private val authRepository: FirebaseAuthRepository
 ) {
