@@ -54,6 +54,14 @@ class NativeDownloadRepository(private val context: Context) {
     private val db = DownloadDb(context)
     private val secrets = EncryptedDownloadSources(context)
     private val work = WorkManager.getInstance(context)
+    private val torrentEngine = NativeTorrentEngine(context).apply { restore() }
+
+    fun torrentJobs(profileId: String? = null): List<NativeTorrentEngine.TransferSnapshot> = torrentEngine.snapshots(profileId)
+    fun enqueueTorrent(source: NativeTorrentEngine.AuthorizedTransferSource): String = torrentEngine.enqueue(source)
+    fun pauseTorrent(id: String) = torrentEngine.pause(id)
+    fun resumeTorrent(id: String) = torrentEngine.resume(id)
+    fun cancelTorrent(id: String) = torrentEngine.cancel(id)
+    fun deleteTorrent(id: String) = torrentEngine.delete(id)
 
     suspend fun enqueue(source: AuthorizedDownloadSource): String {
         require(source.explicitlyAuthorizedForOffline) { "This provider has not authorized offline downloads." }
