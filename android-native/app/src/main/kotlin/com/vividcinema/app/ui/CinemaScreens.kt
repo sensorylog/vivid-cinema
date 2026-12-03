@@ -314,7 +314,7 @@ private fun SearchContent(catalog: NativeCatalogRepository, profile: NativeProfi
     var recentQueries by remember(searchPrefs) { mutableStateOf(searchPrefs.getString("recent", "").orEmpty().split('\u001f').filter { it.isNotBlank() }.take(8)) }
     fun runSearch(value: String) {
         val clean = value.trim().take(120)
-        if (clean.length < 2 || loading) return
+        if (clean.length < 2 || loading || (profile.isKids && !profile.kidsSearchEnabled)) return
         query = clean
         scope.launch {
             loading = true; error = null
