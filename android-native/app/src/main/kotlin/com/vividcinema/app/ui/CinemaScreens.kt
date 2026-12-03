@@ -47,6 +47,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import coil.compose.AsyncImage
 import com.vividcinema.app.data.catalog.CinemaTitle
@@ -389,6 +390,7 @@ fun GuestCinemaScreen(
     var results by remember { mutableStateOf<List<CinemaTitle>>(emptyList()) }
     var searching by remember { mutableStateOf(false) }
     var selectedTitle by remember { mutableStateOf<CinemaTitle?>(null) }
+    var playing by remember { mutableStateOf(false) }
     var details by remember { mutableStateOf<com.vividcinema.app.data.catalog.CinemaDetails?>(null) }
     var detailLoading by remember { mutableStateOf(false) }
     var detailError by remember { mutableStateOf<String?>(null) }
@@ -409,6 +411,10 @@ fun GuestCinemaScreen(
         finally { loading = false }
     }
     selectedTitle?.let { title ->
+        if (playing) {
+            NativePlayerScreen(title, onBack = { playing = false }, initialSeason = season, initialEpisode = episode)
+            return
+        }
         if (details == null && !detailLoading) {
             LaunchedEffect(title.id, title.mediaType) {
                 detailLoading = true; detailError = null
@@ -423,7 +429,7 @@ fun GuestCinemaScreen(
             onSeason = { season = it; episode = 1 },
             onEpisode = { episode = it },
             onBack = { selectedTitle = null; details = null; detailError = null },
-            onPlay = { NativePlayerScreen(title, onBack = { selectedTitle = null; details = null }, initialSeason = season, initialEpisode = episode) },
+            onPlay = { playing = true },
             onSave = { showJoinPrompt = true }
         )
         return
