@@ -11,8 +11,6 @@ val firebaseProjectId = providers.gradleProperty("VIVID_FIREBASE_PROJECT_ID").or
 // The same public TMDB key is already shipped by the website config. Override it locally/CI if rotated.
 val tmdbApiKey = providers.gradleProperty("VIVID_TMDB_API_KEY").orElse(providers.environmentVariable("VIVID_TMDB_API_KEY")).getOrElse("6a46c44a2b36f3b6c206e5f19cafa558")
 val googleWebClientId = providers.gradleProperty("VIVID_GOOGLE_WEB_CLIENT_ID").orElse(providers.environmentVariable("VIVID_GOOGLE_WEB_CLIENT_ID")).getOrElse("")
-val nativePlaybackResolverUrl = providers.gradleProperty("VIVID_NATIVE_PLAYBACK_RESOLVER_URL").orElse(providers.environmentVariable("VIVID_NATIVE_PLAYBACK_RESOLVER_URL")).getOrElse("")
-val nativePlaybackAllowedHosts = providers.gradleProperty("VIVID_NATIVE_PLAYBACK_ALLOWED_HOSTS").orElse(providers.environmentVariable("VIVID_NATIVE_PLAYBACK_ALLOWED_HOSTS")).getOrElse("")
 
 android {
     namespace = "com.vividcinema.app"
@@ -30,8 +28,6 @@ android {
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
         buildConfigField("String", "FIREBASE_API_KEY", "\"$firebaseApiKey\"")
         buildConfigField("String", "FIREBASE_PROJECT_ID", "\"$firebaseProjectId\"")
-        buildConfigField("String", "NATIVE_PLAYBACK_RESOLVER_URL", "\"$nativePlaybackResolverUrl\"")
-        buildConfigField("String", "NATIVE_PLAYBACK_ALLOWED_HOSTS", "\"$nativePlaybackAllowedHosts\"")
     }
 
     buildTypes {
@@ -78,11 +74,6 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
-    implementation(libs.androidx.media3.exoplayer)
-    implementation(libs.androidx.media3.ui)
-    implementation(libs.androidx.media3.exoplayer.hls)
-    implementation(libs.androidx.media3.exoplayer.dash)
-    implementation(libs.androidx.media3.datasource.okhttp)
     implementation(libs.coil.compose)
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services)
