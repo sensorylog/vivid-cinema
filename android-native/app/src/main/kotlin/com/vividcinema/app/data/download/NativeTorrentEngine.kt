@@ -499,30 +499,41 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         runCatching {
             val array = JSONArray(indexFile.readText())
             for (index in 0 until array.length()) {
-                val item = array.getJSONObject(index)
-                val id = item.getString("id")
-                if (!id.matches(Regex("[a-f0-9]{32}"))) continue
-                val directory = File(root, id).canonicalFile
-                if (!directory.toPath().startsWith(root.toPath())) continue
-                val selected = item.optJSONArray("selected")?.takeIf { it.length() > 0 }?.let { values ->
-                    (0 until values.length()).map { values.getInt(it) }.toSet()
+                runCatching {
+                    val item = array.getJSONObject(index)
+                    val id = item.getString("id")
+                    if (!id.matches(Regex("[a-f0-9]{32}"))) return@runCatching
+                    val directory = File(root, id).canonicalFile
+                    if (!directory.toPath().startsWith(root.toPath())) return@runCatching
+                    val selected = item.optJSONArray("selected")?.takeIf { it.length() > 0 }?.let { values ->
+                        (0 until values.length()).map { values.getInt(it) }.toSet()
+                    }
+                    val encryptedSource = File(directory, "source.enc")
+                    val decrypted = readEncrypted(encryptedSource)?.toString(Charsets.UTF_8)
+                    val legacy = item.optString("magnetUri").takeIf { it.startsWith("magnet:?", true) }
+                    val magnet = decrypted ?: legacy
+                    if (decrypted == null && legacy != null && !encryptedSource.exists()) {
+                        writeEncrypted(encryptedSource, legacy.toByteArray(Charsets.UTF_8))
+                    }
+                    val sourceUnavailable = magnet.isNullOrBlank()
+                    records[id] = TransferRecord(
+                        id = id,
+                        profileId = item.getString("profileId"),
+                        contentId = item.getString("contentId"),
+                        releaseId = item.optString("releaseId", "default"),
+                        title = item.getString("title"),
+                        magnetUri = magnet.orEmpty(),
+                        directory = directory,
+                        status = if (sourceUnavailable) "failed" else item.optString("status", "queued").let {
+                            if (it == "downloading" || it == "preparing" || it == "verifying") "verifying" else it
+                        },
+                        downloadedBytes = item.optLong("downloadedBytes", 0),
+                        totalBytes = item.optLong("totalBytes", 0),
+                        error = if (sourceUnavailable) "Saved download credentials could not be decrypted. Remove this item and request a fresh download."
+                            else if (item.isNull("error")) null else item.optString("error").takeIf { it.isNotBlank() },
+                        selectedIndices = selected
+                    )
                 }
-                records[id] = TransferRecord(
-                    id = id,
-                    profileId = item.getString("profileId"),
-                    contentId = item.getString("contentId"),
-                    releaseId = item.optString("releaseId", "default"),
-                    title = item.getString("title"),
-                    magnetUri = readEncrypted(File(directory, "source.enc"))?.toString(Charsets.UTF_8)
-                        ?: item.optString("magnetUri").takeIf { it.startsWith("magnet:?", true) }
-                        ?: throw IllegalStateException("Saved download source is unavailable."),
-                    directory = directory,
-                    status = item.optString("status", "queued").let { if (it == "downloading" || it == "preparing" || it == "verifying") "verifying" else it },
-                    downloadedBytes = item.optLong("downloadedBytes", 0),
-                    totalBytes = item.optLong("totalBytes", 0),
-                    error = if (item.isNull("error")) null else item.optString("error").takeIf { it.isNotBlank() },
-                    selectedIndices = selected
-                )
             }
         }
     }
