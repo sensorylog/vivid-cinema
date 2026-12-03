@@ -24,7 +24,6 @@ class NativeTorrentTransferService : Service() {
             val jobs = engine.snapshots()
             val active = jobs.filter { it.status in ACTIVE_STATES }
             if (active.isEmpty()) {
-                engine.close()
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
                 return
@@ -61,7 +60,6 @@ class NativeTorrentTransferService : Service() {
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
-        if (::engine.isInitialized) engine.close()
         super.onDestroy()
     }
 
