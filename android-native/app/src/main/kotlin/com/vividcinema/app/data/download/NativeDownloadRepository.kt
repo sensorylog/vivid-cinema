@@ -217,7 +217,7 @@ class NativeDownloadRepository(
             ?: throw IllegalArgumentException("This download is not in the active profile.")
         val media = transfer.files.firstOrNull { it.index == fileIndex && it.selected }
             ?: throw IllegalArgumentException("The selected video file is unavailable.")
-        val sourceFile = Uri.parse(media.localUri).path?.let(::File)
+        val sourceFile = Uri.parse(media.localUri).path?.let { File(it) }
             ?: throw IllegalStateException("The saved video file could not be located.")
         val stagingRoot = File(context.filesDir, "native-transfers").canonicalFile
         val canonicalSource = sourceFile.canonicalFile
