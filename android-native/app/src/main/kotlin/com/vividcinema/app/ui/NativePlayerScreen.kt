@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.net.http.SslError
 import android.view.View
+import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.SslErrorHandler
 import android.webkit.WebChromeClient
@@ -193,11 +194,13 @@ private fun NativeEmbedWebView(url: String, visible: Boolean, reloadKey: Int, on
             webView.destroy()
         }
     }
-    AndroidView(factory = { webView }, modifier = Modifier.fillMaxSize(), update = { view ->
-        view.visibility = if (visible) View.VISIBLE else View.GONE
-        if (url.isNotBlank() && view.tag != url) {
-            view.tag = url
-            view.loadUrl(url, mapOf("Referer" to "https://vivid-cinema.pages.dev/"))
+    AndroidView(factory = { container }, modifier = Modifier.fillMaxSize(), update = { root ->
+        root.visibility = if (visible) View.VISIBLE else View.GONE
+        if (visible) webView.onResume() else webView.onPause()
+        val requestKey = url + "#" + reloadKey
+        if (url.isNotBlank() && webView.tag != requestKey) {
+            webView.tag = requestKey
+            webView.loadUrl(url, mapOf("Referer" to "https://vivid-cinema.pages.dev/"))
         }
     })
 }
