@@ -17,7 +17,7 @@ Supported actions:
 - `authorize`: `{ action: "authorize", contentId, profileId, releaseId }` returns the provider source and a signed, short-lived, profile-bound grant.
 - `validate`: `{ action: "validate", contentId, profileId, releaseId, grant }` checks the grant signature, owner, profile, expiry and current provider source version, then renews it.
 
-The endpoint verifies Firebase ID token and App Check, reads provider records using the server-side Firebase service account, and fails closed if the provider record is missing, disabled, expired or malformed. Grant signing uses `VIVID_DOWNLOAD_GRANT_SECRET` when configured, or a domain-separated key derived from the existing server-only Firebase service-account private key. Never place either secret in Android resources or client code.
+The endpoint verifies Firebase ID token, native App Check and the active Vivid profile-session claims through the existing profile-session service. It verifies profile ownership, honors the profile's download-disabled flag, and requires an explicit `kidsAllowed: true` flag for Kids profiles. Requests are rate-limited. Provider records are read using the server-side Firebase service account. The endpoint fails closed if the provider record is missing, disabled, expired or malformed. Grant signing uses `VIVID_DOWNLOAD_GRANT_SECRET` when configured, or a domain-separated key derived from the existing server-only Firebase service-account private key. Never place either secret in Android resources or client code.
 
 ## Firestore catalogue
 
@@ -64,7 +64,7 @@ Allowed `sourceType` values:
 
 For HLS/DASH, use stable manifest URLs without query-string or fragment bearer tokens; the Media3 download index persists the manifest URI. Live streams and DRM-protected streams requiring an offline licence are rejected by this pipeline. A future provider-specific offline DRM licence adapter must be implemented before those sources can be enabled.
 
-Each release must include a non-empty `allowedHosts` list. Direct and adaptive HTTPS sources must resolve to one of those exact hosts. The server checks the host before returning the source; Android checks it again before transfer and on redirects where applicable. `sourceExpiresAt` controls signed source URL lifetime; `rightsExpiresAt` controls the maximum permitted offline rights window. Use a monotonically changed `sourceVersion` whenever the source URL, quality, file name, MIME type or host policy changes.
+Each release must include a non-empty `allowedHosts` list. Direct and adaptive HTTPS sources must resolve to one of those exact hosts. For HLS/DASH, include every host used by manifests, media segments, audio/subtitle tracks and keys. The Android adaptive downloader validates every requested segment URI and every redirect against that exact allowlist, refuses non-HTTPS and query/fragment bearer tokens, and disables automatic cross-host redirects. Direct-file redirects are checked hop by hop. `sourceExpiresAt` controls signed source URL lifetime; `rightsExpiresAt` controls the maximum permitted offline rights window. Use a monotonically changed `sourceVersion` whenever the source URL, quality, file name, MIME type or host policy changes.
 
 Firestore security rules explicitly deny client reads and writes to `offlineDownloadAuthorizations`. Only trusted server/admin tooling should publish these records. The example values above are schema documentation only, not a configured provider or real source.
 
