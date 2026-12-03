@@ -265,8 +265,8 @@ internal class DownloadDb(context: Context) : android.database.sqlite.SQLiteOpen
     fun find(id: String): NativeDownloadJob? = readableDatabase.rawQuery("SELECT * FROM jobs WHERE id=?", arrayOf(id)).use { if (it.moveToFirst()) read(it) else null }
     fun all(): List<NativeDownloadJob> = readableDatabase.rawQuery("SELECT * FROM jobs ORDER BY updated_at DESC", null).use { rows -> buildList { while (rows.moveToNext()) add(read(rows)) } }
     fun updateStatus(id: String, status: String, error: String?) { writableDatabase.execSQL("UPDATE jobs SET status=?, error=?, updated_at=? WHERE id=?", arrayOf(status, error, System.currentTimeMillis(), id)) }
-    fun updateProgress(id: String, bytes: Long, total: Long, status: String) { writableDatabase.execSQL("UPDATE jobs SET downloaded=?, total=?, status=?, error=NULL, updated_at=? WHERE id=?", arrayOf(bytes, total, status, System.currentTimeMillis(), id)) }
-    fun updateCompleted(id: String, uri: String, bytes: Long) { writableDatabase.execSQL("UPDATE jobs SET downloaded=?, total=?, status='completed', local_uri=?, error=NULL, updated_at=? WHERE id=?", arrayOf(bytes, bytes, uri, System.currentTimeMillis(), id)) }
+    fun updateProgress(id: String, bytes: Long, total: Long, status: String) { writableDatabase.execSQL("UPDATE jobs SET downloaded=?, total=?, status=?, error=NULL, updated_at=? WHERE id=?", arrayOf<Any?>(bytes, total, status, System.currentTimeMillis(), id)) }
+    fun updateCompleted(id: String, uri: String, bytes: Long) { writableDatabase.execSQL("UPDATE jobs SET downloaded=?, total=?, status='completed', local_uri=?, error=NULL, updated_at=? WHERE id=?", arrayOf<Any?>(bytes, bytes, uri, System.currentTimeMillis(), id)) }
     fun delete(id: String) { writableDatabase.delete("jobs", "id=?", arrayOf(id)) }
     private fun read(c: android.database.Cursor) = NativeDownloadJob(c.getString(0), c.getString(1), c.getString(2), c.getString(3), c.getString(4), c.getString(5), c.getLong(6), c.getLong(7), c.getString(8), c.getString(9), c.getLong(10))
 }
