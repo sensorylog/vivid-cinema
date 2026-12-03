@@ -1,8 +1,10 @@
 import {
-  allowedOrigin, AnimePremiumError, enforceRateLimit, getPremiumServices, jsonResponse
+  allowedOrigin, AnimePremiumError, enforceRateLimit, getPremiumServices, jsonResponse, hasPremiumMembership
 } from "../lib/anime-premium-service.js";
 import { verifyAppCheckToken, verifyFirebaseIdToken } from "../lib/firebase-token-verification.js";
 import { requireUnlockedProfile } from "../lib/profile-service.js";
+import { VIVID_CONFIG } from "../../../scripts/config.js";
+import { isAnimeMetadata } from "../../../scripts/anime-eligibility.js";
 
 const GRANT_TTL_MS = 10 * 60 * 1000;
 const MAX_BODY_BYTES = 8192;
@@ -194,6 +196,26 @@ export async function onRequestPost({ request, env }) {
       requestedReleaseId = priorGrant.releaseId || "default";
     } else {
       throw new AnimePremiumError(400, "invalid-action", "The offline-download action is not supported.");
+    }
+    // Anime is a subscription-only catalogue. Enforce this server-side for
+    // offline release listing, grant creation and grant revalidation; never
+    // trust a client-supplied isAnime flag.
+    const mediaMatch = contentId.match(/^(movie|tv):(\\d{1,12})$/);
+    if (mediaMatch) {
+      const metadataUrl = new URL("https://api.themoviedb.org/3/" + mediaMatch[1] + "/" + mediaMatch[2]);
+      metadataUrl.searchParams.set("api_key", VIVID_CONFIG.api.tmdbApiKey);
+      let metadataResponse;
+      try { metadataResponse = await fetch(metadataUrl.toString(), { signal: AbortSignal.timeout(7000) }); }
+      catch { throw new AnimePremiumError(503, "anime-catalogue-unavailable", "Vivid could not verify this title's catalogue category. Please retry."); }
+      if (!metadataResponse.ok) throw new AnimePremiumError(503, "anime-catalogue-unavailable", "Vivid could not verify this title's catalogue category. Please retry.");
+      const metadata = await metadataResponse.json().catch(() => null);
+      if (metadata && isAnimeMetadata(metadata)) {
+        const membershipSnapshot = await db.collection("animePremiumMemberships").doc(claims.uid).get();
+        const membership = membershipSnapshot.exists ? membershipSnapshot.data() : null;
+        if (!hasPremiumMembership(claims, membership, env)) {
+          throw new AnimePremiumError(403, "premium-membership-required", "An active Vivid Anime Premium membership is required to download anime.");
+        }
+      }
     }
     const snapshot = await db.collection("offlineDownloadAuthorizations").doc(contentId).get();
     const record = snapshot.exists ? snapshot.data() : null;
