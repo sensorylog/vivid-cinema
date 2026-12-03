@@ -534,16 +534,11 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
     override fun close() {
         if (!started) return
         pauseAll()
-        // Resume-data alerts are asynchronous; give the disk worker time to flush
-        // before destroying the native session. The application service normally
-        // owns this object for the process lifetime.
-        Thread({
-            try { Thread.sleep(1200) } catch (_: InterruptedException) { }
-            runCatching { session.removeListener(lifecycleListener); session.stop() }
-        }, "vivid-native-transfer-stop").apply {
-            isDaemon = true
-            start()
-        }
+        // Resume-data alerts are asynchronous. This method is reserved for tests
+        // and explicit runtime teardown, never called by a Compose screen.
+        try { Thread.sleep(1200) } catch (_: InterruptedException) { Thread.currentThread().interrupt() }
+        session.removeListener(lifecycleListener)
+        session.stop()
         started = false
     }
 
