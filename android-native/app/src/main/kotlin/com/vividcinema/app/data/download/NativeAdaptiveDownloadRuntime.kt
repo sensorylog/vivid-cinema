@@ -2,6 +2,7 @@ package com.vividcinema.app.data.download
 
 import android.app.Notification
 import android.net.Uri
+import com.vividcinema.app.R
 import androidx.core.app.NotificationCompat
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultHttpDataSource
@@ -37,6 +38,7 @@ data class AdaptiveDownloadSnapshot(
 
 @UnstableApi
 object NativeAdaptiveDownloadRuntime {
+    private const val USER_STOP_REASON = 1
     @Volatile private var manager: DownloadManager? = null
     @Volatile private var cache: SimpleCache? = null
 
@@ -135,7 +137,7 @@ object NativeAdaptiveDownloadRuntime {
     }
 
     fun pause(context: android.content.Context, id: String) =
-        DownloadService.sendSetStopReason(context, VividAdaptiveDownloadService::class.java, id, Download.STOP_REASON_USER, true)
+        DownloadService.sendSetStopReason(context, VividAdaptiveDownloadService::class.java, id, USER_STOP_REASON, true)
 
     fun resume(context: android.content.Context, id: String) {
         val existing = downloadManager(context).downloadIndex.getDownload(id)
