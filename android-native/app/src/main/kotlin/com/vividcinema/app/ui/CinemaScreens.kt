@@ -547,6 +547,19 @@ fun GuestCinemaScreen(
                 Text("The vast anime collection is part of Anime Premium. Browse the catalogue; membership is required for premium playback.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 18.dp))
                 LazyColumn { items(anime, key = { it.id }) { GuestCompactTitle(it) { selectedTitle = it; details = null } } }
             }
+            "Premium" -> Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text("Vivid Anime Premium", color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
+                Text("The vast anime catalogue is a premium experience. Vivid movies and TV outside that catalogue remain free.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Surface(color = Color(0xFF191321), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("ANIME, WITHOUT LIMITS", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+                        Text("Discover your next obsession.", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text("Create an account or sign in to view your regional subscription options and check membership.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                Button(onClick = { onCreateAccount(null) }, modifier = Modifier.fillMaxWidth()) { Text("Join Vivid") }
+                TextButton(onClick = { onSignIn(null) }, modifier = Modifier.fillMaxWidth()) { Text("Already a member? Sign in") }
+            }
             "Join" -> Column(Modifier.weight(1f).padding(24.dp), verticalArrangement = Arrangement.Center) {
                 Text("Make Vivid yours.", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
                 Text("Create a free account to keep your favourites, watchlist and viewing progress together. Anime Premium is optional.", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -581,7 +594,7 @@ fun GuestCinemaScreen(
             }
         }
         Row(Modifier.fillMaxWidth().background(Color(0xFF111119)).navigationBarsPadding().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-            listOf("Home", "Search", "Anime", "Join").forEach { item ->
+            listOf("Home", "Search", "Anime", "Premium", "Join").forEach { item ->
                 TextButton(onClick = { tab = item }) {
                     Text(item, color = if (tab == item) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = if (tab == item) FontWeight.Bold else FontWeight.Normal)
