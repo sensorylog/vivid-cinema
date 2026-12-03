@@ -108,27 +108,37 @@ object NativeAdaptiveDownloadRuntime {
         return id
     }
 
-    fun snapshots(context: android.content.Context): List<AdaptiveDownloadSnapshot> =
-        downloadManager(context).currentDownloads.map { download ->
-            val parts = download.request.data.toString(Charsets.UTF_8).split("|")
-            AdaptiveDownloadSnapshot(
-                id = download.request.id,
-                title = parts.getOrNull(3).orEmpty().ifBlank { "Offline video" },
-                profileId = parts.getOrNull(1).orEmpty(),
-                contentId = parts.getOrNull(0).orEmpty(),
-                releaseId = parts.getOrNull(2).orEmpty().ifBlank { "default" },
-                mimeType = download.request.mimeType.orEmpty(),
-                uri = download.request.uri,
-                state = download.state,
-                percent = download.percentDownloaded.toInt().coerceIn(0, 100)
-            )
+    fun snapshots(context: android.content.Context): List<AdaptiveDownloadSnapshot> {
+        val index = downloadManager(context).downloadIndex
+        val cursor = index.getDownloads(intArrayOf())
+        return try {
+            buildList {
+                while (cursor.moveToNext()) {
+                    val download = cursor.download
+                    val parts = download.request.data.toString(Charsets.UTF_8).split("|")
+                    add(AdaptiveDownloadSnapshot(
+                        id = download.request.id,
+                        title = parts.getOrNull(3).orEmpty().ifBlank { "Offline video" },
+                        profileId = parts.getOrNull(1).orEmpty(),
+                        contentId = parts.getOrNull(0).orEmpty(),
+                        releaseId = parts.getOrNull(2).orEmpty().ifBlank { "default" },
+                        mimeType = download.request.mimeType.orEmpty(),
+                        uri = download.request.uri,
+                        state = download.state,
+                        percent = download.percentDownloaded.toInt().coerceIn(0, 100)
+                    ))
+                }
+            }
+        } finally {
+            cursor.close()
         }
+    }
 
     fun pause(context: android.content.Context, id: String) =
         DownloadService.sendSetStopReason(context, VividAdaptiveDownloadService::class.java, id, Download.STOP_REASON_USER, true)
 
     fun resume(context: android.content.Context, id: String) {
-        val existing = downloadManager(context).currentDownloads.firstOrNull { it.request.id == id }
+        val existing = downloadManager(context).downloadIndex.getDownload(id)
         if (existing?.state == Download.STATE_FAILED) {
             DownloadService.sendRemoveDownload(context, VividAdaptiveDownloadService::class.java, id, true)
             DownloadService.sendAddDownload(context, VividAdaptiveDownloadService::class.java, existing.request, true)
