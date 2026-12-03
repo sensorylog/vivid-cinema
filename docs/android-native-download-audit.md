@@ -181,3 +181,22 @@ On restart, restore the native session and resume data, reconcile actual files/p
 - All tests use lawful public-domain/Creative-Commons test torrents or Vivid-owned test assets. No commercial movie/TV torrent fixture is used.
 
 **Phase 4 remains open until the implementation and evidence above exist. A successful compile alone is not acceptance.**
+
+
+## 9. Latest implementation addendum — 2026-12-03
+
+The audit above records the initial engine decision and earlier gaps. The branch has since added the following:
+
+- Server-side `/api/download-authorization` with Firebase ID token + native App Check verification, server-only Firestore provider records, release-quality listing, profile-bound HMAC grants and source-version revalidation. Firestore rules deny client reads/writes to provider rights records.
+- Home/Search quality picker connected to authorized direct-file, magnet/torrent and HLS/DASH download enqueue.
+- Direct-file credentials now carry encrypted server grants and are reauthorized against the selected release before manual resume.
+- Torrent source records persist release IDs and source fingerprints; resume requests a fresh provider grant and rejects a changed source. Magnet links, .torrent metadata and fast-resume checkpoints are encrypted with Android Keystore AES-GCM. Legacy credentials are migrated; invalidated keys fail visibly.
+- Torrent UI now exposes per-video-file selection for multi-file releases/season packs. It still excludes non-video extras and does not expose peer/seed internals.
+- Media3 HLS/DASH VOD downloads now use persistent DownloadIndex + SimpleCache and appear in My Downloads; offline player reads the cache without network fallback. DRM/live sources are rejected; stable manifest URLs are required.
+- Android 14+ user-initiated transfer JobService is preferred for user-started torrent jobs; Android 9–13 retain the foreground-service fallback. Android 15 timeout handlers pause native and adaptive work.
+- Completed torrent files have a verified SAF export path. Adaptive cache remains app-private.
+- Emulator instrumentation now includes encrypted source-at-rest and engine-recreation/expired-grant checks. The workflow has been adjusted to enable Linux hardware acceleration after the earlier emulator failed to boot with acceleration disabled.
+
+The provider schema and operational setup are documented in [android-native-offline-provider-contract.md](android-native-offline-provider-contract.md). No provider catalogue is populated by this change, so no commercial movie/TV release can be discovered until a rights-cleared provider/admin publishes valid Firestore records.
+
+**Verification caveat:** the prior Android build step and APK upload passed, but its emulator stage failed before tests because the emulator could not boot with `-accel off`. The updated workflow must pass on the latest branch head. No actual seeded payload transfer or physical ARM64 run is claimed. Phase 4 and Phase 5 remain open until those acceptance gates are evidenced.
