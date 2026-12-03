@@ -18,6 +18,9 @@ class MainActivity : ComponentActivity() {
                 VividApp(
                     authRepository = firebaseRuntime.authRepository,
                     profileRepository = firebaseRuntime.profileRepository,
+                    catalogRepository = firebaseRuntime.catalogRepository,
+                    libraryRepository = firebaseRuntime.libraryRepository,
+                    premiumRepository = firebaseRuntime.premiumRepository,
                     configurationError = firebaseRuntime.configurationError
                 )
             }
