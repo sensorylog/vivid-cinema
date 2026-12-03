@@ -163,6 +163,10 @@ export async function onRequestPost({ request, env }) {
     let body;
     try { body = JSON.parse(raw); } catch { throw new AnimePremiumError(400, "invalid-request", "A valid offline-download request is required."); }
     const action = String(body.action || "authorize");
+    const profileId = String(body.profileId || "").trim().slice(0, 128);
+    if (!profileId) throw new AnimePremiumError(400, "invalid-profile", "Choose a Vivid profile before downloading.");
+    const profileSnapshot = await db.collection("users").doc(claims.uid).collection("profiles").doc(profileId).get();
+    if (!profileSnapshot.exists) throw new AnimePremiumError(403, "profile-not-owned", "That Vivid profile is not available on this account.");
     const now = Date.now();
     let contentId;
     let requestedReleaseId = String(body.releaseId || "").trim().slice(0, 100);
@@ -173,7 +177,7 @@ export async function onRequestPost({ request, env }) {
     } else if (action === "validate") {
       priorGrant = await verifyGrant(body.grant, env);
       if (priorGrant.uid !== claims.uid) throw new AnimePremiumError(403, "grant-owner-mismatch", "This offline permission belongs to another Vivid account.");
-      if (body.profileId && String(body.profileId) !== String(priorGrant.profileId || "")) {
+      if (profileId !== String(priorGrant.profileId || "")) {
         throw new AnimePremiumError(403, "grant-profile-mismatch", "This offline permission belongs to another Vivid profile.");
       }
       contentId = priorGrant.contentId;
@@ -206,8 +210,6 @@ export async function onRequestPost({ request, env }) {
         throw new AnimePremiumError(403, "offline-source-changed", "The provider changed this download. Request a fresh offline permission.");
       }
     }
-    const profileId = String(body.profileId || "").trim().slice(0, 128);
-    if (!profileId) throw new AnimePremiumError(400, "invalid-profile", "Choose a Vivid profile before downloading.");
     const expiresAt = Math.min(now + GRANT_TTL_MS, source.rightsExpiresAt);
     const grantPayload = {
       v: 1, uid: claims.uid, contentId, profileId,
