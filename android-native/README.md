@@ -68,6 +68,6 @@ Debug builds initialize Firebase App Check with the Debug provider. Register the
 
 ## Phase 4 — downloads and offline playback
 
-The native app has a separate authorized-file download queue using WorkManager, an app-private SQLite job index, AES-GCM encrypted source credentials backed by Android Keystore, resumable HTTP Range transfers, optional SHA-256 verification, and a Storage Access Framework destination. Completed local files are played through Media3. Third-party embed URLs are not treated as downloadable sources; the provider must explicitly authorize an offline source before the repository accepts it.
+The native app has a separate direct-file download queue using WorkManager, an app-private SQLite job index, AES-GCM encrypted source credentials backed by Android Keystore, resumable HTTP Range transfers, optional SHA-256 verification, and a Storage Access Framework destination. This is an additional path, not the full Windows-equivalent download experience.
 
-Torrent support is intentionally deferred until a lawful native Android prototype passes pause/resume, process-death recovery, ABI, background and battery tests. The Windows download engine is unchanged.
+Android must also implement native torrent release discovery and magnet downloads for movies and TV, including multi-file video selection, pause/resume, durable resume data, profile isolation, foreground transfer recovery and in-app offline playback. libtorrent4j is the current native engine candidate. The Windows download engine remains unchanged. Third-party iframe URLs are not scraped or treated as direct download links.
