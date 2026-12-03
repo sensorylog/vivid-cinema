@@ -367,8 +367,9 @@ class NativeProfileRepository(
 
     private fun decodeSalt(encoded: String): ByteArray {
         val normalized = encoded.replace('-', '+').replace('_', '/')
+        val padded = normalized + "=".repeat((4 - normalized.length % 4) % 4)
         val salt = try {
-            Base64.decode(normalized, Base64.DEFAULT)
+            Base64.decode(padded, Base64.DEFAULT)
         } catch (_: IllegalArgumentException) {
             throw IllegalStateException("Vivid returned invalid profile PIN security data.")
         }
