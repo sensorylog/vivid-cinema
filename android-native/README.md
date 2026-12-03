@@ -78,3 +78,29 @@ The Windows app remains unchanged. This native Android implementation is tracked
 ## Vivid Android branding
 
 The native app uses the shared Vivid Cinema mark for its adaptive launcher icon (`@mipmap/ic_launcher`) and Android 12+ system launch splash. Older supported Android versions use the matching dark branded window-background splash. The icon and splash artwork live in `app/src/main/res/drawable/vivid_logo.xml`; theme resources are in `values/styles.xml` and `values-v31/styles.xml`.
+
+## Native Android implementation
+
+The Android client is a Kotlin/Jetpack Compose application. Its app shell, discovery, search, newsroom, profile, library, authentication and subscription surfaces are native UI; it does not load the Vivid website as its app shell. The playback engine and offline transfer work remain in their separately scoped implementation phases.
+
+### Device and system UI behavior
+
+- The activity draws edge-to-edge with transparent system bars.
+- The Compose root applies `WindowInsets.safeContent` so content avoids status/navigation bars, display cutouts, gesture areas and unsafe rounded-corner regions.
+- The activity is resizeable, leaves orientation to Android, and uses `adjustResize` for the on-screen keyboard.
+- Content is constrained and centered on wide displays while remaining full-width on phones.
+- Profile photo selection uses Android's Photo Picker; selected images are resized and compressed to WebP before upload.
+
+### Native profile and catalogue behavior
+
+- Guest access remains available without creating an account.
+- Firebase email/password and Google authentication use the existing Vivid account system.
+- Profile sessions, profile PINs, PIN recovery, profile photos, Kids ratings, blocked genres/titles, search/autoplay policy, favorites, watch-later and history use the existing Firebase/Cloudflare services.
+- Anime browsing includes both series and films; playback authorization remains limited to anime.
+- TV details load season and episode metadata from the catalogue API.
+
+### Validation and APK policy
+
+Pushes to `rebuild/android-native-v1` compile the native sources, run unit tests and compile instrumentation sources. They do not package or upload the development APK.
+
+The manual workflow has a `build_apk` input that defaults to `false`. With it disabled, the workflow can validate Cloudflare API integration without creating an APK. Set it to `true` only for the final validation stage: the workflow runs the display-cutout instrumentation suite on notched and hole-punch emulator profiles, then assembles and uploads the development APK only after those tests pass.
