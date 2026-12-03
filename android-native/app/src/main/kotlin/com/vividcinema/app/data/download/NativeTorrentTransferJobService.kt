@@ -1,0 +1,106 @@
+package com.vividcinema.app.data.download
+
+import android.app.JobInfo
+import android.app.JobParameters
+import android.app.JobScheduler
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.job.JobService
+import android.content.ComponentName
+import android.content.Context
+import android.os.Build
+import android.os.Handler
+import android.os.HandlerThread
+import androidx.core.app.NotificationCompat
+
+/**
+ * Android 14+ user-initiated data-transfer job for user-started torrent downloads.
+ * Older Android versions continue to use the foreground-service fallback.
+ */
+class NativeTorrentTransferJobService : JobService() {
+    private var worker: HandlerThread? = null
+    private var handler: Handler? = null
+    @Volatile private var activeParams: JobParameters? = null
+
+    override fun onStartJob(params: JobParameters): Boolean {
+        activeParams = params
+        createNotificationChannel()
+        worker = HandlerThread("vivid-transfer-uidt").apply { start() }
+        handler = Handler(worker!!.looper)
+        if (Build.VERSION.SDK_INT >= 34) {
+            setNotification(params, NOTIFICATION_ID, notification("Preparing your downloads"),
+                JobService.JOB_END_NOTIFICATION_POLICY_DETACH)
+        }
+        handler?.post(object : Runnable {
+            override fun run() {
+                val engine = NativeTorrentEngineProvider.get(applicationContext)
+                runCatching { engine.restore() }
+                val active = engine.snapshots().filter { it.status in ACTIVE_STATES }
+                if (active.isEmpty()) {
+                    jobFinished(params, false)
+                    stopWorker()
+                    return
+                }
+                val current = active.first()
+                if (Build.VERSION.SDK_INT >= 34) {
+                    setNotification(params, NOTIFICATION_ID,
+                        notification(if (active.size == 1) current.title + " · " + current.progress + "%" else active.size.toString() + " downloads in progress"),
+                        JobService.JOB_END_NOTIFICATION_POLICY_DETACH)
+                }
+                handler?.postDelayed(this, POLL_MS)
+            }
+        })
+        return true
+    }
+
+    override fun onStopJob(params: JobParameters): Boolean {
+        runCatching { NativeTorrentEngineProvider.get(applicationContext).pauseAll() }
+        stopWorker()
+        return true
+    }
+
+    private fun stopWorker() {
+        handler?.removeCallbacksAndMessages(null)
+        worker?.quitSafely()
+        handler = null
+        worker = null
+        activeParams = null
+    }
+
+    private fun notification(text: String): Notification =
+        NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setContentTitle("Vivid Cinema downloads")
+            .setContentText(text)
+            .setOnlyAlertOnce(true)
+            .setOngoing(true)
+            .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+            .build()
+
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            getSystemService(NotificationManager::class.java).createNotificationChannel(
+                NotificationChannel(CHANNEL_ID, "Vivid downloads", NotificationManager.IMPORTANCE_LOW)
+            )
+        }
+    }
+
+    companion object {
+        private const val JOB_ID = 7403
+        private const val NOTIFICATION_ID = 7403
+        private const val CHANNEL_ID = "vivid_native_transfer_uidt"
+        private const val POLL_MS = 1_500L
+        private val ACTIVE_STATES = setOf("queued", "preparing", "verifying", "downloading")
+
+        fun schedule(context: Context): Boolean {
+            if (Build.VERSION.SDK_INT < 34) return false
+            val scheduler = context.getSystemService(JobScheduler::class.java)
+            val job = JobInfo.Builder(JOB_ID, ComponentName(context, NativeTorrentTransferJobService::class.java))
+                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                .setUserInitiated(true)
+                .build()
+            return scheduler.schedule(job) == JobScheduler.RESULT_SUCCESS
+        }
+    }
+}
