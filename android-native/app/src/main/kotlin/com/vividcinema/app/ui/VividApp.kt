@@ -166,7 +166,7 @@ fun VividApp(
                 library = libraryRepository,
                 premium = premiumRepository,
                 downloads = downloadRepository,
-                initialTitle = pendingGuestResume?.title,
+                initialResume = pendingGuestResume,
                 profileRepository = profileRepository,
                 onSwitchProfile = { activeProfile = null },
                 onProfileChanged = {
