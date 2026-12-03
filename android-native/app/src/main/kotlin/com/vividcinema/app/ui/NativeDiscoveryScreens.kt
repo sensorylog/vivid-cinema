@@ -26,6 +26,8 @@ import com.vividcinema.app.data.catalog.NativeCatalogRepository
 import com.vividcinema.app.data.profile.NativeProfile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -255,6 +257,7 @@ internal fun NativeForYouScreen(
                 Text("Choose a feeling and let Vivid find something worth watching.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+        item { NativeRecallPanel(catalog, profile, onOpenTitle) }
         item {
             Column(Modifier.padding(horizontal = 16.dp)) {
                 moods.chunked(3).forEach { row ->
@@ -287,6 +290,158 @@ private data class EditorialArticle(
     val id: String, val headline: String, val publisher: String, val sourceUrl: String,
     val publishedAt: String, val category: String, val region: String, val summary: String, val imageUrl: String, val imageFallbackUrl: String
 )
+
+@Composable
+private fun NativeRecallPanel(
+    catalog: NativeCatalogRepository,
+    profile: NativeProfile,
+    onOpenTitle: (CinemaTitle) -> Unit
+) {
+    data class RecallMessage(val role: String, val text: String, val matches: List<CinemaTitle> = emptyList())
+    var messages by remember { mutableStateOf(listOf(RecallMessage("assistant", "Hey, I'm Vivid Recall. Tell me a scene, a character, an object, or anything you remember. We'll work it out together."))) }
+    var input by remember { mutableStateOf("") }
+    var mediaType by remember { mutableStateOf("all") }
+    var busy by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf("AI memory detective · catalogue-checked matches") }
+    val scope = rememberCoroutineScope()
+    fun normalize(value: String) = value.lowercase().replace(Regex("[^a-z0-9]+"), " ").trim()
+    suspend fun verifyCandidates(candidates: List<Pair<String, String>>): List<CinemaTitle> {
+        val found = mutableListOf<CinemaTitle>()
+        for ((candidate, kind) in candidates.take(5)) {
+            val result = runCatching { catalog.search(candidate).titles }.getOrDefault(emptyList())
+            val match = result.firstOrNull {
+                (kind == "all" || it.mediaType == kind) &&
+                    (mediaType == "all" || it.mediaType == mediaType) &&
+                    normalize(it.title) == normalize(candidate)
+            }
+            if (match != null && found.none { it.id == match.id && it.mediaType == match.mediaType }) found += match
+        }
+        return catalog.filterForProfile(found, profile)
+    }
+    fun sendMessage() {
+        val text = input.trim().take(700)
+        if (text.isBlank() || busy) return
+        input = ""
+        val next = messages + RecallMessage("user", text)
+        messages = next
+        busy = true
+        status = "Vivid is thinking through your clues…"
+        scope.launch {
+            try {
+                val candidates = mutableListOf<Pair<String, String>>()
+                var reply = ""
+                val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+                if (user != null && !user.isAnonymous) {
+                    val token = user.getIdToken(false).await().token
+                        ?: throw IllegalStateException("Your Vivid session could not be verified. Sign in again.")
+                    val transcript = next.takeLast(8).joinToString("\n") { (if (it.role == "user") "USER: " else "VIVID RECALL: ") + it.text }
+                    val prompt = listOf(
+                        "You are Vivid Recall, a warm, natural conversational movie and TV memory detective.",
+                        "Chat naturally with the user trying to identify a movie or TV show they half remember.",
+                        "Ask one useful follow-up question when memory is vague. When there are enough clues, suggest up to 5 plausible real titles and briefly explain why.",
+                        "Never claim a title is verified. Do not invent plot details. It is fine to be uncertain.",
+                        "The user is looking for: " + if (mediaType == "tv") "TV series." else if (mediaType == "movie") "movies." else "movies or TV series.",
+                        "Return only JSON with string field reply and array field candidates. Each candidate has title, mediaType (movie, tv, or all), and reason.",
+                        "Keep the reply concise and suggest no more than 5 candidates.",
+                        "Conversation so far:\n" + transcript
+                    ).joinToString("\n")
+                    val payload = withContext(Dispatchers.IO) {
+                        val connection = (URL("https://vivid-cinema.pages.dev/api/ai").openConnection() as HttpURLConnection).apply {
+                            requestMethod = "POST"
+                            connectTimeout = 10000
+                            readTimeout = 30000
+                            doOutput = true
+                            setRequestProperty("Authorization", "Bearer " + token)
+                            setRequestProperty("Content-Type", "application/json")
+                            setRequestProperty("Accept", "application/json")
+                        }
+                        try {
+                            connection.outputStream.use { it.write(JSONObject().put("prompt", prompt).put("maxOutputTokens", 320).toString().toByteArray(Charsets.UTF_8)) }
+                            val code = connection.responseCode
+                            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+                            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                            if (code !in 200..299) throw IllegalStateException(if (code == 429) "Vivid Recall is busy. Try again shortly." else "Vivid Recall could not connect (HTTP $code).")
+                            JSONObject(body)
+                        } finally { connection.disconnect() }
+                    }
+                    if (!payload.optBoolean("ok", true)) throw IllegalStateException(payload.optString("message", "Vivid Recall is unavailable."))
+                    val raw = payload.optString("text")
+                    val parsed = runCatching {
+                        val cleaned = raw.trim().removePrefix("```json").removePrefix("```").removeSuffix("```").trim()
+                        JSONObject(cleaned.substring(cleaned.indexOf('{').coerceAtLeast(0), cleaned.lastIndexOf('}') + 1))
+                    }.getOrNull() ?: throw IllegalStateException("Vivid Recall returned an unreadable response.")
+                    reply = parsed.optString("reply").take(900)
+                    val list = parsed.optJSONArray("candidates")
+                    if (list != null) for (i in 0 until minOf(5, list.length())) {
+                        val item = list.optJSONObject(i) ?: continue
+                        val title = item.optString("title").trim()
+                        val kind = item.optString("mediaType").let { if (it in listOf("movie", "tv")) it else "all" }
+                        if (title.isNotBlank()) candidates += title to kind
+                    }
+                } else {
+                    reply = "AI chat is available when you're signed in. I'll still search the Vivid catalogue using your clues as a guest."
+                    status = "Guest mode · local catalogue search"
+                }
+                val matches = if (candidates.isNotEmpty()) verifyCandidates(candidates) else {
+                    val query = (next.filter { it.role == "user" }.joinToString(" ") { it.text }).take(180)
+                    val local = runCatching { catalog.search(query).titles }.getOrDefault(emptyList())
+                    catalog.filterForProfile(local.filter { mediaType == "all" || it.mediaType == mediaType }.take(5), profile)
+                }
+                messages = messages + RecallMessage("assistant", reply.ifBlank { "I'm following your clues. What's one more detail you remember?" }, matches)
+                if (matches.isNotEmpty()) status = "Checked ${matches.size} possible match(es) against Vivid's catalogue."
+                else if (user != null && !user.isAnonymous) status = "No exact title match yet · add another clue or correct a guess."
+                else status = "Guest search complete · sign in for the full Vivid Recall conversation."
+            } catch (e: Exception) {
+                val clueQuery = (next.filter { it.role == "user" }.joinToString(" ") { it.text }).take(180)
+                val local = runCatching { catalog.search(clueQuery).titles }.getOrDefault(emptyList())
+                val safeLocal = catalog.filterForProfile(local.filter { mediaType == "all" || it.mediaType == mediaType }.take(5), profile)
+                messages = messages + RecallMessage("assistant", (e.message ?: "Vivid Recall is unavailable.") + " Local catalogue search is still available.", safeLocal)
+                status = "AI unavailable · local Vivid catalogue fallback"
+            } finally { busy = false }
+        }
+    }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        Text("VIVID RECALL", color = DiscoveryAccent, letterSpacing = 2.5.sp, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Text("Let's figure out that movie.", color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text("Describe the plot, a scene, a character or a strange detail you half remember.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("all" to "Movie or series", "movie" to "Movie", "tv" to "TV series").forEach { (key, label) ->
+                FilterChip(mediaType == key, onClick = { mediaType = key }, label = { Text(label) })
+            }
+        }
+        Column(Modifier.fillMaxWidth().heightIn(max = 290.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            messages.takeLast(10).forEach { message ->
+                Surface(color = if (message.role == "user") androidx.compose.ui.graphics.Color(0xFF182018) else androidx.compose.ui.graphics.Color(0xFF12161C), shape = RoundedCornerShape(13.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(11.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(if (message.role == "user") "YOU" else "VIVID RECALL", color = if (message.role == "user") DiscoveryAccent else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                        Text(message.text, color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.bodySmall)
+                        message.matches.forEach { title ->
+                            Row(Modifier.fillMaxWidth().clickable { onOpenTitle(title) }.padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                                AsyncImage(title.posterUrl, title.title, Modifier.width(44.dp).height(62.dp).clip(RoundedCornerShape(6.dp)), contentScale = ContentScale.Crop)
+                                Column(Modifier.weight(1f)) {
+                                    Text(title.title, color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.SemiBold)
+                                    Text(title.mediaType.uppercase() + " · " + title.year, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+                                    Text("Open title →", color = DiscoveryAccent, style = MaterialTheme.typography.labelSmall)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        OutlinedTextField(input, { input = it.take(700) }, modifier = Modifier.fillMaxWidth(), label = { Text("What do you remember?") }, placeholder = { Text("A man finds a device that changes time…") }, minLines = 2, maxLines = 3, enabled = !busy)
+        Button(onClick = { sendMessage() }, enabled = input.isNotBlank() && !busy, modifier = Modifier.fillMaxWidth()) {
+            Text(if (busy) "Thinking…" else "Send to Vivid Recall")
+        }
+        Text(status, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("A time-loop story", "A strange house", "A detective with a secret").forEach { prompt ->
+                TextButton(onClick = { input = prompt; sendMessage() }, enabled = !busy) { Text(prompt, style = MaterialTheme.typography.labelSmall) }
+            }
+        }
+        TextButton(onClick = { messages = listOf(RecallMessage("assistant", "Hey, I'm Vivid Recall. Tell me anything you remember and we'll work it out together.")); status = "New Vivid Recall conversation"; input = "" }) { Text("Start a new chat") }
+    }
+}
 
 @Composable
 internal fun NativeNewsroomScreen() {
