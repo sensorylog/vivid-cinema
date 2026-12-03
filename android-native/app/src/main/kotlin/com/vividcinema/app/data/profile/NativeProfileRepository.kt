@@ -30,7 +30,8 @@ data class NativeProfile(
     val blockedGenreIds: List<Int> = emptyList(),
     val blockedTitles: List<String> = emptyList(),
     val allowUnrated: Boolean = true,
-    val kidsSearchEnabled: Boolean = true
+    val kidsSearchEnabled: Boolean = true,
+    val kidsAutoplayEnabled: Boolean = true
 )
 
 class ProfileApiException(
@@ -73,7 +74,8 @@ class NativeProfileRepository(
                             buildList { for (i in 0 until array.length()) add(array.optString(i)) }
                         }.orEmpty(),
                         allowUnrated = item.optBoolean("allowUnrated", true),
-                        kidsSearchEnabled = item.optBoolean("kidsSearchEnabled", true)
+                        kidsSearchEnabled = item.optBoolean("kidsSearchEnabled", true),
+                        kidsAutoplayEnabled = item.optBoolean("kidsAutoplayEnabled", true)
                     )
                 )
             }
