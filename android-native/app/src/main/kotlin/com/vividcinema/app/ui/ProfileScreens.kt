@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
@@ -28,6 +30,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -105,7 +110,19 @@ fun ProfileChooserScreen(repository: NativeProfileRepository, onSelected: (Nativ
             }
             else -> availableProfiles.forEach { profile ->
                 Surface(color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
-                    Row(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Row(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        val avatarModel = profile.avatarData.takeIf { it.isNotBlank() } ?: profile.avatarUrl.takeIf { it.isNotBlank() }
+                        if (avatarModel != null) {
+                            AsyncImage(model = avatarModel, contentDescription = "${profile.name} profile photo",
+                                modifier = Modifier.size(58.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+                        } else {
+                            Surface(modifier = Modifier.size(58.dp), shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
+                                androidx.compose.foundation.layout.Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
+                                    Text(profile.name.take(1).uppercase(), color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
                         Column(Modifier.weight(1f)) {
                             Text(profile.name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                             Text(
@@ -118,7 +135,6 @@ fun ProfileChooserScreen(repository: NativeProfileRepository, onSelected: (Nativ
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
-                        Spacer(Modifier.width(12.dp))
                         Button(
                             enabled = !busy,
                             onClick = {
