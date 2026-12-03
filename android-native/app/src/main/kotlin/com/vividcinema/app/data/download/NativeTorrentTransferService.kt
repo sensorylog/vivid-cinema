@@ -41,7 +41,6 @@ class NativeTorrentTransferService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        engine.restore()
         handler.removeCallbacks(refreshTask)
         handler.post(refreshTask)
         return START_STICKY
