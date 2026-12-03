@@ -1,5 +1,6 @@
 [versions]
 agp = "9.3.1"
+googleServices = "4.6.0"
 kotlin = "2.4.21"
 composeBom = "2025.10.01"
 activityCompose = "1.11.0"
@@ -60,5 +61,6 @@ androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "
 androidx-room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }
 
 [plugins]
+google-services = { id = "com.google.gms.google-services", version.ref = "googleServices" }
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
