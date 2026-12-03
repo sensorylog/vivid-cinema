@@ -21,8 +21,9 @@ class NativeDisplayCutoutTest {
             val window = composeRule.activity.window
             assertEquals(Color.TRANSPARENT, window.statusBarColor)
             assertEquals(Color.TRANSPARENT, window.navigationBarColor)
-            val insets = window.decorView.rootWindowInsets
-            assertNotNull("The Android window must expose system window insets.", insets)
+            val insets = requireNotNull(window.decorView.rootWindowInsets) {
+                "The Android window must expose system window insets."
+            }
             assertNotNull(
                 "The notched Pixel emulator must report its display cutout to the app.",
                 insets.displayCutout
