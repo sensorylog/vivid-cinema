@@ -187,11 +187,82 @@ Do not commit to libtorrent4j or another torrent engine merely because it exists
 - Existing Windows downloader and website workflows remain unchanged and their regression tests pass.
 - No critical crash or data-loss defect remains in the agreed test matrix.
 
-## Phase 1 open work
 
-- Finish line-by-line review of the complete Windows engine and IPC handler contract.
-- Finish route-by-route Cloudflare API auth/CORS/App Check matrix.
-- Finish Firebase schema/feature inventory and native app registration/attestation decision.
-- Validate Android library/toolchain versions and torrent candidate proof of concept.
-- Create the native project and CI debug-build pipeline.
-- Record exact tests executed and their results; never mark a gate complete from source inspection alone.
+## Phase 1 — native integration contracts confirmed
+
+### Identity, profiles and user data
+
+- Firebase project identity is `vivid-cinema`; the website uses Firebase Authentication and Firestore.
+- Account sign-in establishes the account UID. Profile selection is a separate security boundary, not just a local preference.
+- Profile records live at `users/{uid}/profiles/{profileId}`. Personal data is profile-scoped, including favorites, watchLater, history, completed and progress.
+- The website's profile PIN flow calls Cloudflare `/api/profile-pin`. The server validates PIN proofs, applies brute-force limits and creates a profile session. The server then mints a Firebase custom token with profile claims including `profileId`, `profileSessionId` and `isKids`.
+- Native implementation must preserve this flow: account authentication, server-authorized profile selection, custom-token session, and server-side expiry/revocation checks. Never verify a profile PIN only on-device or trust a client-supplied profile ID.
+- Firestore rules and existing client code scope personal documents under the selected profile. Do not create a second favorites/watchlist/history/progress database.
+
+### Cloudflare route inventory confirmed so far
+
+| Route | Existing purpose | Native work required |
+|---|---|---|
+| `/api/app-check` | Turnstile browser proof exchange into Firebase App Check token for the web app | Separate native app registration and attestation strategy; do not send fake Turnstile proofs |
+| `/api/profiles` | Authenticated profile list/create | Verify token, App Check and Origin/CORS requirements for native calls |
+| `/api/profiles/update` | Profile updates | Preserve validation and owner/profile scope |
+| `/api/profiles/delete` | Profile deletion | Preserve authorization and deletion rules |
+| `/api/profile-pin` | PIN verification/session token flow | Native client must use the existing server-issued Firebase custom-token session |
+| `/api/anime-premium/membership` | Server-verified membership state | Reuse server-owned entitlement; never trust local Premium flags |
+| `/api/anime-premium/playback` | Server-authorized playback session | Native provider adapter must respect session and provider capabilities |
+| `/api/anime-premium/progress` | Anime progress service | Map to existing canonical profile progress data before any native writes |
+
+This is a partial route inventory, not yet a claim that all APIs are native-ready. Some Cloudflare functions validate browser Origin and CORS. Native OkHttp calls need a deliberate server-side client policy; adding a fabricated Origin header is not an authentication mechanism. The next audit pass must inspect every required route and test the proposed native request contract against staging or controlled integration fixtures.
+
+### Catalogue and playback
+
+- The website's canonical metadata transport is `scripts/tmdb.js`, with shared normalisation in `scripts/media.js`.
+- The current TMDB API key is present in the public website client configuration. It is not a service credential; any native app must assume client configuration can be extracted and must not embed private provider or backend credentials.
+- Movie/TV providers have separate embed URL and event contracts. The streaming-provider audit explicitly does not prove current uptime, rights, availability or successful playback.
+- The direct-stream player resolver is intentionally disabled until an authorized resolver and exact HTTPS host allowlist are configured.
+- Native Media3 must only receive validated direct media manifests/files. Iframe-only provider pages cannot be passed to ExoPlayer as if they were HLS/DASH manifests.
+
+## Phase 1 — verified toolchain baseline
+
+The initial native project is isolated under `android-native/` so it cannot overwrite the generated Capacitor `android/` directory.
+
+| Component | Pinned baseline | Reason |
+|---|---:|---|
+| Android Gradle Plugin | 9.3.1 | Stable 9.3 line with documented Gradle 9.5 requirement |
+| Gradle | 9.5.0 | Matches AGP 9.3 minimum |
+| Kotlin | 2.4.21 | Official Kotlin/AGP compatibility matrix includes AGP through 9.3.1 |
+| Compose BOM | 2026.11.01 | Stable Compose BOM snapshot |
+| Activity Compose | 1.13.0 | Stable AndroidX release |
+| Lifecycle | 2.11.1 | Stable AndroidX release |
+| Navigation Compose | 2.10.2 | Stable Navigation release |
+| Media3 | 1.11.1 | Latest stable Media3 at audit time; 1.12 was still RC |
+| Firebase BoM | 35.2.0 | Latest Firebase Android BoM in official release notes |
+| Room | 2.8.5 | Stable Room release |
+
+The debug build uses `com.vividcinema.app.dev` as its application ID so it can be installed alongside the existing Capacitor app during development. The intended long-term application identity remains a separate explicit decision before any production/update path. No signing key, release APK, or production distribution has been configured.
+
+The initial project contains only the native Compose application shell, pinned version catalog, manifest, build instructions and a dedicated development APK CI workflow. It deliberately does not ship placeholder Firebase, playback, download or notification integrations.
+
+Official version references:
+- Kotlin releases and compatibility: https://kotlinlang.org/docs/releases.html and https://kotlinlang.org/docs/gradle-configure-project.html
+- Android Gradle/Gradle compatibility: https://developer.android.com/build/releases/about-agp
+- Compose BOM: https://developer.android.com/develop/ui/compose/bom
+- AndroidX stable versions: https://developer.android.com/jetpack/androidx/versions
+- Media3 releases: https://developer.android.com/jetpack/androidx/releases/media3
+- Firebase Android releases: https://firebase.google.com/support/release-notes/android
+- Room releases: https://developer.android.com/jetpack/androidx/releases/room
+
+## Phase 1 open work — current checkpoint
+
+- [x] Create the single long-lived working branch `rebuild/android-native-v1` from the audited `main` baseline.
+- [x] Record the one-PR / five-phase delivery contract and final acceptance gates.
+- [x] Audit the Windows torrent discovery and download engine at source level.
+- [x] Record the current website download-source authorization blocker.
+- [x] Create an isolated source-managed Kotlin/Compose project foundation.
+- [x] Pin the initial Android toolchain and create a development-only APK CI workflow.
+- [x] Record the first Firebase profile/session and Cloudflare route contracts.
+- [ ] Confirm the first native CI run completes successfully and fix any build errors.
+- [ ] Finish route-by-route Cloudflare Origin, Firebase ID token and App Check compatibility review.
+- [ ] Complete the Firebase Android app registration and native App Check design.
+- [ ] Finish the native torrent proof-of-concept and make the documented go/no-go decision.
+- [ ] Complete the feature/source capability matrix and Phase 1 exit review.
