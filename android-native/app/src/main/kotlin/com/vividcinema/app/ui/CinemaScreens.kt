@@ -85,7 +85,7 @@ private fun HomeContent(catalog: NativeCatalogRepository, profile: NativeProfile
     val scope = rememberCoroutineScope()
     LaunchedEffect(profile.id) {
         loading = true
-        try { titles = catalog.trending().titles; error = null }
+        try { titles = catalog.filterForProfile(catalog.trending().titles, profile); error = null }
         catch (e: Exception) { error = e.message ?: "Vivid catalogue could not load." }
         finally { loading = false }
     }
@@ -97,10 +97,10 @@ private fun HomeContent(catalog: NativeCatalogRepository, profile: NativeProfile
             loading -> CircularProgressIndicator(Modifier.padding(24.dp))
             error != null -> Column(Modifier.padding(20.dp)) {
                 Text(error!!)
-                Button(onClick = { scope.launch { try { titles = catalog.trending().titles; error = null } catch (e: Exception) { error = e.message } }) { Text("Retry") }
+                Button(onClick = { scope.launch { try { titles = catalog.filterForProfile(catalog.trending().titles, profile); error = null } catch (e: Exception) { error = e.message } }) { Text("Retry") }
             }
             else -> LazyColumn(Modifier.fillMaxSize()) {
-                items(titles.filter { !profile.isKids || (!it.adult && it.genreIds.none(profile.blockedGenreIds::contains)) }) { title ->
+                items(titles) { title ->
                     TitleRow(title, onSave = { scope.launch { runCatching { onSave(title) }.onFailure { error = it.message } } })
                 }
             }
@@ -118,10 +118,11 @@ private fun SearchContent(catalog: NativeCatalogRepository, profile: NativeProfi
     Column(Modifier.fillMaxSize()) {
         OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             label = { Text("Search movies and series") }, singleLine = true)
-        Button(enabled = query.trim().length >= 2 && !loading, onClick = {
+        if (profile.isKids && !profile.kidsSearchEnabled) Text("Search is disabled for this Kids profile by its parent.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
+        Button(enabled = query.trim().length >= 2 && !loading && (!profile.isKids || profile.kidsSearchEnabled), onClick = {
             scope.launch {
                 loading = true; error = null
-                try { titles = catalog.search(query).titles }
+                try { titles = catalog.filterForProfile(catalog.search(query).titles, profile) }
                 catch (e: Exception) { error = e.message ?: "Search failed." }
                 finally { loading = false }
             }
@@ -129,7 +130,7 @@ private fun SearchContent(catalog: NativeCatalogRepository, profile: NativeProfi
         if (loading) CircularProgressIndicator(Modifier.padding(24.dp))
         error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp)) }
         LazyColumn(Modifier.fillMaxSize()) {
-            items(titles.filter { !profile.isKids || (!it.adult && it.genreIds.none(profile.blockedGenreIds::contains)) }) { title ->
+            items(titles) { title ->
                 TitleRow(title, onSave = { scope.launch { runCatching { onSave(title) }.onFailure { error = it.message } } })
             }
         }
