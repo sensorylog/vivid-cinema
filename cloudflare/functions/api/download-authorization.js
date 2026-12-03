@@ -134,7 +134,7 @@ export async function onRequestPost({ request, env }) {
     let contentId;
     if (action === "authorize") {
       contentId = String(body.contentId || "").trim();
-      if (!/^[A-Za-z0-9_-]{1,180}$/.test(contentId)) throw new AnimePremiumError(400, "invalid-content", "A valid title is required.");
+      if (!/^[A-Za-z0-9_:-]{1,180}$/.test(contentId)) throw new AnimePremiumError(400, "invalid-content", "A valid title is required.");
     } else if (action === "validate") {
       const payload = await verifyGrant(body.grant, env);
       if (payload.uid !== claims.uid) throw new AnimePremiumError(403, "grant-owner-mismatch", "This offline permission belongs to another Vivid account.");
