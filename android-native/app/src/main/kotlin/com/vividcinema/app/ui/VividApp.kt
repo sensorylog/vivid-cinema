@@ -61,24 +61,24 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.tasks.await
 
-private val VividBackground = Color(0xFF09090D)
-private val VividSurface = Color(0xFF15151D)
-private val VividAccent = Color(0xFFB66CFF)
-private val VividMuted = Color(0xFF9A98A8)
+private val VividBackground = Color(0xFF080A0E)
+private val VividSurface = Color(0xFF111318)
+private val VividAccent = Color(0xFFC7FF55)
+private val VividMuted = Color(0xFF92939A)
 
 @Composable
 fun VividNativeTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = darkColorScheme(
             primary = VividAccent,
-            onPrimary = Color(0xFF160A20),
+            onPrimary = Color(0xFF080A0E),
             background = VividBackground,
             onBackground = Color(0xFFF7F5FA),
             surface = VividSurface,
             onSurface = Color(0xFFF7F5FA),
-            surfaceVariant = Color(0xFF24232D),
+            surfaceVariant = Color(0xFF191B21),
             onSurfaceVariant = VividMuted,
-            secondary = Color(0xFF71D6D0)
+            secondary = Color(0xFFC7FF55)
         ),
         content = content
     )
@@ -286,7 +286,7 @@ private fun AuthScreen(repository: FirebaseAuthRepository, googleSignInRepositor
                     },
                     enabled = !busy && email.isNotBlank() && (mode == AuthMode.RESET_PASSWORD || password.isNotBlank()),
                     modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = VividAccent, contentColor = Color(0xFF160A20))
+                    colors = ButtonDefaults.buttonColors(containerColor = VividAccent, contentColor = Color(0xFF080A0E))
                 ) {
                     Text(
                         if (busy) "Please wait…" else when (mode) {
@@ -438,11 +438,11 @@ internal fun WelcomeScreen(
         }
     }
     val featured = titles.firstOrNull()
-    Box(Modifier.fillMaxSize().background(Color(0xFF050509))) {
+    Box(Modifier.fillMaxSize().background(Color(0xFF080A0E))) {
         if (featured?.backdropUrl?.isNotBlank() == true) {
             AsyncImage(featured.backdropUrl, contentDescription = null, modifier = Modifier.fillMaxWidth().aspectRatio(0.72f), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
         }
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x22000000), Color(0xFF050509), Color(0xFF050509)))))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x22000000), Color(0xFF080A0E), Color(0xFF080A0E)))))
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 46.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
@@ -451,7 +451,7 @@ internal fun WelcomeScreen(
                 Text("V I V I D", color = VividAccent, fontSize = 15.sp, fontWeight = FontWeight.Black, letterSpacing = 5.sp)
                 Spacer(Modifier.height(8.dp))
                 Text("Stories worth\nstaying in for.", color = Color.White, fontSize = 38.sp, lineHeight = 42.sp, fontWeight = FontWeight.Black)
-                Text("MOVIES  ·  SERIES  ·  ANIME", color = Color(0xFFE3DDEB), style = MaterialTheme.typography.labelMedium, letterSpacing = 2.sp)
+                Text("MOVIES  ·  SERIES  ·  ANIME", color = Color(0xFFF4F2ED), style = MaterialTheme.typography.labelMedium, letterSpacing = 2.sp)
             }
             if (titles.isNotEmpty()) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp)) {
@@ -468,7 +468,7 @@ internal fun WelcomeScreen(
                 Text("A world of stories, all in one place.", color = VividMuted, modifier = Modifier.padding(horizontal = 24.dp))
             }
             Surface(
-                color = Color(0xEE111119),
+                color = Color(0xEE111318),
                 shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -477,7 +477,7 @@ internal fun WelcomeScreen(
                     Text("Join Vivid or step inside as a guest. Browse first — no account needed.", color = VividMuted, style = MaterialTheme.typography.bodyMedium)
                     Button(
                         onClick = onCreateAccount, modifier = Modifier.fillMaxWidth().height(52.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = VividAccent, contentColor = Color(0xFF160A20))
+                        colors = ButtonDefaults.buttonColors(containerColor = VividAccent, contentColor = Color(0xFF080A0E))
                     ) { Text("Create your free account", fontWeight = FontWeight.Bold) }
                     Button(onClick = onSignIn, modifier = Modifier.fillMaxWidth().height(50.dp)) { Text("Sign in") }
                     TextButton(onClick = onGuest, modifier = Modifier.fillMaxWidth().height(48.dp)) {
