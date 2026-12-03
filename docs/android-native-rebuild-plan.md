@@ -107,13 +107,18 @@ Candidate stack (versions will be pinned together after the compatibility matrix
 
 ## Torrent decision gate
 
-Do not commit to libtorrent4j or another torrent engine merely because it exists. Phase 1 must:
+**Research selection:** libtorrent4j 2.1.0-39 is the selected Android native-engine candidate. It is MIT-licensed, publishes Android ABI artifacts, supports Android API 28+, and documents file selection, sequential downloads, fast-resume, DHT/PEX, uTP and BitTorrent v2. This is a technology selection, not a claim of completed integration.
 
-1. Map the Windows torrent-search and transfer contracts, metadata, magnet handling, file selection, tracker behaviour, state persistence, pause/resume, cancellation and profile isolation.
-2. Review candidate Android library maintenance, license, ABI coverage, Android SDK compatibility, native memory/battery cost, DHT/tracker support and security posture.
-3. Build a minimal isolated Android proof of concept with a locally seeded, lawful test torrent (no copyrighted catalog content).
-4. Verify queue restore, process death/restart, pause/resume, multi-file selection, network loss, storage destination and background execution on representative devices.
-5. Record a go/no-go decision with evidence. If no candidate meets the bar, keep Android direct and authorized Media3 downloads and explicitly defer torrent support rather than shipping a fragile engine.
+Before closing the engine gate:
+1. Pin the core and exact ABI artifacts, inspect their packaged native libraries and retain required license notices/R8 rules.
+2. Build an isolated Android proof of concept with a locally seeded, lawful public-domain/Creative-Commons test torrent.
+3. Verify magnet metadata, file selection, multi-file video payloads, pause/resume, fast-resume persistence, process death/restart, network loss and storage staging.
+4. Run JNI load/transfer tests on each packaged ABI and a physical ARM64 device; measure memory, battery and background behaviour.
+5. Record the test evidence. Do not ship the engine as accepted until the native proof of concept passes.
+
+Alternatives reviewed: LibreTorrent is a feature reference but GPL-3.0-or-later; SimpleTorrent is a useful Compose/JNI example but uses the same libtorrent engine; neither is a better independent engine candidate. Full details: `docs/android-native-download-audit.md`.
+
+**Discovery remains a separate blocker:** do not port the Windows `torrent-search-api` public-index scraping. The existing Vivid download-source policy requires a rights-cleared provider catalogue and explicit offline authorization. Build a typed server-authorized release provider; the live catalogue endpoint must be supplied/configured before movie/TV release search can be enabled.
 
 ## Five phases — one PR delivery
 
@@ -150,11 +155,12 @@ Do not commit to libtorrent4j or another torrent engine merely because it exists
 
 ### Phase 4 — Android download and offline library
 
-**Implementation status:** Authorized direct-file queue foundation, encrypted source storage, WorkManager foreground transfer, HTTP range resume, private/SAF storage and local Media3 playback are implemented. Provider authorization integration, Media3 HLS/DASH offline downloads and device-level recovery tests remain open. See `docs/android-native-phase4-progress.md`.
+**Implementation status:** Authorized direct-file queue foundation, encrypted source storage, WorkManager foreground transfer, HTTP range resume, private/SAF storage and basic local Media3 playback are implemented. The torrent runtime, rights-cleared release discovery, Media3 HLS/DASH offline downloads, full offline player parity and device-level recovery tests remain open. See `docs/android-native-phase4-progress.md` and `docs/android-native-download-audit.md`.
 - Unified native download queue with Room-backed job state and deterministic job transitions.
 - Direct-file adapter for explicitly authorized HTTP(S) download sources.
 - Media3 DownloadManager for supported offline HLS/DASH/progressive sources and supported track selection.
-- Native torrent adapter is a required Android capability: provider search, magnet resolution, video-file selection, multi-file/season-pack support, tracker/DHT discovery, queueing, pause/resume, fast-resume persistence, cancellation and per-profile isolation. Use libtorrent4j as the current candidate and prove it with seeded integration tests before final acceptance.
+- Native torrent adapter is a required Android capability: rights-cleared provider release search, magnet resolution, video-file selection, multi-file/season-pack support, tracker/DHT discovery, queueing, pause/resume, fast-resume persistence, cancellation and per-profile isolation. Use libtorrent4j 2.1.0-39, then prove it with seeded integration tests and physical-device JNI tests before final acceptance.
+- Do not reproduce the Windows public-index scraper. The authorized release provider is a separate server-side contract and must return a scoped offline-rights capability before a magnet can be started.
 - Private app storage by default plus user-selected folder support through Storage Access Framework.
 - Safe pause/resume/retry/cancel, network constraints, integrity verification, expiry handling, low-storage recovery, notification progress, reboot/process recovery and cleanup.
 - Offline library grouped by movies and TV episodes; local playback uses Media3 and durable content URIs, not external iframe URLs.
@@ -181,7 +187,7 @@ Do not commit to libtorrent4j or another torrent engine merely because it exists
 - Profiles, PIN/Kids restrictions and Premium state behave according to verified backend rules.
 - Catalogue, search, movie/TV/anime details and supported navigation use real data.
 - Verified supported playback sources play; unsupported sources have explicit safe fallbacks.
-- Movie and TV torrent search results can be selected and downloaded; multi-file releases expose the same video-file selection semantics as Windows.
+- Authorized movie and TV release results can be selected and downloaded; multi-file releases expose the same video-file selection semantics as Windows.
 - Torrent jobs survive pause/resume and process death using verified native resume data.
 - Explicitly authorized direct-file and Media3 offline sources can also be queued where available.
 - Download queue survives process death and device restart where Android's APIs allow it.
@@ -270,13 +276,13 @@ Official version references:
 - [ ] Confirm the first native CI run completes successfully and fix any build errors.
 - [ ] Finish route-by-route Cloudflare Origin, Firebase ID token and App Check compatibility review.
 - [ ] Complete the Firebase Android app registration and native App Check design.
-- [ ] Finish the native torrent proof-of-concept and make the documented go/no-go decision.
+- [ ] Complete the selected libtorrent4j 2.1.0-39 proof-of-concept on packaged ABIs and a physical ARM64 device.
 - [ ] Complete the feature/source capability matrix and Phase 1 exit review.
 
 
-## Phase 1 — Android torrent candidate research
+## Phase 1 — Android torrent engine research and decision
 
-The current strongest candidate for a native torrent proof of concept is **libtorrent4j**, not a direct attempt to run the Windows Node/WebTorrent package inside Android.
+The selected native engine candidate is **libtorrent4j 2.1.0-39**, not a direct attempt to run the Windows Node/WebTorrent package inside Android.
 
 Evidence reviewed:
 
@@ -287,9 +293,11 @@ Evidence reviewed:
 - LibreTorrent is a real Android client built on libtorrent4j and demonstrates file selection, pause/resume, moving files, sequential download and background/network controls. LibreTorrent itself is GPLv3+; do not copy its app code into Vivid without a separate license review.
 - A recent small Android sample, SimpleTorrent, demonstrates libtorrent4j with Compose and WebTorrent peer support; treat it as a research reference, not a production dependency or proof of Vivid compatibility.
 
-**Preliminary assessment:** libtorrent4j is a credible native engine candidate and may support the Windows app's magnet-transfer workflow, including WebTorrent peers. It does not provide Vivid's torrent search/discovery service. The Windows `torrent-search-api` package is a Node.js dependency and cannot simply be imported into Kotlin; discovery needs a separate, reviewed provider adapter or a server-side API.
+**Decision:** libtorrent4j 2.1.0-39 is selected for the native Android proof of concept. It supports the current minSdk 28 and publishes ABI-specific Android artifacts. It does not provide Vivid's torrent search/discovery service. The Windows `torrent-search-api` package is a Node.js dependency and cannot simply be imported into Kotlin; Android release discovery must be a separate, rights-cleared provider adapter or server-side API.
 
-**Decision remains OPEN.** Before choosing it, Phase 1 must verify the exact release's supported ABIs and API floor, library maintenance/security posture, WebTorrent tracker compatibility with Vivid's existing magnets, multi-file selection, resume data durability, storage access, foreground/background execution, battery and memory use on physical devices, and distribution/licensing obligations. If API 28 is too restrictive for Vivid's supported device range, compare alternatives before changing `minSdk`.
+**Proof-of-concept gate remains OPEN.** Verify the exact artifacts/ABIs, WebTorrent tracker compatibility for authorized test magnets, multi-file selection, fast-resume durability, SAF staging/export, Android UIDT/foreground execution, battery/memory use on physical devices, 16 KB page-size compatibility where relevant, and distribution/licensing obligations before declaring the engine accepted.
+
+**Discovery policy:** do not port the Windows public-index scraper. Existing Vivid policy requires an authorized provider catalogue and an explicit offline-rights capability. The current provider research found no configured universal TMDB movie/TV offline endpoint. Use lawful seeded fixtures until an authorized provider contract is available.
 
 Research references:
 - https://github.com/aldenml/libtorrent4j
