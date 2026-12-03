@@ -376,10 +376,10 @@ private fun PremiumContent(repository: NativePremiumRepository) {
     val scope = rememberCoroutineScope()
     LaunchedEffect(repository) {
         loading = true
-        try {
-            membership = repository.membership()
-            pricing = repository.pricing()
-        } catch (e: Exception) { error = e.message ?: "Premium information is temporarily unavailable." }
+        try { membership = repository.membership() }
+        catch (e: Exception) { error = e.message ?: "Membership status is temporarily unavailable." }
+        try { pricing = repository.pricing() }
+        catch (e: Exception) { if (error == null) error = e.message ?: "Premium pricing is temporarily unavailable." }
         finally { loading = false }
     }
     val currency = when (country) { "GH" -> "GHS"; "KE" -> "KES"; "NG" -> "NGN"; "ZA" -> "ZAR"; else -> "USD" }
