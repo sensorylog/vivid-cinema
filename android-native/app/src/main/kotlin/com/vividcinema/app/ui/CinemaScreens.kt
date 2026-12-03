@@ -299,6 +299,14 @@ private fun SearchContent(catalog: NativeCatalogRepository, profile: NativeProfi
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    LaunchedEffect(initialQuery) {
+        if (initialQuery.trim().length >= 2) {
+            loading = true
+            try { titles = catalog.filterForProfile(catalog.search(initialQuery).titles, profile); error = null }
+            catch (e: Exception) { error = e.message ?: "Search failed." }
+            finally { loading = false }
+        }
+    }
     Column(Modifier.fillMaxSize()) {
         OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             label = { Text("Search movies and series") }, singleLine = true)
