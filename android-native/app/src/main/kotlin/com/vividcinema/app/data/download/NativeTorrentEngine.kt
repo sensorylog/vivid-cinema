@@ -90,6 +90,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
     private val lock = Any()
     private val records = linkedMapOf<String, TransferRecord>()
     @Volatile private var started = false
+    @Volatile private var restored = false
 
     private val lifecycleListener = object : AlertListener {
         override fun types(): IntArray = intArrayOf(
@@ -130,6 +131,10 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
      */
     @Synchronized
     fun restore() {
+        synchronized(lock) {
+            if (restored) return
+            restored = true
+        }
         val pending = synchronized(lock) {
             records.values.filter { it.status !in setOf("completed", "cancelled") }.toList()
         }
@@ -328,6 +333,10 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
             persistIndexLocked()
         }
         record.directory.deleteRecursively()
+    }
+
+    fun hasActiveTransfers(): Boolean = synchronized(lock) {
+        records.values.any { it.status in setOf("queued", "preparing", "verifying", "downloading") }
     }
 
     fun pauseAll() {
