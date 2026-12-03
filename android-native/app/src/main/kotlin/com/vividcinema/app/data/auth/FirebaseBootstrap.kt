@@ -1,0 +1,63 @@
+package com.vividcinema.app.data.auth
+
+import android.content.Context
+import android.util.Log
+import com.google.firebase.FirebaseApp
+import com.google.firebase.FirebaseOptions
+import com.google.firebase.appcheck.FirebaseAppCheck
+import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory
+import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
+import com.google.firebase.auth.FirebaseAuth
+import com.vividcinema.app.BuildConfig
+
+data class FirebaseRuntime(
+    val authRepository: FirebaseAuthRepository?,
+    val configurationError: String?
+)
+
+object FirebaseBootstrap {
+    private const val TAG = "VividFirebase"
+
+    fun initialize(context: Context): FirebaseRuntime {
+        val valuesPresent = BuildConfig.FIREBASE_API_KEY.isNotBlank() &&
+            BuildConfig.FIREBASE_APP_ID.isNotBlank() &&
+            BuildConfig.FIREBASE_PROJECT_ID.isNotBlank()
+
+        if (!valuesPresent) {
+            return FirebaseRuntime(
+                authRepository = null,
+                configurationError = "Firebase Android app configuration is not installed yet. Add the native app values from the existing vivid-cinema Firebase project to your local Gradle properties or CI secrets."
+            )
+        }
+
+        return try {
+            val existing = runCatching { FirebaseApp.getInstance() }.getOrNull()
+            val app = existing ?: FirebaseApp.initializeApp(
+                context,
+                FirebaseOptions.Builder()
+                    .setApiKey(BuildConfig.FIREBASE_API_KEY)
+                    .setApplicationId(BuildConfig.FIREBASE_APP_ID)
+                    .setProjectId(BuildConfig.FIREBASE_PROJECT_ID)
+                    .build()
+            )
+
+            if (app == null) {
+                FirebaseRuntime(null, "Firebase could not initialize. Check the native Firebase app configuration.")
+            } else {
+                // App Check is initialized before Auth/Firestore are accessed.
+                // Debug tokens must be registered in Firebase Console and never shipped.
+                FirebaseAppCheck.getInstance(app).installAppCheckProviderFactory(
+                    if (BuildConfig.DEBUG) DebugAppCheckProviderFactory.getInstance()
+                    else PlayIntegrityAppCheckProviderFactory.getInstance()
+                )
+                FirebaseRuntime(FirebaseAuthRepository(FirebaseAuth.getInstance(app)), null)
+            }
+        } catch (error: Exception) {
+            Log.e(TAG, "Native Firebase initialization failed", error)
+            FirebaseRuntime(
+                null,
+                "Firebase initialization failed. Check the Android app registration, App Check provider and API key restrictions."
+            )
+        }
+    }
+}
