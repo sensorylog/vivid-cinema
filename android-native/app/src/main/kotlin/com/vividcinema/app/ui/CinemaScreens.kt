@@ -68,7 +68,7 @@ import kotlinx.coroutines.coroutineScope
 
 data class GuestResumeState(val title: CinemaTitle?, val tab: String, val query: String)
 
-private enum class CinemaTab(val label: String) { HOME("Home"), SEARCH("Search"), LIBRARY("My Vivid"), DOWNLOADS("Downloads"), PREMIUM("Premium"), PROFILE("Profile") }
+private enum class CinemaTab(val label: String) { HOME("Home"), BROWSE("Browse"), FOR_YOU("For You"), LIBRARY("Library"), NEWS("News"), SEARCH("Search"), DOWNLOADS("Downloads"), PREMIUM("Premium"), PROFILE("Profile") }
 
 @Composable
 fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository, library: NativeLibraryRepository,
@@ -164,6 +164,9 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
                     onFavorite = { title -> library.addFavorite(profile.id, title); refresh++ },
                     onDownload = requestDownload,
                     onPlay = { selectedTitle = it })
+                CinemaTab.BROWSE -> NativeBrowseScreen(catalog, profile, onOpenTitle = { selectedTitle = it })
+                CinemaTab.FOR_YOU -> NativeForYouScreen(catalog, profile, onOpenTitle = { selectedTitle = it })
+                CinemaTab.NEWS -> NativeNewsroomScreen()
                 CinemaTab.SEARCH -> SearchContent(catalog, profile, initialQuery = initialResume?.query.orEmpty(),
                     onSave = { title -> library.addToWatchLater(profile.id, title); refresh++ },
                     onFavorite = { title -> library.addFavorite(profile.id, title); refresh++ },
@@ -175,8 +178,8 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
                 CinemaTab.PROFILE -> ProfileManagementScreen(profile, profileRepository, onProfileChanged, onSignOut)
             }
         }
-        Row(Modifier.fillMaxWidth().background(Color(0xFF111318)).navigationBarsPadding().padding(vertical = 4.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly) {
+        Row(Modifier.fillMaxWidth().background(Color(0xFF111318)).navigationBarsPadding().horizontalScroll(rememberScrollState()).padding(vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             CinemaTab.entries.forEach { item ->
                 TextButton(onClick = { tab = item }) {
                     Text(item.label, color = if (tab == item) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
