@@ -22,6 +22,14 @@ import java.util.concurrent.Executors
 
 /** Persistent Media3 offline pipeline for provider-authorized VOD HLS/DASH. */
 @UnstableApi
+data class AdaptiveDownloadSnapshot(
+    val id: String,
+    val title: String,
+    val uri: Uri,
+    val state: Int,
+    val percent: Int
+)
+
 object NativeAdaptiveDownloadRuntime {
     @Volatile private var manager: DownloadManager? = null
     @Volatile private var cache: SimpleCache? = null
@@ -79,17 +87,29 @@ object NativeAdaptiveDownloadRuntime {
         val id = "vivid-adaptive-" + contentId.hashCode().toUInt().toString(16)
         val request = DownloadRequest.Builder(id, Uri.parse(manifestUrl))
             .setMimeType(normalizedMime)
-            .setData(("$contentId|$title|$authorizationReference|$authorizationExpiresAtMs").toByteArray())
+            .setData(("$contentId|$title|$authorizationExpiresAtMs").toByteArray())
             .build()
         DownloadService.sendAddDownload(context, VividAdaptiveDownloadService::class.java, request, true)
         return id
     }
 
-    fun pause(context: android.content.Context) =
-        DownloadService.sendPauseDownloads(context, VividAdaptiveDownloadService::class.java, true)
+    fun snapshots(context: android.content.Context): List<AdaptiveDownloadSnapshot> =
+        downloadManager(context).currentDownloads.map { download ->
+            val parts = download.request.data.toString(Charsets.UTF_8).split("|")
+            AdaptiveDownloadSnapshot(
+                id = download.request.id,
+                title = parts.getOrNull(1).orEmpty().ifBlank { "Offline video" },
+                uri = download.request.uri,
+                state = download.state,
+                percent = download.percentDownloaded.toInt().coerceIn(0, 100)
+            )
+        }
 
-    fun resume(context: android.content.Context) =
-        DownloadService.sendResumeDownloads(context, VividAdaptiveDownloadService::class.java, true)
+    fun pause(context: android.content.Context, id: String) =
+        DownloadService.sendSetStopReason(context, VividAdaptiveDownloadService::class.java, id, Download.STOP_REASON_USER, true)
+
+    fun resume(context: android.content.Context, id: String) =
+        DownloadService.sendSetStopReason(context, VividAdaptiveDownloadService::class.java, id, Download.STOP_REASON_NONE, true)
 
     fun remove(context: android.content.Context, id: String) =
         DownloadService.sendRemoveDownload(context, VividAdaptiveDownloadService::class.java, id, true)
