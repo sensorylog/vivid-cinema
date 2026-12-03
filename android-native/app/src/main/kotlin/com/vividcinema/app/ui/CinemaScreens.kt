@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.background
@@ -185,7 +184,7 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
                 CinemaTab.PROFILE -> ProfileManagementScreen(profile, profileRepository, onProfileChanged, onSignOut)
             }
         }
-        Row(Modifier.fillMaxWidth().background(Color(0xFF111318)).navigationBarsPadding().horizontalScroll(rememberScrollState()).padding(vertical = 4.dp),
+        Row(Modifier.fillMaxWidth().background(Color(0xFF111318)).horizontalScroll(rememberScrollState()).padding(vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             CinemaTab.entries.forEach { item ->
                 TextButton(onClick = { tab = item }) {
