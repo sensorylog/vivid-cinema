@@ -153,7 +153,7 @@ private fun SearchContent(catalog: NativeCatalogRepository, profile: NativeProfi
         error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp)) }
         LazyColumn(Modifier.fillMaxSize()) {
             items(titles) { title ->
-                TitleRow(title, onSave = { scope.launch { runCatching { onSave(title) }.onFailure { error = it.message } } }, onFavorite = { scope.launch { runCatching { onFavorite(title) }.onFailure { error = it.message } } })
+                TitleRow(title, onSave = { scope.launch { runCatching { onSave(title) }.onFailure { error = it.message } } }, onFavorite = { scope.launch { runCatching { onFavorite(title) }.onFailure { error = it.message } } }, onPlay = { onPlay(title) })
             }
         }
     }
