@@ -43,6 +43,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,12 +68,15 @@ import com.vividcinema.app.data.download.NativeDownloadJob
 import com.vividcinema.app.data.download.NativeDownloadRepository
 import com.vividcinema.app.data.download.NativeTorrentEngine
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.security.MessageDigest
 import java.util.Locale
 
 @Composable
 fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: String, onPlay: (String, String) -> Unit) {
     var refresh by remember { mutableIntStateOf(0) }
+    var exportMessage by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
     val jobs = remember(refresh) { repository.jobs() }
     val torrentJobs = remember(refresh, profileId) { repository.torrentJobs(profileId) }
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
@@ -104,6 +108,7 @@ fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: Strin
         }
         Text("Saved to " + (repository.destination()?.lastPathSegment ?: "Vivid device storage"),
             color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+        exportMessage?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall) }
         if (jobs.isEmpty() && torrentJobs.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -126,7 +131,17 @@ fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: Strin
                         onPause = { repository.pauseTorrent(job.id); refresh++ },
                         onResume = { repository.resumeTorrent(job.id); refresh++ },
                         onDelete = { repository.deleteTorrent(job.id); refresh++ },
-                        onPlay = onPlay
+                        onPlay = onPlay,
+                        showExport = repository.destination() != null,
+                        onExport = { fileIndex ->
+                            scope.launch {
+                                exportMessage = null
+                                runCatching { repository.exportTorrentFile(profileId, job.id, fileIndex) }
+                                    .onSuccess { exportMessage = "A verified copy was saved to your selected folder." }
+                                    .onFailure { exportMessage = it.message ?: "The video could not be copied to your folder." }
+                                refresh++
+                            }
+                        }
                     )
                 }
             }
@@ -141,7 +156,9 @@ private fun TorrentDownloadRow(
     onPause: () -> Unit,
     onResume: () -> Unit,
     onDelete: () -> Unit,
-    onPlay: (String, String) -> Unit
+    onPlay: (String, String) -> Unit,
+    showExport: Boolean,
+    onExport: (Int) -> Unit
 ) {
     Card(shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .38f))) {
@@ -177,6 +194,7 @@ private fun TorrentDownloadRow(
                     }
                     if (job.status == "completed" && file.localUri.isNotBlank() && file.downloadedBytes >= file.sizeBytes) {
                         TextButton(onClick = { onPlay(file.localUri, job.title) }) { Text("Play") }
+                        if (showExport) TextButton(onClick = { onExport(file.index) }) { Text("Copy to folder") }
                     }
                 }
             }
