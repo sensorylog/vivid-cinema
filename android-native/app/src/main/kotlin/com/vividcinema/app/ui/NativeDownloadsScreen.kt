@@ -142,7 +142,10 @@ fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: Strin
                         onPause = { repository.pauseAdaptive(job.id); refresh++ },
                         onResume = { scope.launch { runCatching { repository.resumeAdaptive(job.id) }.onFailure { exportMessage = it.message }; refresh++ } },
                         onDelete = { repository.deleteAdaptive(job.id); refresh++ },
-                        onPlay = { onPlay("adaptive:" + job.uri.toString(), job.title) }
+                        onPlay = {
+                            val prefix = if (job.mimeType.contains("dash", true)) "adaptive-dash:" else "adaptive-hls:"
+                            onPlay(prefix + job.uri.toString(), job.title)
+                        }
                     )
                 }
                 items(torrentJobs, key = { "release-" + it.id }) { job ->
@@ -309,8 +312,14 @@ private fun formatBytes(bytes: Long): String {
 fun NativeOfflinePlayerScreen(uri: String, title: String, profileId: String = "default", onBack: () -> Unit) {
     val context = LocalContext.current
     val activity = context.findActivity()
-    val adaptiveOffline = uri.startsWith("adaptive:")
-    val playbackUri = if (adaptiveOffline) uri.removePrefix("adaptive:") else uri
+    val adaptiveHlsOffline = uri.startsWith("adaptive-hls:")
+    val adaptiveDashOffline = uri.startsWith("adaptive-dash:")
+    val adaptiveOffline = adaptiveHlsOffline || adaptiveDashOffline
+    val playbackUri = when {
+        adaptiveHlsOffline -> uri.removePrefix("adaptive-hls:")
+        adaptiveDashOffline -> uri.removePrefix("adaptive-dash:")
+        else -> uri
+    }
     val preferences = remember(profileId) { context.getSharedPreferences("vivid-offline-playback", Context.MODE_PRIVATE) }
     val positionKey = remember(uri, profileId) { "position_" + digest("$profileId|$uri") }
     val subtitleKey = remember(uri, profileId) { "subtitle_" + positionKey }
@@ -341,8 +350,8 @@ fun NativeOfflinePlayerScreen(uri: String, title: String, profileId: String = "d
             val mediaBuilder = MediaItem.Builder().setUri(Uri.parse(playbackUri))
             if (adaptiveOffline) {
                 val lower = playbackUri.lowercase()
-                if (lower.contains(".m3u8")) mediaBuilder.setMimeType(MimeTypes.APPLICATION_M3U8)
-                else if (lower.contains(".mpd")) mediaBuilder.setMimeType(MimeTypes.APPLICATION_MPD)
+                if (adaptiveDashOffline || lower.contains(".mpd")) mediaBuilder.setMimeType(MimeTypes.APPLICATION_MPD)
+                else if (adaptiveHlsOffline || lower.contains(".m3u8")) mediaBuilder.setMimeType(MimeTypes.APPLICATION_M3U8)
             }
             val mediaItem = mediaBuilder
             externalSubtitleUri?.let { subtitle ->
