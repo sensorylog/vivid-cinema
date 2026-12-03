@@ -58,6 +58,9 @@ jobs:
       - name: Verify Gradle toolchain
         run: gradle --version
 
+      - name: Compile native Android sources
+        run: gradle -p android-native --no-daemon --console=plain --max-workers=2 --stacktrace :app:compileDebugKotlin
+
       - name: Run native unit tests
         run: gradle -p android-native --no-daemon --console=plain --max-workers=2 --stacktrace :app:testDebugUnitTest
 
