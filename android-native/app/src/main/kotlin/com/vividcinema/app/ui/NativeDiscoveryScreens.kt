@@ -195,7 +195,8 @@ internal fun NativeNewsroomScreen() {
     var category by remember { mutableStateOf("all") }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(Unit) {
+    var retry by remember { mutableStateOf(0) }
+    LaunchedEffect(retry) {
         loading = true
         try {
             articles = withContext(Dispatchers.IO) {
@@ -203,9 +204,9 @@ internal fun NativeNewsroomScreen() {
                     connectTimeout = 9000; readTimeout = 12000; setRequestProperty("Accept", "application/json")
                 }
                 try {
-                    if (connection.responseCode !in 200..299) error("Newsroom feed returned HTTP ${connection.responseCode}")
+                    if (connection.responseCode !in 200..299) throw IllegalStateException("Newsroom feed returned HTTP ${connection.responseCode}")
                     val root = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
-                    val list = root.optJSONArray("articles") ?: error("Newsroom feed is empty")
+                    val list = root.optJSONArray("articles") ?: throw IllegalStateException("Newsroom feed is empty")
                     buildList {
                         for (index in 0 until list.length()) {
                             val item = list.optJSONObject(index) ?: continue
@@ -241,7 +242,7 @@ internal fun NativeNewsroomScreen() {
         }
         if (loading) item { CircularProgressIndicator(Modifier.padding(22.dp)) }
         error?.let { message ->
-            item { Column(Modifier.padding(20.dp)) { Text(message, color = MaterialTheme.colorScheme.error); TextButton(onClick = { /* feed reloads on screen re-entry */ }) { Text("Close and reopen News") } } }
+            item { Column(Modifier.padding(20.dp)) { Text(message, color = MaterialTheme.colorScheme.error); TextButton(onClick = { retry++ }) { Text("Try again") } } }
         }
         items(visible, key = { it.id }) { article ->
             Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 9.dp)) {
