@@ -11,12 +11,15 @@ import java.net.URL
 
 data class OfflineDownloadGrant(
     val contentId: String,
+    val releaseId: String,
     val profileId: String,
     val providerId: String,
     val sourceType: String,
     val sourceUrl: String,
     val allowedHosts: Set<String>,
     val title: String,
+    val quality: String,
+    val sizeBytes: Long,
     val fileName: String,
     val mimeType: String,
     val grant: String,
@@ -30,24 +33,63 @@ data class OfflineDownloadGrant(
  * are never treated as proof of rights; the server checks Firebase Auth,
  * App Check and the provider-managed Firestore authorization record.
  */
+data class OfflineReleaseOption(val id: String, val quality: String, val sizeBytes: Long, val sourceType: String)
+
 class DownloadAuthorizationRepository(
     private val auth: FirebaseAuth,
     private val appCheck: FirebaseAppCheck,
     private val apiOrigin: String = "https://vivid-cinema.pages.dev"
 ) {
-    suspend fun authorize(contentId: String, profileId: String): OfflineDownloadGrant =
-        request("authorize", contentId, profileId, null)
+    suspend fun listReleases(contentId: String, profileId: String): List<OfflineReleaseOption> {
+        require(contentId.isNotBlank() && contentId.length <= 180)
+        val user = auth.currentUser ?: error("Sign in to Vivid before downloading.")
+        val idToken = user.getIdToken(false).await().token ?: error("Your Vivid sign-in needs refreshing.")
+        val appCheckToken = appCheck.getAppCheckToken(false).await().token
+        return withContext(Dispatchers.IO) {
+            val body = JSONObject().put("action", "list").put("contentId", contentId).put("profileId", profileId)
+            val connection = (URL(apiOrigin.trimEnd('/') + "/api/download-authorization").openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"; connectTimeout = 12_000; readTimeout = 15_000; doOutput = true
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                setRequestProperty("Authorization", "Bearer " + idToken)
+                setRequestProperty("X-Vivid-Client", "android-native")
+                setRequestProperty("X-Firebase-AppCheck", appCheckToken)
+            }
+            try {
+                connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+                val status = connection.responseCode
+                val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+                val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                val response = runCatching { JSONObject(text) }.getOrElse { JSONObject() }
+                if (status !in 200..299 || !response.optBoolean("ok", false)) {
+                    throw IllegalStateException(response.optString("message").ifBlank { "No approved offline releases are available." })
+                }
+                val releases = response.getJSONArray("releases")
+                buildList {
+                    for (index in 0 until releases.length()) {
+                        val item = releases.getJSONObject(index)
+                        add(OfflineReleaseOption(item.getString("id"), item.optString("quality", "Available"),
+                            item.optLong("sizeBytes"), item.optString("sourceType")))
+                    }
+                }
+            } finally { connection.disconnect() }
+        }
+    }
+
+    suspend fun authorize(contentId: String, profileId: String, releaseId: String): OfflineDownloadGrant =
+        request("authorize", contentId, profileId, null, releaseId)
 
     suspend fun revalidate(grant: OfflineDownloadGrant): OfflineDownloadGrant {
         require(grant.isValidNow()) { "This offline permission has expired. Request it again." }
-        return request("validate", grant.contentId, grant.profileId, grant.grant)
+        return request("validate", grant.contentId, grant.profileId, grant.grant, grant.releaseId)
     }
 
     private suspend fun request(
         action: String,
         contentId: String,
         profileId: String,
-        existingGrant: String?
+        existingGrant: String?,
+        releaseId: String
     ): OfflineDownloadGrant {
         require(contentId.isNotBlank() && contentId.length <= 180)
         require(profileId.isNotBlank() && profileId.length <= 128)
@@ -59,6 +101,7 @@ class DownloadAuthorizationRepository(
                 .put("action", action)
                 .put("contentId", contentId)
                 .put("profileId", profileId)
+                .put("releaseId", releaseId)
             if (!existingGrant.isNullOrBlank()) body.put("grant", existingGrant)
             val connection = (URL(apiOrigin.trimEnd('/') + "/api/download-authorization").openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
@@ -91,12 +134,15 @@ class DownloadAuthorizationRepository(
                 }
                 OfflineDownloadGrant(
                     contentId = source.getString("contentId"),
+                    releaseId = source.optString("releaseId", releaseId),
                     profileId = profileId,
                     providerId = source.getString("providerId"),
                     sourceType = source.getString("sourceType"),
                     sourceUrl = source.getString("sourceUrl"),
                     allowedHosts = allowedHosts,
                     title = source.optString("title", contentId),
+                    quality = source.optString("quality", "Available"),
+                    sizeBytes = source.optLong("sizeBytes"),
                     fileName = source.optString("fileName"),
                     mimeType = source.optString("mimeType"),
                     grant = response.getString("grant"),
