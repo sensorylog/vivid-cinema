@@ -71,6 +71,19 @@ class NativeCatalogRepository(private val apiKey: String, private val language: 
         CinemaDetails(title, root.optString("tagline"), genres, runtime, root.optString("status"), seasons, episodeCounts,
             cast, creators)
     }
+    suspend fun discover(
+        mediaType: String,
+        page: Int = 1,
+        filters: Map<String, String> = emptyMap()
+    ): CatalogPage {
+        val kind = if (mediaType == "tv") "tv" else "movie"
+        val params = mutableMapOf("page" to page.toString(), "include_adult" to "false")
+        filters.filterValues { it.isNotBlank() }.forEach { (key, value) ->
+            if (key.matches(Regex("[a-zA-Z0-9_.]+")) && value.length <= 120) params[key] = value
+        }
+        return get("discover/$kind", params)
+    }
+
     suspend fun search(query: String, page: Int = 1): CatalogPage {
         require(query.trim().length >= 2) { "Enter at least two characters to search." }
         return get("search/multi", mapOf("query" to query.trim(), "page" to page.toString(), "include_adult" to "false"))
