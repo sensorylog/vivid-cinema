@@ -1,8 +1,11 @@
 package com.vividcinema.app
 
+import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.vividcinema.app.BuildConfig
 import com.vividcinema.app.data.auth.FirebaseBootstrap
 import com.vividcinema.app.data.download.NativeDownloadRepository
@@ -12,6 +15,18 @@ import com.vividcinema.app.ui.VividNativeTheme
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Draw edge-to-edge; Compose applies safe drawing insets so content never
+        // collides with status bars, gesture navigation, rounded corners or cutouts.
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = AndroidColor.TRANSPARENT
+        window.navigationBarColor = AndroidColor.TRANSPARENT
+        window.isStatusBarContrastEnforced = false
+        window.isNavigationBarContrastEnforced = false
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
+        }
 
         val firebaseRuntime = FirebaseBootstrap.initialize(applicationContext)
         val downloadRepository = NativeDownloadRepository(applicationContext, firebaseRuntime.downloadAuthorizationRepository)
