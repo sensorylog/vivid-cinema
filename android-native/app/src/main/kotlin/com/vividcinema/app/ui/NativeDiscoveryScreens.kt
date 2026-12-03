@@ -117,9 +117,19 @@ internal fun NativeBrowseScreen(
                 "Over 60 min" -> params["with_runtime.gte"] = "61"
             }
             if (region != "Global") params["watch_region"] = regionOptions.first { it.first == region }.second
-            val result = catalog.discover(kind, page, params)
-            titles = catalog.filterForProfile(result.titles, profile)
-            totalPages = result.totalPages.coerceAtLeast(1)
+            if (type == "All") {
+                val pages = kotlinx.coroutines.coroutineScope {
+                    val movieTask = kotlinx.coroutines.async { catalog.discover("movie", page, params) }
+                    val tvTask = kotlinx.coroutines.async { catalog.discover("tv", page, params) }
+                    listOf(movieTask.await(), tvTask.await())
+                }
+                titles = catalog.filterForProfile((pages[0].titles + pages[1].titles).sortedByDescending { it.rating }, profile)
+                totalPages = minOf(pages[0].totalPages, pages[1].totalPages).coerceAtLeast(1)
+            } else {
+                val result = catalog.discover(kind, page, params)
+                titles = catalog.filterForProfile(result.titles, profile)
+                totalPages = result.totalPages.coerceAtLeast(1)
+            }
             error = null
         } catch (e: Exception) { error = e.message ?: "Browse results could not load." }
         finally { loading = false }
