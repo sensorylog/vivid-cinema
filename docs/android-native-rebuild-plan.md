@@ -1,6 +1,6 @@
 # Vivid Cinema — Native Android rebuild
 
-**Status:** Phase 1 — repository and architecture audit in progress  
+**Status:** Phase 3 CI build passed; Phase 4 — Android downloads and offline library in progress  
 **Delivery model:** One branch and one pull request for all five phases  
 **Working branch:** `rebuild/android-native-v1`  
 **Base:** `main` at `67770810a25ae8c268236846744ac8209425ac08`  
@@ -12,7 +12,7 @@
 2. Build a genuinely native Android application. Do not wrap the website in a WebView or copy the Capacitor shell.
 3. Reuse the existing Vivid Firebase project, user identities, Firestore data contracts and Cloudflare Pages/Workers services where those contracts are suitable for a native client.
 4. Keep the Windows application and its existing download engine unchanged. Android receives its own native implementation.
-5. Torrent support is **undecided** until the Windows workflow is fully mapped and a native Android prototype passes compatibility, recovery, background, battery and licensing checks.
+5. Android torrent support is **deferred / no-go for this build** until a lawful native prototype passes compatibility, recovery, background, battery, ABI and licensing checks. Direct downloads require an explicit offline authorization contract.
 6. Support both private app storage (default) and user-selected storage via Android's Storage Access Framework. Downloads must remain recoverable if a selected destination becomes unavailable.
 7. Preserve the existing catalogue, account, Premium and playback behaviour where supported by the current backend. Do not invent backend capabilities.
 8. No Watch Together / Watch Rooms feature in this rebuild.
@@ -138,6 +138,8 @@ Do not commit to libtorrent4j or another torrent engine merely because it exists
 **Exit gate:** A real existing Vivid account can authenticate and use the core app against production-compatible APIs without creating a duplicate identity system.
 
 ### Phase 3 — Playback and streaming
+
+**Implementation status:** The native Android build and unit tests pass in CI. Both existing third-party embed player stacks are represented through separate WebViews; real-device provider compatibility testing remains part of final acceptance.
 - Media3 playback for verified direct HLS/DASH/progressive sources.
 - Provider adapters for the actual Vivid movie/TV/anime provider contracts.
 - Preserve iframe-only providers only through a clearly isolated compatibility surface if necessary and safe; never pretend they are native Media3 sources.
@@ -147,6 +149,8 @@ Do not commit to libtorrent4j or another torrent engine merely because it exists
 **Exit gate:** Verified supported sources play on real Android devices, and unsupported providers fail clearly without hanging or corrupting playback state.
 
 ### Phase 4 — Android download and offline library
+
+**Implementation status:** Authorized direct-file queue foundation, encrypted source storage, WorkManager foreground transfer, HTTP range resume, private/SAF storage and local Media3 playback are implemented. Provider authorization integration, Media3 HLS/DASH offline downloads and device-level recovery tests remain open. See `docs/android-native-phase4-progress.md`.
 - Unified native download queue with Room-backed job state and deterministic job transitions.
 - Direct-file adapter for explicitly authorized HTTP(S) download sources.
 - Media3 DownloadManager for supported offline HLS/DASH/progressive sources and supported track selection.
