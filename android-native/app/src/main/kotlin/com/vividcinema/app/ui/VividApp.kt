@@ -46,7 +46,6 @@ import com.vividcinema.app.data.profile.NativeProfileRepository
 import com.vividcinema.app.data.catalog.NativeCatalogRepository
 import com.vividcinema.app.data.library.NativeLibraryRepository
 import com.vividcinema.app.data.premium.NativePremiumRepository
-import com.vividcinema.app.data.playback.NativePlaybackRepository
 import com.vividcinema.app.data.profile.NativeProfile
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
@@ -83,7 +82,6 @@ fun VividApp(
     catalogRepository: NativeCatalogRepository?,
     libraryRepository: NativeLibraryRepository?,
     premiumRepository: NativePremiumRepository?,
-    playbackRepository: NativePlaybackRepository?,
     googleWebClientId: String,
     configurationError: String?
 ) {
@@ -127,7 +125,7 @@ fun VividApp(
             )
             user == null -> AuthScreen(authRepository, googleSignInRepository)
             user?.isEmailVerified != true -> VerificationScreen(authRepository, user!!) { authRefreshKey++ }
-            profileRepository == null || catalogRepository == null || libraryRepository == null || premiumRepository == null || playbackRepository == null ->
+            profileRepository == null || catalogRepository == null || libraryRepository == null || premiumRepository == null ->
                 ConfigurationScreen("The secure Vivid services could not be initialized.")
             !profileCheckComplete -> ConfigurationScreen("Restoring your secure Vivid profile session…")
             activeProfile == null -> ProfileChooserScreen(
@@ -139,7 +137,6 @@ fun VividApp(
                 catalog = catalogRepository,
                 library = libraryRepository,
                 premium = premiumRepository,
-                playback = playbackRepository,
                 profileRepository = profileRepository,
                 onSwitchProfile = { activeProfile = null },
                 onProfileChanged = {
