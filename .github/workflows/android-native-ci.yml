@@ -23,7 +23,7 @@ concurrency:
 jobs:
   debug-build:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -64,6 +64,15 @@ jobs:
               exit 1
             }
           done
+
+      - name: Load torrent JNI on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          script: gradle -p android-native --no-daemon :app:connectedDebugAndroidTest
 
       - name: Upload development APK
         uses: actions/upload-artifact@v4
