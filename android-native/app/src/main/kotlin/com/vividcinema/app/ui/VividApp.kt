@@ -1,0 +1,296 @@
+package com.vividcinema.app.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.google.firebase.auth.AuthStateListener
+import com.google.firebase.auth.FirebaseUser
+import com.vividcinema.app.data.auth.EmailVerificationRequiredException
+import com.vividcinema.app.data.auth.FirebaseAuthRepository
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
+
+private val VividBackground = Color(0xFF09090D)
+private val VividSurface = Color(0xFF15151D)
+private val VividAccent = Color(0xFFB66CFF)
+private val VividMuted = Color(0xFF9A98A8)
+
+@Composable
+fun VividNativeTheme(content: @Composable () -> Unit) {
+    MaterialTheme(
+        colorScheme = darkColorScheme(
+            primary = VividAccent,
+            onPrimary = Color(0xFF160A20),
+            background = VividBackground,
+            onBackground = Color(0xFFF7F5FA),
+            surface = VividSurface,
+            onSurface = Color(0xFFF7F5FA),
+            surfaceVariant = Color(0xFF24232D),
+            onSurfaceVariant = VividMuted,
+            secondary = Color(0xFF71D6D0)
+        ),
+        content = content
+    )
+}
+
+private enum class AuthMode { SIGN_IN, CREATE_ACCOUNT, RESET_PASSWORD }
+
+@Composable
+fun VividApp(authRepository: FirebaseAuthRepository?, configurationError: String?) {
+    var user by remember(authRepository) { mutableStateOf(authRepository?.currentUser) }
+
+    DisposableEffect(authRepository) {
+        if (authRepository == null) {
+            onDispose { }
+        } else {
+            val listener = AuthStateListener { auth -> user = auth.currentUser }
+            authRepository.addAuthStateListener(listener)
+            onDispose { authRepository.removeAuthStateListener(listener) }
+        }
+    }
+
+    Surface(modifier = Modifier.fillMaxSize(), color = VividBackground) {
+        when {
+            authRepository == null -> ConfigurationScreen(
+                message = configurationError ?: "Native account services are not configured."
+            )
+            user == null -> AuthScreen(authRepository)
+            user?.isEmailVerified != true -> VerificationScreen(authRepository, user!!)
+            else -> ProfileSecurityGate(authRepository, user!!)
+        }
+    }
+}
+
+@Composable
+private fun BrandHeader(subtitle: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        Text("VIVID", color = VividAccent, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 5.sp)
+        Text("CINEMA", color = Color.White, fontSize = 36.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+        Text(subtitle, color = VividMuted, style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+@Composable
+private fun AuthScreen(repository: FirebaseAuthRepository) {
+    var mode by remember { mutableStateOf(AuthMode.SIGN_IN) }
+    var name by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var success by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 26.dp, vertical = 34.dp),
+        verticalArrangement = Arrangement.Center
+    ) {
+        BrandHeader(
+            when (mode) {
+                AuthMode.SIGN_IN -> "Your stories. Your screen. Your Vivid."
+                AuthMode.CREATE_ACCOUNT -> "Create your Vivid account."
+                AuthMode.RESET_PASSWORD -> "We'll help you get back in."
+            }
+        )
+        Spacer(Modifier.height(32.dp))
+        Surface(color = VividSurface, shape = RoundedCornerShape(26.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text(
+                    when (mode) {
+                        AuthMode.SIGN_IN -> "Welcome back"
+                        AuthMode.CREATE_ACCOUNT -> "Join Vivid"
+                        AuthMode.RESET_PASSWORD -> "Reset password"
+                    },
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                if (mode == AuthMode.CREATE_ACCOUNT) {
+                    OutlinedTextField(value = name, onValueChange = { name = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Name") }, singleLine = true)
+                }
+                OutlinedTextField(
+                    value = email, onValueChange = { email = it }, modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Email address") }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
+                )
+                if (mode != AuthMode.RESET_PASSWORD) {
+                    OutlinedTextField(
+                        value = password, onValueChange = { password = it }, modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Password") }, singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
+                    )
+                }
+                if (message != null) {
+                    Text(message!!, color = if (success) Color(0xFF8BE0B0) else Color(0xFFFF9B9B), style = MaterialTheme.typography.bodySmall)
+                }
+                Button(
+                    onClick = {
+                        if (busy) return@Button
+                        busy = true
+                        message = null
+                        success = false
+                        scope.launch {
+                            try {
+                                when (mode) {
+                                    AuthMode.SIGN_IN -> repository.signIn(email, password)
+                                    AuthMode.CREATE_ACCOUNT -> {
+                                        require(name.isNotBlank()) { "Enter your name to create an account." }
+                                        require(password.length >= 6) { "Use a password with at least 6 characters." }
+                                        repository.createAccount(name, email, password)
+                                        success = true
+                                        message = "Account created. Check your inbox and verify your email before signing in."
+                                        mode = AuthMode.SIGN_IN
+                                        password = ""
+                                    }
+                                    AuthMode.RESET_PASSWORD -> {
+                                        repository.sendPasswordReset(email)
+                                        success = true
+                                        message = "If an account exists for that address, Firebase will send password-reset instructions."
+                                    }
+                                }
+                            } catch (error: Exception) {
+                                message = when (error) {
+                                    is EmailVerificationRequiredException -> error.message
+                                    else -> friendlyAuthError(error)
+                                }
+                            } finally {
+                                busy = false
+                            }
+                        }
+                    },
+                    enabled = !busy && email.isNotBlank() && (mode == AuthMode.RESET_PASSWORD || password.isNotBlank()),
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = VividAccent, contentColor = Color(0xFF160A20))
+                ) {
+                    Text(
+                        if (busy) "Please wait…" else when (mode) {
+                            AuthMode.SIGN_IN -> "Sign in"
+                            AuthMode.CREATE_ACCOUNT -> "Create account"
+                            AuthMode.RESET_PASSWORD -> "Send reset email"
+                        },
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                if (mode == AuthMode.SIGN_IN) {
+                    TextButton(onClick = { mode = AuthMode.RESET_PASSWORD; message = null }) { Text("Forgot password?") }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("New to Vivid?", color = VividMuted)
+                        Spacer(Modifier.width(4.dp))
+                        TextButton(onClick = { mode = AuthMode.CREATE_ACCOUNT; message = null }) { Text("Create an account") }
+                    }
+                } else {
+                    TextButton(onClick = { mode = AuthMode.SIGN_IN; message = null }) { Text("Back to sign in") }
+                }
+            }
+        }
+        Spacer(Modifier.height(22.dp))
+        Text(
+            "Secure sign-in powered by Firebase. Your Vivid profile and viewing data stay tied to your existing account.",
+            color = VividMuted, style = MaterialTheme.typography.bodySmall
+        )
+    }
+}
+
+@Composable
+private fun VerificationScreen(repository: FirebaseAuthRepository, user: FirebaseUser) {
+    var message by remember { mutableStateOf("Verify your email address before continuing.") }
+    val scope = rememberCoroutineScope()
+    Column(Modifier.fillMaxSize().padding(28.dp), verticalArrangement = Arrangement.Center) {
+        BrandHeader("One quick security step.")
+        Spacer(Modifier.height(28.dp))
+        Text("Check your inbox", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(10.dp))
+        Text("Vivid requires a verified email address before account access. Verify ${user.email ?: "your email"} and then sign in again.", color = VividMuted)
+        Spacer(Modifier.height(20.dp))
+        Text(message, color = VividAccent)
+        Spacer(Modifier.height(12.dp))
+        Button(onClick = {
+            scope.launch {
+                try {
+                    user.sendEmailVerification().await()
+                    message = "A new verification email has been requested."
+                } catch (error: Exception) {
+                    message = friendlyAuthError(error)
+                }
+            }
+        }) { Text("Resend verification email") }
+        TextButton(onClick = { repository.signOut() }) { Text("Sign out") }
+    }
+}
+
+@Composable
+private fun ProfileSecurityGate(repository: FirebaseAuthRepository, user: FirebaseUser) {
+    Column(Modifier.fillMaxSize().padding(28.dp), verticalArrangement = Arrangement.Center) {
+        BrandHeader("Your account is ready.")
+        Spacer(Modifier.height(28.dp))
+        Text("Welcome, ${user.displayName?.takeIf { it.isNotBlank() } ?: user.email.orEmpty()}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(12.dp))
+        Text(
+            "Your account is signed in and verified. Vivid is preparing the secure profile-selection step. Your catalogue and personal library will stay locked until the server confirms an active profile session.",
+            color = VividMuted, style = MaterialTheme.typography.bodyLarge
+        )
+        Spacer(Modifier.height(24.dp))
+        TextButton(onClick = { repository.signOut() }) { Text("Sign out") }
+    }
+}
+
+@Composable
+private fun ConfigurationScreen(message: String) {
+    Column(Modifier.fillMaxSize().padding(28.dp), verticalArrangement = Arrangement.Center) {
+        BrandHeader("A native experience, built properly.")
+        Spacer(Modifier.height(24.dp))
+        Text("Firebase setup required", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(10.dp))
+        Text(message, color = VividMuted)
+        Spacer(Modifier.height(14.dp))
+        Text(
+            "No demo account or fake sign-in is enabled. Once the Android app is registered in the existing Firebase project, the native authentication flow will activate.",
+            color = VividMuted, style = MaterialTheme.typography.bodySmall
+        )
+    }
+}
+
+private fun friendlyAuthError(error: Exception): String {
+    val code = error.message.orEmpty()
+    return when {
+        code.contains("network", ignoreCase = true) -> "Connection problem. Check your internet and try again."
+        code.contains("invalid-credential", ignoreCase = true) -> "Email or password is incorrect."
+        code.contains("too-many-requests", ignoreCase = true) -> "Too many attempts. Please wait and try again."
+        code.contains("email-already-in-use", ignoreCase = true) -> "An account already exists for this email."
+        code.contains("weak-password", ignoreCase = true) -> "Choose a stronger password."
+        code.contains("invalid-email", ignoreCase = true) -> "Enter a valid email address."
+        else -> error.message?.takeIf { it.isNotBlank() } ?: "Authentication could not be completed. Please try again."
+    }
+}
