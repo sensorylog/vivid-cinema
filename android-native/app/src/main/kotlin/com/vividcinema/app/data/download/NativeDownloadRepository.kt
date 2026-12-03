@@ -61,9 +61,13 @@ class NativeDownloadRepository(
     private val work = WorkManager.getInstance(context)
     private val torrentEngine = NativeTorrentEngineProvider.get(context)
 
-    suspend fun authorizeOffline(contentId: String, profileId: String): OfflineDownloadGrant =
+    suspend fun availableOfflineReleases(contentId: String, profileId: String): List<OfflineReleaseOption> =
         (authorization ?: error("Secure offline downloads are unavailable until Vivid sign-in is configured."))
-            .authorize(contentId, profileId)
+            .listReleases(contentId, profileId)
+
+    suspend fun authorizeOffline(contentId: String, profileId: String, releaseId: String): OfflineDownloadGrant =
+        (authorization ?: error("Secure offline downloads are unavailable until Vivid sign-in is configured."))
+            .authorize(contentId, profileId, releaseId)
 
     suspend fun enqueueAuthorizedTorrent(grant: OfflineDownloadGrant): String {
         val current = (authorization ?: error("Secure offline downloads are unavailable.")).revalidate(grant)
@@ -71,6 +75,7 @@ class NativeDownloadRepository(
         val id = torrentEngine.enqueue(NativeTorrentEngine.AuthorizedTransferSource(
             profileId = current.profileId,
             contentId = current.contentId,
+            releaseId = current.releaseId,
             displayTitle = current.title,
             magnetUri = current.sourceUrl,
             explicitlyAuthorizedForOffline = true,
@@ -104,7 +109,7 @@ class NativeDownloadRepository(
         val job = adaptiveJobs().firstOrNull { it.id == id }
             ?: throw IllegalArgumentException("This adaptive download is no longer available.")
         val renewed = (authorization ?: error("Secure offline downloads are unavailable."))
-            .authorize(job.contentId, job.profileId)
+            .authorize(job.contentId, job.profileId, job.releaseId)
         require(renewed.sourceType in setOf("hls", "dash") && renewed.sourceUrl == job.uri.toString()) {
             "The provider's offline source changed. Remove this item and request a fresh download."
         }
@@ -126,6 +131,7 @@ class NativeDownloadRepository(
             context = context,
             contentId = current.contentId,
             profileId = current.profileId,
+            releaseId = current.releaseId,
             title = current.title,
             manifestUrl = current.sourceUrl,
             mimeType = mime,
@@ -158,7 +164,7 @@ class NativeDownloadRepository(
         val transfer = torrentEngine.snapshots().firstOrNull { it.id == id }
             ?: throw IllegalArgumentException("This download is no longer available.")
         val renewed = (authorization ?: error("Secure offline downloads are unavailable."))
-            .authorize(transfer.contentId, transfer.profileId)
+            .authorize(transfer.contentId, transfer.profileId, transfer.releaseId)
         require(renewed.sourceType == "magnet") { "The provider no longer offers this torrent source." }
         torrentEngine.restore()
         startTorrentService()
