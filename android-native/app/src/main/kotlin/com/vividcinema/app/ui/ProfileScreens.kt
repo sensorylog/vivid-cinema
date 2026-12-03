@@ -1,5 +1,6 @@
 package com.vividcinema.app.ui
 
+import android.util.Base64
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -111,7 +112,11 @@ fun ProfileChooserScreen(repository: NativeProfileRepository, onSelected: (Nativ
             else -> availableProfiles.forEach { profile ->
                 Surface(color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
                     Row(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        val avatarModel = profile.avatarData.takeIf { it.isNotBlank() } ?: profile.avatarUrl.takeIf { it.isNotBlank() }
+                        val avatarModel: Any? = remember(profile.avatarData, profile.avatarUrl) {
+                            if (profile.avatarData.startsWith("data:image/")) {
+                                runCatching { Base64.decode(profile.avatarData.substringAfter(','), Base64.DEFAULT) }.getOrNull()
+                            } else profile.avatarUrl.takeIf { it.isNotBlank() }
+                        }
                         if (avatarModel != null) {
                             AsyncImage(model = avatarModel, contentDescription = "${profile.name} profile photo",
                                 modifier = Modifier.size(58.dp).clip(CircleShape), contentScale = ContentScale.Crop)
