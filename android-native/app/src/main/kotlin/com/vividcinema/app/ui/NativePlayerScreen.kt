@@ -119,9 +119,20 @@ fun NativePlayerScreen(title: CinemaTitle, onBack: () -> Unit, initialSeason: In
                     if (pair.size == 1) Box(Modifier.weight(1f))
                 }
             }
-            Text(if (activeTab == NativePlayerTab.PLAYER_ONE) statusOne else statusTwo, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            val activeStatus = if (activeTab == NativePlayerTab.PLAYER_ONE) statusOne else statusTwo
+            Text(activeStatus, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            if (activeStatus.contains("could not load", ignoreCase = true) || activeStatus.contains("secure connection", ignoreCase = true)) {
+                Button(onClick = {
+                    val next = (servers.indexOfFirst { it.id == selected }.coerceAtLeast(0) + 1) % servers.size
+                    if (activeTab == NativePlayerTab.PLAYER_ONE) {
+                        serverOne = servers[next].id; reloadOne++; statusOne = "Trying " + servers[next].name + "…"
+                    } else {
+                        serverTwo = servers[next].id; playerTwoStarted = true; reloadTwo++; statusTwo = "Trying " + servers[next].name + "…"
+                    }
+                }, modifier = Modifier.fillMaxWidth()) { Text("Try next player server") }
+            }
             OutlinedButton(onClick = { if (activeTab == NativePlayerTab.PLAYER_ONE) reloadOne++ else reloadTwo++ }) { Text("Reload selected player") }
-            Text("Vivid loads the same third-party embed players used by the website. Playback controls, quality, captions and provider-side server choices are supplied by the selected provider.",
+            Text("Vivid loads the same third-party embed players used by the website. Playback controls, quality, audio tracks and subtitles are supplied by the selected provider. Open its CC or Subtitles menu during playback; if a provider fails, use Try next player server.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         }
     }
