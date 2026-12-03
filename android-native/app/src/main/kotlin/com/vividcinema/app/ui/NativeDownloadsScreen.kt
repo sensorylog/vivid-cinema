@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.IconButton
@@ -146,6 +147,7 @@ fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: Strin
                 items(torrentJobs, key = { "release-" + it.id }) { job ->
                     TorrentDownloadRow(
                         job = job,
+                        onSelectFiles = { selected -> runCatching { repository.selectTorrentFiles(job.id, selected) }.onFailure { exportMessage = it.message }; refresh++ },
                         onPause = { repository.pauseTorrent(job.id); refresh++ },
                         onResume = { scope.launch { runCatching { repository.resumeTorrent(job.id) }.onFailure { exportMessage = it.message }; refresh++ } },
                         onDelete = { repository.deleteTorrent(job.id); refresh++ },
@@ -171,6 +173,7 @@ fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: Strin
 @Composable
 private fun TorrentDownloadRow(
     job: NativeTorrentEngine.TransferSnapshot,
+    onSelectFiles: (Set<Int>) -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
     onDelete: () -> Unit,
@@ -203,14 +206,23 @@ private fun TorrentDownloadRow(
             LinearProgressIndicator(progress = { job.progress / 100f }, modifier = Modifier.fillMaxWidth(),
                 color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.surfaceVariant)
             job.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-            job.files.filter { it.selected }.forEach { file ->
+            job.files.filter { it.isVideo }.forEach { file ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(
+                        checked = file.selected,
+                        enabled = job.status != "completed",
+                        onCheckedChange = { checked ->
+                            val selected = job.files.filter { it.isVideo && it.selected }.map { it.index }.toMutableSet()
+                            if (checked) selected.add(file.index) else selected.remove(file.index)
+                            if (selected.isNotEmpty()) onSelectFiles(selected)
+                        }
+                    )
                     Column(Modifier.weight(1f)) {
                         Text(file.name.substringAfterLast('/'), style = MaterialTheme.typography.bodySmall, maxLines = 1)
                         Text(formatBytes(file.downloadedBytes) + " of " + formatBytes(file.sizeBytes),
                             color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
                     }
-                    if (job.status == "completed" && file.localUri.isNotBlank() && file.downloadedBytes >= file.sizeBytes) {
+                    if (job.status == "completed" && file.selected && file.localUri.isNotBlank() && file.downloadedBytes >= file.sizeBytes) {
                         TextButton(onClick = { onPlay(file.localUri, job.title) }) { Text("Play") }
                         if (showExport) TextButton(onClick = { onExport(file.index) }) { Text("Copy to folder") }
                     }
