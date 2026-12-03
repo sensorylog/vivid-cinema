@@ -548,6 +548,13 @@ fun GuestCinemaScreen(
             onPlay = { if (title.isAnime) showJoinPrompt = true else playing = true },
             onSave = { showJoinPrompt = true }
         )
+        if (showJoinPrompt) AlertDialog(
+            onDismissRequest = { showJoinPrompt = false },
+            title = { Text(if (title.isAnime) "Anime Premium" else "Keep your Vivid favourites") },
+            text = { Text(if (title.isAnime) "Anime Premium is required for this collection. Sign in to check your membership or join Vivid to subscribe. You can keep browsing as a guest." else "Create a free account or sign in to save this title and sync your personal library. You can keep browsing as a guest.") },
+            confirmButton = { TextButton(onClick = { showJoinPrompt = false; onCreateAccount(title) }) { Text("Create account") } },
+            dismissButton = { TextButton(onClick = { showJoinPrompt = false; onSignIn(title) }) { Text("Sign in") } }
+        )
         return
     }
     Column(Modifier.fillMaxSize().background(Color(0xFF08080D))) {
