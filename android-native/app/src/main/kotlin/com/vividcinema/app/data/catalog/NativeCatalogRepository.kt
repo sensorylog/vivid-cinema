@@ -54,10 +54,22 @@ class NativeCatalogRepository(private val apiKey: String, private val language: 
     suspend fun trending(page: Int = 1) = get("trending/all/week", mapOf("page" to page.toString(), "include_adult" to "false"))
     suspend fun popularMovies(page: Int = 1) = get("movie/popular", mapOf("page" to page.toString(), "include_adult" to "false"))
     suspend fun popularTv(page: Int = 1) = get("tv/popular", mapOf("page" to page.toString(), "include_adult" to "false"))
-    suspend fun anime(page: Int = 1) = get("discover/tv", mapOf(
-        "page" to page.toString(), "with_genres" to "16", "with_original_language" to "ja",
-        "sort_by" to "popularity.desc", "include_adult" to "false"
-    ))
+    suspend fun anime(page: Int = 1): CatalogPage = coroutineScope {
+        val params = mapOf(
+            "page" to page.toString(), "with_genres" to "16", "with_original_language" to "ja",
+            "sort_by" to "popularity.desc", "include_adult" to "false"
+        )
+        val tvTask = async { get("discover/tv", params) }
+        val movieTask = async { get("discover/movie", params) }
+        val tv = tvTask.await()
+        val movies = movieTask.await()
+        CatalogPage(
+            titles = (tv.titles + movies.titles).distinctBy { it.mediaType + ":" + it.id }
+                .sortedByDescending { it.rating },
+            page = page,
+            totalPages = maxOf(tv.totalPages, movies.totalPages)
+        )
+    }
     suspend fun details(title: CinemaTitle): CinemaDetails = withContext(Dispatchers.IO) {
         val kind = if (title.mediaType == "movie") "movie" else "tv"
         val root = getJson("$kind/${title.id}")
