@@ -9,7 +9,8 @@ android {
 
     defaultConfig {
         applicationId = "com.vividcinema.app"
-        minSdk = 26
+        // API 28 is the minimum supported by the maintained libtorrent4j 2.1 line.
+        minSdk = 28
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
@@ -53,6 +54,13 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
+
+    // Phase 1 engine POC: verify Maven resolution and native ABI packaging.
+    implementation(libs.libtorrent4j)
+    runtimeOnly(libs.libtorrent4j.android.arm)
+    runtimeOnly(libs.libtorrent4j.android.arm64)
+    runtimeOnly(libs.libtorrent4j.android.x86)
+    runtimeOnly(libs.libtorrent4j.android.x86.64)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
