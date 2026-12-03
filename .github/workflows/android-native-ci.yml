@@ -70,6 +70,16 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Run native JNI and transfer instrumentation tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_2
+          disable-animations: true
+          script: gradle -p android-native --no-daemon :app:connectedDebugAndroidTest
+
   cloudflare-functions:
     name: Validate native Cloudflare API integration
     runs-on: ubuntu-latest
