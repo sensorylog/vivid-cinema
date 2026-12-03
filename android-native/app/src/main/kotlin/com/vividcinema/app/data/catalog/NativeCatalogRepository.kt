@@ -54,20 +54,45 @@ class NativeCatalogRepository(private val apiKey: String, private val language: 
     suspend fun trending(page: Int = 1) = get("trending/all/week", mapOf("page" to page.toString(), "include_adult" to "false"))
     suspend fun popularMovies(page: Int = 1) = get("movie/popular", mapOf("page" to page.toString(), "include_adult" to "false"))
     suspend fun popularTv(page: Int = 1) = get("tv/popular", mapOf("page" to page.toString(), "include_adult" to "false"))
-    suspend fun anime(page: Int = 1): CatalogPage = coroutineScope {
-        val params = mapOf(
+    suspend fun anime(
+        page: Int = 1,
+        mediaType: String = "all",
+        year: String = "",
+        sort: String = "popularity.desc",
+        minimumRating: String = ""
+    ): CatalogPage = coroutineScope {
+        require(mediaType in setOf("all", "tv", "movie")) { "Choose a valid anime catalogue type." }
+        val tvParams = mutableMapOf(
             "page" to page.toString(), "with_genres" to "16", "with_original_language" to "ja",
-            "sort_by" to "popularity.desc", "include_adult" to "false"
+            "sort_by" to if (sort == "newest") "first_air_date.desc" else if (sort == "top-rated") "vote_average.desc" else "popularity.desc",
+            "include_adult" to "false"
         )
-        val tvTask = async { get("discover/tv", params) }
-        val movieTask = async { get("discover/movie", params) }
-        val tv = tvTask.await()
-        val movies = movieTask.await()
+        val movieParams = mutableMapOf(
+            "page" to page.toString(), "with_genres" to "16", "with_original_language" to "ja",
+            "sort_by" to if (sort == "newest") "primary_release_date.desc" else if (sort == "top-rated") "vote_average.desc" else "popularity.desc",
+            "include_adult" to "false"
+        )
+        if (year.matches(Regex("^\\d{4}$"))) {
+            tvParams["first_air_date_year"] = year
+            movieParams["primary_release_year"] = year
+        }
+        minimumRating.toDoubleOrNull()?.takeIf { it in 0.0..10.0 }?.let {
+            tvParams["vote_average.gte"] = it.toString()
+            movieParams["vote_average.gte"] = it.toString()
+        }
+        val tvTask = if (mediaType != "movie") async { get("discover/tv", tvParams) } else null
+        val movieTask = if (mediaType != "tv") async { get("discover/movie", movieParams) } else null
+        val tv = tvTask?.await()
+        val movies = movieTask?.await()
+        val merged = (tv?.titles.orEmpty() + movies?.titles.orEmpty()).distinctBy { it.mediaType + ":" + it.id }
         CatalogPage(
-            titles = (tv.titles + movies.titles).distinctBy { it.mediaType + ":" + it.id }
-                .sortedByDescending { it.rating },
+            titles = when (sort) {
+                "newest" -> merged.sortedByDescending { it.releaseDate }
+                "top-rated" -> merged.sortedByDescending { it.rating }
+                else -> merged.sortedByDescending { it.rating }
+            },
             page = page,
-            totalPages = maxOf(tv.totalPages, movies.totalPages)
+            totalPages = maxOf(tv?.totalPages ?: 1, movies?.totalPages ?: 1)
         )
     }
     suspend fun details(title: CinemaTitle): CinemaDetails = withContext(Dispatchers.IO) {
