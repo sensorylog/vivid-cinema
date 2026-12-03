@@ -128,7 +128,7 @@ fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: Strin
                 items(jobs, key = { "direct-" + it.id }) { job ->
                     DownloadJobRow(job,
                         onPause = { repository.pause(job.id); refresh++ },
-                        onResume = { repository.resume(job.id); refresh++ },
+                        onResume = { scope.launch { runCatching { repository.resume(job.id) }.onFailure { exportMessage = it.message }; refresh++ } },
                         onDelete = { repository.delete(job.id); refresh++ },
                         onPlay = { job.localUri?.let { onPlay(it, job.title) } })
                 }
