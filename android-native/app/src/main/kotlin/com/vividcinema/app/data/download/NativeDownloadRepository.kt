@@ -85,9 +85,7 @@ class NativeDownloadRepository(
             magnetUri = current.sourceUrl,
             explicitlyAuthorizedForOffline = true,
             authorizationGrant = current.grant,
-            authorizationExpiresAtEpochMs = current.expiresAtEpochMs,
-            profileId = current.profileId,
-            releaseId = current.releaseId
+            authorizationExpiresAtEpochMs = current.expiresAtEpochMs
         ))
         startTorrentService()
         return id
