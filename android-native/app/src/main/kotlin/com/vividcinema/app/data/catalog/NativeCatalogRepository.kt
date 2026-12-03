@@ -41,11 +41,10 @@ class NativeCatalogRepository(private val apiKey: String, private val language: 
         }
         val semaphore = Semaphore(4)
         return coroutineScope {
-            basic.map { title ->
-                async {
-                    semaphore.withPermit { hasAllowedCertification(title, profile) }
-                }
-            }.mapIndexedNotNull { index, result -> if (result.await()) basic[index] else null }
+            val allowed = basic.map { title ->
+                async { semaphore.withPermit { hasAllowedCertification(title, profile) } }
+            }.awaitAll()
+            basic.zip(allowed).filter { it.second }.map { it.first }
         }
     }
 
