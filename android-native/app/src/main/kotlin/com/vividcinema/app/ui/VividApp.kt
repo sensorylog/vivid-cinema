@@ -140,7 +140,7 @@ fun VividApp(
 
     Surface(modifier = Modifier.fillMaxSize(), color = VividBackground) {
         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), contentAlignment = Alignment.TopCenter) {
-            Box(Modifier.fillMaxSize().widthIn(max = 1200.dp)) {
+            Box(Modifier.widthIn(max = 1200.dp).fillMaxSize()) {
         when {
             guestMode -> if (catalogRepository == null) ConfigurationScreen("The Vivid catalogue is temporarily unavailable.") else GuestCinemaScreen(
                 catalog = catalogRepository,
