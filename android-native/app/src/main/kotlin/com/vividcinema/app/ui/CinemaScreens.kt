@@ -127,14 +127,6 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
             TextButton(onClick = onSwitchProfile) { Text("Switch profile") }
         }
         downloadNotice?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp)) }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-            CinemaTab.entries.forEach { item ->
-                TextButton(onClick = { tab = item }) {
-                    Text(item.label, color = if (tab == item) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = if (tab == item) FontWeight.Bold else FontWeight.Normal)
-                }
-            }
-        }
         when (tab) {
             CinemaTab.HOME -> HomeContent(catalog, profile,
                 onSave = { title -> library.addToWatchLater(profile.id, title); refresh++ },
@@ -150,6 +142,16 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
             CinemaTab.DOWNLOADS -> NativeDownloadsScreen(downloads, profile.id) { uri, title -> selectedOffline = Triple(uri, title, profile.id) }
             CinemaTab.PREMIUM -> PremiumContent(premium)
             CinemaTab.PROFILE -> ProfileManagementScreen(profile, profileRepository, onProfileChanged)
+        }
+        Row(Modifier.fillMaxWidth().background(Color(0xFF111119)).navigationBarsPadding().padding(vertical = 4.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly) {
+            CinemaTab.entries.forEach { item ->
+                TextButton(onClick = { tab = item }) {
+                    Text(item.label, color = if (tab == item) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = if (tab == item) FontWeight.Bold else FontWeight.Normal,
+                        style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                }
+            }
         }
     }
     releaseSelection?.let { (title, options) ->
