@@ -12,6 +12,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -367,100 +378,218 @@ fun GuestCinemaScreen(
     onSignIn: () -> Unit,
     onCreateAccount: () -> Unit
 ) {
-    var searchMode by remember { mutableStateOf(false) }
-    var query by remember { mutableStateOf("") }
-    var titles by remember { mutableStateOf<List<CinemaTitle>>(emptyList()) }
+    var tab by remember { mutableStateOf("Home") }
+    var trending by remember { mutableStateOf<List<CinemaTitle>>(emptyList()) }
+    var movies by remember { mutableStateOf<List<CinemaTitle>>(emptyList()) }
+    var series by remember { mutableStateOf<List<CinemaTitle>>(emptyList()) }
+    var anime by remember { mutableStateOf<List<CinemaTitle>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
+    var query by remember { mutableStateOf("") }
+    var results by remember { mutableStateOf<List<CinemaTitle>>(emptyList()) }
+    var searching by remember { mutableStateOf(false) }
     var selectedTitle by remember { mutableStateOf<CinemaTitle?>(null) }
+    var details by remember { mutableStateOf<com.vividcinema.app.data.catalog.CinemaDetails?>(null) }
+    var detailLoading by remember { mutableStateOf(false) }
+    var detailError by remember { mutableStateOf<String?>(null) }
+    var season by remember { mutableStateOf(1) }
+    var episode by remember { mutableStateOf(1) }
+    var showJoinPrompt by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
-    LaunchedEffect(searchMode) {
-        if (!searchMode) {
-            loading = true
+    LaunchedEffect(catalog) {
+        loading = true
+        try {
+            trending = catalog.trending().titles
+            movies = catalog.popularMovies().titles
+            series = catalog.popularTv().titles
+            anime = catalog.anime().titles
             error = null
-            try { titles = catalog.trending().titles }
-            catch (e: Exception) { error = e.message ?: "Vivid catalogue could not load." }
-            finally { loading = false }
-        }
+        } catch (e: Exception) { error = e.message ?: "Vivid could not load the catalogue." }
+        finally { loading = false }
     }
     selectedTitle?.let { title ->
-        NativePlayerScreen(title) { selectedTitle = null }
+        if (details == null && !detailLoading) {
+            LaunchedEffect(title.id, title.mediaType) {
+                detailLoading = true; detailError = null
+                try { details = catalog.details(title) }
+                catch (e: Exception) { detailError = e.message ?: "Title details are temporarily unavailable." }
+                finally { detailLoading = false }
+            }
+        }
+        GuestTitleDetails(
+            title = title, details = details, loading = detailLoading, error = detailError,
+            season = season, episode = episode,
+            onSeason = { season = it; episode = 1 },
+            onEpisode = { episode = it },
+            onBack = { selectedTitle = null; details = null; detailError = null },
+            onPlay = { NativePlayerScreen(title, onBack = { selectedTitle = null; details = null }, initialSeason = season, initialEpisode = episode) },
+            onSave = { showJoinPrompt = true }
+        )
         return
     }
-    Column(Modifier.fillMaxSize()) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
+    Column(Modifier.fillMaxSize().background(Color(0xFF08080D))) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             Column {
-                Text("VIVID", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge)
-                Text("Browsing as Guest", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+                Text("VIVID", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge, letterSpacing = 3.sp)
+                Text("CINEMA · GUEST", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
             }
             TextButton(onClick = onSignIn) { Text("Sign in") }
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(onClick = { searchMode = false }) { Text("Discover") }
-            TextButton(onClick = { searchMode = true }) { Text("Search") }
-            TextButton(onClick = onCreateAccount) { Text("Join Vivid") }
-        }
-        if (searchMode) {
-            OutlinedTextField(
-                value = query, onValueChange = { query = it },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                label = { Text("Search movies and series") }, singleLine = true
-            )
-            Button(
-                onClick = {
-                    if (query.trim().length >= 2) scope.launch {
-                        loading = true; error = null
-                        try { titles = catalog.search(query).titles }
-                        catch (e: Exception) { error = e.message ?: "Search is temporarily unavailable." }
-                        finally { loading = false }
-                    }
-                },
-                enabled = query.trim().length >= 2,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-            ) { Text("Search") }
-        } else {
-            Text("Discover something great", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp))
-            Text("Trending this week", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 18.dp))
-        }
-        when {
-            loading -> CircularProgressIndicator(Modifier.padding(24.dp))
-            error != null -> Column(Modifier.padding(20.dp)) {
-                Text(error!!, color = MaterialTheme.colorScheme.error)
-                Button(onClick = {
+        when (tab) {
+            "Search" -> Column(Modifier.weight(1f)) {
+                OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), label = { Text("Search movies, series and anime") }, singleLine = true)
+                Button(enabled = query.trim().length >= 2 && !searching, onClick = {
                     scope.launch {
-                        loading = true
-                        try { titles = if (searchMode) catalog.search(query).titles else catalog.trending().titles; error = null }
-                        catch (e: Exception) { error = e.message ?: "Please try again." }
-                        finally { loading = false }
+                        searching = true
+                        try { results = catalog.search(query).titles; error = null }
+                        catch (e: Exception) { error = e.message ?: "Search failed." }
+                        finally { searching = false }
                     }
-                }) { Text("Try again") }
-            }
-            titles.isEmpty() -> Text("No titles found. Try another search.", modifier = Modifier.padding(20.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            else -> LazyColumn(Modifier.fillMaxSize()) {
-                items(titles, key = { it.mediaType + "-" + it.id }) { title ->
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        AsyncImage(
-                            model = title.posterUrl, contentDescription = title.title,
-                            modifier = Modifier.width(76.dp).height(112.dp).clip(RoundedCornerShape(10.dp)),
-                            contentScale = ContentScale.Crop
-                        )
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text(title.title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                            Text(listOf(title.year, title.mediaType.uppercase(), if (title.rating > 0) "★ " + String.format("%.1f", title.rating) else "").filter { it.isNotBlank() }.joinToString(" · "),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
-                            Text(title.overview.ifBlank { "Discover this title on Vivid Cinema." }, maxLines = 3, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            TextButton(onClick = { selectedTitle = title }) { Text("View and watch") }
-                        }
+                }, modifier = Modifier.padding(horizontal = 16.dp)) { Text("Search Vivid") }
+                if (searching) CircularProgressIndicator(Modifier.padding(20.dp))
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp)) }
+                LazyColumn(Modifier.weight(1f)) {
+                    items(results, key = { it.mediaType + it.id }) { title ->
+                        GuestCompactTitle(title) { selectedTitle = title; details = null }
                     }
                 }
             }
+            "Anime" -> Column(Modifier.weight(1f)) {
+                Text("Anime on Vivid", color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(18.dp))
+                Text("The vast anime collection is part of Anime Premium. Browse the catalogue; membership is required for premium playback.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 18.dp))
+                LazyColumn { items(anime, key = { it.id }) { GuestCompactTitle(it) { selectedTitle = it; details = null } } }
+            }
+            "Join" -> Column(Modifier.weight(1f).padding(24.dp), verticalArrangement = Arrangement.Center) {
+                Text("Make Vivid yours.", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
+                Text("Create a free account to keep your favourites, watchlist and viewing progress together. Anime Premium is optional.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Button(onClick = onCreateAccount, modifier = Modifier.fillMaxWidth()) { Text("Create your free account") }
+                TextButton(onClick = onSignIn) { Text("Already a member? Sign in") }
+            }
+            else -> {
+                LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 12.dp)) {
+                    if (loading) item { CircularProgressIndicator(Modifier.padding(24.dp)) }
+                    error?.let { item { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(18.dp)) } }
+                    val hero = trending.firstOrNull()
+                    if (hero != null) item {
+                        Box(Modifier.fillMaxWidth().height(390.dp)) {
+                            AsyncImage(hero.backdropUrl.ifBlank { hero.posterUrl }, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x22000000), Color(0xEE08080D), Color(0xFF08080D)))))
+                            Column(Modifier.align(androidx.compose.ui.Alignment.BottomStart).padding(22.dp)) {
+                                Text("FEATURED THIS WEEK", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium, letterSpacing = 2.sp)
+                                Text(hero.title, color = Color.White, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Black, maxLines = 2)
+                                Text(hero.overview, color = Color(0xFFE4E0E9), maxLines = 3, style = MaterialTheme.typography.bodySmall)
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Button(onClick = { selectedTitle = hero; details = null }) { Text("Explore title") }
+                                    TextButton(onClick = { showJoinPrompt = true }) { Text("＋ My List") }
+                                }
+                            }
+                        }
+                    }
+                    item { GuestPosterRail("Trending now", trending) { selectedTitle = it; details = null } }
+                    item { GuestPosterRail("Popular movies", movies) { selectedTitle = it; details = null } }
+                    item { GuestPosterRail("Series worth your time", series) { selectedTitle = it; details = null } }
+                    item { GuestPosterRail("Anime universe", anime) { selectedTitle = it; details = null } }
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth().background(Color(0xFF111119)).navigationBarsPadding().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+            listOf("Home", "Search", "Anime", "Join").forEach { item ->
+                TextButton(onClick = { tab = item }) {
+                    Text(item, color = if (tab == item) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = if (tab == item) FontWeight.Bold else FontWeight.Normal)
+                }
+            }
+        }
+    }
+    if (showJoinPrompt) AlertDialog(
+        onDismissRequest = { showJoinPrompt = false },
+        title = { Text("Keep your Vivid favourites") },
+        text = { Text("Create a free account or sign in to save this title and sync your personal library. You can keep browsing as a guest.") },
+        confirmButton = { TextButton(onClick = { showJoinPrompt = false; onCreateAccount() }) { Text("Create account") } },
+        dismissButton = { TextButton(onClick = { showJoinPrompt = false; onSignIn() }) { Text("Sign in") } }
+    )
+}
+
+@Composable
+private fun GuestPosterRail(title: String, titles: List<CinemaTitle>, onSelect: (CinemaTitle) -> Unit) {
+    Column(Modifier.padding(top = 18.dp)) {
+        Text(title, color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp))
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(horizontal = 18.dp)) {
+            items(titles.take(20), key = { it.mediaType + it.id }) { item ->
+                Column(Modifier.width(116.dp)) {
+                    AsyncImage(item.posterUrl, contentDescription = item.title, modifier = Modifier.fillMaxWidth().height(166.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
+                    Text(item.title, color = Color.White, style = MaterialTheme.typography.labelMedium, maxLines = 2, modifier = Modifier.padding(top = 5.dp))
+                    Text(item.year + " · " + item.mediaType.uppercase(), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+                    TextButton(onClick = { onSelect(item) }, contentPadding = PaddingValues(0.dp)) { Text("Details") }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GuestCompactTitle(title: CinemaTitle, onSelect: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        AsyncImage(title.posterUrl, contentDescription = title.title, modifier = Modifier.width(76.dp).height(112.dp).clip(RoundedCornerShape(9.dp)), contentScale = ContentScale.Crop)
+        Column(Modifier.weight(1f)) {
+            Text(title.title, color = Color.White, fontWeight = FontWeight.Bold)
+            Text(title.year + " · " + title.mediaType.uppercase() + " · ★ " + "%.1f".format(title.rating), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+            Text(title.overview, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = onSelect) { Text("View details") }
+        }
+    }
+}
+
+@Composable
+private fun GuestTitleDetails(
+    title: CinemaTitle,
+    details: com.vividcinema.app.data.catalog.CinemaDetails?,
+    loading: Boolean,
+    error: String?,
+    season: Int,
+    episode: Int,
+    onSeason: (Int) -> Unit,
+    onEpisode: (Int) -> Unit,
+    onBack: () -> Unit,
+    onPlay: () -> Unit,
+    onSave: () -> Unit
+) {
+    Column(Modifier.fillMaxSize().background(Color(0xFF08080D))) {
+        Box(Modifier.fillMaxWidth().height(270.dp)) {
+            AsyncImage(title.backdropUrl.ifBlank { title.posterUrl }, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x22000000), Color(0xFF08080D)))))
+            TextButton(onClick = onBack, modifier = Modifier.padding(12.dp)) { Text("‹ Back", color = Color.White) }
+        }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(title.title, color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
+            Text(title.year + " · " + title.mediaType.uppercase() + " · ★ " + "%.1f".format(title.rating), color = MaterialTheme.colorScheme.primary)
+            if (loading) CircularProgressIndicator()
+            error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            details?.let {
+                if (it.tagline.isNotBlank()) Text("“" + it.tagline + "”", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(it.genres.joinToString("  ·  "), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (it.runtimeMinutes != null) Text(it.runtimeMinutes.toString() + " min · " + it.status, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (it.creators.isNotEmpty()) Text("Created by " + it.creators.joinToString(", "), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (it.cast.isNotEmpty()) Text("Cast  ·  " + it.cast.joinToString(", "), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (title.mediaType == "tv" && it.seasons.isNotEmpty()) {
+                    Text("Choose a season", color = Color.White, fontWeight = FontWeight.Bold)
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        it.seasons.forEach { number ->
+                            androidx.compose.material3.FilterChip(selected = season == number, onClick = { onSeason(number) }, label = { Text("Season " + number) })
+                        }
+                    }
+                    Text("Episode", color = Color.White, fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        TextButton(onClick = { onEpisode((episode - 1).coerceAtLeast(1)) }) { Text("−") }
+                        Text("Episode $episode", color = Color.White)
+                        TextButton(onClick = { onEpisode((episode + 1).coerceAtMost(it.episodeCounts[season] ?: 100)) }) { Text("+") }
+                    }
+                }
+            }
+            Text(title.overview, color = Color(0xFFE4E0E9), style = MaterialTheme.typography.bodyMedium)
+            Button(onClick = onPlay, modifier = Modifier.fillMaxWidth()) { Text(if (title.mediaType == "tv") "Play S$season · E$episode" else "Play now") }
+            TextButton(onClick = onSave, modifier = Modifier.fillMaxWidth()) { Text("＋ Add to My List") }
         }
     }
 }
