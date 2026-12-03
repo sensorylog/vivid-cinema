@@ -64,20 +64,23 @@ import androidx.media3.ui.PlayerView
 import androidx.media3.ui.TrackSelectionDialogBuilder
 import com.vividcinema.app.data.download.NativeDownloadJob
 import com.vividcinema.app.data.download.NativeDownloadRepository
+import com.vividcinema.app.data.download.NativeTorrentEngine
 import kotlinx.coroutines.delay
 import java.security.MessageDigest
 import java.util.Locale
 
 @Composable
-fun NativeDownloadsScreen(repository: NativeDownloadRepository, onPlay: (String, String) -> Unit) {
+fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: String, onPlay: (String, String) -> Unit) {
     var refresh by remember { mutableIntStateOf(0) }
     val jobs = remember(refresh) { repository.jobs() }
+    val torrentJobs = remember(refresh, profileId) { repository.torrentJobs(profileId) }
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) { runCatching { repository.setDestination(uri) }; refresh++ }
     }
     LaunchedEffect(Unit) { while (true) { delay(1200); refresh++ } }
-    val completed = jobs.count { it.status == "completed" }
-    val active = jobs.count { it.status == "downloading" || it.status == "queued" }
+    val completed = jobs.count { it.status == "completed" } + torrentJobs.count { it.status == "completed" }
+    val active = jobs.count { it.status == "downloading" || it.status == "queued" } +
+        torrentJobs.count { it.status in setOf("downloading", "queued", "preparing", "verifying") }
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -100,7 +103,7 @@ fun NativeDownloadsScreen(repository: NativeDownloadRepository, onPlay: (String,
         }
         Text("Saved to " + (repository.destination()?.lastPathSegment ?: "Vivid device storage"),
             color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
-        if (jobs.isEmpty()) {
+        if (jobs.isEmpty() && torrentJobs.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Your next movie night starts here", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
@@ -109,13 +112,81 @@ fun NativeDownloadsScreen(repository: NativeDownloadRepository, onPlay: (String,
             }
         } else {
             LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(jobs, key = { it.id }) { job ->
+                items(jobs, key = { "direct-" + it.id }) { job ->
                     DownloadJobRow(job,
                         onPause = { repository.pause(job.id); refresh++ },
                         onResume = { repository.resume(job.id); refresh++ },
                         onDelete = { repository.delete(job.id); refresh++ },
                         onPlay = { job.localUri?.let { onPlay(it, job.title) } })
                 }
+                items(torrentJobs, key = { "release-" + it.id }) { job ->
+                    TorrentDownloadRow(
+                        job = job,
+                        onPause = { repository.pauseTorrent(job.id); refresh++ },
+                        onResume = { repository.resumeTorrent(job.id); refresh++ },
+                        onDelete = { repository.deleteTorrent(job.id); refresh++ },
+                        onPlay = onPlay
+                    )
+                }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun TorrentDownloadRow(
+    job: NativeTorrentEngine.TransferSnapshot,
+    onPause: () -> Unit,
+    onResume: () -> Unit,
+    onDelete: () -> Unit,
+    onPlay: (String, String) -> Unit
+) {
+    Card(shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .38f))) {
+        Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Surface(Modifier.width(54.dp).height(72.dp), shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text("V", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Black)
+                    }
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(job.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(downloadStatusLabel(job.status), style = MaterialTheme.typography.labelMedium,
+                        color = if (job.status == "failed") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (job.totalBytes > 0L) Text(formatBytes(job.downloadedBytes) + " of " + formatBytes(job.totalBytes),
+                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (job.status in setOf("downloading", "completed")) {
+                    Text("${job.progress}%", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                }
+            }
+            LinearProgressIndicator(progress = { job.progress / 100f }, modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.surfaceVariant)
+            job.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            job.files.filter { it.selected }.forEach { file ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(file.name.substringAfterLast('/'), style = MaterialTheme.typography.bodySmall, maxLines = 1)
+                        Text(formatBytes(file.downloadedBytes) + " of " + formatBytes(file.sizeBytes),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+                    }
+                    if (job.status == "completed" && file.localUri.isNotBlank() && file.downloadedBytes >= file.sizeBytes) {
+                        TextButton(onClick = { onPlay(file.localUri, job.title) }) { Text("Play") }
+                    }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                when (job.status) {
+                    "completed" -> Text("Saved on this device", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+                    "downloading", "queued", "preparing", "verifying" -> OutlinedButton(onClick = onPause) { Text("Pause") }
+                    "paused", "failed" -> Button(onClick = onResume) { Text(if (job.status == "failed") "Try again" else "Resume") }
+                }
+                Spacer(Modifier.weight(1f))
+                OutlinedButton(onClick = onDelete) { Text("Remove") }
             }
         }
     }
@@ -164,6 +235,8 @@ private fun DownloadJobRow(job: NativeDownloadJob, onPause: () -> Unit, onResume
 
 private fun downloadStatusLabel(status: String): String = when (status) {
     "queued" -> "Waiting to download"
+    "preparing" -> "Preparing your download"
+    "verifying" -> "Checking saved progress"
     "downloading" -> "Downloading"
     "paused" -> "Paused"
     "completed" -> "Ready to watch offline"
