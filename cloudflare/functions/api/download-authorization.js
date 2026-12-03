@@ -196,6 +196,9 @@ export async function onRequestPost({ request, env }) {
     }
     const snapshot = await db.collection("offlineDownloadAuthorizations").doc(contentId).get();
     const record = snapshot.exists ? snapshot.data() : null;
+    if (profileData.isKids === true && record?.kidsAllowed !== true) {
+      throw new AnimePremiumError(403, "kids-offline-not-authorized", "This title has not been approved for offline viewing on a Kids profile.");
+    }
     if (action === "list") {
       const releases = listReleaseOptions(record, contentId, now);
       if (!releases.length) throw new AnimePremiumError(404, "offline-no-releases", "No approved offline download options are available for this title.");
