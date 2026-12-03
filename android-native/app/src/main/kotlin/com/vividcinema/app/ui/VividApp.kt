@@ -136,6 +136,7 @@ fun VividApp(
         when {
             guestMode -> if (catalogRepository == null) ConfigurationScreen("The Vivid catalogue is temporarily unavailable.") else GuestCinemaScreen(
                 catalog = catalogRepository,
+                initialTitle = pendingGuestTitle,
                 onSignIn = { title -> pendingGuestTitle = title; returnToGuest = true; guestMode = false; entryChoice = "sign-in" },
                 onCreateAccount = { title -> pendingGuestTitle = title; returnToGuest = true; guestMode = false; entryChoice = "create-account" }
             )
