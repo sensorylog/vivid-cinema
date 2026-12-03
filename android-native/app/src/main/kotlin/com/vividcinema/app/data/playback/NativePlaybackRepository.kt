@@ -31,7 +31,7 @@ class NativePlaybackRepository(
     private val allowedHosts: Set<String>,
     private val http: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(12, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS)
-        .callTimeout(25, TimeUnit.SECONDS).build()
+        .callTimeout(25, TimeUnit.SECONDS).followRedirects(false).followSslRedirects(false).build()
 ) {
     fun isAllowedMediaUrl(value: String): Boolean = runCatching {
         val uri = URI(value)
@@ -46,7 +46,7 @@ class NativePlaybackRepository(
         require(mediaType == "movie" || mediaType == "tv") { "Unsupported media type." }
         if (mediaType == "tv") require((season ?: 0) > 0 && (episode ?: 0) > 0) { "Choose a valid season and episode." }
         val endpoint = URI(resolverUrl)
-        require(endpoint.scheme == "https" && !endpoint.host.isNullOrBlank()) {
+        require(endpoint.scheme == "https" && !endpoint.host.isNullOrBlank() && endpoint.userInfo == null) {
             "Native streaming is not configured yet. The secure Vivid playback resolver must be configured."
         }
         val user = auth.currentUser ?: error("Sign in again to start playback.")
