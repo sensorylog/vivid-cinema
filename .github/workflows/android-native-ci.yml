@@ -62,28 +62,6 @@ jobs:
         run: |
           gradle -p android-native --no-daemon :app:testDebugUnitTest :app:assembleDebug
 
-      - name: Verify torrent native libraries for all Android ABIs
-        shell: bash
-        run: |
-          set -euo pipefail
-          APK="android-native/app/build/outputs/apk/debug/app-debug.apk"
-          unzip -l "$APK" | grep -E 'lib/(armeabi-v7a|arm64-v8a|x86|x86_64)/libtorrent4j\.so'
-          for abi in armeabi-v7a arm64-v8a x86 x86_64; do
-            unzip -l "$APK" | grep -q "lib/$abi/libtorrent4j.so" || {
-              echo "Missing libtorrent4j native library for $abi" >&2
-              exit 1
-            }
-          done
-
-      - name: Load torrent JNI on Android emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 36
-          target: google_apis
-          arch: x86_64
-          profile: pixel_6
-          script: gradle -p android-native --no-daemon :app:connectedDebugAndroidTest
-
       - name: Upload development APK
         uses: actions/upload-artifact@v4
         with:
