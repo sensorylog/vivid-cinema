@@ -72,6 +72,8 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
     var refresh by remember { mutableStateOf(0) }
     var selectedTitle by remember { mutableStateOf<CinemaTitle?>(null) }
     var playingTitle by remember { mutableStateOf<CinemaTitle?>(null) }
+    var playbackSeason by remember { mutableStateOf(1) }
+    var playbackEpisode by remember { mutableStateOf(1) }
     var premiumGateMessage by remember { mutableStateOf<String?>(null) }
     var selectedOffline by remember { mutableStateOf<Triple<String, String, String>?>(null) }
     var downloadNotice by remember { mutableStateOf<String?>(null) }
@@ -113,14 +115,15 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
         }
     }
     playingTitle?.let { title ->
-        NativePlayerScreen(title, onBack = { playingTitle = null })
+        NativePlayerScreen(title, onBack = { playingTitle = null }, initialSeason = playbackSeason, initialEpisode = playbackEpisode)
         return
     }
     selectedTitle?.let { title ->
         CinemaTitleDetailsScreen(
             title = title, catalog = catalog,
             onBack = { selectedTitle = null },
-            onPlay = {
+            onPlay = { season, episode ->
+                playbackSeason = season; playbackEpisode = episode
                 if (title.isAnime) downloadScope.launch {
                     try {
                         if (premium.membership().active) playingTitle = title
@@ -650,7 +653,7 @@ private fun CinemaTitleDetailsScreen(
     title: CinemaTitle,
     catalog: NativeCatalogRepository,
     onBack: () -> Unit,
-    onPlay: () -> Unit,
+    onPlay: (Int, Int) -> Unit,
     onSave: () -> Unit,
     onFavorite: () -> Unit,
     onDownload: () -> Unit
@@ -698,7 +701,7 @@ private fun CinemaTitleDetailsScreen(
                 }
             }
             Text(title.overview, color = Color(0xFFE4E0E9), style = MaterialTheme.typography.bodyMedium)
-            Button(onClick = onPlay, modifier = Modifier.fillMaxWidth()) { Text(if (title.isAnime) "Unlock with Anime Premium" else if (title.mediaType == "tv") "Play S$season · E$episode" else "Play now") }
+            Button(onClick = { onPlay(season, episode) }, modifier = Modifier.fillMaxWidth()) { Text(if (title.isAnime) "Unlock with Anime Premium" else if (title.mediaType == "tv") "Play S$season · E$episode" else "Play now") }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                 TextButton(onClick = onSave) { Text("＋ Watch later") }
                 TextButton(onClick = onFavorite) { Text("♥ Favourite") }
