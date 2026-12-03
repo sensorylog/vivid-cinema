@@ -24,6 +24,18 @@ data class CinemaTitle(
     val backdropUrl: String get() = backdropPath.takeIf { it.startsWith("/") }?.let { "https://image.tmdb.org/t/p/w780" + it }.orEmpty()
 }
 data class CatalogPage(val titles: List<CinemaTitle>, val page: Int, val totalPages: Int)
+data class CinemaEpisode(
+    val id: Long,
+    val episodeNumber: Int,
+    val name: String,
+    val overview: String,
+    val stillPath: String,
+    val airDate: String,
+    val runtimeMinutes: Int?
+) {
+    val stillUrl: String get() = stillPath.takeIf { it.startsWith("/") }
+        ?.let { "https://image.tmdb.org/t/p/w300" + it }.orEmpty()
+}
 data class CinemaDetails(
     val title: CinemaTitle,
     val tagline: String,
@@ -71,6 +83,29 @@ class NativeCatalogRepository(private val apiKey: String, private val language: 
         CinemaDetails(title, root.optString("tagline"), genres, runtime, root.optString("status"), seasons, episodeCounts,
             cast, creators)
     }
+    suspend fun seasonEpisodes(title: CinemaTitle, seasonNumber: Int): List<CinemaEpisode> = withContext(Dispatchers.IO) {
+        require(title.mediaType == "tv") { "Episodes are only available for TV series." }
+        require(seasonNumber >= 0) { "Choose a valid season." }
+        val root = getJson("tv/${title.id}/season/$seasonNumber")
+        val items = root.optJSONArray("episodes")
+        buildList {
+            if (items != null) for (index in 0 until items.length()) {
+                val item = items.optJSONObject(index) ?: continue
+                val number = item.optInt("episode_number", 0)
+                if (number <= 0) continue
+                add(CinemaEpisode(
+                    id = item.optLong("id"),
+                    episodeNumber = number,
+                    name = item.optString("name").ifBlank { "Episode $number" },
+                    overview = item.optString("overview"),
+                    stillPath = item.optString("still_path"),
+                    airDate = item.optString("air_date"),
+                    runtimeMinutes = item.optInt("runtime").takeIf { it > 0 }
+                ))
+            }
+        }.sortedBy { it.episodeNumber }
+    }
+
     suspend fun discover(
         mediaType: String,
         page: Int = 1,
