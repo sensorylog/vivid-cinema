@@ -71,7 +71,7 @@ object FirebaseBootstrap {
                 val appCheck = FirebaseAppCheck.getInstance(app)
                 appCheck.installAppCheckProviderFactory(providerFactory)
                 val auth = FirebaseAuth.getInstance(app)
-                val authRepository = FirebaseAuthRepository(auth)
+                val authRepository = FirebaseAuthRepository(auth, firestore)
                 val firestore = FirebaseFirestore.getInstance(app)
                 val profileRepository = NativeProfileRepository(authRepository, ProfileSessionStore(context), firestore, appCheck)
                 val catalogRepository = NativeCatalogRepository(BuildConfig.TMDB_API_KEY)
