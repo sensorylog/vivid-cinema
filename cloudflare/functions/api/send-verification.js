@@ -74,11 +74,18 @@ export async function onRequestPost({ request, env }) {
       const token = request.headers.get("X-Firebase-AppCheck") || "";
       const expectedAppId = String(env.VIVID_ANDROID_FIREBASE_APP_ID || "");
       if (!token || !expectedAppId) throw new AnimePremiumError(403, "native-app-check-required", "This Android app is not registered for secure Vivid access yet.");
-      const appClaims = await verifyAppCheckToken(token);
-      if (appClaims.sub !== expectedAppId) throw new AnimePremiumError(403, "native-app-check-app-mismatch", "This Android app could not be verified.");
+      try {
+        const appClaims = await verifyAppCheckToken(token);
+        if (appClaims.sub !== expectedAppId) throw new AnimePremiumError(403, "native-app-check-app-mismatch", "This Android app could not be verified.");
+      } catch (error) {
+        if (error instanceof AnimePremiumError) throw error;
+        throw new AnimePremiumError(403, "native-app-check-invalid", "This Android app could not be verified.");
+      }
     }
     const { db, projectId, serviceAccount } = getPremiumServices(env);
-    const claims = await verifyFirebaseIdToken(match[1], projectId, serviceAccount);
+    let claims;
+    try { claims = await verifyFirebaseIdToken(match[1], projectId, serviceAccount); }
+    catch (error) { throw new AnimePremiumError(401, error?.code || "invalid-id-token", "Your Vivid sign-in needs refreshing. Please sign in again."); }
     if (claims.firebase?.sign_in_provider !== "password") {
       throw new AnimePremiumError(403, "password-account-required", "Email verification is only available for email-and-password accounts.");
     }
