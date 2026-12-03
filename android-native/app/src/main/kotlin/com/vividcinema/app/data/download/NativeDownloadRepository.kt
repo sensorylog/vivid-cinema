@@ -1,0 +1,294 @@
+package com.vividcinema.app.data.download
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.ContentValues
+import android.content.Context
+import android.net.Uri
+import android.os.Build
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.provider.DocumentsContract
+import androidx.core.app.NotificationCompat
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.Data
+import androidx.work.ForegroundInfo
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.ensureActive
+import org.json.JSONObject
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.KeyStore
+import java.security.MessageDigest
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+import kotlin.coroutines.coroutineContext
+
+data class AuthorizedDownloadSource(
+    val contentId: String, val title: String, val fileName: String, val url: String,
+    val allowedHosts: Set<String>, val explicitlyAuthorizedForOffline: Boolean,
+    val expiresAtEpochMs: Long? = null, val expectedSha256: String? = null,
+    val headers: Map<String, String> = emptyMap(), val destinationTreeUri: String? = null
+)
+
+data class NativeDownloadJob(
+    val id: String, val contentId: String, val title: String, val fileName: String,
+    val host: String, val status: String, val downloadedBytes: Long, val totalBytes: Long,
+    val error: String?, val localUri: String?, val updatedAt: Long
+) {
+    val progress: Int get() = if (totalBytes > 0) ((downloadedBytes * 100) / totalBytes).toInt().coerceIn(0, 100) else 0
+}
+
+class NativeDownloadRepository(private val context: Context) {
+    private val db = DownloadDb(context)
+    private val secrets = EncryptedDownloadSources(context)
+    private val work = WorkManager.getInstance(context)
+
+    suspend fun enqueue(source: AuthorizedDownloadSource): String {
+        require(source.explicitlyAuthorizedForOffline) { "This provider has not authorized offline downloads." }
+        require(source.contentId.isNotBlank() && source.title.isNotBlank()) { "Download content identity is missing." }
+        require(source.url.startsWith("https://", true)) { "Only HTTPS download sources are supported." }
+        val host = URL(source.url).host.lowercase()
+        val allowed = source.allowedHosts.map { it.lowercase() }.toSet()
+        require(host in allowed && allowed.isNotEmpty()) { "The download host is not on the source allowlist." }
+        require(source.expiresAtEpochMs == null || source.expiresAtEpochMs > System.currentTimeMillis()) { "This download link has expired. Request a fresh authorized source." }
+        require(source.headers.keys.all { it.lowercase() in setOf("authorization", "referer", "origin", "user-agent") }) { "The source supplied an unsupported request header." }
+        require(source.fileName.isNotBlank() && source.fileName.length <= 180 && !source.fileName.contains('/') && !source.fileName.contains('\\')) { "Invalid download filename." }
+        val id = java.util.UUID.randomUUID().toString()
+        secrets.write(id, source)
+        db.upsert(NativeDownloadJob(id, source.contentId, source.title, source.fileName, host, "queued", 0, 0, null, null, System.currentTimeMillis()))
+        schedule(id)
+        return id
+    }
+
+    fun jobs(): List<NativeDownloadJob> = db.all()
+    fun setDestination(treeUri: Uri) {
+        context.contentResolver.takePersistableUriPermission(treeUri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        context.getSharedPreferences("native-downloads", Context.MODE_PRIVATE).edit().putString("destination_tree", treeUri.toString()).apply()
+    }
+    fun destination(): Uri? = context.getSharedPreferences("native-downloads", Context.MODE_PRIVATE).getString("destination_tree", null)?.let(Uri::parse)
+    fun usePrivateStorage() { context.getSharedPreferences("native-downloads", Context.MODE_PRIVATE).edit().remove("destination_tree").apply() }
+
+    fun pause(id: String) { work.cancelUniqueWork(workName(id)); db.updateStatus(id, "paused", null) }
+    fun resume(id: String) {
+        val job = db.find(id) ?: return
+        if (job.status == "completed") return
+        schedule(id)
+        db.updateStatus(id, "queued", null)
+    }
+    fun cancel(id: String) {
+        work.cancelUniqueWork(workName(id))
+        File(context.filesDir, "download-parts/" + id + ".part").delete()
+        secrets.delete(id)
+        db.updateStatus(id, "cancelled", null)
+    }
+    fun delete(id: String) {
+        work.cancelUniqueWork(workName(id))
+        val job = db.find(id)
+        File(context.filesDir, "download-parts/" + id + ".part").delete()
+        job?.localUri?.let { runCatching { context.contentResolver.delete(Uri.parse(it), null, null) } }
+        secrets.delete(id)
+        db.delete(id)
+    }
+    private fun schedule(id: String) {
+        val request = OneTimeWorkRequestBuilder<AuthorizedFileDownloadWorker>()
+            .setInputData(Data.Builder().putString(AuthorizedFileDownloadWorker.KEY_JOB_ID, id).build())
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .addTag("vivid-download").build()
+        work.enqueueUniqueWork(workName(id), androidx.work.ExistingWorkPolicy.REPLACE, request)
+    }
+    private fun workName(id: String) = "vivid-download-" + id
+    internal fun database() = db
+    internal fun source(id: String) = secrets.read(id)
+    internal fun part(id: String) = File(context.filesDir, "download-parts/" + id + ".part")
+
+    internal fun complete(id: String, source: AuthorizedDownloadSource, part: File): String {
+        val uri = source.destinationTreeUri?.let { tree ->
+            val treeUri = Uri.parse(tree)
+            val parentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, DocumentsContract.getTreeDocumentId(treeUri))
+            val mime = when (part.extension.lowercase()) { "mp4" -> "video/mp4"; "mkv" -> "video/x-matroska"; "webm" -> "video/webm"; else -> "application/octet-stream" }
+            val created = DocumentsContract.createDocument(context.contentResolver, parentUri, mime, source.fileName)
+                ?: throw IllegalStateException("Could not create the file in the selected folder.")
+            context.contentResolver.openOutputStream(created, "w")?.use { output -> FileInputStream(part).use { it.copyTo(output, 1024 * 1024) } }
+                ?: throw IllegalStateException("The selected folder is no longer writable.")
+            created.toString()
+        } ?: run {
+            val dir = File(context.filesDir, "offline").apply { mkdirs() }
+            val target = File(dir, source.fileName)
+            if (target.exists()) target.delete()
+            if (!part.renameTo(target)) FileInputStream(part).use { input -> FileOutputStream(target).use { input.copyTo(it, 1024 * 1024) } }
+            target.toURI().toString()
+        }
+        part.delete()
+        secrets.delete(id)
+        return uri
+    }
+}
+
+class AuthorizedFileDownloadWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    companion object { const val KEY_JOB_ID = "job_id"; private const val CHANNEL = "vivid_downloads" }
+    private val repository = NativeDownloadRepository(context)
+    private val db = repository.database()
+
+    override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
+        val id = inputData.getString(KEY_JOB_ID) ?: return@withContext Result.failure()
+        try {
+            val source = repository.source(id) ?: return@withContext Result.failure()
+            if (source.expiresAtEpochMs != null && source.expiresAtEpochMs <= System.currentTimeMillis()) {
+                db.updateStatus(id, "failed", "The authorized download link expired. Request a fresh source.")
+                return@withContext Result.failure()
+            }
+            val part = repository.part(id).apply { parentFile?.mkdirs() }
+            val connection = openAuthorizedConnection(source, part.length())
+            try {
+                val code = connection.responseCode
+                if (code !in 200..299) throw IllegalStateException("Download server returned HTTP " + code + ".")
+                val append = part.length() > 0 && code == HttpURLConnection.HTTP_PARTIAL
+                if (part.length() > 0 && !append) part.delete()
+                val total = (if (append) part.length() else 0L) + connection.contentLengthLong.coerceAtLeast(0)
+                db.updateProgress(id, part.length(), total, "downloading")
+                setForeground(createForeground(id, "Downloading " + source.title, 0))
+                connection.inputStream.use { input ->
+                    FileOutputStream(part, append).use { output ->
+                        val buffer = ByteArray(128 * 1024)
+                        var lastPublish = 0L
+                        while (true) {
+                            coroutineContext.ensureActive()
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            output.write(buffer, 0, count)
+                            val now = System.currentTimeMillis()
+                            if (now - lastPublish > 700) {
+                                val bytes = part.length()
+                                db.updateProgress(id, bytes, total, "downloading")
+                                setForeground(createForeground(id, "Downloading " + source.title, if (total > 0) (bytes * 100 / total).toInt() else 0))
+                                lastPublish = now
+                            }
+                        }
+                        output.fd.sync()
+                    }
+                }
+                if (source.expectedSha256 != null && !sha256(part).equals(source.expectedSha256, true)) {
+                    throw IllegalStateException("Download integrity check failed (SHA-256 mismatch).")
+                }
+                val finalUri = repository.complete(id, source, part)
+                db.updateCompleted(id, finalUri, part.length())
+                setForeground(createForeground(id, "Download complete: " + source.title, 100))
+            } finally { connection.disconnect() }
+            Result.success()
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            db.updateStatus(id, "paused", null)
+            throw cancelled
+        } catch (error: Exception) {
+            db.updateStatus(id, "failed", error.message ?: "Download failed.")
+            Result.failure()
+        }
+    }
+
+    private fun openAuthorizedConnection(source: AuthorizedDownloadSource, offset: Long): HttpURLConnection {
+        var current = URL(source.url)
+        repeat(6) { hop ->
+            require(current.protocol == "https" && current.host.lowercase() in source.allowedHosts.map { it.lowercase() }) {
+                "Download redirected outside its HTTPS host allowlist."
+            }
+            val connection = (current.openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = false; connectTimeout = 20_000; readTimeout = 30_000
+                setRequestProperty("Accept-Encoding", "identity")
+                source.headers.forEach { (name, value) -> setRequestProperty(name, value) }
+                if (offset > 0) setRequestProperty("Range", "bytes=" + offset + "-")
+            }
+            connection.connect()
+            if (connection.responseCode in setOf(301, 302, 303, 307, 308)) {
+                val location = connection.getHeaderField("Location") ?: throw IllegalStateException("Download redirect had no destination.")
+                val next = URL(current, location)
+                connection.disconnect()
+                current = next
+                if (hop == 5) throw IllegalStateException("Too many download redirects.")
+            } else return connection
+        }
+        throw IllegalStateException("Could not establish the authorized download connection.")
+    }
+
+    private fun createForeground(id: String, text: String, progress: Int): ForegroundInfo {
+        val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(NotificationChannel(CHANNEL, "Vivid downloads", NotificationManager.IMPORTANCE_LOW))
+        val notification = NotificationCompat.Builder(applicationContext, CHANNEL)
+            .setSmallIcon(android.R.drawable.stat_sys_download).setContentTitle("Vivid Cinema").setContentText(text)
+            .setOngoing(progress < 100).setOnlyAlertOnce(true).setProgress(100, progress, progress == 0).build()
+        return ForegroundInfo(id.hashCode(), notification)
+    }
+    private fun sha256(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        FileInputStream(file).use { input -> val buffer = ByteArray(128 * 1024); while (true) { val n = input.read(buffer); if (n < 0) break; digest.update(buffer, 0, n) } }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+}
+
+private class DownloadDb(context: Context) : android.database.sqlite.SQLiteOpenHelper(context, "vivid-downloads.db", null, 1) {
+    override fun onCreate(db: android.database.sqlite.SQLiteDatabase) {
+        db.execSQL("CREATE TABLE jobs (id TEXT PRIMARY KEY, content_id TEXT NOT NULL, title TEXT NOT NULL, file_name TEXT NOT NULL, host TEXT NOT NULL, status TEXT NOT NULL, downloaded INTEGER NOT NULL, total INTEGER NOT NULL, error TEXT, local_uri TEXT, updated_at INTEGER NOT NULL)")
+    }
+    override fun onUpgrade(db: android.database.sqlite.SQLiteDatabase, oldVersion: Int, newVersion: Int) {}
+    fun upsert(job: NativeDownloadJob) {
+        val values = ContentValues().apply {
+            put("id", job.id); put("content_id", job.contentId); put("title", job.title); put("file_name", job.fileName)
+            put("host", job.host); put("status", job.status); put("downloaded", job.downloadedBytes); put("total", job.totalBytes)
+            put("error", job.error); put("local_uri", job.localUri); put("updated_at", job.updatedAt)
+        }
+        writableDatabase.insertWithOnConflict("jobs", null, values, android.database.sqlite.SQLiteDatabase.CONFLICT_REPLACE)
+    }
+    fun find(id: String): NativeDownloadJob? = readableDatabase.rawQuery("SELECT * FROM jobs WHERE id=?", arrayOf(id)).use { if (it.moveToFirst()) read(it) else null }
+    fun all(): List<NativeDownloadJob> = readableDatabase.rawQuery("SELECT * FROM jobs ORDER BY updated_at DESC", null).use { rows -> buildList { while (rows.moveToNext()) add(read(rows)) } }
+    fun updateStatus(id: String, status: String, error: String?) { writableDatabase.execSQL("UPDATE jobs SET status=?, error=?, updated_at=? WHERE id=?", arrayOf(status, error, System.currentTimeMillis(), id)) }
+    fun updateProgress(id: String, bytes: Long, total: Long, status: String) { writableDatabase.execSQL("UPDATE jobs SET downloaded=?, total=?, status=?, error=NULL, updated_at=? WHERE id=?", arrayOf(bytes, total, status, System.currentTimeMillis(), id)) }
+    fun updateCompleted(id: String, uri: String, bytes: Long) { writableDatabase.execSQL("UPDATE jobs SET downloaded=?, total=?, status='completed', local_uri=?, error=NULL, updated_at=? WHERE id=?", arrayOf(bytes, bytes, uri, System.currentTimeMillis(), id)) }
+    fun delete(id: String) { writableDatabase.delete("jobs", "id=?", arrayOf(id)) }
+    private fun read(c: android.database.Cursor) = NativeDownloadJob(c.getString(0), c.getString(1), c.getString(2), c.getString(3), c.getString(4), c.getString(5), c.getLong(6), c.getLong(7), c.getString(8), c.getString(9), c.getLong(10))
+}
+
+private class EncryptedDownloadSources(private val context: Context) {
+    private val dir get() = File(context.filesDir, "download-source-secrets").apply { mkdirs() }
+    fun write(id: String, source: AuthorizedDownloadSource) {
+        val json = JSONObject().apply {
+            put("contentId", source.contentId); put("title", source.title); put("fileName", source.fileName); put("url", source.url)
+            put("allowedHosts", source.allowedHosts.joinToString(",")); put("authorized", source.explicitlyAuthorizedForOffline)
+            put("expiresAt", source.expiresAtEpochMs ?: JSONObject.NULL); put("sha256", source.expectedSha256 ?: JSONObject.NULL)
+            put("destination", source.destinationTreeUri ?: JSONObject.NULL); put("headers", JSONObject(source.headers))
+        }.toString().toByteArray()
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key()) }
+        val encrypted = cipher.doFinal(json)
+        FileOutputStream(File(dir, id + ".bin")).use { it.write(cipher.iv); it.write(encrypted); it.fd.sync() }
+    }
+    fun read(id: String): AuthorizedDownloadSource? = runCatching {
+        val bytes = File(dir, id + ".bin").readBytes()
+        val iv = bytes.copyOfRange(0, 12)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, iv)) }
+        val json = JSONObject(String(cipher.doFinal(bytes.copyOfRange(12, bytes.size))))
+        AuthorizedDownloadSource(json.getString("contentId"), json.getString("title"), json.getString("fileName"), json.getString("url"),
+            json.getString("allowedHosts").split(",").filter { it.isNotBlank() }.toSet(), json.getBoolean("authorized"),
+            if (json.isNull("expiresAt")) null else json.getLong("expiresAt"),
+            if (json.isNull("sha256")) null else json.getString("sha256"),
+            json.getJSONObject("headers").let { h -> h.keys().asSequence().associateWith { h.getString(it) } },
+            if (json.isNull("destination")) null else json.getString("destination"))
+    }.getOrNull()
+    fun delete(id: String) { File(dir, id + ".bin").delete() }
+    private fun key(): SecretKey {
+        val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        (store.getKey("vivid_download_source_key", null) as? SecretKey)?.let { return it }
+        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+        generator.init(KeyGenParameterSpec.Builder("vivid_download_source_key", KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).setRandomizedEncryptionRequired(true).build())
+        return generator.generateKey()
+    }
+}
