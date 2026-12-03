@@ -60,7 +60,7 @@ jobs:
 
       - name: Run native unit tests and assemble development APK
         run: |
-          gradle -p android-native --no-daemon :app:testDebugUnitTest :app:assembleDebug
+          gradle -p android-native --no-daemon :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:assembleDebugAndroidTest :app:assembleDebug
 
       - name: Upload development APK
         uses: actions/upload-artifact@v4
