@@ -47,7 +47,8 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         val name: String,
         val sizeBytes: Long,
         val downloadedBytes: Long,
-        val selected: Boolean
+        val selected: Boolean,
+        val localUri: String
     )
 
     data class TransferSnapshot(
@@ -243,12 +244,16 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                     val storage = info.files()
                     val progress = handle.fileProgress()
                     (0 until storage.numFiles()).map { index ->
+                        val relativePath = safeDisplayPath(storage.filePath(index))
+                        val localFile = File(record.directory, relativePath).canonicalFile
+                        val safeLocalFile = localFile.takeIf { it.toPath().startsWith(record.directory.canonicalFile.toPath()) }
                         FileSnapshot(
                             index = index,
-                            name = safeDisplayPath(storage.filePath(index)),
+                            name = relativePath,
                             sizeBytes = storage.fileSize(index),
                             downloadedBytes = progress.getOrElse(index) { 0L },
-                            selected = record.selectedIndices?.contains(index) ?: false
+                            selected = record.selectedIndices?.contains(index) ?: false,
+                            localUri = safeLocalFile?.toURI()?.toString().orEmpty()
                         )
                     }
                 }
