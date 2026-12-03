@@ -149,12 +149,17 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         start()
         pending.forEach { record ->
             runCatching {
-                val torrentFile = File(record.directory, "metadata.torrent")
-                val resumeFile = File(record.directory, "fast-resume.dat")
-                if (torrentFile.isFile && resumeFile.isFile && resumeFile.length() > 0) {
-                    session.download(TorrentInfo(torrentFile), record.directory, resumeFile, null, null, torrent_flags_t())
-                } else {
-                    session.download(record.magnetUri, record.directory, torrent_flags_t())
+                val torrentFile = decryptToTemporary(record, "metadata.torrent.enc", "metadata.torrent")
+                val resumeFile = decryptToTemporary(record, "fast-resume.enc", "fast-resume.dat")
+                try {
+                    if (torrentFile?.isFile == true && resumeFile?.isFile == true && resumeFile.length() > 0) {
+                        session.download(TorrentInfo(torrentFile), record.directory, resumeFile, null, null, torrent_flags_t())
+                    } else {
+                        session.download(record.magnetUri, record.directory, torrent_flags_t())
+                    }
+                } finally {
+                    torrentFile?.delete()
+                    resumeFile?.delete()
                 }
                 synchronized(lock) {
                     record.status = "verifying"
@@ -307,12 +312,17 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         if (handle != null) {
             handle.resume()
         } else {
-            val torrentFile = File(record.directory, "metadata.torrent")
-            val resumeFile = File(record.directory, "fast-resume.dat")
-            if (torrentFile.isFile && resumeFile.isFile && resumeFile.length() > 0) {
-                session.download(TorrentInfo(torrentFile), record.directory, resumeFile, null, null, torrent_flags_t())
-            } else {
-                session.download(record.magnetUri, record.directory, torrent_flags_t())
+            val torrentFile = decryptToTemporary(record, "metadata.torrent.enc", "metadata.torrent")
+            val resumeFile = decryptToTemporary(record, "fast-resume.enc", "fast-resume.dat")
+            try {
+                if (torrentFile?.isFile == true && resumeFile?.isFile == true && resumeFile.length() > 0) {
+                    session.download(TorrentInfo(torrentFile), record.directory, resumeFile, null, null, torrent_flags_t())
+                } else {
+                    session.download(record.magnetUri, record.directory, torrent_flags_t())
+                }
+            } finally {
+                torrentFile?.delete()
+                resumeFile?.delete()
             }
         }
         synchronized(lock) {
@@ -546,6 +556,16 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         }
         cipher.doFinal(bytes.copyOfRange(12, bytes.size))
     }.getOrNull()
+
+    private fun decryptToTemporary(record: TransferRecord, encryptedName: String, temporaryName: String): File? {
+        val encrypted = File(record.directory, encryptedName)
+        if (!encrypted.isFile) return null
+        val plain = readEncrypted(encrypted) ?: return null
+        val temporary = File(record.directory, temporaryName)
+        FileOutputStream(temporary).use { output -> output.write(plain); output.fd.sync() }
+        plain.fill(0)
+        return temporary
+    }
 
     private fun writeAtomically(target: File, bytes: ByteArray) {
         val temporary = File(target.parentFile, target.name + ".tmp")
