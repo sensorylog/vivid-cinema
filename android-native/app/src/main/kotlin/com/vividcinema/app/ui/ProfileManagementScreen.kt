@@ -43,6 +43,8 @@ fun ProfileManagementScreen(activeProfile: NativeProfile, repository: NativeProf
     var avatarId by remember { mutableStateOf("aurora") }
     var kids by remember { mutableStateOf(false) }
     var ageBand by remember { mutableStateOf("older") }
+    var kidsSearchEnabled by remember { mutableStateOf(true) }
+    var kidsAutoplayEnabled by remember { mutableStateOf(true) }
     var newPin by remember { mutableStateOf("") }
     var currentPin by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
@@ -56,7 +58,8 @@ fun ProfileManagementScreen(activeProfile: NativeProfile, repository: NativeProf
         Text("Manage profiles", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Text("Changes are saved to your Vivid account. Kids Mode and parent PIN rules are enforced by the server.",
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (activeProfile.isOwner && profiles.size < 5) {
+        if (activeProfile.isKids) Text("Kids profiles can view their own profile settings but cannot manage household profiles.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (!activeProfile.isKids && activeProfile.isOwner && profiles.size < 5) {
             Button(onClick = { selected = null; action = ProfileAction.CREATE; name = ""; avatarId = "aurora"; kids = false; error = null }) {
                 Text("＋ Add profile")
             }
@@ -67,7 +70,7 @@ fun ProfileManagementScreen(activeProfile: NativeProfile, repository: NativeProf
                 Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                     Text(profile.name + if (profile.isKids) " · Kids" else if (profile.isOwner) " · Main" else "",
                         style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (!activeProfile.isKids) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         TextButton(onClick = { selected = profile; name = profile.name; avatarId = profile.avatarId; action = ProfileAction.EDIT; error = null }) { Text("Edit") }
                         TextButton(onClick = { selected = profile; currentPin = ""; newPin = ""; action = if (profile.hasPin) ProfileAction.PIN else ProfileAction.PIN; error = null }) { Text(if (profile.hasPin) "Change PIN" else "Set PIN") }
                         if (profile.hasPin) TextButton(onClick = { selected = profile; currentPin = ""; action = ProfileAction.REMOVE_PIN; error = null }) { Text("Remove PIN") }
@@ -76,7 +79,7 @@ fun ProfileManagementScreen(activeProfile: NativeProfile, repository: NativeProf
                 }
             }
         }
-        TextButton(onClick = onProfilesChanged) { Text("Refresh profile") }
+        TextButton(onClick = { scope.launch { runCatching { reload() }.onFailure { error = it.message }; onProfilesChanged() } }) { Text("Refresh profiles") }
     }
 
     if (action != null) {
@@ -115,6 +118,22 @@ fun ProfileManagementScreen(activeProfile: NativeProfile, repository: NativeProf
                         ProfileAction.EDIT -> {
                             OutlinedTextField(name, { name = it }, label = { Text("Profile name") }, singleLine = true)
                             OutlinedTextField(avatarId, { avatarId = it }, label = { Text("Avatar ID") }, singleLine = true)
+                            if (target?.isKids == true && activeProfile.isOwner) {
+                                Text("Age band")
+                                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    listOf("little", "younger", "older", "teens").forEach { band ->
+                                        TextButton(onClick = { ageBand = band }) { Text(if (ageBand == band) "✓ " + band else band) }
+                                    }
+                                }
+                                Row {
+                                    Checkbox(kidsSearchEnabled, { kidsSearchEnabled = it })
+                                    Text("Allow search", modifier = Modifier.padding(top = 12.dp))
+                                }
+                                Row {
+                                    Checkbox(kidsAutoplayEnabled, { kidsAutoplayEnabled = it })
+                                    Text("Allow autoplay", modifier = Modifier.padding(top = 12.dp))
+                                }
+                            }
                         }
                         ProfileAction.PIN -> {
                             if (target?.hasPin == true) OutlinedTextField(currentPin, { if (it.length <= 4 && it.all(Char::isDigit)) currentPin = it }, label = { Text("Current PIN") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), singleLine = true)
@@ -142,7 +161,10 @@ fun ProfileManagementScreen(activeProfile: NativeProfile, repository: NativeProf
                         try {
                             when (action) {
                                 ProfileAction.CREATE -> repository.createProfile(name, avatarId, kids, ageBand)
-                                ProfileAction.EDIT -> target?.let { repository.updateProfile(it, name, avatarId) }
+                                ProfileAction.EDIT -> target?.let { repository.updateProfile(it, name, avatarId,
+                                    kidsAgeBand = if (it.isKids && activeProfile.isOwner) ageBand else null,
+                                    kidsSearchEnabled = if (it.isKids && activeProfile.isOwner) kidsSearchEnabled else null,
+                                    kidsAutoplayEnabled = if (it.isKids && activeProfile.isOwner) kidsAutoplayEnabled else null) }
                                 ProfileAction.PIN -> target?.let { repository.setPin(it, newPin, currentPin.takeIf { it.isNotBlank() }) }
                                 ProfileAction.REMOVE_PIN -> target?.let { repository.removePin(it, currentPin) }
                                 ProfileAction.DELETE -> target?.let { repository.deleteProfile(it.id) }
