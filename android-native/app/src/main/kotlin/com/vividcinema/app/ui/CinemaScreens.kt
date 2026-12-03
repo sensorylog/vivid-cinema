@@ -75,7 +75,7 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
     premium: NativePremiumRepository, downloads: NativeDownloadRepository, profileRepository: NativeProfileRepository,
     initialResume: GuestResumeState? = null,
     onSwitchProfile: () -> Unit, onSignOut: () -> Unit, onProfileChanged: () -> Unit) {
-    var tab by remember(initialResume?.tab) { mutableStateOf(when (initialResume?.tab) { "Search" -> CinemaTab.SEARCH; "Anime", "Premium" -> CinemaTab.PREMIUM; else -> CinemaTab.HOME }) }
+    var tab by remember(initialResume?.tab) { mutableStateOf(when (initialResume?.tab) { "Browse", "Discover" -> CinemaTab.BROWSE; "For You" -> CinemaTab.FOR_YOU; "News" -> CinemaTab.NEWS; "Search" -> CinemaTab.SEARCH; "Library", "My Vivid" -> CinemaTab.LIBRARY; "Downloads" -> CinemaTab.DOWNLOADS; "Anime", "Premium" -> CinemaTab.PREMIUM; "Profile" -> CinemaTab.PROFILE; else -> CinemaTab.HOME }) }
     var refresh by remember { mutableStateOf(0) }
     var selectedTitle by remember(initialResume?.title) { mutableStateOf<CinemaTitle?>(initialResume?.title) }
     var playingTitle by remember { mutableStateOf<CinemaTitle?>(null) }
