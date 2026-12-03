@@ -46,6 +46,8 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         val displayTitle: String,
         val magnetUri: String,
         val explicitlyAuthorizedForOffline: Boolean,
+        val authorizationGrant: String? = null,
+        val authorizationExpiresAtEpochMs: Long = 0L,
         val selectedFileIndices: Set<Int>? = null
     )
 
@@ -178,8 +180,9 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
 
     @Synchronized
     fun enqueue(source: AuthorizedTransferSource): String {
-        require(source.explicitlyAuthorizedForOffline) {
-            "This title is not authorized for offline download."
+        require(source.explicitlyAuthorizedForOffline && !source.authorizationGrant.isNullOrBlank() &&
+            source.authorizationExpiresAtEpochMs > System.currentTimeMillis()) {
+            "A current server-verified offline permission is required."
         }
         require(source.profileId.isNotBlank() && source.contentId.isNotBlank() && source.displayTitle.isNotBlank()) {
             "Download profile or title information is incomplete."
