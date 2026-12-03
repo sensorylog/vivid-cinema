@@ -1,17 +1,25 @@
 package com.vividcinema.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -32,6 +40,15 @@ import com.vividcinema.app.data.profile.NativeProfile
 import com.vividcinema.app.data.profile.NativeProfileRepository
 import kotlinx.coroutines.launch
 
+private val PROFILE_AVATAR_IDS = listOf("aurora", "ember", "nebula", "eclipse", "nova", "prism", "orbit", "titan", "ripple", "halo", "flux", "onyx", "solstice", "comet", "vortex", "lumen")
+private val KIDS_GENRES = listOf(
+    "Action" to 28, "Adventure" to 12, "Animation" to 16, "Comedy" to 35,
+    "Crime" to 80, "Documentary" to 99, "Drama" to 18, "Family" to 10751,
+    "Fantasy" to 14, "History" to 36, "Horror" to 27, "Music" to 10402,
+    "Mystery" to 9648, "Romance" to 10749, "Science fiction" to 878,
+    "TV movie" to 10770, "Thriller" to 53, "War" to 10752, "Western" to 37
+)
+
 private enum class ProfileAction { CREATE, EDIT, PIN, REMOVE_PIN, DELETE }
 
 @Composable
@@ -45,13 +62,31 @@ fun ProfileManagementScreen(activeProfile: NativeProfile, repository: NativeProf
     var ageBand by remember { mutableStateOf("older") }
     var kidsSearchEnabled by remember { mutableStateOf(true) }
     var kidsAutoplayEnabled by remember { mutableStateOf(true) }
+    var blockedGenreIds by remember { mutableStateOf(setOf(27, 53, 80, 10752)) }
+    var blockedTitlesText by remember { mutableStateOf("") }
+    var allowUnrated by remember { mutableStateOf(false) }
+    var movieRatingLimit by remember { mutableStateOf("PG") }
+    var tvRatingLimit by remember { mutableStateOf("TV-PG") }
     var newPin by remember { mutableStateOf("") }
     var currentPin by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
-    suspend fun reload() { profiles = repository.fetchProfiles() }
+    fun applyAgeBand(band: String) {
+        ageBand = band
+        val limits = when (band) {
+            "little" -> "G" to "TV-Y"
+            "younger" -> "PG" to "TV-Y7"
+            "older" -> "PG" to "TV-PG"
+            else -> "PG-13" to "TV-14"
+        }
+        movieRatingLimit = limits.first
+        tvRatingLimit = limits.second
+        allowUnrated = false
+    }
+
+    suspend fun reload() { profiles = repository.fetchProfiles(forceRefresh = true) }
     LaunchedEffect(activeProfile.id) { runCatching { reload() }.onFailure { error = it.message } }
 
     Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -60,7 +95,7 @@ fun ProfileManagementScreen(activeProfile: NativeProfile, repository: NativeProf
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (activeProfile.isKids) Text("Kids profiles can view their own profile settings but cannot manage household profiles.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (!activeProfile.isKids && activeProfile.isOwner && profiles.size < 5) {
-            Button(onClick = { selected = null; action = ProfileAction.CREATE; name = ""; avatarId = "aurora"; kids = false; ageBand = "older"; kidsSearchEnabled = true; kidsAutoplayEnabled = true; error = null }) {
+            Button(onClick = { selected = null; action = ProfileAction.CREATE; name = ""; avatarId = "aurora"; kids = false; ageBand = "older"; kidsSearchEnabled = true; kidsAutoplayEnabled = true; blockedGenreIds = setOf(27, 53, 80, 10752); blockedTitlesText = ""; allowUnrated = false; movieRatingLimit = "PG"; tvRatingLimit = "TV-PG"; error = null }) {
                 Text("＋ Add profile")
             }
         }
@@ -78,6 +113,12 @@ fun ProfileManagementScreen(activeProfile: NativeProfile, repository: NativeProf
                             ageBand = profile.kidsAgeBand.ifBlank { "older" }
                             kidsSearchEnabled = profile.kidsSearchEnabled
                             kidsAutoplayEnabled = profile.kidsAutoplayEnabled
+                            blockedGenreIds = profile.blockedGenreIds.toSet()
+                            blockedTitlesText = profile.blockedTitles.joinToString(", ")
+                            allowUnrated = profile.allowUnrated
+                            movieRatingLimit = profile.movieRatingLimit
+                            tvRatingLimit = profile.tvRatingLimit
+                            kids = profile.isKids
                             action = ProfileAction.EDIT
                             error = null
                         }) { Text("Edit") }
@@ -109,40 +150,48 @@ fun ProfileManagementScreen(activeProfile: NativeProfile, repository: NativeProf
                     when (action) {
                         ProfileAction.CREATE -> {
                             OutlinedTextField(name, { name = it }, label = { Text("Profile name") }, singleLine = true)
-                            OutlinedTextField(avatarId, { avatarId = it }, label = { Text("Avatar ID (e.g. aurora, ember, nova)") }, singleLine = true)
+                            Text("Choose your profile character")
+                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                PROFILE_AVATAR_IDS.forEach { id ->
+                                    FilterChip(selected = avatarId == id, onClick = { avatarId = id }, label = { Text(id.replaceFirstChar(Char::uppercase)) })
+                                }
+                            }
                             if (activeProfile.isOwner) Row {
                                 Checkbox(kids, { kids = it })
                                 Text("Kids profile", modifier = Modifier.padding(top = 12.dp))
                             }
                             if (kids) {
-                                Text("Age band")
-                                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    listOf("little", "younger", "older", "teens").forEach { band ->
-                                        TextButton(onClick = { ageBand = band }) {
-                                            Text(if (ageBand == band) "✓ " + band else band)
-                                        }
-                                    }
-                                }
+                                KidsPolicyEditor(
+                                    ageBand = ageBand, onAgeBand = ::applyAgeBand,
+                                    movieRatingLimit = movieRatingLimit, onMovieRating = { movieRatingLimit = it },
+                                    tvRatingLimit = tvRatingLimit, onTvRating = { tvRatingLimit = it },
+                                    blockedGenreIds = blockedGenreIds, onBlockedGenres = { blockedGenreIds = it },
+                                    blockedTitlesText = blockedTitlesText, onBlockedTitles = { blockedTitlesText = it },
+                                    allowUnrated = allowUnrated, onAllowUnrated = { allowUnrated = it },
+                                    kidsSearchEnabled = kidsSearchEnabled, onKidsSearch = { kidsSearchEnabled = it },
+                                    kidsAutoplayEnabled = kidsAutoplayEnabled, onKidsAutoplay = { kidsAutoplayEnabled = it }
+                                )
                             }
                         }
                         ProfileAction.EDIT -> {
                             OutlinedTextField(name, { name = it }, label = { Text("Profile name") }, singleLine = true)
-                            OutlinedTextField(avatarId, { avatarId = it }, label = { Text("Avatar ID") }, singleLine = true)
+                            Text("Choose your profile character")
+                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                PROFILE_AVATAR_IDS.forEach { id ->
+                                    FilterChip(selected = avatarId == id, onClick = { avatarId = id }, label = { Text(id.replaceFirstChar(Char::uppercase)) })
+                                }
+                            }
                             if (target?.isKids == true && activeProfile.isOwner) {
-                                Text("Age band")
-                                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    listOf("little", "younger", "older", "teens").forEach { band ->
-                                        TextButton(onClick = { ageBand = band }) { Text(if (ageBand == band) "✓ " + band else band) }
-                                    }
-                                }
-                                Row {
-                                    Checkbox(kidsSearchEnabled, { kidsSearchEnabled = it })
-                                    Text("Allow search", modifier = Modifier.padding(top = 12.dp))
-                                }
-                                Row {
-                                    Checkbox(kidsAutoplayEnabled, { kidsAutoplayEnabled = it })
-                                    Text("Allow autoplay", modifier = Modifier.padding(top = 12.dp))
-                                }
+                                KidsPolicyEditor(
+                                    ageBand = ageBand, onAgeBand = ::applyAgeBand,
+                                    movieRatingLimit = movieRatingLimit, onMovieRating = { movieRatingLimit = it },
+                                    tvRatingLimit = tvRatingLimit, onTvRating = { tvRatingLimit = it },
+                                    blockedGenreIds = blockedGenreIds, onBlockedGenres = { blockedGenreIds = it },
+                                    blockedTitlesText = blockedTitlesText, onBlockedTitles = { blockedTitlesText = it },
+                                    allowUnrated = allowUnrated, onAllowUnrated = { allowUnrated = it },
+                                    kidsSearchEnabled = kidsSearchEnabled, onKidsSearch = { kidsSearchEnabled = it },
+                                    kidsAutoplayEnabled = kidsAutoplayEnabled, onKidsAutoplay = { kidsAutoplayEnabled = it }
+                                )
                             }
                         }
                         ProfileAction.PIN -> {
@@ -170,11 +219,23 @@ fun ProfileManagementScreen(activeProfile: NativeProfile, repository: NativeProf
                     scope.launch {
                         try {
                             when (action) {
-                                ProfileAction.CREATE -> repository.createProfile(name, avatarId, kids, ageBand)
+                                ProfileAction.CREATE -> repository.createProfile(
+                                    name, avatarId, kids, ageBand,
+                                    blockedGenreIds = if (kids) blockedGenreIds.toList() else null,
+                                    blockedTitles = if (kids) parseBlockedTitleIds(blockedTitlesText) else null,
+                                    allowUnrated = if (kids) allowUnrated else null,
+                                    movieRatingLimit = if (kids) movieRatingLimit else null,
+                                    tvRatingLimit = if (kids) tvRatingLimit else null
+                                )
                                 ProfileAction.EDIT -> target?.let { repository.updateProfile(it, name, avatarId,
                                     kidsAgeBand = if (it.isKids && activeProfile.isOwner) ageBand else null,
                                     kidsSearchEnabled = if (it.isKids && activeProfile.isOwner) kidsSearchEnabled else null,
-                                    kidsAutoplayEnabled = if (it.isKids && activeProfile.isOwner) kidsAutoplayEnabled else null) }
+                                    kidsAutoplayEnabled = if (it.isKids && activeProfile.isOwner) kidsAutoplayEnabled else null,
+                                    blockedGenreIds = if (it.isKids && activeProfile.isOwner) blockedGenreIds.toList() else null,
+                                    blockedTitles = if (it.isKids && activeProfile.isOwner) parseBlockedTitleIds(blockedTitlesText) else null,
+                                    allowUnrated = if (it.isKids && activeProfile.isOwner) allowUnrated else null,
+                                    movieRatingLimit = if (it.isKids && activeProfile.isOwner) movieRatingLimit else null,
+                                    tvRatingLimit = if (it.isKids && activeProfile.isOwner) tvRatingLimit else null) }
                                 ProfileAction.PIN -> target?.let { repository.setPin(it, newPin, currentPin.takeIf { it.isNotBlank() }) }
                                 ProfileAction.REMOVE_PIN -> target?.let { repository.removePin(it, currentPin) }
                                 ProfileAction.DELETE -> target?.let { repository.deleteProfile(it.id) }
@@ -192,3 +253,85 @@ fun ProfileManagementScreen(activeProfile: NativeProfile, repository: NativeProf
         )
     }
 }
+
+
+@Composable
+private fun KidsPolicyEditor(
+    ageBand: String,
+    onAgeBand: (String) -> Unit,
+    movieRatingLimit: String,
+    onMovieRating: (String) -> Unit,
+    tvRatingLimit: String,
+    onTvRating: (String) -> Unit,
+    blockedGenreIds: Set<Int>,
+    onBlockedGenres: (Set<Int>) -> Unit,
+    blockedTitlesText: String,
+    onBlockedTitles: (String) -> Unit,
+    allowUnrated: Boolean,
+    onAllowUnrated: (Boolean) -> Unit,
+    kidsSearchEnabled: Boolean,
+    onKidsSearch: (Boolean) -> Unit,
+    kidsAutoplayEnabled: Boolean,
+    onKidsAutoplay: (Boolean) -> Unit
+) {
+    Text("Kids profile settings", fontWeight = FontWeight.Bold)
+    Text("Age group", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        listOf("little", "younger", "older", "teens").forEach { band ->
+            FilterChip(selected = ageBand == band, onClick = { onAgeBand(band) }, label = { Text(band.replaceFirstChar(Char::uppercase)) })
+        }
+    }
+    ProfileChoiceMenu("Maximum movie rating", movieRatingLimit, listOf("G", "PG", "PG-13", "R", "NC-17"), onMovieRating)
+    ProfileChoiceMenu("Maximum TV rating", tvRatingLimit, listOf("TV-Y", "TV-Y7", "TV-G", "TV-PG", "TV-14", "TV-MA"), onTvRating)
+    Row {
+        Checkbox(allowUnrated, onAllowUnrated)
+        Text("Allow unrated titles", modifier = Modifier.padding(top = 12.dp))
+    }
+    Text("Blocked genres", fontWeight = FontWeight.SemiBold)
+    KIDS_GENRES.chunked(2).forEach { pair ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            pair.forEach { (label, id) ->
+                Row(Modifier.weight(1f)) {
+                    Checkbox(id in blockedGenreIds, { checked ->
+                        onBlockedGenres(if (checked) blockedGenreIds + id else blockedGenreIds - id)
+                    })
+                    Text(label, modifier = Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+    }
+    OutlinedTextField(
+        value = blockedTitlesText,
+        onValueChange = onBlockedTitles,
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text("Blocked title IDs (comma-separated)") },
+        supportingText = { Text("Use TMDB IDs to block specific titles.") }
+    )
+    Row {
+        Checkbox(kidsSearchEnabled, onKidsSearch)
+        Text("Allow title search", modifier = Modifier.padding(top = 12.dp))
+    }
+    Row {
+        Checkbox(kidsAutoplayEnabled, onKidsAutoplay)
+        Text("Allow autoplay", modifier = Modifier.padding(top = 12.dp))
+    }
+}
+
+@Composable
+private fun ProfileChoiceMenu(label: String, selected: String, options: List<String>, onSelected: (String) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        TextButton(onClick = { expanded = true }) { Text("$label: $selected") }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            options.forEach { option ->
+                DropdownMenuItem(text = { Text(option) }, onClick = { onSelected(option); expanded = false })
+            }
+        }
+    }
+}
+
+private fun parseBlockedTitleIds(value: String): List<String> = value.split(",", "\\n", " ", ";")
+    .map { it.trim() }
+    .filter { it.isNotEmpty() && it.all(Char::isDigit) }
+    .distinct()
+    .take(100)
