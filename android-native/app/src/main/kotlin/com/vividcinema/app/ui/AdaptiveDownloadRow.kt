@@ -16,8 +16,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
 
+@OptIn(UnstableApi::class)
 @Composable
 fun AdaptiveDownloadRow(
     title: String,
