@@ -25,7 +25,7 @@ APK output:
 android-native/app/build/outputs/apk/debug/app-debug.apk
 ```
 
-The current screen is a Phase 1 smoke-test shell, not the finished Vivid Cinema interface. Firebase and Cloudflare integrations are intentionally not stubbed or faked; they will be added after the native Firebase app registration, App Check/attestation contract and Worker route audit are verified.
+The Android rebuild is under active implementation. Feature completion and remaining integration gates are tracked in the phase progress documents; a successful debug build is not treated as a finished release. Firebase and Cloudflare integrations are intentionally not stubbed or faked.
 
 
 ## Phase 1 toolchain verification
