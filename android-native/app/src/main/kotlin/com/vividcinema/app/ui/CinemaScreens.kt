@@ -66,6 +66,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 
+data class GuestResumeState(val title: CinemaTitle?, val tab: String, val query: String)
+
 private enum class CinemaTab(val label: String) { HOME("Home"), SEARCH("Search"), LIBRARY("My Vivid"), DOWNLOADS("Downloads"), PREMIUM("Premium"), PROFILE("Profile") }
 
 @Composable
@@ -75,7 +77,7 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
     onSwitchProfile: () -> Unit, onSignOut: () -> Unit, onProfileChanged: () -> Unit) {
     var tab by remember { mutableStateOf(CinemaTab.HOME) }
     var refresh by remember { mutableStateOf(0) }
-    var selectedTitle by remember(initialTitle) { mutableStateOf<CinemaTitle?>(initialTitle) }
+    var selectedTitle by remember(initialResume?.title) { mutableStateOf<CinemaTitle?>(initialResume?.title) }
     var playingTitle by remember { mutableStateOf<CinemaTitle?>(null) }
     var playbackSeason by remember { mutableStateOf(1) }
     var playbackEpisode by remember { mutableStateOf(1) }
@@ -292,7 +294,7 @@ private fun HomeContent(catalog: NativeCatalogRepository, profile: NativeProfile
 
 @Composable
 private fun SearchContent(catalog: NativeCatalogRepository, profile: NativeProfile, onSave: suspend (CinemaTitle) -> Unit, onFavorite: suspend (CinemaTitle) -> Unit, onDownload: (CinemaTitle) -> Unit, onPlay: (CinemaTitle) -> Unit) {
-    var query by remember { mutableStateOf("") }
+    var query by remember(initialResume?.query) { mutableStateOf(initialResume?.query.orEmpty()) }
     var titles by remember { mutableStateOf<List<CinemaTitle>>(emptyList()) }
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
@@ -482,11 +484,11 @@ private fun ProfileContent(profile: NativeProfile, onSwitchProfile: () -> Unit, 
 @Composable
 fun GuestCinemaScreen(
     catalog: NativeCatalogRepository,
-    initialTitle: CinemaTitle? = null,
-    onSignIn: (CinemaTitle?) -> Unit,
-    onCreateAccount: (CinemaTitle?) -> Unit
+    initialResume: GuestResumeState? = null,
+    onSignIn: (GuestResumeState) -> Unit,
+    onCreateAccount: (GuestResumeState) -> Unit
 ) {
-    var tab by remember { mutableStateOf("Home") }
+    var tab by remember(initialResume?.tab) { mutableStateOf(initialResume?.tab ?: "Home") }
     var trending by remember { mutableStateOf<List<CinemaTitle>>(emptyList()) }
     var movies by remember { mutableStateOf<List<CinemaTitle>>(emptyList()) }
     var series by remember { mutableStateOf<List<CinemaTitle>>(emptyList()) }
@@ -552,8 +554,8 @@ fun GuestCinemaScreen(
             onDismissRequest = { showJoinPrompt = false },
             title = { Text(if (title.isAnime) "Anime Premium" else "Keep your Vivid favourites") },
             text = { Text(if (title.isAnime) "Anime Premium is required for this collection. Sign in to check your membership or join Vivid to subscribe. You can keep browsing as a guest." else "Create a free account or sign in to save this title and sync your personal library. You can keep browsing as a guest.") },
-            confirmButton = { TextButton(onClick = { showJoinPrompt = false; onCreateAccount(title) }) { Text("Create account") } },
-            dismissButton = { TextButton(onClick = { showJoinPrompt = false; onSignIn(title) }) { Text("Sign in") } }
+            confirmButton = { TextButton(onClick = { showJoinPrompt = false; onCreateAccount(GuestResumeState(title, tab, query)) }) { Text("Create account") } },
+            dismissButton = { TextButton(onClick = { showJoinPrompt = false; onSignIn(GuestResumeState(title, tab, query)) }) { Text("Sign in") } }
         )
         return
     }
@@ -563,7 +565,7 @@ fun GuestCinemaScreen(
                 Text("VIVID", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge, letterSpacing = 3.sp)
                 Text("CINEMA · GUEST", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
             }
-            TextButton(onClick = { onSignIn(null) }) { Text("Sign in") }
+            TextButton(onClick = { onSignIn(GuestResumeState(selectedTitle, tab, query)) }) { Text("Sign in") }
         }
         when (tab) {
             "Search" -> Column(Modifier.weight(1f)) {
@@ -605,8 +607,8 @@ fun GuestCinemaScreen(
             "Join" -> Column(Modifier.weight(1f).padding(24.dp), verticalArrangement = Arrangement.Center) {
                 Text("Make Vivid yours.", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
                 Text("Create a free account to keep your favourites, watchlist and viewing progress together. Anime Premium is optional.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Button(onClick = { onCreateAccount(null) }, modifier = Modifier.fillMaxWidth()) { Text("Create your free account") }
-                TextButton(onClick = { onSignIn(null) }) { Text("Already a member? Sign in") }
+                Button(onClick = { onCreateAccount(GuestResumeState(null, tab, query)) }, modifier = Modifier.fillMaxWidth()) { Text("Create your free account") }
+                TextButton(onClick = { onSignIn(GuestResumeState(null, tab, query)) }) { Text("Already a member? Sign in") }
             }
             else -> {
                 LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 12.dp)) {
