@@ -151,7 +151,7 @@ fun VividApp(
             authRepository == null -> ConfigurationScreen(
                 message = configurationError ?: "Native account services are not configured."
             )
-            user == null -> AuthScreen(authRepository, googleSignInRepository, entryChoice == "create-account", onBack = { guestMode = returnToGuest; returnToGuest = false; entryChoice = null })
+            user == null -> AuthScreen(authRepository, googleSignInRepository, entryChoice == "create-account", onBack = { guestMode = returnToGuest; returnToGuest = false; entryChoice = null }, onAccountCreated = { entryChoice = "sign-in" })
             user?.isEmailVerified != true -> VerificationScreen(authRepository, user!!) { authRefreshKey++ }
             profileRepository == null || catalogRepository == null || libraryRepository == null || premiumRepository == null ->
                 ConfigurationScreen("The secure Vivid services could not be initialized.")
@@ -196,7 +196,7 @@ private fun BrandHeader(subtitle: String) {
 }
 
 @Composable
-private fun AuthScreen(repository: FirebaseAuthRepository, googleSignInRepository: GoogleSignInRepository?, createAccountFirst: Boolean = false, onBack: () -> Unit = {}) {
+private fun AuthScreen(repository: FirebaseAuthRepository, googleSignInRepository: GoogleSignInRepository?, createAccountFirst: Boolean = false, onBack: () -> Unit = {}, onAccountCreated: () -> Unit = {}) {
     var mode by remember(createAccountFirst) { mutableStateOf(if (createAccountFirst) AuthMode.CREATE_ACCOUNT else AuthMode.SIGN_IN) }
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
@@ -262,6 +262,7 @@ private fun AuthScreen(repository: FirebaseAuthRepository, googleSignInRepositor
                                         require(name.isNotBlank()) { "Enter your name to create an account." }
                                         require(password.length >= 6) { "Use a password with at least 6 characters." }
                                         repository.createAccount(name, email, password)
+                                        onAccountCreated()
                                         success = true
                                         message = "Account created. Check your inbox and verify your email before signing in."
                                         mode = AuthMode.SIGN_IN
