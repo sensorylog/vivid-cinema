@@ -43,6 +43,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
     data class AuthorizedTransferSource(
         val profileId: String,
         val contentId: String,
+        val releaseId: String = "default",
         val displayTitle: String,
         val magnetUri: String,
         val explicitlyAuthorizedForOffline: Boolean,
@@ -64,6 +65,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         val id: String,
         val profileId: String,
         val contentId: String,
+        val releaseId: String,
         val title: String,
         val status: String,
         val downloadedBytes: Long,
@@ -80,6 +82,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         val id: String,
         val profileId: String,
         val contentId: String,
+        val releaseId: String,
         val title: String,
         val magnetUri: String,
         val directory: File,
@@ -205,6 +208,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                 id = id,
                 profileId = source.profileId,
                 contentId = source.contentId,
+                releaseId = source.releaseId,
                 title = source.displayTitle,
                 magnetUri = source.magnetUri,
                 directory = directory,
@@ -283,6 +287,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                 id = record.id,
                 profileId = record.profileId,
                 contentId = record.contentId,
+                releaseId = record.releaseId,
                 title = record.title,
                 status = record.status,
                 downloadedBytes = record.downloadedBytes,
@@ -366,11 +371,6 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
     fun pauseAll() {
         val ids = synchronized(lock) { records.values.filter { it.status !in setOf("completed", "cancelled") }.map { it.id } }
         ids.forEach(::pause)
-    }
-
-    fun resumeAll() {
-        val ids = synchronized(lock) { records.values.filter { it.status in setOf("paused", "queued", "failed") }.map { it.id } }
-        ids.forEach { runCatching { resume(it) } }
     }
 
     private fun onTorrentAdded(alert: AddTorrentAlert) {
@@ -504,6 +504,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                     id = id,
                     profileId = item.getString("profileId"),
                     contentId = item.getString("contentId"),
+                    releaseId = item.optString("releaseId", "default"),
                     title = item.getString("title"),
                     magnetUri = readEncrypted(File(directory, "source.enc"))?.toString(Charsets.UTF_8)
                         ?: item.optString("magnetUri").takeIf { it.startsWith("magnet:?", true) }
@@ -526,6 +527,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                 put("id", record.id)
                 put("profileId", record.profileId)
                 put("contentId", record.contentId)
+                put("releaseId", record.releaseId)
                 put("title", record.title)
                 put("status", record.status)
                 put("downloadedBytes", record.downloadedBytes)
