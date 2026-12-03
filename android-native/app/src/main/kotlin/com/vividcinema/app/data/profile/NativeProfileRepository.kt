@@ -283,7 +283,7 @@ class NativeProfileRepository(
         val encodedSalt = Base64.encodeToString(salt, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
         val hash = derivePinHash(newPin, salt, PIN_ITERATIONS)
         details.put("pinSalt", encodedSalt).put("pinHash", hash).put("iterations", PIN_ITERATIONS)
-        val activeId = authRepository.currentUser?.getIdTokenResult(false)?.await()?.claims?.get("profileId")
+        val activeId = authRepository.currentUser?.getIdToken(false)?.await()?.claims?.get("profileId")
         details.put("openSession", activeId == profile.id)
         profilePinRequest("set", profile.id, details)
     }
@@ -308,7 +308,7 @@ class NativeProfileRepository(
             val accountUid = authRepository.currentUser?.uid
                 ?: throw IllegalStateException("Your Vivid account is no longer signed in.")
             val user = authRepository.signInWithCustomToken(customToken)
-            val claims = user.getIdTokenResult(true).await().claims
+            val claims = user.getIdToken(true).await().claims
             if (user.uid != accountUid || claims["profileId"] != profile.id || claims["profileSessionId"] != sessionId) {
                 authRepository.signOut()
                 throw SecurityException("Vivid could not confirm the refreshed profile session.")
@@ -439,7 +439,7 @@ class NativeProfileRepository(
     ): JSONObject {
         val user = authRepository.currentUser
             ?: throw IllegalStateException("Sign in with your Vivid account to continue.")
-        val token = user.getIdToken().await().token
+        val token = user.getIdToken(false).await().token
             ?: throw IllegalStateException("Your Vivid sign-in could not be refreshed.")
         val appCheckToken = appCheck.getAppCheckToken(false).await().token
 
