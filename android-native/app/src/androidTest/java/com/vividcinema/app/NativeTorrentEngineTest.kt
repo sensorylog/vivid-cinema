@@ -27,6 +27,7 @@ class NativeTorrentEngineTest {
         try {
             engine.enqueue(
                 NativeTorrentEngine.AuthorizedTransferSource(
+                    profileId = "profile-test",
                     contentId = "sample-title",
                     displayTitle = "Sample title",
                     magnetUri = "magnet:?xt=urn:btih:0123456789012345678901234567890123456789",
