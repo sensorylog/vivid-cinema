@@ -68,6 +68,23 @@ jobs:
       - name: Apply the official Vivid launcher icon
         run: node automation/apply-android-icon.mjs
 
+      - name: Restore the established Vivid debug signing identity
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          key_tag="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(any(.assets[]?; .name == "Vivid-Cinema-Debug.keystore")) | .tag_name' | head -n 1)"
+          if [ -z "$key_tag" ]; then
+            echo "::error::The established Vivid Android debug signing key was not found. Refusing to generate a different key that could break updates."
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/vivid-android-key" "$HOME/.android"
+          gh release download "$key_tag" --repo "$GITHUB_REPOSITORY" --pattern "Vivid-Cinema-Debug.keystore" --dir "$RUNNER_TEMP/vivid-android-key"
+          test -s "$RUNNER_TEMP/vivid-android-key/Vivid-Cinema-Debug.keystore"
+          cp "$RUNNER_TEMP/vivid-android-key/Vivid-Cinema-Debug.keystore" "$HOME/.android/debug.keystore"
+          echo "Restored the established Vivid Android development signing identity from $key_tag."
+
       - name: Build the debug APK
         shell: bash
         run: |
