@@ -27,7 +27,10 @@ data class NativeProfile(
     val kidsAgeBand: String = "",
     val movieRatingLimit: String = "NC-17",
     val tvRatingLimit: String = "TV-MA",
-    val blockedGenreIds: List<Int> = emptyList()
+    val blockedGenreIds: List<Int> = emptyList(),
+    val blockedTitles: List<String> = emptyList(),
+    val allowUnrated: Boolean = true,
+    val kidsSearchEnabled: Boolean = true
 )
 
 class ProfileApiException(
@@ -65,7 +68,12 @@ class NativeProfileRepository(
                         tvRatingLimit = item.optString("tvRatingLimit", "TV-MA"),
                         blockedGenreIds = item.optJSONArray("blockedGenreIds")?.let { array ->
                             buildList { for (i in 0 until array.length()) add(array.optInt(i)) }
-                        }.orEmpty()
+                        }.orEmpty(),
+                        blockedTitles = item.optJSONArray("blockedTitles")?.let { array ->
+                            buildList { for (i in 0 until array.length()) add(array.optString(i)) }
+                        }.orEmpty(),
+                        allowUnrated = item.optBoolean("allowUnrated", true),
+                        kidsSearchEnabled = item.optBoolean("kidsSearchEnabled", true)
                     )
                 )
             }
@@ -134,10 +142,20 @@ class NativeProfileRepository(
         )
     }
 
-    suspend fun updateProfile(profile: NativeProfile, name: String, avatarId: String) {
+    suspend fun updateProfile(
+        profile: NativeProfile,
+        name: String,
+        avatarId: String,
+        kidsAgeBand: String? = null,
+        kidsSearchEnabled: Boolean? = null,
+        kidsAutoplayEnabled: Boolean? = null
+    ) {
         require(name.trim().isNotEmpty() && name.trim().length <= 48)
-        request("/api/profiles/update", "PATCH", JSONObject()
-            .put("profileId", profile.id).put("name", name.trim()).put("avatarId", avatarId))
+        val body = JSONObject().put("profileId", profile.id).put("name", name.trim()).put("avatarId", avatarId)
+        if (kidsAgeBand != null) body.put("kidsAgeBand", kidsAgeBand)
+        if (kidsSearchEnabled != null) body.put("kidsSearchEnabled", kidsSearchEnabled)
+        if (kidsAutoplayEnabled != null) body.put("kidsAutoplayEnabled", kidsAutoplayEnabled)
+        request("/api/profiles/update", "PATCH", body)
     }
 
     suspend fun deleteProfile(profileId: String) {
