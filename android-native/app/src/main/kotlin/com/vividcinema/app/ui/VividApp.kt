@@ -417,7 +417,7 @@ private fun friendlyAuthError(error: Exception): String {
 
 
 @Composable
-private fun WelcomeScreen(
+internal fun WelcomeScreen(
     catalog: NativeCatalogRepository?,
     onSignIn: () -> Unit,
     onCreateAccount: () -> Unit,
