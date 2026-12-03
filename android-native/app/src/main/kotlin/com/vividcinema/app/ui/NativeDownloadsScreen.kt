@@ -85,7 +85,7 @@ fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: Strin
     var refresh by remember { mutableIntStateOf(0) }
     var exportMessage by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    val jobs = remember(refresh) { repository.jobs() }
+    val jobs = remember(refresh, profileId) { repository.jobs(profileId) }
     val torrentJobs = remember(refresh, profileId) { repository.torrentJobs(profileId) }
     val adaptiveJobs = remember(refresh) { repository.adaptiveJobs().filter { it.profileId == profileId } }
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
