@@ -3,7 +3,7 @@
 **Audit date:** 2026-12-03  
 **Branch:** `rebuild/android-native-v1`  
 **Audited head:** `a161dd52f8c33308f4d62f487cc540cf9729222c`  
-**Status:** Audit complete; libtorrent4j 2.1.0-39 is now wired into Gradle and a guarded JNI session adapter plus instrumentation tests have been added. End-to-end transfers, release discovery and device validation remain open.  
+**Status:** The audit is complete and the native libtorrent4j runtime is now connected to the repository, profile-scoped Downloads UI and a foreground service. Metadata acquisition, video-only selection, per-file progress, app-private staging and fast-resume checkpoint/restore code are present. Real seeded transfer, process-death/device validation, authorized release discovery, SAF torrent export and HLS/DASH offline remain open.  
 **Delivery:** This work remains part of the single final PR containing all five Android rebuild phases. No PR is opened early.
 
 ## 1. Repository / PR state
@@ -32,16 +32,24 @@ Implemented:
 - App-private storage and user-selected SAF destination.
 - Basic local Media3 playback after a direct-file download completes.
 
-Not implemented in that foundation:
-- Torrent engine dependency or runtime session.
-- Magnet ingestion, metadata acquisition, tracker/DHT peer discovery, torrent file selection or torrent resume data.
-- Movie/TV release search or release cards.
-- A connection from title details / TV episode selection to the download queue.
-- Season-pack selection, per-file torrent progress, peer/speed/ETA display or torrent restart recovery.
-- Media3 HLS/DASH offline downloads.
-- Full Windows-level offline player controls and per-file playback-state persistence.
+The native transfer path now adds:
+- Pinned libtorrent4j core and ARM64, ARMv7 and x86_64 native artifacts.
+- A process-wide session adapter connected to NativeDownloadRepository.
+- Profile-scoped job identity and persisted job index.
+- Magnet metadata acquisition, video file discovery, non-video file exclusion, sequential file-piece priority and per-file progress.
+- Periodic fast-resume checkpoints, persisted torrent metadata and restart reattachment.
+- Pause/resume/cancel/delete controls and foreground data-sync service ownership.
+- Completed selected files exposed to the offline Media3 player through canonicalized app-private file URIs.
+- Free-space checks and a user-facing UI that hides seeds, peers and torrent-client details.
 
-The current Downloads screen presents a Netflix-inspired user experience and only displays/manages already-enqueued direct-file jobs. It does not yet search for or start movie/TV native transfers. The Android Gradle catalog now declares the libtorrent4j 2.1.0-39 core plus ARM64, ARMv7 and x86_64 Android artifacts. The JNI smoke test now calls the native version method, and a session instrumentation test exercises start/stop plus rejection of an unapproved offline source. These tests have been added to CI compilation, but a clean run and on-device execution are still required.
+Still not implemented or not yet verified:
+- No movie/TV release discovery endpoint or title/season/episode download entrypoint is configured.
+- The current boolean authorization gate is only a client-side guard; it is not a substitute for a server-issued, expiring provider capability and server-side revalidation on resume.
+- No actual seeded transfer has yet demonstrated metadata, file selection, transfer, fast-resume and recovery together on an emulator or physical ARM64 device.
+- No SAF export path exists for completed torrent files; torrent staging remains app-private.
+- No Media3 offline HLS/DASH pipeline exists.
+- No complete Android UIDT / foreground-service timeout / reboot lifecycle acceptance has been recorded.
+- No Android next-episode auto-advance has been validated for downloaded TV files.
 
 ## 3. Windows behaviour used as the parity baseline
 
