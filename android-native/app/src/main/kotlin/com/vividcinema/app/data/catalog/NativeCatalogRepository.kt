@@ -154,10 +154,19 @@ class NativeCatalogRepository(private val apiKey: String, private val language: 
                     val title = item.optString(if (mediaType == "movie") "title" else "name").trim()
                     if (title.isBlank()) continue
                     val genres = item.optJSONArray("genre_ids")
+                    val genreIds = buildList { if (genres != null) for (g in 0 until genres.length()) add(genres.optInt(g)) }
+                    val language = item.optString("original_language").lowercase()
+                    val origins = item.optJSONArray("origin_country")
+                    val originIsJapan = origins != null && (0 until origins.length()).any { origins.optString(it).equals("JP", true) }
+                    val productionCountries = item.optJSONArray("production_countries")
+                    val productionIsJapan = productionCountries != null && (0 until productionCountries.length()).any {
+                        productionCountries.optJSONObject(it)?.optString("iso_3166_1").equals("JP", true)
+                    }
+                    val isAnime = genreIds.contains(16) && (language == "ja" || originIsJapan || productionIsJapan)
                     add(CinemaTitle(id, mediaType, title, item.optString("overview"), item.optString("poster_path"),
                         item.optString("backdrop_path"), item.optString(if (mediaType == "movie") "release_date" else "first_air_date"),
                         item.optDouble("vote_average", 0.0), item.optBoolean("adult", false),
-                        buildList { if (genres != null) for (g in 0 until genres.length()) add(genres.optInt(g)) }, path.startsWith("discover/tv")))
+                        genreIds, isAnime))
                 }
             }
             CatalogPage(titles, json.optInt("page", 1), json.optInt("total_pages", 1))
