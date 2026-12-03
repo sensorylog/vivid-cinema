@@ -82,7 +82,8 @@ function sourceFromRecord(record, contentId, now, releaseId = "") {
   }
   const allowedHosts = normalizedHosts(release.allowedHosts || record.allowedHosts);
   const rightsExpiry = expiryMillis(release.rightsExpiresAt || record.rightsExpiresAt);
-  const sourceExpiry = expiryMillis(release.sourceExpiresAt || record.sourceExpiresAt) || rightsExpiry;
+  const sourceExpiryValue = release.sourceExpiresAt ?? record.sourceExpiresAt;
+  const sourceExpiry = sourceExpiryValue == null ? rightsExpiry : expiryMillis(sourceExpiryValue);
   if (!Number.isFinite(sourceExpiry) || sourceExpiry <= now) throw new AnimePremiumError(403, "offline-source-expired", "The provider's download source has expired.");
   if (!providerId || !["https", "magnet", "hls", "dash"].includes(sourceType) ||
       !sourceUrl || allowedHosts.length === 0 || !Number.isFinite(rightsExpiry) || rightsExpiry <= now) {
