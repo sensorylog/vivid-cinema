@@ -45,7 +45,7 @@ import kotlinx.coroutines.delay
 import com.vividcinema.app.data.profile.ProfileApiException
 
 @Composable
-fun ProfileChooserScreen(repository: NativeProfileRepository, onSelected: (NativeProfile) -> Unit) {
+fun ProfileChooserScreen(repository: NativeProfileRepository, onSelected: (NativeProfile) -> Unit, onSignOut: () -> Unit) {
     var profiles by remember { mutableStateOf<List<NativeProfile>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var busy by remember { mutableStateOf(false) }
@@ -54,6 +54,7 @@ fun ProfileChooserScreen(repository: NativeProfileRepository, onSelected: (Nativ
     var retrySeconds by remember { mutableStateOf(0) }
     var pinProfile by remember { mutableStateOf<NativeProfile?>(null) }
     var pin by remember { mutableStateOf("") }
+    var pinResetMessage by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
     suspend fun loadProfiles() {
@@ -169,6 +170,8 @@ fun ProfileChooserScreen(repository: NativeProfileRepository, onSelected: (Nativ
             Spacer(Modifier.height(12.dp))
             Text(error!!, color = Color(0xFFFF9B9B))
         }
+        pinResetMessage?.let { Text(it, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 8.dp)) }
+        TextButton(enabled = !busy, onClick = onSignOut, modifier = Modifier.padding(top = 12.dp)) { Text("Sign out of Vivid") }
     }
 
     val target = pinProfile
@@ -186,6 +189,24 @@ fun ProfileChooserScreen(repository: NativeProfileRepository, onSelected: (Nativ
                         label = { Text("4-digit PIN") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword)
                     )
+                    TextButton(
+                        enabled = !busy,
+                        onClick = {
+                            busy = true
+                            error = null
+                            scope.launch {
+                                try {
+                                    repository.resetPin(target.id)
+                                    pinProfile = null
+                                    pin = ""
+                                    pinResetMessage = "The PIN was reset. Choose the profile again to continue."
+                                    loadProfiles()
+                                } catch (exception: Exception) {
+                                    error = exception.message ?: "The PIN could not be reset."
+                                } finally { busy = false }
+                            }
+                        }
+                    ) { Text("Forgot PIN?") }
                     if (error != null) Text(error!!, color = Color(0xFFFF9B9B))
                 }
             },
