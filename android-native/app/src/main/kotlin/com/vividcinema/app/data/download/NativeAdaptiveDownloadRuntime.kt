@@ -18,6 +18,7 @@ import androidx.media3.exoplayer.offline.DownloadService
 import androidx.media3.exoplayer.scheduler.Scheduler
 import java.io.File
 import java.net.URL
+import java.security.MessageDigest
 import java.util.concurrent.Executors
 
 /** Persistent Media3 offline pipeline for provider-authorized VOD HLS/DASH. */
@@ -89,7 +90,10 @@ object NativeAdaptiveDownloadRuntime {
         require(normalizedMime in setOf("application/x-mpegurl", "application/vnd.apple.mpegurl", "application/dash+xml")) {
             "Only HLS and DASH manifests are supported."
         }
-        val id = "vivid-adaptive-" + contentId.hashCode().toUInt().toString(16)
+        val identity = contentId + "|" + releaseId + "|" + manifestUrl
+        val id = "vivid-adaptive-" + MessageDigest.getInstance("SHA-256")
+            .digest(identity.toByteArray(Charsets.UTF_8))
+            .take(16).joinToString("") { "%02x".format(it) }
         val request = DownloadRequest.Builder(id, Uri.parse(manifestUrl))
             .setMimeType(normalizedMime)
             .setData(("$contentId|$profileId|$releaseId|$title|$authorizationExpiresAtMs").toByteArray())
