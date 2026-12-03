@@ -318,8 +318,8 @@ private fun NativeRecallPanel(
         }
         return catalog.filterForProfile(found, profile)
     }
-    fun sendMessage() {
-        val text = input.trim().take(700)
+    fun sendMessage(messageText: String = input) {
+        val text = messageText.trim().take(700)
         if (text.isBlank() || busy) return
         input = ""
         val next = messages + RecallMessage("user", text)
@@ -436,7 +436,7 @@ private fun NativeRecallPanel(
         Text(status, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("A time-loop story", "A strange house", "A detective with a secret").forEach { prompt ->
-                TextButton(onClick = { input = prompt; sendMessage() }, enabled = !busy) { Text(prompt, style = MaterialTheme.typography.labelSmall) }
+                TextButton(onClick = { sendMessage(prompt) }, enabled = !busy) { Text(prompt, style = MaterialTheme.typography.labelSmall) }
             }
         }
         TextButton(onClick = { messages = listOf(RecallMessage("assistant", "Hey, I'm Vivid Recall. Tell me anything you remember and we'll work it out together.")); status = "New Vivid Recall conversation"; input = "" }) { Text("Start a new chat") }
@@ -490,6 +490,7 @@ internal fun NativeNewsroomScreen() {
                 Text("VIVID · NEWSROOM", color = DiscoveryAccent, letterSpacing = 2.5.sp, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Text("Stories behind the screen.", color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
                 Text("Entertainment, culture, releases and discoveries from around the world.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextButton(onClick = { retry++ }) { Text("Refresh feed") }
             }
         }
         item {
