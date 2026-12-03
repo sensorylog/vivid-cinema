@@ -89,6 +89,9 @@ function sourceFromRecord(record, contentId, now, releaseId = "") {
     if (parsed.protocol !== "https:" || !allowedHosts.includes(parsed.hostname.toLowerCase())) {
       throw new AnimePremiumError(403, "offline-source-invalid", "The provider's offline source is outside its approved hosts.");
     }
+    if ((sourceType === "hls" || sourceType === "dash") && (parsed.search || parsed.hash)) {
+      throw new AnimePremiumError(403, "offline-source-invalid", "Adaptive offline manifests must use stable URLs without embedded access tokens.");
+    }
   } else if (!sourceUrl.toLowerCase().startsWith("magnet:?")) {
     throw new AnimePremiumError(403, "offline-source-invalid", "The provider's torrent source is invalid.");
   }
