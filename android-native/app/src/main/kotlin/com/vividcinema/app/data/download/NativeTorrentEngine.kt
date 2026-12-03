@@ -1,49 +1,115 @@
 package com.vividcinema.app.data.download
 
 import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
 import org.libtorrent4j.AlertListener
+import org.libtorrent4j.AddTorrentParams
+import org.libtorrent4j.FileStorage
 import org.libtorrent4j.LibTorrent
+import org.libtorrent4j.Priority
 import org.libtorrent4j.SessionManager
+import org.libtorrent4j.TorrentHandle
+import org.libtorrent4j.TorrentInfo
+import org.libtorrent4j.TorrentStatus
+import org.libtorrent4j.Vectors
 import org.libtorrent4j.alerts.AddTorrentAlert
 import org.libtorrent4j.alerts.Alert
 import org.libtorrent4j.alerts.AlertType
+import org.libtorrent4j.alerts.MetadataReceivedAlert
+import org.libtorrent4j.alerts.SaveResumeDataAlert
 import org.libtorrent4j.alerts.TorrentFinishedAlert
+import org.libtorrent4j.swig.libtorrent
 import org.libtorrent4j.swig.torrent_flags_t
 import java.io.File
+import java.io.FileOutputStream
+import java.security.MessageDigest
 
 /**
- * Native transfer runtime. Engine-specific concepts remain internal to this adapter;
- * app-facing screens use ordinary download labels and progress.
+ * Native transfer runtime. Discovery and rights decisions belong to a provider;
+ * this class accepts only a provider-authorized magnet and never searches indexes.
  *
- * Provider authorization is mandatory. This class does not discover titles,
- * query public indexes, or scrape third-party player pages.
+ * Torrent data is staged in app-private storage because libtorrent needs random
+ * access. SAF is an export destination handled after the selected media files finish.
  */
 class NativeTorrentEngine(context: Context) : AutoCloseable {
     data class AuthorizedTransferSource(
+        val profileId: String,
         val contentId: String,
         val displayTitle: String,
         val magnetUri: String,
-        val explicitlyAuthorizedForOffline: Boolean
+        val explicitlyAuthorizedForOffline: Boolean,
+        val selectedFileIndices: Set<Int>? = null
     )
 
-    private val root = File(context.applicationContext.filesDir, "native-transfers").apply { mkdirs() }
+    data class FileSnapshot(
+        val index: Int,
+        val name: String,
+        val sizeBytes: Long,
+        val downloadedBytes: Long,
+        val selected: Boolean
+    )
+
+    data class TransferSnapshot(
+        val id: String,
+        val profileId: String,
+        val contentId: String,
+        val title: String,
+        val status: String,
+        val downloadedBytes: Long,
+        val totalBytes: Long,
+        val downloadBytesPerSecond: Long,
+        val files: List<FileSnapshot>,
+        val error: String?
+    ) {
+        val progress: Int
+            get() = if (totalBytes > 0) ((downloadedBytes * 100L) / totalBytes).toInt().coerceIn(0, 100) else 0
+    }
+
+    private data class TransferRecord(
+        val id: String,
+        val profileId: String,
+        val contentId: String,
+        val title: String,
+        val magnetUri: String,
+        val directory: File,
+        var status: String = "queued",
+        var downloadedBytes: Long = 0,
+        var totalBytes: Long = 0,
+        var error: String? = null,
+        var selectedIndices: Set<Int>? = null,
+        var handle: TorrentHandle? = null,
+        var lastResumeRequestAt: Long = 0
+    )
+
+    private val appContext = context.applicationContext
+    private val root = File(appContext.filesDir, "native-transfers").apply { mkdirs() }.canonicalFile
+    private val indexFile = File(root, "transfers.json")
     private val session = SessionManager()
+    private val lock = Any()
+    private val records = linkedMapOf<String, TransferRecord>()
     @Volatile private var started = false
 
     private val lifecycleListener = object : AlertListener {
         override fun types(): IntArray = intArrayOf(
             AlertType.ADD_TORRENT.swig(),
-            AlertType.TORRENT_FINISHED.swig()
+            AlertType.METADATA_RECEIVED.swig(),
+            AlertType.TORRENT_FINISHED.swig(),
+            AlertType.SAVE_RESUME_DATA.swig()
         )
 
         override fun alert(alert: Alert<*>) {
             when (alert) {
-                is AddTorrentAlert -> alert.handle().resume()
-                // Offline downloads stop once complete. Vivid does not silently
-                // keep completed files uploading in the background.
-                is TorrentFinishedAlert -> alert.handle().pause()
+                is AddTorrentAlert -> onTorrentAdded(alert)
+                is MetadataReceivedAlert -> onMetadataReceived(alert.handle())
+                is TorrentFinishedAlert -> onTorrentFinished(alert.handle())
+                is SaveResumeDataAlert -> onResumeDataSaved(alert)
             }
         }
+    }
+
+    init {
+        loadIndex()
     }
 
     fun engineVersion(): String = LibTorrent.libtorrent4jVersion()
@@ -56,47 +122,401 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         started = true
     }
 
+    /**
+     * Reattaches persisted transfers after process recreation. Resume data contains
+     * the verified piece map and torrent metadata; if it is not available yet,
+     * the saved magnet is re-added and metadata discovery continues.
+     */
     @Synchronized
-    fun enqueue(source: AuthorizedTransferSource): File {
+    fun restore() {
+        val pending = synchronized(lock) {
+            records.values.filter { it.status !in setOf("completed", "cancelled") }.toList()
+        }
+        if (pending.isEmpty()) return
+        start()
+        pending.forEach { record ->
+            runCatching {
+                val torrentFile = File(record.directory, "metadata.torrent")
+                val resumeFile = File(record.directory, "fast-resume.dat")
+                if (torrentFile.isFile && resumeFile.isFile && resumeFile.length() > 0) {
+                    session.download(TorrentInfo(torrentFile), record.directory, resumeFile, null, null, torrent_flags_t())
+                } else {
+                    session.download(record.magnetUri, record.directory, torrent_flags_t())
+                }
+                synchronized(lock) {
+                    record.status = "verifying"
+                    record.error = null
+                    persistIndexLocked()
+                }
+            }.onFailure { error ->
+                synchronized(lock) {
+                    record.status = "failed"
+                    record.error = error.message ?: "The saved download could not be restored."
+                    persistIndexLocked()
+                }
+            }
+        }
+    }
+
+    @Synchronized
+    fun enqueue(source: AuthorizedTransferSource): String {
         require(source.explicitlyAuthorizedForOffline) {
             "This title is not authorized for offline download."
         }
-        require(source.contentId.isNotBlank() && source.displayTitle.isNotBlank()) {
-            "Download title information is incomplete."
+        require(source.profileId.isNotBlank() && source.contentId.isNotBlank() && source.displayTitle.isNotBlank()) {
+            "Download profile or title information is incomplete."
         }
         require(source.magnetUri.startsWith("magnet:?", ignoreCase = true)) {
             "The authorized provider returned an unsupported transfer source."
         }
-        start()
-        val safeId = source.contentId.replace(Regex("[^A-Za-z0-9._-]"), "_").take(100)
-        require(safeId.isNotBlank()) { "Invalid download identity." }
-        val destination = File(root, safeId).canonicalFile
-        require(destination.toPath().startsWith(root.canonicalFile.toPath())) {
-            "Invalid download destination."
+        val id = sha256(source.profileId + "|" + source.contentId + "|" + source.magnetUri).take(32)
+        synchronized(lock) {
+            records[id]?.let { return id }
+            val directory = File(root, id).canonicalFile
+            require(directory.toPath().startsWith(root.toPath()) && directory != root) {
+                "Invalid download destination."
+            }
+            require(directory.mkdirs() || directory.isDirectory) {
+                "Vivid could not prepare device storage for this download."
+            }
+            records[id] = TransferRecord(
+                id = id,
+                profileId = source.profileId,
+                contentId = source.contentId,
+                title = source.displayTitle,
+                magnetUri = source.magnetUri,
+                directory = directory,
+                selectedIndices = source.selectedFileIndices
+            )
+            persistIndexLocked()
         }
-        destination.mkdirs()
-        session.download(source.magnetUri, destination, torrent_flags_t())
-        return destination
+        start()
+        try {
+            session.download(source.magnetUri, File(root, id), torrent_flags_t())
+        } catch (error: Exception) {
+            synchronized(lock) {
+                records[id]?.apply {
+                    status = "failed"
+                    this.error = error.message ?: "The download could not be started."
+                }
+                persistIndexLocked()
+            }
+            throw error
+        }
+        return id
     }
 
-    @Synchronized
+    fun snapshots(profileId: String? = null): List<TransferSnapshot> {
+        val current = synchronized(lock) { records.values.filter { profileId == null || it.profileId == profileId }.toList() }
+        val now = System.currentTimeMillis()
+        current.forEach { record ->
+            val handle = record.handle
+            if (handle != null && handle.isValid) {
+                runCatching {
+                    val status = handle.status(true)
+                    synchronized(lock) {
+                        record.downloadedBytes = status.totalWantedDone()
+                        record.totalBytes = status.totalWanted()
+                        if (status.isFinished() || status.isSeeding()) record.status = "completed"
+                        else if (record.status !in setOf("paused", "failed", "cancelled")) {
+                            record.status = when (status.state()) {
+                                TorrentStatus.State.DOWNLOADING_METADATA -> "preparing"
+                                TorrentStatus.State.CHECKING_FILES, TorrentStatus.State.CHECKING_RESUME_DATA -> "verifying"
+                                else -> "downloading"
+                            }
+                        }
+                        if (now - record.lastResumeRequestAt >= RESUME_SAVE_INTERVAL_MS && record.status !in setOf("completed", "paused")) {
+                            record.lastResumeRequestAt = now
+                            handle.saveResumeData(TorrentHandle.SAVE_INFO_DICT)
+                        }
+                        persistIndexLocked()
+                    }
+                }
+            }
+        }
+        return current.map { record ->
+            val handle = record.handle?.takeIf { it.isValid }
+            val files = runCatching {
+                val info = handle?.torrentFile()
+                if (info == null || !info.isValid) emptyList()
+                else {
+                    val storage = info.files()
+                    val progress = handle.fileProgress()
+                    (0 until storage.numFiles()).map { index ->
+                        FileSnapshot(
+                            index = index,
+                            name = safeDisplayPath(storage.filePath(index)),
+                            sizeBytes = storage.fileSize(index),
+                            downloadedBytes = progress.getOrElse(index) { 0L },
+                            selected = record.selectedIndices?.contains(index) ?: false
+                        )
+                    }
+                }
+            }.getOrDefault(emptyList())
+            TransferSnapshot(
+                id = record.id,
+                profileId = record.profileId,
+                contentId = record.contentId,
+                title = record.title,
+                status = record.status,
+                downloadedBytes = record.downloadedBytes,
+                totalBytes = record.totalBytes,
+                downloadBytesPerSecond = handle?.let { runCatching { it.status().downloadPayloadRate().toLong() }.getOrDefault(0L) } ?: 0L,
+                files = files,
+                error = record.error
+            )
+        }.sortedByDescending { it.id }
+    }
+
+    fun pause(id: String) {
+        val record = synchronized(lock) { records[id] } ?: return
+        record.handle?.takeIf { it.isValid }?.let {
+            it.pause()
+            requestResumeSave(record, it)
+        }
+        synchronized(lock) {
+            record.status = "paused"
+            record.error = null
+            persistIndexLocked()
+        }
+    }
+
+    fun resume(id: String) {
+        val record = synchronized(lock) { records[id] } ?: return
+        start()
+        val handle = record.handle?.takeIf { it.isValid }
+        if (handle != null) {
+            handle.resume()
+        } else {
+            val torrentFile = File(record.directory, "metadata.torrent")
+            val resumeFile = File(record.directory, "fast-resume.dat")
+            if (torrentFile.isFile && resumeFile.isFile && resumeFile.length() > 0) {
+                session.download(TorrentInfo(torrentFile), record.directory, resumeFile, null, null, torrent_flags_t())
+            } else {
+                session.download(record.magnetUri, record.directory, torrent_flags_t())
+            }
+        }
+        synchronized(lock) {
+            record.status = "queued"
+            record.error = null
+            persistIndexLocked()
+        }
+    }
+
+    fun cancel(id: String, deleteFiles: Boolean = true) {
+        val record = synchronized(lock) { records[id] } ?: return
+        record.handle?.takeIf { it.isValid }?.let { session.remove(it) }
+        synchronized(lock) {
+            record.status = "cancelled"
+            record.error = null
+            persistIndexLocked()
+        }
+        if (deleteFiles) record.directory.deleteRecursively()
+    }
+
+    fun delete(id: String) {
+        val record = synchronized(lock) { records[id] } ?: return
+        record.handle?.takeIf { it.isValid }?.let { session.remove(it) }
+        synchronized(lock) {
+            records.remove(id)
+            persistIndexLocked()
+        }
+        record.directory.deleteRecursively()
+    }
+
     fun pauseAll() {
-        if (started) session.pause()
+        val ids = synchronized(lock) { records.values.filter { it.status !in setOf("completed", "cancelled") }.map { it.id } }
+        ids.forEach(::pause)
     }
 
-    @Synchronized
     fun resumeAll() {
-        if (started) session.resume()
+        val ids = synchronized(lock) { records.values.filter { it.status in setOf("paused", "queued", "failed") }.map { it.id } }
+        ids.forEach { runCatching { resume(it) } }
     }
+
+    private fun onTorrentAdded(alert: AddTorrentAlert) {
+        val handle = alert.handle()
+        val record = findRecord(handle) ?: return
+        synchronized(lock) {
+            record.handle = handle
+            if (alert.error().isError()) {
+                record.status = "failed"
+                record.error = alert.error().message()
+                persistIndexLocked()
+                return
+            }
+            if (record.status != "paused") record.status = "preparing"
+            record.error = null
+            persistIndexLocked()
+        }
+        handle.resume()
+        if (handle.torrentFile()?.isValid == true) selectVideoFiles(record, handle)
+    }
+
+    private fun onMetadataReceived(handle: TorrentHandle) {
+        val record = findRecord(handle) ?: return
+        selectVideoFiles(record, handle)
+    }
+
+    private fun selectVideoFiles(record: TransferRecord, handle: TorrentHandle) {
+        val info = runCatching { handle.torrentFile() }.getOrNull() ?: return
+        if (!info.isValid) return
+        val storage: FileStorage = info.files()
+        val videoIndices = (0 until storage.numFiles()).filter { index ->
+            !storage.padFileAt(index) && storage.filePath(index).substringAfterLast('.', "").lowercase() in VIDEO_EXTENSIONS
+        }
+        val selected = record.selectedIndices?.also { requested ->
+            require(requested.all { it in 0 until storage.numFiles() }) { "The selected download file no longer exists." }
+        } ?: videoIndices.toSet()
+        if (selected.isEmpty()) {
+            synchronized(lock) {
+                record.status = "failed"
+                record.error = "This release does not contain a supported video file."
+                persistIndexLocked()
+            }
+            handle.pause()
+            return
+        }
+        val priorities = Array(storage.numFiles()) { index ->
+            if (index in selected) Priority.DEFAULT else Priority.IGNORE
+        }
+        handle.prioritizeFiles(priorities)
+        synchronized(lock) {
+            record.selectedIndices = selected
+            record.totalBytes = selected.sumOf { storage.fileSize(it) }
+            record.status = "downloading"
+            record.error = null
+            persistIndexLocked()
+        }
+        requestResumeSave(record, handle)
+    }
+
+    private fun onTorrentFinished(handle: TorrentHandle) {
+        val record = findRecord(handle) ?: return
+        handle.pause()
+        requestResumeSave(record, handle)
+        synchronized(lock) {
+            record.status = "completed"
+            record.downloadedBytes = record.totalBytes
+            record.error = null
+            persistIndexLocked()
+        }
+    }
+
+    private fun onResumeDataSaved(alert: SaveResumeDataAlert) {
+        val handle = alert.handle()
+        val record = findRecord(handle) ?: return
+        runCatching {
+            val params = alert.params()
+            val resumeBytes = AddTorrentParams.writeResumeDataBuf(params)
+            val torrentBytes = Vectors.byte_vector2bytes(libtorrent.write_torrent_file_buf_ex(params.swig()))
+            writeAtomically(File(record.directory, "fast-resume.dat"), resumeBytes)
+            writeAtomically(File(record.directory, "metadata.torrent"), torrentBytes)
+        }.onFailure { error ->
+            synchronized(lock) {
+                record.error = error.message ?: "Download recovery information could not be saved."
+                if (record.status != "completed") record.status = "failed"
+                persistIndexLocked()
+            }
+        }
+    }
+
+    private fun requestResumeSave(record: TransferRecord, handle: TorrentHandle) {
+        runCatching {
+            record.lastResumeRequestAt = System.currentTimeMillis()
+            handle.saveResumeData(TorrentHandle.SAVE_INFO_DICT)
+        }
+    }
+
+    private fun findRecord(handle: TorrentHandle): TransferRecord? {
+        val savePath = runCatching { File(handle.savePath()).canonicalPath }.getOrNull() ?: return null
+        return synchronized(lock) { records.values.firstOrNull { it.directory.canonicalPath == savePath } }
+    }
+
+    private fun loadIndex() {
+        if (!indexFile.isFile) return
+        runCatching {
+            val array = JSONArray(indexFile.readText())
+            for (index in 0 until array.length()) {
+                val item = array.getJSONObject(index)
+                val id = item.getString("id")
+                if (!id.matches(Regex("[a-f0-9]{32}"))) continue
+                val directory = File(root, id).canonicalFile
+                if (!directory.toPath().startsWith(root.toPath())) continue
+                val selected = item.optJSONArray("selected")?.let { values ->
+                    (0 until values.length()).map { values.getInt(it) }.toSet()
+                }
+                records[id] = TransferRecord(
+                    id = id,
+                    profileId = item.getString("profileId"),
+                    contentId = item.getString("contentId"),
+                    title = item.getString("title"),
+                    magnetUri = item.getString("magnetUri"),
+                    directory = directory,
+                    status = item.optString("status", "queued").let { if (it == "downloading" || it == "preparing" || it == "verifying") "verifying" else it },
+                    downloadedBytes = item.optLong("downloadedBytes", 0),
+                    totalBytes = item.optLong("totalBytes", 0),
+                    error = item.optString("error").takeIf { it.isNotBlank() },
+                    selectedIndices = selected
+                )
+            }
+        }
+    }
+
+    private fun persistIndexLocked() {
+        val array = JSONArray()
+        records.values.forEach { record ->
+            array.put(JSONObject().apply {
+                put("id", record.id)
+                put("profileId", record.profileId)
+                put("contentId", record.contentId)
+                put("title", record.title)
+                put("magnetUri", record.magnetUri)
+                put("status", record.status)
+                put("downloadedBytes", record.downloadedBytes)
+                put("totalBytes", record.totalBytes)
+                put("error", record.error ?: JSONObject.NULL)
+                put("selected", JSONArray().apply { record.selectedIndices?.sorted()?.forEach(::put) })
+            })
+        }
+        writeAtomically(indexFile, array.toString().toByteArray())
+    }
+
+    private fun writeAtomically(target: File, bytes: ByteArray) {
+        val temporary = File(target.parentFile, target.name + ".tmp")
+        FileOutputStream(temporary).use { output ->
+            output.write(bytes)
+            output.fd.sync()
+        }
+        if (target.exists() && !target.delete()) throw IllegalStateException("Could not replace saved download state.")
+        if (!temporary.renameTo(target)) throw IllegalStateException("Could not commit saved download state.")
+    }
+
+    private fun safeDisplayPath(path: String): String =
+        path.replace('\\', '/').split('/').filter { it.isNotBlank() && it != "." && it != ".." }.joinToString("/").take(220)
+
+    private fun sha256(value: String): String =
+        MessageDigest.getInstance("SHA-256").digest(value.toByteArray()).joinToString("") { "%02x".format(it) }
 
     @Synchronized
     override fun close() {
         if (!started) return
-        started = false
-        session.removeListener(lifecycleListener)
-        Thread({ runCatching { session.stop() } }, "vivid-native-transfer-stop").apply {
+        pauseAll()
+        // Resume-data alerts are asynchronous; give the disk worker time to flush
+        // before destroying the native session. The application service normally
+        // owns this object for the process lifetime.
+        Thread({
+            try { Thread.sleep(1200) } catch (_: InterruptedException) { }
+            runCatching { session.removeListener(lifecycleListener); session.stop() }
+        }, "vivid-native-transfer-stop").apply {
             isDaemon = true
             start()
         }
+        started = false
+    }
+
+    companion object {
+        private const val RESUME_SAVE_INTERVAL_MS = 30_000L
+        private val VIDEO_EXTENSIONS = setOf("mp4", "mkv", "webm", "mov", "m4v", "avi", "ts", "m2ts", "mpg", "mpeg")
     }
 }
