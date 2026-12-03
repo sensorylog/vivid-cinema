@@ -50,7 +50,8 @@ data class AuthorizedDownloadSource(
 data class NativeDownloadJob(
     val id: String, val contentId: String, val title: String, val fileName: String,
     val host: String, val status: String, val downloadedBytes: Long, val totalBytes: Long,
-    val error: String?, val localUri: String?, val updatedAt: Long
+    val error: String?, val localUri: String?, val updatedAt: Long,
+    val profileId: String = "owner", val releaseId: String = "default"
 ) {
     val progress: Int get() = if (totalBytes > 0) ((downloadedBytes * 100) / totalBytes).toInt().coerceIn(0, 100) else 0
 }
@@ -262,7 +263,8 @@ class NativeDownloadRepository(
         }
     }
 
-    fun jobs(): List<NativeDownloadJob> = db.all()
+    fun jobs(profileId: String? = null): List<NativeDownloadJob> =
+        db.all().filter { profileId == null || it.profileId == profileId }
     fun setDestination(treeUri: Uri) {
         context.contentResolver.takePersistableUriPermission(treeUri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
         context.getSharedPreferences("native-downloads", Context.MODE_PRIVATE).edit().putString("destination_tree", treeUri.toString()).apply()
@@ -450,16 +452,22 @@ class AuthorizedFileDownloadWorker(context: Context, params: WorkerParameters) :
     }
 }
 
-internal class DownloadDb(context: Context) : android.database.sqlite.SQLiteOpenHelper(context, "vivid-downloads.db", null, 1) {
+internal class DownloadDb(context: Context) : android.database.sqlite.SQLiteOpenHelper(context, "vivid-downloads.db", null, 2) {
     override fun onCreate(db: android.database.sqlite.SQLiteDatabase) {
-        db.execSQL("CREATE TABLE jobs (id TEXT PRIMARY KEY, content_id TEXT NOT NULL, title TEXT NOT NULL, file_name TEXT NOT NULL, host TEXT NOT NULL, status TEXT NOT NULL, downloaded INTEGER NOT NULL, total INTEGER NOT NULL, error TEXT, local_uri TEXT, updated_at INTEGER NOT NULL)")
+        db.execSQL("CREATE TABLE jobs (id TEXT PRIMARY KEY, content_id TEXT NOT NULL, title TEXT NOT NULL, file_name TEXT NOT NULL, host TEXT NOT NULL, status TEXT NOT NULL, downloaded INTEGER NOT NULL, total INTEGER NOT NULL, error TEXT, local_uri TEXT, updated_at INTEGER NOT NULL, profile_id TEXT NOT NULL DEFAULT 'owner', release_id TEXT NOT NULL DEFAULT 'default')")
     }
-    override fun onUpgrade(db: android.database.sqlite.SQLiteDatabase, oldVersion: Int, newVersion: Int) {}
+    override fun onUpgrade(db: android.database.sqlite.SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE jobs ADD COLUMN profile_id TEXT NOT NULL DEFAULT 'owner'")
+            db.execSQL("ALTER TABLE jobs ADD COLUMN release_id TEXT NOT NULL DEFAULT 'default'")
+        }
+    }
     fun upsert(job: NativeDownloadJob) {
         val values = ContentValues().apply {
             put("id", job.id); put("content_id", job.contentId); put("title", job.title); put("file_name", job.fileName)
             put("host", job.host); put("status", job.status); put("downloaded", job.downloadedBytes); put("total", job.totalBytes)
             put("error", job.error); put("local_uri", job.localUri); put("updated_at", job.updatedAt)
+            put("profile_id", job.profileId); put("release_id", job.releaseId)
         }
         writableDatabase.insertWithOnConflict("jobs", null, values, android.database.sqlite.SQLiteDatabase.CONFLICT_REPLACE)
     }
@@ -469,7 +477,12 @@ internal class DownloadDb(context: Context) : android.database.sqlite.SQLiteOpen
     fun updateProgress(id: String, bytes: Long, total: Long, status: String) { writableDatabase.execSQL("UPDATE jobs SET downloaded=?, total=?, status=?, error=NULL, updated_at=? WHERE id=?", arrayOf<Any?>(bytes, total, status, System.currentTimeMillis(), id)) }
     fun updateCompleted(id: String, uri: String, bytes: Long) { writableDatabase.execSQL("UPDATE jobs SET downloaded=?, total=?, status='completed', local_uri=?, error=NULL, updated_at=? WHERE id=?", arrayOf<Any?>(bytes, bytes, uri, System.currentTimeMillis(), id)) }
     fun delete(id: String) { writableDatabase.delete("jobs", "id=?", arrayOf(id)) }
-    private fun read(c: android.database.Cursor) = NativeDownloadJob(c.getString(0), c.getString(1), c.getString(2), c.getString(3), c.getString(4), c.getString(5), c.getLong(6), c.getLong(7), c.getString(8), c.getString(9), c.getLong(10))
+    private fun read(c: android.database.Cursor) = NativeDownloadJob(
+        id = c.getString(0), contentId = c.getString(1), title = c.getString(2), fileName = c.getString(3),
+        host = c.getString(4), status = c.getString(5), downloadedBytes = c.getLong(6), totalBytes = c.getLong(7),
+        error = c.getString(8), localUri = c.getString(9), updatedAt = c.getLong(10),
+        profileId = c.getString(11), releaseId = c.getString(12)
+    )
 }
 
 private class EncryptedDownloadSources(private val context: Context) {
@@ -501,7 +514,7 @@ private class EncryptedDownloadSources(private val context: Context) {
             if (json.isNull("destination")) null else json.getString("destination"),
             if (json.isNull("authorizationGrant")) null else json.getString("authorizationGrant"),
             json.optLong("authorizationExpiresAt", 0L),
-            json.optString("profileId"), json.optString("releaseId", "default"))
+            json.optString("profileId", "owner").ifBlank { "owner" }, json.optString("releaseId", "default"))
     }.getOrNull()
     fun delete(id: String) { File(dir, id + ".bin").delete() }
     private fun key(): SecretKey {
