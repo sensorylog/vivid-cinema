@@ -154,26 +154,24 @@ export function getPremiumServices(env) {
 }
 export async function requirePremiumUser(request, env) {
   const authorization = request.headers.get("Authorization") || "";
-  const match = authorization.match(/^Bearer\s+(.+)$/i);
+  const match = authorization.match(/^Bearer\\s+(.+)$/i);
   if (!match) throw new AnimePremiumError(401, "unauthenticated", "Sign in with your Vivid account to continue.");
   const { serviceAccount, projectId } = getPremiumServices(env);
-  let claims;
-  try {
-    if (request.headers.get("X-Vivid-Client") === "android-native") {
-      const appCheckToken = request.headers.get("X-Firebase-AppCheck") || "";
-      const expectedAppId = String(env.VIVID_ANDROID_FIREBASE_APP_ID || "");
-      if (!appCheckToken || !expectedAppId) throw new AnimePremiumError(403, "native-app-check-required", "This Android app is not registered for secure Vivid access yet.");
+  if (request.headers.get("X-Vivid-Client") === "android-native") {
+    const appCheckToken = request.headers.get("X-Firebase-AppCheck") || "";
+    const expectedAppId = String(env.VIVID_ANDROID_FIREBASE_APP_ID || "");
+    if (!appCheckToken || !expectedAppId) throw new AnimePremiumError(403, "native-app-check-required", "This Android app is not registered for secure Vivid access yet.");
+    try {
       const appCheckClaims = await verifyAppCheckToken(appCheckToken);
       if (appCheckClaims.sub !== expectedAppId) throw new AnimePremiumError(403, "native-app-check-app-mismatch", "This Android app could not be verified.");
+    } catch (error) {
+      if (error instanceof AnimePremiumError) throw error;
+      throw new AnimePremiumError(403, "native-app-check-invalid", "This Android app could not be verified.");
     }
-    claims = await verifyFirebaseIdToken(match[1], projectId, serviceAccount);
-  } catch (error) {
-    if (error instanceof AnimePremiumError) throw error;
-    if (request.headers.get("X-Vivid-Client") === "android-native") {
-      throw new AnimePremiumError(403, error?.code || "native-app-check-invalid", "This Android app could not be verified.");
-    }
-    throw new AnimePremiumError(401, error?.code || "invalid-id-token", "Your Vivid sign-in needs refreshing. Please sign in again.");
   }
+  let claims;
+  try { claims = await verifyFirebaseIdToken(match[1], projectId, serviceAccount); }
+  catch (error) { throw new AnimePremiumError(401, error?.code || "invalid-id-token", "Your Vivid sign-in needs refreshing. Please sign in again."); }
   if (!claims.email || claims.email_verified !== true) {
     throw new AnimePremiumError(403, "email-not-verified", "Verify your Vivid email address before continuing.");
   }
