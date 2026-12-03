@@ -64,3 +64,10 @@ Debug builds initialize Firebase App Check with the Debug provider. Register the
 - Live TMDB catalogue/search adapters and Vivid's existing title/entitlement policies.
 - Profile-scoped watchlist, progress and account data repositories.
 - UI and instrumentation tests on API 28+ devices, including failure and offline states.
+
+
+## Phase 4 — downloads and offline playback
+
+The native app has a separate authorized-file download queue using WorkManager, an app-private SQLite job index, AES-GCM encrypted source credentials backed by Android Keystore, resumable HTTP Range transfers, optional SHA-256 verification, and a Storage Access Framework destination. Completed local files are played through Media3. Third-party embed URLs are not treated as downloadable sources; the provider must explicitly authorize an offline source before the repository accepts it.
+
+Torrent support is intentionally deferred until a lawful native Android prototype passes pause/resume, process-death recovery, ABI, background and battery tests. The Windows download engine is unchanged.
