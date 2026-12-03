@@ -60,6 +60,12 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.cache.CacheDataSource
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.offline.Download
+import com.vividcinema.app.data.download.NativeAdaptiveDownloadRuntime
+import java.io.IOException
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.ui.PlayerView
@@ -79,13 +85,14 @@ fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: Strin
     val scope = rememberCoroutineScope()
     val jobs = remember(refresh) { repository.jobs() }
     val torrentJobs = remember(refresh, profileId) { repository.torrentJobs(profileId) }
+    val adaptiveJobs = remember(refresh) { repository.adaptiveJobs().filter { it.profileId == profileId } }
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) { runCatching { repository.setDestination(uri) }; refresh++ }
     }
     LaunchedEffect(Unit) { while (true) { delay(1200); refresh++ } }
-    val completed = jobs.count { it.status == "completed" } + torrentJobs.count { it.status == "completed" }
+    val completed = jobs.count { it.status == "completed" } + torrentJobs.count { it.status == "completed" } + adaptiveJobs.count { it.state == Download.STATE_COMPLETED }
     val active = jobs.count { it.status == "downloading" || it.status == "queued" } +
-        torrentJobs.count { it.status in setOf("downloading", "queued", "preparing", "verifying") }
+        torrentJobs.count { it.status in setOf("downloading", "queued", "preparing", "verifying") } + adaptiveJobs.count { it.state == Download.STATE_DOWNLOADING || it.state == Download.STATE_QUEUED || it.state == Download.STATE_RESTARTING }
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -109,7 +116,7 @@ fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: Strin
         Text("Saved to " + (repository.destination()?.lastPathSegment ?: "Vivid device storage"),
             color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
         exportMessage?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall) }
-        if (jobs.isEmpty() && torrentJobs.isEmpty()) {
+        if (jobs.isEmpty() && torrentJobs.isEmpty() && adaptiveJobs.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Your next movie night starts here", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
