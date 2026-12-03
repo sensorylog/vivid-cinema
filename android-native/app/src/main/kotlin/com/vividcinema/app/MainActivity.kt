@@ -15,6 +15,7 @@ class MainActivity : ComponentActivity() {
 
         val firebaseRuntime = FirebaseBootstrap.initialize(applicationContext)
         val downloadRepository = NativeDownloadRepository(applicationContext)
+        downloadRepository.restoreTorrentTransfers()
 
         setContent {
             VividNativeTheme {
