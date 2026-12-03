@@ -1,15 +1,55 @@
+import groovy.json.JsonSlurper
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
 }
 
-val firebaseApiKey = providers.gradleProperty("VIVID_FIREBASE_API_KEY").orElse(providers.environmentVariable("VIVID_FIREBASE_API_KEY")).getOrElse("")
-val firebaseAppId = providers.gradleProperty("VIVID_FIREBASE_APP_ID").orElse(providers.environmentVariable("VIVID_FIREBASE_APP_ID")).getOrElse("")
-val firebaseDebugAppId = providers.gradleProperty("VIVID_FIREBASE_DEBUG_APP_ID").orElse(providers.environmentVariable("VIVID_FIREBASE_DEBUG_APP_ID")).getOrElse(firebaseAppId)
-val firebaseReleaseAppId = providers.gradleProperty("VIVID_FIREBASE_RELEASE_APP_ID").orElse(providers.environmentVariable("VIVID_FIREBASE_RELEASE_APP_ID")).getOrElse(firebaseAppId)
-val firebaseProjectId = providers.gradleProperty("VIVID_FIREBASE_PROJECT_ID").orElse(providers.environmentVariable("VIVID_FIREBASE_PROJECT_ID")).getOrElse("")
+// Read the developer-supplied Firebase registration file when present. The file is
+// intentionally gitignored; CI can provide equivalent values through Gradle properties
+// or environment variables without committing project configuration to the repository.
+val firebaseConfigFile = file("google-services.json")
+val firebaseConfig = if (firebaseConfigFile.isFile) {
+    runCatching { JsonSlurper().parse(firebaseConfigFile) as? Map<*, *> }.getOrNull()
+} else null
+val firebaseProjectInfo = firebaseConfig?.get("project_info") as? Map<*, *>
+val firebaseClient = (firebaseConfig?.get("client") as? List<*>)
+    ?.mapNotNull { it as? Map<*, *> }
+    ?.firstOrNull { client ->
+        val info = client["client_info"] as? Map<*, *>
+        val androidInfo = info?.get("android_client_info") as? Map<*, *>
+        androidInfo?.get("package_name") == "com.vividcinema.app.dev"
+    }
+val firebaseClientInfo = firebaseClient?.get("client_info") as? Map<*, *>
+val firebaseOauthClients = firebaseClient?.get("oauth_client") as? List<*>
+val firebaseWebClientIdFromFile = firebaseOauthClients
+    ?.mapNotNull { it as? Map<*, *> }
+    ?.firstOrNull { (it["client_type"] as? Number)?.toInt() == 3 }
+    ?.get("client_id") as? String ?: ""
+val firebaseApiKeyFromFile = (firebaseClient?.get("api_key") as? List<*>)
+    ?.mapNotNull { it as? Map<*, *> }
+    ?.firstOrNull()
+    ?.get("current_key") as? String ?: ""
+val firebaseApiKey = providers.gradleProperty("VIVID_FIREBASE_API_KEY")
+    .orElse(providers.environmentVariable("VIVID_FIREBASE_API_KEY"))
+    .getOrElse(firebaseApiKeyFromFile)
+val firebaseAppIdFromFile = firebaseClientInfo?.get("mobilesdk_app_id") as? String ?: ""
+val firebaseAppId = providers.gradleProperty("VIVID_FIREBASE_APP_ID")
+    .orElse(providers.environmentVariable("VIVID_FIREBASE_APP_ID"))
+    .getOrElse(firebaseAppIdFromFile)
+val firebaseDebugAppId = providers.gradleProperty("VIVID_FIREBASE_DEBUG_APP_ID")
+    .orElse(providers.environmentVariable("VIVID_FIREBASE_DEBUG_APP_ID"))
+    .getOrElse(firebaseAppId)
+val firebaseReleaseAppId = providers.gradleProperty("VIVID_FIREBASE_RELEASE_APP_ID")
+    .orElse(providers.environmentVariable("VIVID_FIREBASE_RELEASE_APP_ID"))
+    .getOrElse("")
+val firebaseProjectId = providers.gradleProperty("VIVID_FIREBASE_PROJECT_ID")
+    .orElse(providers.environmentVariable("VIVID_FIREBASE_PROJECT_ID"))
+    .getOrElse(firebaseProjectInfo?.get("project_id") as? String ?: "")
 val tmdbApiKey = providers.gradleProperty("VIVID_TMDB_API_KEY").orElse(providers.environmentVariable("VIVID_TMDB_API_KEY")).getOrElse("6a46c44a2b36f3b6c206e5f19cafa558")
-val googleWebClientId = providers.gradleProperty("VIVID_GOOGLE_WEB_CLIENT_ID").orElse(providers.environmentVariable("VIVID_GOOGLE_WEB_CLIENT_ID")).getOrElse("")
+val googleWebClientId = providers.gradleProperty("VIVID_GOOGLE_WEB_CLIENT_ID")
+    .orElse(providers.environmentVariable("VIVID_GOOGLE_WEB_CLIENT_ID"))
+    .getOrElse(firebaseWebClientIdFromFile)
 
 android {
     namespace = "com.vividcinema.app"
