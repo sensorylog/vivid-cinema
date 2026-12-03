@@ -189,6 +189,7 @@ fun NativeOfflinePlayerScreen(uri: String, title: String, profileId: String = "d
     val preferences = remember(profileId) { context.getSharedPreferences("vivid-offline-playback", Context.MODE_PRIVATE) }
     val positionKey = remember(uri, profileId) { "position_" + digest("$profileId|$uri") }
     val subtitleKey = remember(uri, profileId) { "subtitle_" + positionKey }
+    val speedKey = remember(uri, profileId) { "speed_" + positionKey }
     var externalSubtitleUri by remember(uri, profileId) {
         mutableStateOf(preferences.getString(subtitleKey, null))
     }
@@ -201,7 +202,7 @@ fun NativeOfflinePlayerScreen(uri: String, title: String, profileId: String = "d
             externalSubtitleUri = picked.toString()
         }
     }
-    val trackSelector = remember(uri) { DefaultTrackSelector(context) }
+    val trackSelector = remember(uri, externalSubtitleUri) { DefaultTrackSelector(context) }
     val player = remember(uri, externalSubtitleUri) {
         ExoPlayer.Builder(context).setTrackSelector(trackSelector).build().apply {
             val mediaItem = MediaItem.Builder().setUri(Uri.parse(uri))
@@ -215,6 +216,7 @@ fun NativeOfflinePlayerScreen(uri: String, title: String, profileId: String = "d
                 mediaItem.setSubtitleConfigurations(listOf(configuration))
             }
             setMediaItem(mediaItem.build())
+            setPlaybackSpeed(preferences.getFloat(speedKey, 1f))
             prepare()
             playWhenReady = true
         }
@@ -222,7 +224,7 @@ fun NativeOfflinePlayerScreen(uri: String, title: String, profileId: String = "d
     var position by remember(uri) { mutableIntStateOf(0) }
     var duration by remember(uri) { mutableIntStateOf(0) }
     var isPlaying by remember(uri) { mutableStateOf(true) }
-    var speed by remember(uri) { mutableFloatStateOf(1f) }
+    var speed by remember(uri, profileId) { mutableFloatStateOf(preferences.getFloat(speedKey, 1f)) }
     var seeking by remember(uri) { mutableStateOf(false) }
     var seekValue by remember(uri) { mutableFloatStateOf(0f) }
     var fullscreen by remember { mutableStateOf(false) }
@@ -330,6 +332,7 @@ fun NativeOfflinePlayerScreen(uri: String, title: String, profileId: String = "d
                         listOf(0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f).forEach { value ->
                             DropdownMenuItem(text = { Text("${value}×") }, onClick = {
                                 speed = value
+                                preferences.edit().putFloat(speedKey, value).apply()
                                 player.setPlaybackSpeed(value)
                                 speedMenu = false
                             })
