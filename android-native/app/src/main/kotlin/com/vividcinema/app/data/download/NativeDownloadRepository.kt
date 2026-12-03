@@ -77,9 +77,17 @@ class NativeDownloadRepository(private val context: Context) {
     fun setDestination(treeUri: Uri) {
         context.contentResolver.takePersistableUriPermission(treeUri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
         context.getSharedPreferences("native-downloads", Context.MODE_PRIVATE).edit().putString("destination_tree", treeUri.toString()).apply()
+        jobs().filter { it.status in setOf("queued", "paused", "failed") }.forEach { job ->
+            source(job.id)?.let { secrets.write(job.id, it.copy(destinationTreeUri = treeUri.toString())) }
+        }
     }
     fun destination(): Uri? = context.getSharedPreferences("native-downloads", Context.MODE_PRIVATE).getString("destination_tree", null)?.let(Uri::parse)
-    fun usePrivateStorage() { context.getSharedPreferences("native-downloads", Context.MODE_PRIVATE).edit().remove("destination_tree").apply() }
+    fun usePrivateStorage() {
+        context.getSharedPreferences("native-downloads", Context.MODE_PRIVATE).edit().remove("destination_tree").apply()
+        jobs().filter { it.status in setOf("queued", "paused", "failed") }.forEach { job ->
+            source(job.id)?.let { secrets.write(job.id, it.copy(destinationTreeUri = null)) }
+        }
+    }
 
     fun pause(id: String) { work.cancelUniqueWork(workName(id)); db.updateStatus(id, "paused", null) }
     fun resume(id: String) {
@@ -98,7 +106,10 @@ class NativeDownloadRepository(private val context: Context) {
         work.cancelUniqueWork(workName(id))
         val job = db.find(id)
         File(context.filesDir, "download-parts/" + id + ".part").delete()
-        job?.localUri?.let { runCatching { context.contentResolver.delete(Uri.parse(it), null, null) } }
+        job?.localUri?.let { saved -> runCatching {
+            val uri = Uri.parse(saved)
+            if (uri.scheme == "file") File(uri.path.orEmpty()).delete() else context.contentResolver.delete(uri, null, null)
+        } }
         secrets.delete(id)
         db.delete(id)
     }
