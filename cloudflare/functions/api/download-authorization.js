@@ -194,7 +194,11 @@ export async function onRequestPost({ request, env }) {
       requestedReleaseId = releases[0].id;
     }
     const source = sourceFromRecord(record, contentId, now, requestedReleaseId || "default");
-    const sourceHash = b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", json({ url: source.sourceUrl, version: source.sourceVersion }))));
+    const sourceHash = b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", json({
+      url: source.sourceUrl, version: source.sourceVersion, sourceType: source.sourceType,
+      allowedHosts: source.allowedHosts, fileName: source.fileName, mimeType: source.mimeType,
+      quality: source.quality, sizeBytes: source.sizeBytes
+    }))));
     if (action === "validate") {
       const prior = await verifyGrant(body.grant, env);
       if (prior.providerId !== source.providerId || prior.sourceType !== source.sourceType ||
@@ -203,6 +207,7 @@ export async function onRequestPost({ request, env }) {
       }
     }
     const profileId = String(body.profileId || "").trim().slice(0, 128);
+    if (!profileId) throw new AnimePremiumError(400, "invalid-profile", "Choose a Vivid profile before downloading.");
     const expiresAt = Math.min(now + GRANT_TTL_MS, source.rightsExpiresAt);
     const grantPayload = {
       v: 1, uid: claims.uid, contentId, profileId,
