@@ -13,9 +13,11 @@ data class LibraryEntry(
 class NativeLibraryRepository(private val auth: FirebaseAuth, private val firestore: FirebaseFirestore) {
     suspend fun favorites(profileId: String): List<LibraryEntry> = list("favorites", profileId)
     suspend fun watchLater(profileId: String): List<LibraryEntry> = list("watchLater", profileId)
+    suspend fun history(profileId: String): List<LibraryEntry> = list("history", profileId)
     suspend fun addFavorite(profileId: String, title: CinemaTitle) = save("favorites", profileId, title)
     suspend fun removeFavorite(profileId: String, title: CinemaTitle) = remove("favorites", profileId, title)
     suspend fun addToWatchLater(profileId: String, title: CinemaTitle) = save("watchLater", profileId, title)
+    suspend fun addToHistory(profileId: String, title: CinemaTitle) = save("history", profileId, title)
     suspend fun removeFromWatchLater(profileId: String, title: CinemaTitle) = remove("watchLater", profileId, title)
 
     private suspend fun list(collection: String, profileId: String): List<LibraryEntry> {
