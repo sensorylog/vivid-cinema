@@ -129,7 +129,7 @@ fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: Strin
                     TorrentDownloadRow(
                         job = job,
                         onPause = { repository.pauseTorrent(job.id); refresh++ },
-                        onResume = { repository.resumeTorrent(job.id); refresh++ },
+                        onResume = { scope.launch { runCatching { repository.resumeTorrent(job.id) }.onFailure { exportMessage = it.message }; refresh++ } },
                         onDelete = { repository.deleteTorrent(job.id); refresh++ },
                         onPlay = onPlay,
                         showExport = repository.destination() != null,
