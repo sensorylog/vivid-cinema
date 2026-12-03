@@ -71,6 +71,8 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
     var tab by remember { mutableStateOf(CinemaTab.HOME) }
     var refresh by remember { mutableStateOf(0) }
     var selectedTitle by remember { mutableStateOf<CinemaTitle?>(null) }
+    var playingTitle by remember { mutableStateOf<CinemaTitle?>(null) }
+    var premiumGateMessage by remember { mutableStateOf<String?>(null) }
     var selectedOffline by remember { mutableStateOf<Triple<String, String, String>?>(null) }
     var downloadNotice by remember { mutableStateOf<String?>(null) }
     var downloadBusy by remember { mutableStateOf(false) }
@@ -110,8 +112,26 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
             } finally { downloadBusy = false }
         }
     }
+    playingTitle?.let { title ->
+        NativePlayerScreen(title, onBack = { playingTitle = null })
+        return
+    }
     selectedTitle?.let { title ->
-        NativePlayerScreen(title) { selectedTitle = null }
+        CinemaTitleDetailsScreen(
+            title = title, catalog = catalog,
+            onBack = { selectedTitle = null },
+            onPlay = {
+                if (title.isAnime) downloadScope.launch {
+                    try {
+                        if (premium.membership().active) playingTitle = title
+                        else { tab = CinemaTab.PREMIUM; premiumGateMessage = "Anime Premium is required to play this title. Subscribe or refresh your membership to continue." }
+                    } catch (e: Exception) { premiumGateMessage = e.message ?: "Vivid could not verify your Anime Premium membership." }
+                } else playingTitle = title
+            },
+            onSave = { library.addToWatchLater(profile.id, title); refresh++ },
+            onFavorite = { library.addFavorite(profile.id, title); refresh++ },
+            onDownload = { requestDownload(title) }
+        )
         return
     }
     selectedOffline?.let { media ->
@@ -153,6 +173,15 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
                 }
             }
         }
+    }
+    premiumGateMessage?.let { message ->
+        AlertDialog(
+            onDismissRequest = { premiumGateMessage = null },
+            title = { Text("Anime Premium") },
+            text = { Text(message) },
+            confirmButton = { TextButton(onClick = { premiumGateMessage = null; tab = CinemaTab.PREMIUM }) { Text("View Premium") } },
+            dismissButton = { TextButton(onClick = { premiumGateMessage = null }) { Text("Not now") } }
+        )
     }
     releaseSelection?.let { (title, options) ->
         AlertDialog(
@@ -444,7 +473,7 @@ fun GuestCinemaScreen(
             onSeason = { season = it; episode = 1 },
             onEpisode = { episode = it },
             onBack = { selectedTitle = null; details = null; detailError = null },
-            onPlay = { playing = true },
+            onPlay = { if (title.isAnime) showJoinPrompt = true else playing = true },
             onSave = { showJoinPrompt = true }
         )
         return
@@ -526,7 +555,7 @@ fun GuestCinemaScreen(
     if (showJoinPrompt) AlertDialog(
         onDismissRequest = { showJoinPrompt = false },
         title = { Text("Keep your Vivid favourites") },
-        text = { Text("Create a free account or sign in to save this title and sync your personal library. You can keep browsing as a guest.") },
+        text = { Text(if (selectedTitle?.isAnime == true) "Anime Premium is required for this collection. Sign in to check your membership or join Vivid to subscribe. You can keep browsing as a guest." else "Create a free account or sign in to save this title and sync your personal library. You can keep browsing as a guest.") },
         confirmButton = { TextButton(onClick = { showJoinPrompt = false; onCreateAccount() }) { Text("Create account") } },
         dismissButton = { TextButton(onClick = { showJoinPrompt = false; onSignIn() }) { Text("Sign in") } }
     )
@@ -611,6 +640,70 @@ private fun GuestTitleDetails(
             Text(title.overview, color = Color(0xFFE4E0E9), style = MaterialTheme.typography.bodyMedium)
             Button(onClick = onPlay, modifier = Modifier.fillMaxWidth()) { Text(if (title.mediaType == "tv") "Play S$season · E$episode" else "Play now") }
             TextButton(onClick = onSave, modifier = Modifier.fillMaxWidth()) { Text("＋ Add to My List") }
+        }
+    }
+}
+
+
+@Composable
+private fun CinemaTitleDetailsScreen(
+    title: CinemaTitle,
+    catalog: NativeCatalogRepository,
+    onBack: () -> Unit,
+    onPlay: () -> Unit,
+    onSave: () -> Unit,
+    onFavorite: () -> Unit,
+    onDownload: () -> Unit
+) {
+    var details by remember(title.id, title.mediaType) { mutableStateOf<com.vividcinema.app.data.catalog.CinemaDetails?>(null) }
+    var loading by remember(title.id, title.mediaType) { mutableStateOf(true) }
+    var error by remember(title.id, title.mediaType) { mutableStateOf<String?>(null) }
+    var season by remember(title.id) { mutableStateOf(1) }
+    var episode by remember(title.id) { mutableStateOf(1) }
+    LaunchedEffect(title.id, title.mediaType) {
+        try { details = catalog.details(title) }
+        catch (e: Exception) { error = e.message ?: "Title details are temporarily unavailable." }
+        finally { loading = false }
+    }
+    Column(Modifier.fillMaxSize().background(Color(0xFF08080D))) {
+        Box(Modifier.fillMaxWidth().height(280.dp)) {
+            AsyncImage(title.backdropUrl.ifBlank { title.posterUrl }, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x22000000), Color(0xFF08080D)))))
+            TextButton(onClick = onBack, modifier = Modifier.padding(10.dp)) { Text("‹ Back", color = Color.White) }
+        }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(title.title, color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
+            Text(title.year + " · " + title.mediaType.uppercase() + " · ★ " + "%.1f".format(title.rating) + if (title.isAnime) " · ANIME PREMIUM" else "",
+                color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+            if (loading) CircularProgressIndicator()
+            error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            details?.let { info ->
+                if (info.tagline.isNotBlank()) Text("“" + info.tagline + "”", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(info.genres.joinToString("  ·  "), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (info.runtimeMinutes != null) Text(info.runtimeMinutes.toString() + " min · " + info.status, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (info.creators.isNotEmpty()) Text("Created by " + info.creators.joinToString(", "), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (info.cast.isNotEmpty()) Text("Cast · " + info.cast.joinToString(", "), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (title.mediaType == "tv" && info.seasons.isNotEmpty()) {
+                    Text("Seasons", color = Color.White, fontWeight = FontWeight.Bold)
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        info.seasons.forEach { number ->
+                            androidx.compose.material3.FilterChip(selected = season == number, onClick = { season = number; episode = 1 }, label = { Text("Season " + number) })
+                        }
+                    }
+                    Text("Episode " + episode, color = Color.White)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = { episode = (episode - 1).coerceAtLeast(1) }) { Text("Previous") }
+                        TextButton(onClick = { episode = (episode + 1).coerceAtMost(info.episodeCounts[season] ?: 100) }) { Text("Next") }
+                    }
+                }
+            }
+            Text(title.overview, color = Color(0xFFE4E0E9), style = MaterialTheme.typography.bodyMedium)
+            Button(onClick = onPlay, modifier = Modifier.fillMaxWidth()) { Text(if (title.isAnime) "Unlock with Anime Premium" else if (title.mediaType == "tv") "Play S$season · E$episode" else "Play now") }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                TextButton(onClick = onSave) { Text("＋ Watch later") }
+                TextButton(onClick = onFavorite) { Text("♥ Favourite") }
+                TextButton(onClick = onDownload) { Text("↓ Download") }
+            }
         }
     }
 }
