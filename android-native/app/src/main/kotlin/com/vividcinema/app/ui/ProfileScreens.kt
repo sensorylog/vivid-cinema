@@ -60,6 +60,7 @@ fun ProfileChooserScreen(repository: NativeProfileRepository, onSelected: (Nativ
     }
 
     LaunchedEffect(repository) { loadProfiles() }
+    val availableProfiles = if (repository.migrationComplete) profiles else profiles.filter { it.isOwner }
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(26.dp),
@@ -70,6 +71,10 @@ fun ProfileChooserScreen(repository: NativeProfileRepository, onSelected: (Nativ
         Text("Who's watching?", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
         Text("Choose the profile you want to use. Vivid checks its security session before opening your personal space.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (!repository.migrationComplete && !loading) {
+            Spacer(Modifier.height(8.dp))
+            Text("First, open your Main Profile. Vivid will securely copy your existing website library into its profile storage. Your original data is kept untouched.", color = MaterialTheme.colorScheme.primary)
+        }
         Spacer(Modifier.height(24.dp))
 
         when {
@@ -79,10 +84,10 @@ fun ProfileChooserScreen(repository: NativeProfileRepository, onSelected: (Nativ
                 Spacer(Modifier.height(12.dp))
                 Button(onClick = { scope.launch { loadProfiles() } }) { Text("Try again") }
             }
-            profiles.isEmpty() -> {
+            availableProfiles.isEmpty() -> {
                 Text("No viewing profiles were returned for this account. Complete profile setup on Vivid first; we won't create or guess a profile on your behalf.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            else -> profiles.forEach { profile ->
+            else -> availableProfiles.forEach { profile ->
                 Surface(color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
                     Row(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                         Column(Modifier.weight(1f)) {
@@ -123,7 +128,7 @@ fun ProfileChooserScreen(repository: NativeProfileRepository, onSelected: (Nativ
                 }
             }
         }
-        if (error != null && !loading && profiles.isNotEmpty()) {
+        if (error != null && !loading && availableProfiles.isNotEmpty()) {
             Spacer(Modifier.height(12.dp))
             Text(error!!, color = Color(0xFFFF9B9B))
         }
