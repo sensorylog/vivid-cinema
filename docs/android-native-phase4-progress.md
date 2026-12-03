@@ -1,6 +1,6 @@
 # Phase 4 — Android downloads and offline library
 
-**Status:** Direct HTTPS downloads have a Netflix-inspired UI. The native libtorrent4j dependency and guarded JNI session adapter are now in the branch, with instrumentation tests added. Phase 4 remains **open**: CI/device execution, complete queue integration, authorized title/release provider, torrent metadata/file selection/resume persistence, HLS/DASH offline, and full player parity remain unfinished.
+**Status:** Direct HTTPS downloads and the native libtorrent4j transfer path are now connected to the repository and Downloads library. The native path includes per-profile job persistence, magnet reattachment, metadata/file selection, video-only priorities, sequential file-piece ordering, periodic fast-resume checkpoints and a foreground-service owner. Phase 4 remains **open**: the new code still needs a clean CI run and seeded-transfer/device verification; the authorized release provider, SAF export for torrent files, HLS/DASH offline and full lifecycle acceptance are not complete.
 **Audit:** [Android native download engine audit](android-native-download-audit.md)
 **Branch:** `rebuild/android-native-v1`
 **Delivery:** All five phases remain in one final PR.
@@ -18,20 +18,26 @@ The Downloads screen is intentionally Netflix-inspired, with a premium dark cine
 - Premium Media3 offline movie player for completed files: seeking, elapsed/total time, 10-second rewind, 30-second forward, playback speed, audio/subtitle track selection where present, external SRT/VTT/ASS/SSA subtitle loading, immersive tap-to-exit fullscreen, clear playback errors, and playback-position persistence scoped to the active profile.
 - Netflix-inspired Downloads library UI with clean status labels, progress and pause/resume/retry/remove/play controls.
 - Pinned libtorrent4j 2.1.0-39 core and Android native artifacts for ARM64, ARMv7 and x86_64 emulator builds.
-- Native session adapter with explicit offline-authorization gate, safe per-content staging paths, magnet ingestion, start/pause/resume/stop lifecycle, and pause-on-completion so completed transfers do not silently remain active for upload.
-- JNI keep rule and on-device instrumentation tests for native library/session startup and rejection of unauthorized sources.
-- CI now compiles and assembles the Android instrumentation-test APK in addition to the debug app.
+- Native session adapter with an explicit offline-authorization gate, profile-scoped app-private staging, stable job identity, magnet ingestion, metadata acquisition, video-file selection, ignored non-video extras and sequential download priority.
+- Persisted transfer index, torrent metadata and periodic fast-resume files; startup reconciliation reattaches eligible active jobs while preserving paused/failed/completed states.
+- Transfer snapshots expose selected-file progress and safe local file URIs to the profile-scoped Downloads library. Completed selected files can be opened in the Media3 offline player.
+- A process-wide native session is shared by the repository and a foreground data-sync service. User-facing labels remain ordinary download language; seed and peer diagnostics are not shown.
+- Free-space checks, safe local-path resolution and automatic pause when a selected release has no supported video payload.
+- JNI keep rule and instrumentation tests for native library/session startup and rejection of unauthorized sources.
+- CI compiles and assembles the Android instrumentation-test APK as well as the debug app; the new integration code still requires a clean run against the latest branch head.
 
 ## Remaining Phase 4 work
 
-- Run CI cleanly and execute instrumentation tests on emulator and a physical ARM64 Android device. The latest workflow attempt was cancelled before the Android SDK setup; no passing JNI result is claimed.
-- Integrate native session lifecycle with a durable Android transfer service and the existing download job database.
-- Persist/restore native fast-resume data, per-profile ownership, content identity, selected file indices, and per-file progress across process death/reboot.
-- Implement torrent metadata acquisition, file listing, video-only selection, sequential playback prioritization, pause/resume/cancel/retry and integrity verification.
-- Build the title/movie/TV/season/episode download entry points against a rights-cleared provider catalogue.
-- Implement Media3 offline HLS/DASH with provider authorization and any required offline DRM licence.
+- Obtain a clean CI result for the latest branch head, then execute the native JNI smoke test and a locally seeded lawful torrent transfer on an ARM64 device and supported emulator. No real-device transfer result is claimed.
+- Validate pause/resume, cancel/delete, metadata arrival, multi-file selection, hash verification, process death, reboot and stale/corrupt resume-data recovery. Current fast-resume persistence is implemented but not yet proven end-to-end.
+- Harden transfer authorization: the current explicit-authorization boolean is a client-side guard, not a substitute for a server-issued, expiring provider capability. The provider must revalidate rights before enqueue and resume.
+- Add the authorized movie/TV release provider and title/season/episode entry points. No verified provider API or rights-cleared commercial catalogue is configured.
+- Add SAF export for completed selected torrent files with copy verification and retained private staging until export succeeds. Current SAF folder selection applies to direct-file downloads; torrent staging remains app-private.
+- Implement Media3 offline HLS/DASH downloads only for provider-authorized manifests and any required offline DRM licence.
+- Implement Android 14+ UIDT scheduling where supported, API 28–33 foreground-service fallback, Android 15 timeout handling and Android 16 quota-aware recovery; the current native service uses a data-sync foreground-service path and must be validated against those platform restrictions.
 - Validate offline playback on real movie and TV files, including embedded and external subtitle support, subtitle permission persistence, and playback-position restoration after process death. Next-episode auto-advance still needs episode identity/order metadata in the authorized provider and download queue.
-- Validate low storage, network loss, battery saver, SAF permission revocation, Android 14+ UIDT and foreground-service lifecycle constraints.
+- Validate low storage, network loss, battery saver, notification permission denial, SAF permission revocation, foreground-service timeout behaviour and background execution limits.
+- Complete offline player acceptance with real movie/TV files, subtitle/audio support, per-file/profile resume after process death and next-episode identity/order metadata.
 
 ## Discovery and rights boundary
 
