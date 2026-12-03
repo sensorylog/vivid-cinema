@@ -163,6 +163,7 @@ fun VividApp(
                     profileRepository.clearSession(user!!.uid)
                     activeProfile = null
                     authRepository.signOut()
+                    entryChoice = null
                 }
             )
         }
