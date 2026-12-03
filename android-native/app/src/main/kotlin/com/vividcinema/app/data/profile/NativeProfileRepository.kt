@@ -223,7 +223,17 @@ class NativeProfileRepository(
         } ?: 0L
     }
 
-    suspend fun createProfile(name: String, avatarId: String, isKids: Boolean = false, kidsAgeBand: String = "older"): NativeProfile {
+    suspend fun createProfile(
+        name: String,
+        avatarId: String,
+        isKids: Boolean = false,
+        kidsAgeBand: String = "older",
+        blockedGenreIds: List<Int>? = null,
+        blockedTitles: List<String>? = null,
+        allowUnrated: Boolean? = null,
+        movieRatingLimit: String? = null,
+        tvRatingLimit: String? = null
+    ): NativeProfile {
         require(name.trim().isNotEmpty() && name.trim().length <= 48)
         val body = JSONObject()
             .put("name", name.trim())
@@ -231,6 +241,11 @@ class NativeProfileRepository(
             .put("avatarSource", "collection")
             .put("isKids", isKids)
             .put("kidsAgeBand", kidsAgeBand)
+        blockedGenreIds?.let { body.put("blockedGenreIds", JSONArray(it)) }
+        blockedTitles?.let { body.put("blockedTitles", JSONArray(it)) }
+        allowUnrated?.let { body.put("allowUnrated", it) }
+        movieRatingLimit?.let { body.put("movieRatingLimit", it) }
+        tvRatingLimit?.let { body.put("tvRatingLimit", it) }
         val response = request("/api/profiles", "POST", body)
         val profile = response.optJSONObject("profile") ?: error("Vivid did not return the new profile.")
         cachedProfiles = null
@@ -254,7 +269,12 @@ class NativeProfileRepository(
         avatarId: String,
         kidsAgeBand: String? = null,
         kidsSearchEnabled: Boolean? = null,
-        kidsAutoplayEnabled: Boolean? = null
+        kidsAutoplayEnabled: Boolean? = null,
+        blockedGenreIds: List<Int>? = null,
+        blockedTitles: List<String>? = null,
+        allowUnrated: Boolean? = null,
+        movieRatingLimit: String? = null,
+        tvRatingLimit: String? = null
     ) {
         require(name.trim().isNotEmpty() && name.trim().length <= 48)
         val body = JSONObject().put("profileId", profile.id).put("name", name.trim()).put("avatarId", avatarId)
@@ -273,6 +293,11 @@ class NativeProfileRepository(
         }
         if (kidsSearchEnabled != null) body.put("kidsSearchEnabled", kidsSearchEnabled)
         if (kidsAutoplayEnabled != null) body.put("kidsAutoplayEnabled", kidsAutoplayEnabled)
+        blockedGenreIds?.let { body.put("blockedGenreIds", JSONArray(it)) }
+        blockedTitles?.let { body.put("blockedTitles", JSONArray(it)) }
+        allowUnrated?.let { body.put("allowUnrated", it) }
+        movieRatingLimit?.let { body.put("movieRatingLimit", it) }
+        tvRatingLimit?.let { body.put("tvRatingLimit", it) }
         request("/api/profiles/update", "PATCH", body)
         cachedProfiles = null
     }
