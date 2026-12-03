@@ -17,6 +17,7 @@ import org.libtorrent4j.alerts.AddTorrentAlert
 import org.libtorrent4j.alerts.Alert
 import org.libtorrent4j.alerts.AlertType
 import org.libtorrent4j.alerts.MetadataReceivedAlert
+import org.libtorrent4j.alerts.MetadataFailedAlert
 import org.libtorrent4j.alerts.SaveResumeDataAlert
 import org.libtorrent4j.alerts.TorrentFinishedAlert
 import org.libtorrent4j.swig.libtorrent
@@ -96,6 +97,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         override fun types(): IntArray = intArrayOf(
             AlertType.ADD_TORRENT.swig(),
             AlertType.METADATA_RECEIVED.swig(),
+            AlertType.METADATA_FAILED.swig(),
             AlertType.TORRENT_FINISHED.swig(),
             AlertType.SAVE_RESUME_DATA.swig()
         )
@@ -104,6 +106,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
             when (alert) {
                 is AddTorrentAlert -> onTorrentAdded(alert)
                 is MetadataReceivedAlert -> onMetadataReceived(alert.handle())
+                is MetadataFailedAlert -> onMetadataFailed(alert.handle())
                 is TorrentFinishedAlert -> onTorrentFinished(alert.handle())
                 is SaveResumeDataAlert -> onResumeDataSaved(alert)
             }
@@ -373,12 +376,22 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         selectVideoFiles(record, handle)
     }
 
+    private fun onMetadataFailed(handle: TorrentHandle) {
+        val record = findRecord(handle) ?: return
+        handle.pause()
+        synchronized(lock) {
+            record.status = "failed"
+            record.error = "Release details could not be loaded. Try another release."
+            persistIndexLocked()
+        }
+    }
+
     private fun selectVideoFiles(record: TransferRecord, handle: TorrentHandle) {
         val info = runCatching { handle.torrentFile() }.getOrNull() ?: return
         if (!info.isValid) return
         val storage: FileStorage = info.files()
         val videoIndices = (0 until storage.numFiles()).filter { index ->
-            !storage.padFileAt(index) && storage.filePath(index).substringAfterLast('.', "").lowercase() in VIDEO_EXTENSIONS
+            !storage.padFileAt(index) && storage.fileSize(index) > 0L && storage.fileName(index).substringAfterLast('.', "").lowercase() in VIDEO_EXTENSIONS
         }
         val requested = record.selectedIndices
         val selected = requested ?: videoIndices.toSet()
@@ -391,13 +404,29 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
             handle.pause()
             return
         }
+        val selectedBytes = selected.sumOf { storage.fileSize(it) }
+        val storageReserveBytes = 128L * 1024L * 1024L
+        if (selectedBytes > (root.usableSpace - storageReserveBytes).coerceAtLeast(0L)) {
+            synchronized(lock) {
+                record.status = "failed"
+                record.error = "There is not enough free space on this device for this download."
+                persistIndexLocked()
+            }
+            handle.pause()
+            return
+        }
         val priorities = Array(storage.numFiles()) { index ->
             if (index in selected) Priority.DEFAULT else Priority.IGNORE
         }
         handle.prioritizeFiles(priorities)
+        val firstFile = selected.minOrNull()!!
+        val lastFile = selected.maxOrNull()!!
+        val firstPiece = storage.pieceIndexAtFile(firstFile)
+        val lastPiece = storage.lastPieceIndexAtFile(lastFile)
+        if (firstPiece >= 0 && lastPiece >= firstPiece) handle.setSequentialRange(firstPiece, lastPiece)
         synchronized(lock) {
             record.selectedIndices = selected
-            record.totalBytes = selected.sumOf { storage.fileSize(it) }
+            record.totalBytes = selectedBytes
             record.status = "downloading"
             record.error = null
             persistIndexLocked()
