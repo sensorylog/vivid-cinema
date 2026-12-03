@@ -1090,6 +1090,10 @@ service cloud.firestore {
     // Anime Premium billing, entitlements, authorised sources and audit trails
     // are server-owned. Even signed-in users and custom-claim admins must use
     // the authenticated Cloudflare API; browser clients cannot read or mutate them.
+    match /offlineDownloadAuthorizations/{contentId} {
+      // Provider grants and source URLs are visible only to the trusted server API.
+      allow read, write: if false;
+    }
     match /animePremiumMemberships/{uid} {
       allow read, write: if false;
     }
