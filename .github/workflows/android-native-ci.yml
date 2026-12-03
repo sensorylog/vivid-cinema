@@ -6,6 +6,11 @@ on:
       - rebuild/android-native-v1
     paths:
       - "android-native/**"
+      - "cloudflare/functions/**"
+      - "automation/build-cloudflare-functions.mjs"
+      - "package.json"
+      - "package-lock.json"
+      - "cloudflare/package.json"
       - ".github/workflows/android-native-ci.yml"
   pull_request:
     paths:
@@ -81,3 +86,29 @@ jobs:
           path: android-native/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+  cloudflare-functions:
+    name: Validate native Cloudflare API integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install repository dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Install Cloudflare function dependencies
+        run: npm install --prefix cloudflare --no-package-lock --no-audit --no-fund
+
+      - name: Build static site and Cloudflare Pages Functions
+        run: npm run build:web
+
+      - name: Validate native verification endpoint syntax
+        run: node --check cloudflare/functions/api/send-verification.js
