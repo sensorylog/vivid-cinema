@@ -38,4 +38,22 @@ class OfflineDownloadGrantTest {
         assertTrue(option.sizeBytes > 4_000_000_000L)
         assertTrue(option.sourceType == "magnet")
     }
+
+    @Test
+    fun adaptiveMimeTypeUsesTheRevalidatedProviderSource() {
+        assertTrue(adaptiveManifestMimeType("hls") == "application/vnd.apple.mpegurl")
+        assertTrue(adaptiveManifestMimeType("dash") == "application/dash+xml")
+        assertFalse(runCatching { adaptiveManifestMimeType("https") }.isSuccess)
+    }
+
+    @Test
+    fun privateOfflineStorageIsIsolatedByProfile() {
+        val first = offlineProfileStorageKey("profile-one")
+        val second = offlineProfileStorageKey("profile-two")
+        assertTrue(first.matches(Regex("[a-f0-9]{32}")))
+        assertTrue(second.matches(Regex("[a-f0-9]{32}")))
+        assertFalse(first == second)
+        assertTrue(first == offlineProfileStorageKey("profile-one"))
+        assertFalse(runCatching { offlineProfileStorageKey("") }.isSuccess)
+    }
 }
