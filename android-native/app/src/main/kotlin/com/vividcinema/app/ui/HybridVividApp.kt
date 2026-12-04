@@ -176,13 +176,17 @@ fun HybridVividApp(
                                             } else {
                                                 scope.launch {
                                                     val response = runCatching {
-                                                        val options = downloads.availableOfflineReleases(contentId, activeProfile, payload.optString("displayTitle"))
-                                                        JSONObject().put("type", "releaseOptions").put("requestId", requestId).put("ok", true).put("releases", JSONArray().apply {
-                                                            options.forEach { option ->
-                                                                put(JSONObject().put("id", option.id).put("quality", option.quality)
-                                                                    .put("sizeBytes", option.sizeBytes).put("sourceType", option.sourceType))
-                                                            }
-                                                        })
+                                                        val searchResult = downloads.availableOfflineReleases(contentId, activeProfile, payload.optString("displayTitle"))
+                                                        JSONObject().put("type", "releaseOptions").put("requestId", requestId).put("ok", true)
+                                                            .put("message", searchResult.message ?: JSONObject.NULL)
+                                                            .put("providersChecked", searchResult.providersChecked)
+                                                            .put("providersSucceeded", searchResult.providersSucceeded)
+                                                            .put("releases", JSONArray().apply {
+                                                                searchResult.releases.forEach { option ->
+                                                                    put(JSONObject().put("id", option.id).put("quality", option.quality)
+                                                                        .put("sizeBytes", option.sizeBytes).put("sourceType", option.sourceType))
+                                                                }
+                                                            })
                                                     }.getOrElse { JSONObject().put("type", "releaseOptions").put("requestId", requestId).put("ok", false).put("message", it.message ?: "No matching torrent releases were found.") }
                                                     replyProxy.postMessage(response.toString())
                                                 }
@@ -397,23 +401,44 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
   // WebView visual viewport. Android edge-to-edge can make vh/dvh stale or
   // unexpectedly short, which clips otherwise-correct website dialogs.
   document.documentElement.classList.add("vivid-android-webview");
+  // Android WebView can report a transiently tiny visualViewport during
+  // first paint/edge-to-edge inset negotiation. Never let that transient value
+  // collapse every fixed dialog in the app into a short strip.
   var updateNativeViewport = function () {
-    var height = window.visualViewport && window.visualViewport.height
+    var layoutHeight = Math.max(
+      window.innerHeight || 0,
+      document.documentElement.clientHeight || 0
+    );
+    var visualHeight = window.visualViewport && window.visualViewport.height
       ? window.visualViewport.height
-      : (window.innerHeight || document.documentElement.clientHeight || 0);
-    if (height > 0) document.documentElement.style.setProperty("--vivid-native-viewport-height", Math.round(height) + "px");
+      : 0;
+    var height = layoutHeight || visualHeight;
+    if (layoutHeight > 0 && visualHeight >= layoutHeight * 0.72) {
+      height = Math.min(layoutHeight, visualHeight);
+    }
+    if (height > 0) {
+      document.documentElement.style.setProperty("--vivid-native-viewport-height", Math.round(height) + "px");
+    }
   };
   updateNativeViewport();
   window.addEventListener("resize", updateNativeViewport, {passive:true});
   window.addEventListener("orientationchange", updateNativeViewport, {passive:true});
+  window.addEventListener("load", updateNativeViewport, {once:true});
   if (window.visualViewport) window.visualViewport.addEventListener("resize", updateNativeViewport, {passive:true});
+  if (window.requestAnimationFrame) {
+    window.requestAnimationFrame(updateNativeViewport);
+    window.requestAnimationFrame(function () { window.requestAnimationFrame(updateNativeViewport); });
+  }
   if (!document.getElementById("vivid-native-viewport-fixes")) {
     var viewportFixes = document.createElement("style");
     viewportFixes.id = "vivid-native-viewport-fixes";
     viewportFixes.textContent = [
       ".vivid-download-modal,.vivid-search-dialog,.vivid-quick-actions-backdrop,.vivid-news-reader,.vivid-onboarding-modal,.vivid-trailer-modal{box-sizing:border-box!important;height:var(--vivid-native-viewport-height,100dvh)!important;max-height:none!important;}",
+      ".vivid-search-dialog,.vivid-quick-actions-backdrop,.vivid-news-reader,.vivid-onboarding-modal,.vivid-trailer-modal{position:fixed!important;inset:0!important;width:100vw!important;}",
+      ".vivid-download-modal{position:fixed!important;inset:0!important;width:100vw!important;display:grid!important;place-items:center!important;z-index:2147483000!important;}",
       ".vivid-download-modal,.vivid-quick-actions-backdrop,.vivid-news-reader,.vivid-onboarding-modal,.vivid-trailer-modal{overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;padding-top:max(16px,env(safe-area-inset-top,0px))!important;padding-bottom:max(16px,env(safe-area-inset-bottom,0px))!important;}",
-      ".vivid-download-dialog,.vivid-quick-actions-panel,.vivid-news-reader-panel,.vivid-onboarding-dialog{box-sizing:border-box!important;min-height:0!important;height:auto!important;max-height:calc(var(--vivid-native-viewport-height,100dvh) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 32px)!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;}",
+      ".vivid-download-dialog{box-sizing:border-box!important;width:min(520px,calc(100vw - 32px))!important;min-height:0!important;height:auto!important;max-height:calc(var(--vivid-native-viewport-height,100dvh) - max(16px,env(safe-area-inset-top,0px)) - max(16px,env(safe-area-inset-bottom,0px)))!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;margin:auto!important;}",
+      ".vivid-quick-actions-panel,.vivid-news-reader-panel,.vivid-onboarding-dialog{box-sizing:border-box!important;min-height:0!important;height:auto!important;max-height:calc(var(--vivid-native-viewport-height,100dvh) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 32px)!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;}",
       ".vivid-search-dialog{overflow:hidden!important;}.vivid-search-window{height:100%!important;min-height:0!important;max-height:100%!important;}.vivid-search-content{min-height:0!important;overflow-y:auto!important;}",
       ".vivid-native-more-menu{box-sizing:border-box!important;max-height:calc(var(--vivid-native-viewport-height,100dvh) - 120px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;}",
       ".vivid-release-popover{box-sizing:border-box!important;max-height:calc(var(--vivid-native-viewport-height,100dvh) - 80px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;}",
@@ -494,18 +519,22 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
     });
     surface.panel.appendChild(list);
   };
-  var openDownloadSearch = function (detail) {
+  var openDownloadSearch = function (detail, statusMessage) {
     var surface = createDownloadSurface(detail);
     var hint = document.createElement("p"); hint.className = "vivid-download-note";
-    hint.textContent = "Search for available links, then choose the quality you want.";
+    hint.textContent = "Search available releases, then choose the quality you want.";
     var search = document.createElement("button"); search.type = "button"; search.className = "vivid-button vivid-button--primary"; search.textContent = "Search download links";
+    var status = document.createElement("div"); status.className = "vivid-download-empty";
+    status.textContent = statusMessage || "";
+    status.style.display = statusMessage ? "block" : "none";
     search.addEventListener("click", function () {
       search.disabled = true; search.textContent = "Searching…";
+      status.style.display = "none";
       var requestId = request("listReleases", {contentId:detail.contentId, displayTitle:detail.searchTitle || detail.displayTitle});
       pending.set(requestId, detail);
-      hint.textContent = "Searching available qualities. This may take a moment…";
+      hint.textContent = "Searching available sources. This may take a moment…";
     });
-    surface.panel.append(hint, search);
+    surface.panel.append(hint, search, status);
   };
   var openPendingTitleDownload = function () {
     if (!pendingTitleDownload) return;
@@ -540,13 +569,11 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
       pending.delete(message.requestId);
       if (!detail) return;
       if (!message.ok) {
-        openDownloadSearch(detail);
-        notify(message.message || "Search could not be completed. Try again.");
+        openDownloadSearch(detail, message.message || "Search could not be completed. Check your connection and try again.");
         return;
       }
       if (!Array.isArray(message.releases) || !message.releases.length) {
-        openDownloadSearch(detail);
-        notify("No matching releases were found. You can search again.");
+        openDownloadSearch(detail, message.message || "No matching releases were returned. You can search again.");
         return;
       }
       picker(detail, message.releases);
