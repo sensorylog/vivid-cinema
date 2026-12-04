@@ -427,6 +427,12 @@ function render(details, externalCertification = "", externalCertificationNote =
 
 function openTitleDownload() {
   if (!media) return;
+  // Android owns its download flow. Open the native picker directly instead
+  // of using the website/desktop fallback that navigates to my-downloads.html.
+  if (typeof window.__vividNativeOpenCurrentTitleDownload === "function") {
+    window.__vividNativeOpenCurrentTitleDownload();
+    return;
+  }
   if (!window.vividDownloads?.available) {
     const isAndroidApp = window.Capacitor?.isNativePlatform?.() && window.Capacitor?.getPlatform?.() === "android";
     window.alert(isAndroidApp
