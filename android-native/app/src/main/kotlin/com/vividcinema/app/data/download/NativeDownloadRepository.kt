@@ -507,7 +507,12 @@ class AuthorizedFileDownloadWorker(context: Context, params: WorkerParameters) :
             } finally { connection.disconnect() }
             Result.success()
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
-            db.updateStatus(id, "paused", null)
+            // A user cancellation or deletion may have already changed/removed the row.
+            // Do not let the WorkManager cancellation callback overwrite that final state.
+            val currentJob = db.find(id)
+            if (currentJob != null && currentJob.status != "cancelled") {
+                db.updateStatus(id, "paused", null)
+            }
             throw cancelled
         } catch (error: java.io.IOException) {
             if (runAttemptCount < 4) {
