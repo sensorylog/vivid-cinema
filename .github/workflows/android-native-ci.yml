@@ -39,7 +39,7 @@ concurrency:
 
 jobs:
   debug-build:
-    name: Compile native sources and run unit tests (APK packaging paused)
+    name: Build Android test APK and run unit tests
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -83,7 +83,17 @@ jobs:
       - name: Run native unit tests
         run: gradle -p android-native --no-daemon --console=plain --max-workers=2 :app:testDebugUnitTest
 
-      # APK packaging and publishing are intentionally paused until Phase 3 acceptance.
+      - name: Assemble Android test APK
+        run: gradle -p android-native --no-daemon --console=plain --max-workers=2 :app:assembleDebug
+
+      - name: Upload Android test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: vivid-cinema-android-test-apk
+          path: android-native/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
   instrumentation-compile:
     name: Compile instrumentation tests (no emulator)
     needs: debug-build
@@ -125,46 +135,6 @@ jobs:
 
       - name: Compile Android instrumentation sources
         run: gradle -p android-native --no-daemon --console=plain --max-workers=2 :app:compileDebugAndroidTestKotlin
-
-  device-validation:
-    name: Optional notch and hole-punch emulator validation
-    if: false # Device APK assembly and emulator execution are paused until Phase 3.
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "21"
-
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
-
-      - name: Install Android SDK 36
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
-
-      - name: Set up Gradle 9.5.0
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "9.5.0"
-
-      - name: Compile instrumentation test APK
-        run: gradle -p android-native --no-daemon --console=plain --max-workers=2 :app:assembleDebugAndroidTest
-
-      - name: Run display-cutout instrumentation tests
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 35
-          arch: x86_64
-          target: google_apis
-          profile: pixel_3_xl
-          disable-animations: true
-          disable-linux-hw-accel: false
-          script: gradle -p android-native --no-daemon --console=plain :app:connectedDebugAndroidTest
 
   cloudflare-functions:
     if: github.event_name != 'push' || contains(github.event.head_commit.message, '[cloudflare]') || contains(github.event.head_commit.message, '[downloads]')
