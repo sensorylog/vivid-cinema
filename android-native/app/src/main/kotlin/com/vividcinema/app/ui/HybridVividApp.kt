@@ -46,6 +46,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 private const val VIVID_ORIGIN = "https://vivid-cinema.pages.dev"
+private const val DEVICE_DOWNLOAD_OWNER = "device-local"
 
 private val NATIVE_EARLY_DOWNLOAD_GUARD = """
 (function () {
@@ -68,7 +69,7 @@ fun HybridVividApp(
     val route = remember { mutableStateOf<String?>(null) }
     val showDownloads = remember { mutableStateOf(false) }
     val offline = remember { mutableStateOf<Triple<String, String, String>?>(null) }
-    val profileId = remember { mutableStateOf(webSession.profileId) }
+    val profileId = remember { mutableStateOf(webSession.profileId ?: DEVICE_DOWNLOAD_OWNER) }
     val webViewRef = remember { mutableStateOf<WebView?>(null) }
     val fullscreenExit = remember { mutableStateOf<(() -> Unit)?>(null) }
     val pendingFileSelection = remember { mutableStateOf<ValueCallback<Array<Uri>>?>(null) }
@@ -159,23 +160,18 @@ fun HybridVividApp(
                                             val token = payload.optString("idToken").takeIf { it.isNotBlank() }
                                             val claimedProfile = payload.optString("profileId").takeIf { it.isNotBlank() }
                                             webSession.update(token, claimedProfile)
-                                            profileId.value = webSession.profileId
-                                            if (profileId.value == null) showDownloads.value = false
+                                            profileId.value = webSession.profileId ?: DEVICE_DOWNLOAD_OWNER
                                         }
                                         "openDownloads" -> {
-                                            if (webSession.profileId == null) {
-                                                replyProxy.postMessage(JSONObject().put("type", "error").put("message", "Sign in and choose a Vivid profile to use Downloads.").toString())
-                                            } else {
-                                                showDownloads.value = true
-                                            }
+                                            showDownloads.value = true
                                         }
                                         "listReleases" -> {
                                             val requestId = payload.optString("requestId")
                                             val contentId = payload.optString("contentId")
                                             val requestedProfile = payload.optString("profileId")
-                                            val activeProfile = webSession.profileId
-                                            if (activeProfile == null || requestedProfile != activeProfile) {
-                                                replyProxy.postMessage(JSONObject().put("type", "releaseOptions").put("requestId", requestId).put("ok", false).put("message", "Sign in and choose a Vivid profile before downloading.").toString())
+                                            val activeProfile = profileId.value ?: DEVICE_DOWNLOAD_OWNER
+                                            if (requestedProfile != activeProfile) {
+                                                replyProxy.postMessage(JSONObject().put("type", "releaseOptions").put("requestId", requestId).put("ok", false).put("message", "The download session changed. Please search again.").toString())
                                             } else {
                                                 scope.launch {
                                                     val response = runCatching {
@@ -196,9 +192,9 @@ fun HybridVividApp(
                                             val contentId = payload.optString("contentId")
                                             val releaseId = payload.optString("releaseId")
                                             val displayTitle = payload.optString("displayTitle").take(180)
-                                            val activeProfile = webSession.profileId
-                                            if (activeProfile == null || payload.optString("profileId") != activeProfile) {
-                                                replyProxy.postMessage(JSONObject().put("type", "downloadStarted").put("requestId", requestId).put("ok", false).put("message", "Your Vivid profile session has changed. Refresh the page and try again.").toString())
+                                            val activeProfile = profileId.value ?: DEVICE_DOWNLOAD_OWNER
+                                            if (payload.optString("profileId") != activeProfile) {
+                                                replyProxy.postMessage(JSONObject().put("type", "downloadStarted").put("requestId", requestId).put("ok", false).put("message", "The download session changed. Please try again.").toString())
                                             } else {
                                                 scope.launch {
                                                     val response = runCatching {
@@ -245,7 +241,7 @@ fun HybridVividApp(
                                     // Explicitly tapped external links still use the dedicated openExternal bridge.
                                     if (request.isRedirect && uri.host != "vivid-cinema.pages.dev") return true
                                     if (uri.scheme == "https" && uri.host == "vivid-cinema.pages.dev") {
-                                        if (uri.path == "/my-downloads.html" && webSession.profileId != null) {
+                                        if (uri.path == "/my-downloads.html") {
                                             showDownloads.value = true
                                             return true
                                         }
@@ -404,7 +400,8 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
   // panels to the document root breaks site selectors and inherited layout.
   var pending = new Map();
   var sequence = 0;
-  var currentProfile = null;
+  // Downloads are device-local; a Vivid account/profile is not required.
+  var currentProfile = "device-local";
   var sessionSyncSequence = 0;
   var pendingTitleDownload = window.__vividNativePendingDownload || null;
   var send = function (payload) { window.VividNative.postMessage(JSON.stringify(payload)); };
@@ -474,11 +471,6 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
     hint.textContent = "Search for available links, then choose the quality you want.";
     var search = document.createElement("button"); search.type = "button"; search.className = "vivid-button vivid-button--primary"; search.textContent = "Search available links";
     search.addEventListener("click", function () {
-      if (!currentProfile) {
-        hint.className = "vivid-download-empty";
-        hint.textContent = "Sign in and choose a Vivid profile first. Your download options will appear here once your profile is ready.";
-        return;
-      }
       search.disabled = true; search.textContent = "Searching…";
       var requestId = request("listReleases", {contentId:detail.contentId, displayTitle:detail.searchTitle || detail.displayTitle});
       pending.set(requestId, detail);
@@ -491,8 +483,7 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
     var detail = pendingTitleDownload;
     pendingTitleDownload = null;
     window.__vividNativePendingDownload = null;
-    // Always show a visible download panel. If the profile is not ready yet,
-    // the panel explains what is needed instead of silently doing nothing.
+    // Open the search immediately; it is independent of account/profile state.
     openDownloadSearch(detail);
   };
   window.__vividNativeHandlePendingDownload = openPendingTitleDownload;
@@ -543,13 +534,8 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
     var syncId = ++sessionSyncSequence;
     try {
       if (!user || user.isAnonymous) {
-        currentProfile = null;
-        send({type:"session", idToken:"", profileId:""});
-        if (pendingTitleDownload) {
-          pendingTitleDownload = null;
-          window.__vividNativePendingDownload = null;
-          notify("Sign in and choose a Vivid profile to download.");
-        }
+        currentProfile = "device-local";
+        send({type:"session", idToken:"", profileId:currentProfile});
         return;
       }
       var result = await user.getIdTokenResult();
@@ -560,14 +546,13 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
         claims.profileSessionId ? claims.profileId : "";
       var token = await user.getIdToken();
       if (syncId !== sessionSyncSequence || window.vividProfileGateReady !== true) return;
-      currentProfile = profile || null;
-      send({type:"session", idToken:token, profileId:profile});
-      if (currentProfile) openPendingTitleDownload();
+      currentProfile = "device-local";
+      send({type:"session", idToken:token, profileId:currentProfile});
+      openPendingTitleDownload();
     } catch (error) {
       if (syncId !== sessionSyncSequence) return;
-      currentProfile = null;
-      send({type:"session", idToken:"", profileId:""});
-      if (pendingTitleDownload) notify("Your Vivid profile could not be verified. Please try again.");
+      currentProfile = "device-local";
+      send({type:"session", idToken:"", profileId:currentProfile});
     }
   };
   // Register the main title download handler immediately. Do not wait for
