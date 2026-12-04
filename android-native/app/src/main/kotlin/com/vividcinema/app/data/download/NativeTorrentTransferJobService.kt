@@ -57,10 +57,17 @@ class NativeTorrentTransferJobService : JobService() {
     }
 
     override fun onStopJob(params: JobParameters): Boolean {
-        runCatching { NativeTorrentEngineProvider.get(applicationContext).pauseAll() }
+        val userStopped = Build.VERSION.SDK_INT >= 34 &&
+            params.stopReason == JobParameters.STOP_REASON_USER
+        runCatching {
+            val engine = NativeTorrentEngineProvider.get(applicationContext)
+            if (userStopped) engine.pauseAll() else engine.pauseAllForSystemStop()
+        }
         activeJob = false
         stopWorker()
-        return true
+        // A user-requested stop remains paused. System interruptions retain a
+        // queued state so JobScheduler's retry can attach and resume the transfer.
+        return !userStopped
     }
 
     private fun stopWorker() {
