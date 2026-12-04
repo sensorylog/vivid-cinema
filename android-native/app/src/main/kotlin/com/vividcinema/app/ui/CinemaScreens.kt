@@ -57,6 +57,8 @@ import com.vividcinema.app.data.catalog.CinemaTitle
 import com.vividcinema.app.data.catalog.CinemaEpisode
 import com.vividcinema.app.data.download.NativeDownloadRepository
 import com.vividcinema.app.data.download.OfflineReleaseOption
+import com.vividcinema.app.data.download.offlineSeasonContentId
+import com.vividcinema.app.data.download.offlineEpisodeContentId
 import com.vividcinema.app.data.catalog.NativeCatalogRepository
 import com.vividcinema.app.data.library.LibraryEntry
 import com.vividcinema.app.data.library.NativeLibraryRepository
@@ -136,12 +138,12 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
     }
     val requestSeasonDownload: (Int) -> Unit = { season ->
         selectedTitle?.let { title ->
-            requestDownloadFor(title, "tv:" + title.id + ":s" + season, title.title + " · Season " + season)
+            requestDownloadFor(title, offlineSeasonContentId(title.id, season), title.title + " · Season " + season)
         }
     }
     val requestEpisodeDownload: (Int, Int, String) -> Unit = { season, episode, episodeTitle ->
         selectedTitle?.let { title ->
-            val contentId = "tv:" + title.id + ":s" + season + ":e" + episode
+            val contentId = offlineEpisodeContentId(title.id, season, episode)
             val displayTitle = title.title + " · S" + season.toString().padStart(2, '0') +
                 " E" + episode.toString().padStart(2, '0') + " · " + episodeTitle
             requestDownloadFor(title, contentId, displayTitle)
