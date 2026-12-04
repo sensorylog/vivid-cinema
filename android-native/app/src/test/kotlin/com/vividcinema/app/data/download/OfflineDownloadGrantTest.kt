@@ -82,4 +82,13 @@ class OfflineDownloadGrantTest {
         assertFalse(parseDownloadByteRange("bytes 1024-2047/1024") != null)
         assertTrue(parseDownloadByteRange("bytes 0-99/*")?.total == null)
     }
+
+    @Test
+    fun optionalProviderChecksumIsValidatedAndNormalized() {
+        val checksum = "A".repeat(64)
+        assertTrue(parseOptionalSha256(null) == null)
+        assertTrue(parseOptionalSha256("") == null)
+        assertTrue(parseOptionalSha256(checksum) == checksum.lowercase())
+        assertFalse(runCatching { parseOptionalSha256("not-a-checksum") }.isSuccess)
+    }
 }
