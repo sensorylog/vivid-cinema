@@ -468,7 +468,17 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
       // These rules belong only to the release picker created by this bridge.
       // All website-owned temporary windows keep their original CSS unchanged.
       ".vivid-download-modal{box-sizing:border-box!important;position:fixed!important;inset:0!important;width:100vw!important;height:var(--vivid-native-viewport-height,100dvh)!important;max-height:var(--vivid-native-viewport-height,100dvh)!important;display:grid!important;place-items:center!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;padding:max(16px,env(safe-area-inset-top,0px)) 16px max(16px,env(safe-area-inset-bottom,0px))!important;z-index:2147483000!important;}",
-      ".vivid-download-dialog{box-sizing:border-box!important;width:min(520px,calc(100vw - 32px))!important;min-width:0!important;min-height:0!important;height:auto!important;max-height:calc(var(--vivid-native-viewport-height,100dvh) - max(16px,env(safe-area-inset-top,0px)) - max(16px,env(safe-area-inset-bottom,0px)) - 24px)!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;margin:auto!important;}"
+      ".vivid-download-dialog{box-sizing:border-box!important;width:min(520px,calc(100vw - 32px))!important;min-width:0!important;min-height:0!important;height:auto!important;max-height:calc(var(--vivid-native-viewport-height,100dvh) - max(16px,env(safe-area-inset-top,0px)) - max(16px,env(safe-area-inset-bottom,0px)) - 24px)!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;margin:auto!important;}",
+      // Website-owned temporary windows retain their visual design, but receive
+      // one reliable Android WebView viewport and bounded, scrollable dialog geometry.
+      ".vivid-search-dialog,.vivid-trailer-modal,.vivid-quick-actions-backdrop,.vivid-news-reader,.vivid-player-overlay{box-sizing:border-box!important;position:fixed!important;inset:0!important;width:100vw!important;height:var(--vivid-native-viewport-height,100dvh)!important;max-height:var(--vivid-native-viewport-height,100dvh)!important;}",
+      ".vivid-search-window{box-sizing:border-box!important;width:min(100vw,1000px)!important;height:100%!important;max-height:100%!important;min-height:0!important;overflow:hidden!important;}",
+      ".vivid-trailer-modal{padding:max(12px,env(safe-area-inset-top,0px)) 12px max(12px,env(safe-area-inset-bottom,0px))!important;overflow:auto!important;}",
+      ".vivid-trailer-dialog{box-sizing:border-box!important;width:min(1000px,calc(100vw - 24px))!important;max-height:calc(var(--vivid-native-viewport-height,100dvh) - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;overflow:auto!important;}",
+      ".vivid-quick-actions-backdrop{padding:max(12px,env(safe-area-inset-top,0px)) 16px max(12px,env(safe-area-inset-bottom,0px))!important;overflow:auto!important;}",
+      ".vivid-quick-actions-panel,.vivid-news-reader-panel,.vivid-player-dialog{box-sizing:border-box!important;max-height:calc(var(--vivid-native-viewport-height,100dvh) - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;min-height:0!important;overflow:auto!important;}",
+      ".vivid-news-reader{padding:max(12px,env(safe-area-inset-top,0px)) 12px max(12px,env(safe-area-inset-bottom,0px))!important;}",
+      ".vivid-player-overlay{padding:max(12px,env(safe-area-inset-top,0px)) 12px max(12px,env(safe-area-inset-bottom,0px))!important;overflow:auto!important;}"
     ].join("\\n");
     document.head.appendChild(viewportFixes);
   }
