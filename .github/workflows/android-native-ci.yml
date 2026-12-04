@@ -7,6 +7,7 @@ on:
     paths:
       - "android-native/**"
       - "cloudflare/functions/**"
+      - "tests/download-authorization.test.mjs"
       - "automation/build-cloudflare-functions.mjs"
       - "package.json"
       - "package-lock.json"
@@ -193,3 +194,4 @@ jobs:
         run: |
           node --check cloudflare/functions/api/send-verification.js
           node --check cloudflare/functions/api/download-authorization.js
+          node --test tests/download-authorization.test.mjs
