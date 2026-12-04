@@ -38,7 +38,7 @@ test("title download action opens the native Vivid Offline library", async () =>
   assert.match(hybrid, /webViewGeneration\.value \+= 1/);
   assert.match(hybrid, /key\(webViewGeneration\.value\)/);
   assert.match(nativeTorrentEngine, /Never allow an[\s\S]*?unexpected JNI\/native exception to escape/);
-  assert.match(nativeTorrentEngine, /Download is continuing, but restart recovery could not be saved/);
+  assert.match(nativeTorrentEngine, /Download is continuing; restart may need to recheck saved data/);
   assert.doesNotMatch(nativeTorrentEngine, /record\.status != "completed"\) record\.status = "failed"/);
   assert.match(hybrid, /getBoolean\("guest_entered", false\)/);
   assert.match(hybrid, /putBoolean\("guest_entered", true\)/);
