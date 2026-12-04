@@ -160,14 +160,14 @@ fun HybridVividApp(
                                             } else {
                                                 scope.launch {
                                                     val response = runCatching {
-                                                        val options = downloads.availableOfflineReleases(contentId, activeProfile)
+                                                        val options = downloads.availableOfflineReleases(contentId, activeProfile, payload.optString("displayTitle"))
                                                         JSONObject().put("type", "releaseOptions").put("requestId", requestId).put("ok", true).put("releases", JSONArray().apply {
                                                             options.forEach { option ->
                                                                 put(JSONObject().put("id", option.id).put("quality", option.quality)
                                                                     .put("sizeBytes", option.sizeBytes).put("sourceType", option.sourceType))
                                                             }
                                                         })
-                                                    }.getOrElse { JSONObject().put("type", "releaseOptions").put("requestId", requestId).put("ok", false).put("message", it.message ?: "No approved downloads are available.") }
+                                                    }.getOrElse { JSONObject().put("type", "releaseOptions").put("requestId", requestId).put("ok", false).put("message", it.message ?: "No matching torrent releases were found.") }
                                                     replyProxy.postMessage(response.toString())
                                                 }
                                             }
@@ -183,13 +183,7 @@ fun HybridVividApp(
                                             } else {
                                                 scope.launch {
                                                     val response = runCatching {
-                                                        val grant = downloads.authorizeOffline(contentId, activeProfile, releaseId)
-                                                        val jobId = when (grant.sourceType) {
-                                                            "magnet" -> downloads.enqueueAuthorizedTorrent(grant, displayTitle)
-                                                            "https" -> downloads.enqueueAuthorizedFile(grant, displayTitle)
-                                                            "hls", "dash" -> downloads.enqueueAuthorizedAdaptive(grant, displayTitle)
-                                                            else -> error("This download format is not supported.")
-                                                        }
+                                                        val jobId = downloads.enqueueDiscoveredTorrent(contentId, activeProfile, releaseId, displayTitle)
                                                         JSONObject().put("type", "downloadStarted").put("requestId", requestId).put("ok", true).put("jobId", jobId)
                                                     }.getOrElse { JSONObject().put("type", "downloadStarted").put("requestId", requestId).put("ok", false).put("message", it.message ?: "The download could not be started.") }
                                                     replyProxy.postMessage(response.toString())
@@ -465,8 +459,8 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
       try { message = JSON.parse(message); } catch (_) { return; }
     }
     if (message.type === "releaseOptions") {
-      if (!message.ok) { notify(message.message || "No approved downloads are available."); return; }
-      if (!Array.isArray(message.releases) || !message.releases.length) { notify("No approved downloads are available for this title."); return; }
+      if (!message.ok) { notify(message.message || "No matching torrent releases were found."); return; }
+      if (!Array.isArray(message.releases) || !message.releases.length) { notify("No matching torrent releases were found for this title."); return; }
       var detail = pending.get(message.requestId);
       pending.delete(message.requestId);
       if (!detail) return;
@@ -547,8 +541,8 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
       if (!currentProfile) { notify("Sign in and choose a profile to download."); return; }
       var requestId = "native-" + (++sequence);
       pending.set(requestId, {contentId:contentId, displayTitle:displayTitle});
-      send({type:"listReleases", requestId:requestId, profileId:currentProfile, contentId:contentId});
-      notify("Checking available download qualities…");
+      send({type:"listReleases", requestId:requestId, profileId:currentProfile, contentId:contentId, displayTitle:displayTitle});
+      notify("Searching available torrent qualities…");
     };
     // The website's normal title button still carries its Windows/browser
     // fallback handler. Capture it first so Android always enters the native
