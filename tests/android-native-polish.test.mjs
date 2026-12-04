@@ -9,7 +9,7 @@ import { resolveAndroidBackAction } from "../scripts/android-navigation.js";
 import { getCloudflareApiUrl } from "../scripts/cloudflare-api.js";
 import { applyPerformanceProfile, isLegacyPerformanceDevice } from "../scripts/performance-profile.js";
 
-const [builder, nativeCss, shellCss, capacitorConfig, nativeConfigurator, appShell, nativeNavigation, nativeWebChrome] = await Promise.all([
+const [builder, nativeCss, shellCss, capacitorConfig, nativeConfigurator, appShell, nativeNavigation, nativeWebChrome, nativeHybrid] = await Promise.all([
   readFile(new URL("../automation/build-static-dist.mjs", import.meta.url), "utf8"),
   readFile(new URL("../styles/vivid-native-app.css", import.meta.url), "utf8"),
   readFile(new URL("../styles/vivid-shell.css", import.meta.url), "utf8"),
@@ -39,6 +39,20 @@ test("native styling covers safe areas, touch targets, and accessible focus", ()
   assert.match(nativeCss, /vivid-player-fullscreen-fallback/);
   assert.match(nativeCss, /iframe:not\(\[hidden\]\)/);
   assert.match(nativeCss, /video:not\(\[hidden\]\)/);
+});
+
+test("Android WebView preserves website-owned temporary window geometry", () => {
+  assert.match(nativeHybrid, /document\.documentElement\.classList\.add\("vivid-android-webview"\)/);
+  assert.match(nativeHybrid, /\.vivid-download-modal\{box-sizing:border-box/);
+  assert.match(nativeHybrid, /\.vivid-download-dialog\{box-sizing:border-box/);
+  assert.doesNotMatch(nativeHybrid, /html\.vivid-android-webview \[role=dialog\]/,
+    "native bridge must not impose generic max-height/overflow on every website dialog");
+  assert.doesNotMatch(nativeHybrid, /\.vivid-search-dialog,\.vivid-quick-actions-backdrop/,
+    "native bridge must not rewrite website modal sizing");
+  assert.doesNotMatch(nativeHybrid, /\.vivid-native-more-menu\{box-sizing/,
+    "More menu must retain the website's own responsive geometry");
+  assert.doesNotMatch(nativeHybrid, /\.vivid-release-popover\{box-sizing/,
+    "notification/release popovers must retain website sizing rules");
 });
 
 test("Android mobile navigation uses five accessible primary tabs and a secondary More menu", () => {
