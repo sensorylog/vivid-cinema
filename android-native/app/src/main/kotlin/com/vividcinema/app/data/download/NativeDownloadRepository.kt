@@ -517,8 +517,9 @@ class AuthorizedFileDownloadWorker(context: Context, params: WorkerParameters) :
                 }
                 val append = offset > 0L && code == HttpURLConnection.HTTP_PARTIAL
                 if (offset > 0L && !append) part.delete()
-                val total = range?.total ?: source.expectedBytes.takeIf { it > 0L }
-                    ?: ((if (append) part.length() else 0L) + connection.contentLengthLong.coerceAtLeast(0L))
+                val responseLength = connection.contentLengthLong
+                val inferredTotal = if (responseLength >= 0L) (if (append) part.length() else 0L) + responseLength else 0L
+                val total = range?.total ?: source.expectedBytes.takeIf { it > 0L } ?: inferredTotal
                 db.updateProgress(id, part.length(), total, "downloading")
                 setForeground(createForeground(id, "Downloading " + source.title, 0))
                 connection.inputStream.use { input ->
