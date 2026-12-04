@@ -22,6 +22,7 @@ test("title download action opens the native Vivid Offline library", async () =>
   const nativeDiscovery = await readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/data/download/NativeTorrentDiscoveryRepository.kt", import.meta.url), "utf8");
   const nativeMatcher = await readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/data/download/TorrentReleaseMatcher.kt", import.meta.url), "utf8");
   const nativeTitleCss = await readFile(new URL("../styles/vivid-title-refresh.css", import.meta.url), "utf8");
+  const nativeCinemaScreens = await readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/ui/CinemaScreens.kt", import.meta.url), "utf8");
   assert.match(script, /id="title-download"/);
   assert.match(script, /vivid:pending-desktop-download/);
   assert.match(script, /currentDetails\?\.seasons/);
@@ -115,6 +116,11 @@ test("title download action opens the native Vivid Offline library", async () =>
   assert.match(nativeDiscovery, /providerResults\(cancelOnComplete = true\)/);
   assert.match(nativeDiscovery, /lookupImdbId\(mediaType, it\)/);
   assert.match(nativeDiscovery, /providersChecked = providerResults\.size/);
+  assert.match(nativeCinemaScreens, /releaseId\.startsWith\("discovered:"\)/);
+  assert.match(nativeCinemaScreens, /downloads\.enqueueDiscoveredTorrent\(contentId, profile\.id, releaseId, displayTitle\)/);
+  assert.match(nativeCinemaScreens, /searchResult\.releases/);
+  assert.match(nativeCinemaScreens, /searchResult\.message/);
+  assert.doesNotMatch(nativeCinemaScreens, /No approved offline releases/);
   assert.doesNotMatch(nativeDiscovery, /torrent\.seeds > 0 \|\| torrent\.peers > 0/);
   assert.match(nativeMatcher, /if \(season == null\) return episode == null/);
   assert.match(nativeMatcher, /season == null/);
