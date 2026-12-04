@@ -37,6 +37,9 @@ jobs:
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/vivid-release.jks"
           keytool -list -keystore "$RUNNER_TEMP/vivid-release.jks" -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
           printf '%s' "$FIREBASE_CONFIG_JSON" > android-native/app/google-services.json
+          FIREBASE_APP_ID="$(python3 -c 'import json; d=json.load(open("android-native/app/google-services.json")); print(d["client"][0]["client_info"]["mobilesdk_app_id"])')"
+          test -n "$FIREBASE_APP_ID" || { echo "::error::Firebase Android app ID is missing."; exit 1; }
+          echo "VIVID_FIREBASE_RELEASE_APP_ID=$FIREBASE_APP_ID" >> "$GITHUB_ENV"
           echo "Signing identity and Firebase configuration validated."
 
       - name: Set up JDK 21
