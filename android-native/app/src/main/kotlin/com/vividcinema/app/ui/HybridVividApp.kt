@@ -651,7 +651,7 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
     var type = params.get("type") === "tv" ? "tv" : "movie";
     var heading = document.querySelector("h1");
     var displayTitle = heading ? heading.textContent.trim() : document.title.replace(/\s*[·|—].*$/, "");
-    pendingTitleDownload = {contentId:type + ":" + id, displayTitle:displayTitle || "Vivid Cinema title", searchTitle:displayTitle || "Vivid Cinema title"};
+    pendingTitleDownload = {contentId:type + ":" + id, displayTitle:displayTitle || "Vivid Cinema title", searchTitle:displayTitle || "Vivid Cinema title", isAnime:params.get("anime") === "1"};
     window.__vividNativePendingDownload = pendingTitleDownload;
     openPendingTitleDownload();
   }, true);
