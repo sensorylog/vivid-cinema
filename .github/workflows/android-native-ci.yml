@@ -85,11 +85,11 @@ jobs:
         run: gradle -p android-native --no-daemon --console=plain --max-workers=2 --stacktrace :app:compileDebugAndroidTestKotlin
 
       - name: Assemble instrumentation test APK
-        if: github.event_name == 'workflow_dispatch' && inputs.build_apk
+        if: (github.event_name == 'workflow_dispatch' && inputs.build_apk) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-apk]'))
         run: gradle -p android-native --no-daemon --console=plain --max-workers=2 --stacktrace :app:assembleDebugAndroidTest
 
       - name: Run native JNI and transfer instrumentation tests on a notched device
-        if: github.event_name == 'workflow_dispatch' && inputs.build_apk
+        if: (github.event_name == 'workflow_dispatch' && inputs.build_apk) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-apk]'))
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -101,7 +101,7 @@ jobs:
           script: gradle -p android-native --no-daemon :app:connectedDebugAndroidTest
 
       - name: Run native display-cutout tests on a hole-punch device
-        if: github.event_name == 'workflow_dispatch' && inputs.build_apk
+        if: (github.event_name == 'workflow_dispatch' && inputs.build_apk) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-apk]'))
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -113,11 +113,11 @@ jobs:
           script: gradle -p android-native --no-daemon :app:connectedDebugAndroidTest
 
       - name: Assemble development APK
-        if: github.event_name == 'workflow_dispatch' && inputs.build_apk
+        if: (github.event_name == 'workflow_dispatch' && inputs.build_apk) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-apk]'))
         run: gradle -p android-native --no-daemon --console=plain --max-workers=2 --stacktrace :app:assembleDebug
 
       - name: Upload development APK
-        if: github.event_name == 'workflow_dispatch' && inputs.build_apk
+        if: (github.event_name == 'workflow_dispatch' && inputs.build_apk) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-apk]'))
         uses: actions/upload-artifact@v4
         with:
           name: vivid-cinema-native-android-debug
