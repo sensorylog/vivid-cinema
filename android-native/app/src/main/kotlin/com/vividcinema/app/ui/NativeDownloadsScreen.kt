@@ -87,7 +87,7 @@ fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: Strin
     val scope = rememberCoroutineScope()
     val jobs = remember(refresh, profileId) { repository.jobs(profileId) }
     val torrentJobs = remember(refresh, profileId) { repository.torrentJobs(profileId) }
-    val adaptiveJobs = remember(refresh) { repository.adaptiveJobs().filter { it.profileId == profileId } }
+    val adaptiveJobs = remember(refresh, profileId) { repository.adaptiveJobs().filter { it.profileId == profileId } }
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) { runCatching { repository.setDestination(uri) }; refresh++ }
     }
@@ -144,7 +144,7 @@ fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: Strin
                         onDelete = { repository.deleteAdaptive(job.id); refresh++ },
                         onPlay = {
                             val prefix = if (job.mimeType.contains("dash", true)) "adaptive-dash:" else "adaptive-hls:"
-                            onPlay(prefix + job.uri.toString(), job.title)
+                            onPlay(prefix + job.id + "|" + job.uri.toString(), job.title)
                         }
                     )
                 }
