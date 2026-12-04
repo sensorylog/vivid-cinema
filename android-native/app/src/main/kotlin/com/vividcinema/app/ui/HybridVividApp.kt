@@ -16,12 +16,18 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeContent
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -86,12 +92,14 @@ fun HybridVividApp(
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         if (route.value == null) {
-            WelcomeScreen(
-                catalog = catalog,
-                onSignIn = { route.value = "login.html" },
-                onCreateAccount = { route.value = "auth.html" },
-                onGuest = { route.value = "home.html" }
-            )
+            Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeContent)) {
+                WelcomeScreen(
+                    catalog = catalog,
+                    onSignIn = { route.value = "login.html" },
+                    onCreateAccount = { route.value = "auth.html" },
+                    onGuest = { route.value = "home.html" }
+                )
+            }
         } else {
             Box(Modifier.fillMaxSize()) {
                 AndroidView(
@@ -266,6 +274,10 @@ fun HybridVividApp(
                                     customView = view
                                     customViewCallback = callback
                                     fullscreenExit.value = { onHideCustomView() }
+                                    WindowCompat.getInsetsController(activity.window, activity.window.decorView).apply {
+                                        systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                                        hide(WindowInsetsCompat.Type.systemBars())
+                                    }
                                     (activity.window.decorView as? FrameLayout)?.addView(
                                         view,
                                         FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
@@ -278,6 +290,8 @@ fun HybridVividApp(
                                     (activity.window.decorView as? FrameLayout)?.removeView(current)
                                     customView = null
                                     fullscreenExit.value = null
+                                    WindowCompat.getInsetsController(activity.window, activity.window.decorView)
+                                        .show(WindowInsetsCompat.Type.systemBars())
                                     this@apply.visibility = View.VISIBLE
                                     customViewCallback?.onCustomViewHidden()
                                     customViewCallback = null
@@ -339,10 +353,12 @@ fun HybridVividApp(
                 )
 
                 if (showDownloads.value && profileId.value != null) {
-                    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                        NativeDownloadsScreen(downloads, profileId.value!!) { uri, title ->
-                            offline.value = Triple(uri, title, profileId.value!!)
-                            showDownloads.value = false
+                    Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeContent)) {
+                        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                            NativeDownloadsScreen(downloads, profileId.value!!) { uri, title ->
+                                offline.value = Triple(uri, title, profileId.value!!)
+                                showDownloads.value = false
+                            }
                         }
                     }
                 }
