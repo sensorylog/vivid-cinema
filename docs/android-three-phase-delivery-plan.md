@@ -36,7 +36,8 @@
 - Completed downloads play offline after force-stop and reboot.
 - SAF export, revoked permission, storage exhaustion, denied notification/transfer permission and network loss fail safely and recover correctly.
 - The native welcome screen remains intact and routes into the app without exposing unfinished Compose cinema navigation.
-- Latest Android CI passes; APK assembles and installs. A successful compile alone does not close Phase 1.
+- Latest Android CI passes native source compilation, unit tests and instrumentation-test source compilation. APK packaging and installation are deliberately deferred until Phase 3, per the no-build-before-all-phases decision.
+- Instrumentation fixtures are committed for real seeded torrent payload transfer, storage/profile isolation and engine recovery. Their on-device execution, process-death/reboot checks, SAF permission checks and physical-device playback/download checks are recorded for Phase 3; do not assemble a test APK in Phase 1.
 - Production download choices are enabled only when real, rights-cleared provider records and required backend configuration exist. If provider records are not supplied, record that as an external production activation gate rather than faking availability.
 
 **Exit:** Phase 1 is signed off only with test evidence for each engine and lifecycle gate above.
