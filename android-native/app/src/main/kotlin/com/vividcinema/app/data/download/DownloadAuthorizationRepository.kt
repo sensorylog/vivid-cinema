@@ -42,10 +42,21 @@ class DownloadAuthorizationRepository(
     private val appCheck: FirebaseAppCheck,
     private val apiOrigin: String = "https://vivid-cinema.pages.dev"
 ) {
+    @Volatile private var externalIdTokenProvider: (suspend () -> String?)? = null
+
+    /** Uses the website's already-authenticated Firebase session inside the native app. */
+    fun setExternalIdTokenProvider(provider: (suspend () -> String?)?) {
+        externalIdTokenProvider = provider
+    }
+
+    private suspend fun currentIdToken(): String {
+        externalIdTokenProvider?.invoke()?.takeIf { it.isNotBlank() }?.let { return it }
+        val user = auth.currentUser ?: error("Sign in to Vivid before downloading.")
+        return user.getIdToken(false).await().token ?: error("Your Vivid sign-in needs refreshing.")
+    }
     suspend fun listReleases(contentId: String, profileId: String): List<OfflineReleaseOption> {
         require(contentId.isNotBlank() && contentId.length <= 180)
-        val user = auth.currentUser ?: error("Sign in to Vivid before downloading.")
-        val idToken = user.getIdToken(false).await().token ?: error("Your Vivid sign-in needs refreshing.")
+        val idToken = currentIdToken()
         val appCheckToken = appCheck.getAppCheckToken(false).await().token
         return withContext(Dispatchers.IO) {
             val body = JSONObject().put("action", "list").put("contentId", contentId).put("profileId", profileId)
@@ -95,8 +106,7 @@ class DownloadAuthorizationRepository(
     ): OfflineDownloadGrant {
         require(contentId.isNotBlank() && contentId.length <= 180)
         require(profileId.isNotBlank() && profileId.length <= 128)
-        val user = auth.currentUser ?: error("Sign in to Vivid before downloading.")
-        val idToken = user.getIdToken(false).await().token ?: error("Your Vivid sign-in needs refreshing.")
+        val idToken = currentIdToken()
         val appCheckToken = appCheck.getAppCheckToken(false).await().token
         return withContext(Dispatchers.IO) {
             val body = JSONObject()
