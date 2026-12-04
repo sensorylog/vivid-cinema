@@ -340,8 +340,8 @@ fun NativeOfflinePlayerScreen(uri: String, title: String, profileId: String = "d
             externalSubtitleUri = picked.toString()
         }
     }
-    val trackSelector = remember(uri, externalSubtitleUri) { DefaultTrackSelector(context) }
-    val player = remember(uri, externalSubtitleUri) {
+    val trackSelector = remember(uri, externalSubtitleUri, profileId) { DefaultTrackSelector(context) }
+    val player = remember(uri, externalSubtitleUri, profileId) {
         val builder = ExoPlayer.Builder(context).setTrackSelector(trackSelector)
         if (adaptiveOffline) {
             val cacheFactory = CacheDataSource.Factory()
