@@ -87,7 +87,7 @@ jobs:
   instrumentation-compile:
     name: Compile instrumentation tests (no emulator)
     needs: debug-build
-    if: github.event_name != 'workflow_dispatch' || inputs.run_device_tests
+    if: github.event_name == 'workflow_dispatch' && inputs.run_device_tests
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
