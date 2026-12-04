@@ -40,7 +40,13 @@ internal fun matchesNativeTorrentRelease(
     if (releaseTokens.take(titleStart).any { it !in RELEASE_PREFIXES && !(mediaType == "movie" && it == year) }) return false
 
     if (mediaType == "tv") {
-        if (season == null || season < 0) return false
+        // A series-level title-page download has no selected season yet. Keep
+        // matching exact series-title releases (including complete-series and
+        // season packs) instead of rejecting every TV result before the user
+        // has a chance to choose a quality. Season/episode downloads remain
+        // strict once the user has selected those dimensions.
+        if (season == null) return episode == null
+        if (season < 0) return false
         val text = resultTitle.lowercase()
         val s = season.toString().padStart(2, '0')
         if (episode == null) {
