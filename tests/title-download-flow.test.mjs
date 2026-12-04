@@ -112,7 +112,7 @@ test("title download action opens the native Vivid Offline library", async () =>
   assert.match(hybrid, /\.vivid-trailer-dialog,\.vivid-watch-player-dialog/);
   assert.match(hybrid, /statusMessage/);
   assert.match(hybrid, /searchResult\.message/);
-  assert.match(nativeTitleCss, /\.vivid-download-modal\{position:fixed;inset:0;display:grid;place-items:center/);
+  assert.match(nativeTitleCss, /\.vivid-download-modal\{position:fixed;inset:0;z-index:10000;display:grid;place-items:center/);
   assert.match(nativeDiscovery, /providerResults\(cancelOnComplete = true\)/);
   assert.match(nativeDiscovery, /lookupImdbId\(mediaType, it\)/);
   assert.match(nativeDiscovery, /providersChecked = providerResults\.size/);
