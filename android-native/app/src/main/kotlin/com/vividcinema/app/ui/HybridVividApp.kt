@@ -26,8 +26,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeContent
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -101,7 +99,7 @@ fun HybridVividApp(
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         if (route.value == null) {
-            Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeContent)) {
+            Box(Modifier.fillMaxSize()) {
                 WelcomeScreen(
                     catalog = catalog,
                     onSignIn = { route.value = "login.html" },
@@ -110,10 +108,10 @@ fun HybridVividApp(
                 )
             }
         } else {
-            // The Activity draws edge-to-edge. Give the WebView the same safe
-            // viewport the website receives in a normal browser, so fixed panels
-            // and the player are measured inside the visible content area.
-            Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeContent)) {
+            // Android reserves the system bars at the window level. Keep the WebView
+            // at the full available content size so website fixed panels, dialogs and
+            // players all share one viewport instead of receiving a second inset.
+            Box(Modifier.fillMaxSize()) {
                 AndroidView(
                     modifier = Modifier.fillMaxSize(),
                     factory = { context ->
