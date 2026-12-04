@@ -17,9 +17,9 @@ The Electron Windows app ships as an NSIS installer and a portable executable. S
 
 ## Movie and episode downloads
 
-The website's movie-download action is currently disabled because no authorized direct-download provider is connected. The title page explains this and points users to the legitimate streaming, rental and purchase options listed under **Where to Watch**.
+The Android app includes a native download flow: open a movie or series title, choose **Download**, search available torrent releases, select the quality you want, and follow the transfer in Vivid's native Download Manager. Completed video files can be played inside Vivid for offline viewing. The download search and device-local queue do not require a Vivid account or profile.
 
-Vivid does not ask users to enter resolver URLs or API keys. The IndexedDB/OPFS download-library foundation remains for a future provider that explicitly authorizes offline storage. No commercial streaming playback URL is treated as permission to download a movie or episode.
+The Windows desktop app retains its separate native download manager. The browser/PWA download surface is separate from these native app flows.
 
 ## Phase D4 — PWA foundation and offline shell
 Vivid Cinema now has the first production-oriented PWA layer:
