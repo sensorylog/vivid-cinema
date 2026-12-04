@@ -19,7 +19,10 @@ import java.util.concurrent.ConcurrentHashMap
  */
 internal class NativeTorrentDiscoveryRepository(context: Context) {
     private val appContext = context.applicationContext
-    private val search = TorrentSearch(httpClient = HttpClient(OkHttp))
+    private val search = TorrentSearch(httpClient = HttpClient(OkHttp)).apply {
+        // Nyaa is disabled by this library by default; Vivid needs it for anime releases.
+        enableProvider("nyaa")
+    }
     private val selected = ConcurrentHashMap<String, TorrentDescription>()
 
     suspend fun find(
