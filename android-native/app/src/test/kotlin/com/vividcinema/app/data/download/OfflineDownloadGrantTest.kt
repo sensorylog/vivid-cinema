@@ -56,4 +56,18 @@ class OfflineDownloadGrantTest {
         assertTrue(first == offlineProfileStorageKey("profile-one"))
         assertFalse(runCatching { offlineProfileStorageKey("") }.isSuccess)
     }
+
+    @Test
+    fun adaptiveDownloadIdentityAndCacheAreScopedToProfileAndJob() {
+        val manifest = "https://media.example.test/vod/master.m3u8"
+        val first = adaptiveDownloadId("profile-one", "title", "release", manifest)
+        val otherProfile = adaptiveDownloadId("profile-two", "title", "release", manifest)
+        val otherRelease = adaptiveDownloadId("profile-one", "title", "release-2", manifest)
+        assertFalse(first == otherProfile)
+        assertFalse(first == otherRelease)
+        assertTrue(first == adaptiveDownloadId("profile-one", "title", "release", manifest))
+        val firstKey = adaptiveCacheKey("profile-one", first, "segment-1")
+        assertFalse(firstKey == adaptiveCacheKey("profile-two", otherProfile, "segment-1"))
+        assertFalse(firstKey == adaptiveCacheKey("profile-one", "another-download", "segment-1"))
+    }
 }
