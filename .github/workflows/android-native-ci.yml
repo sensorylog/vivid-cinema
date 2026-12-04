@@ -1,4 +1,5 @@
 name: Vivid Cinema Native Android CI
+# Build trigger: explicit test APK requests use the build-test-apk commit marker.
 
 on:
   push:
