@@ -197,9 +197,11 @@ class NativeDownloadRepository(
             ?: throw IllegalArgumentException("This download is no longer available.")
         val renewed = (authorization ?: error("Secure offline downloads are unavailable."))
             .authorize(transfer.contentId, transfer.profileId, transfer.releaseId)
-        require(renewed.sourceType == "magnet" &&
+        require(renewed.isValidNow() && renewed.profileId == profileId &&
+            renewed.contentId == transfer.contentId && renewed.releaseId == transfer.releaseId &&
+            renewed.sourceType == "magnet" &&
             MessageDigest.getInstance("SHA-256").digest(renewed.sourceUrl.toByteArray()).joinToString("") { "%02x".format(it) } == transfer.sourceFingerprint) {
-            "The provider's torrent source changed. Remove this item and request a fresh download."
+            "The provider's torrent source or permission changed. Remove this item and request a fresh download."
         }
         torrentEngine.restore()
         startTorrentService()
@@ -324,6 +326,7 @@ class NativeDownloadRepository(
         require(renewed.isValidNow()) { "The provider did not return a current offline permission." }
         val renewedHost = runCatching { URL(renewed.sourceUrl).host.lowercase() }.getOrNull()
         require(renewed.sourceType == "https" && renewed.sourceUrl == savedSource.url &&
+            renewed.sourceExpiresAtEpochMs > System.currentTimeMillis() &&
             renewedHost != null && renewed.allowedHosts.any { it.equals(renewedHost, true) } &&
             renewed.fileName.isNotBlank()) {
             "The provider's download source or host policy changed. Remove this item and request a fresh download."
