@@ -24,7 +24,8 @@ data class OfflineDownloadGrant(
     val mimeType: String,
     val grant: String,
     val expiresAtEpochMs: Long,
-    val sourceExpiresAtEpochMs: Long
+    val sourceExpiresAtEpochMs: Long,
+    val expectedSha256: String? = null
 ) {
     fun isValidNow(now: Long = System.currentTimeMillis()): Boolean = grant.isNotBlank() && expiresAtEpochMs > now
 }
@@ -148,7 +149,8 @@ class DownloadAuthorizationRepository(
                     mimeType = source.optString("mimeType"),
                     grant = response.getString("grant"),
                     expiresAtEpochMs = response.getLong("expiresAt"),
-                    sourceExpiresAtEpochMs = source.optLong("sourceExpiresAt", response.getLong("expiresAt"))
+                    sourceExpiresAtEpochMs = source.optLong("sourceExpiresAt", response.getLong("expiresAt")),
+                    expectedSha256 = parseOptionalSha256(source.optString("sha256"))
                 )
             } finally {
                 connection.disconnect()
@@ -162,4 +164,13 @@ internal fun adaptiveManifestMimeType(sourceType: String): String = when (source
     "hls" -> "application/vnd.apple.mpegurl"
     "dash" -> "application/dash+xml"
     else -> throw IllegalArgumentException("Unsupported adaptive offline source type.")
+}
+
+
+internal fun parseOptionalSha256(value: String?): String? {
+    val normalized = value?.trim().orEmpty()
+    require(normalized.isEmpty() || normalized.matches(Regex("[a-f0-9]{64}", RegexOption.IGNORE_CASE))) {
+        "The provider supplied an invalid SHA-256 checksum."
+    }
+    return normalized.lowercase().ifBlank { null }
 }
