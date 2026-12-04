@@ -50,7 +50,7 @@ internal fun matchesNativeTorrentRelease(
         if ((index < titleStart || index >= end) && word.matches(Regex("(19|20)\\d{2}"))) word else null
     }
     if (year !in years || years.any { it != year }) return false
-    val yearAfterTitle = releaseTokens.indexOfFirst { it == year && releaseTokens.indexOf(it) >= end }
+    val yearAfterTitle = releaseTokens.indices.firstOrNull { it >= end && releaseTokens[it] == year } ?: -1
     if (yearAfterTitle >= 0 && yearAfterTitle != end) return false
     if (releaseTokens.take(titleStart).any { it != year && it !in RELEASE_PREFIXES }) return false
     return true
