@@ -53,25 +53,10 @@ private val NATIVE_EARLY_DOWNLOAD_GUARD = """
 (function () {
   if (window.__vividNativeEarlyDownloadGuard) return;
   window.__vividNativeEarlyDownloadGuard = true;
-  // Keep the first-run taste picker disabled in this WebView's own storage,
-  // without marking the user's account-wide website onboarding as completed.
+  // Skip the first-run taste picker in this app WebView only.
   try { localStorage.setItem("vivid:onboarding:shown:v1", "1"); } catch (_) {}
-  document.addEventListener("click", function (event) {
-    var button = event.target && event.target.closest ? event.target.closest("#title-download") : null;
-    if (!button) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    var params = new URLSearchParams(location.search);
-    var id = params.get("id");
-    if (!id || !/^\d+$/.test(id)) return;
-    var type = params.get("type") === "tv" ? "tv" : "movie";
-    var heading = document.querySelector("h1");
-    var title = heading ? heading.textContent.trim() : document.title.replace(/\s*[·|—].*$/, "");
-    window.__vividNativePendingDownload = {contentId:type + ":" + id, displayTitle:title || "Vivid Cinema title", searchTitle:title || "Vivid Cinema title"};
-    if (typeof window.__vividNativeHandlePendingDownload === "function") window.__vividNativeHandlePendingDownload();
-  }, true);
 })();
-""".trimIndent()
+""".trimIndent()"".trimIndent()
 
 @Composable
 fun HybridVividApp(
@@ -420,63 +405,8 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
   }
   if (!window.vividDownloads) window.vividDownloads = {};
   window.vividDownloads.available = true;
-  // Keep Android page panels inside the visible WebView viewport and suppress
-  // the first-entry taste picker only in the native app.
-  // WebView pages can have transformed/glass ancestors that turn fixed panels
-  // into page-positioned cards. Portal every transient panel to <html>, outside
-  // the scrolling page, and pin its geometry explicitly for Android.
-  var portalNativeOverlays = function () {
-    var root = document.documentElement;
-    ["release-alert-popover", "vivid-more-menu", "vivid-search-dialog", "trailer-modal",
-     "vivid-native-release-picker"].forEach(function (id) {
-      var panel = document.getElementById(id);
-      if (!panel) return;
-      if (panel.parentElement !== root) root.appendChild(panel);
-      // The portal is outside <body>, so restore the site's inherited type and
-      // text colour explicitly instead of falling back to browser defaults.
-      panel.style.setProperty("font-family", "var(--vivid-font-sans, system-ui, sans-serif)", "important");
-      panel.style.setProperty("color", "var(--vivid-text, #f4f2ed)", "important");
-      if (id === "release-alert-popover") {
-        panel.style.setProperty("position", "fixed", "important");
-        panel.style.setProperty("left", "12px", "important");
-        panel.style.setProperty("right", "12px", "important");
-        panel.style.setProperty("top", "auto", "important");
-        panel.style.setProperty("bottom", "calc(88px + env(safe-area-inset-bottom, 0px))", "important");
-        panel.style.setProperty("width", "auto", "important");
-        panel.style.setProperty("max-width", "none", "important");
-        panel.style.setProperty("max-height", "calc(100dvh - 112px - env(safe-area-inset-top, 0px))", "important");
-        panel.style.setProperty("overflow", "auto", "important");
-        panel.style.setProperty("z-index", "2147483001", "important");
-      } else if (id === "vivid-more-menu") {
-        panel.style.setProperty("position", "fixed", "important");
-        panel.style.setProperty("left", "auto", "important");
-        panel.style.setProperty("right", "12px", "important");
-        panel.style.setProperty("bottom", "calc(88px + env(safe-area-inset-bottom, 0px))", "important");
-        panel.style.setProperty("top", "auto", "important");
-        panel.style.setProperty("width", "min(500px, calc(100vw - 24px))", "important");
-        panel.style.setProperty("display", "grid", "important");
-        panel.style.setProperty("grid-template-columns", "minmax(0, 1fr)", "important");
-        panel.style.setProperty("max-height", "calc(100dvh - 120px - env(safe-area-inset-top, 0px))", "important");
-        panel.style.setProperty("overflow", "auto", "important");
-        panel.style.setProperty("z-index", "2147483002", "important");
-      } else {
-        panel.style.setProperty("position", "fixed", "important");
-        panel.style.setProperty("inset", "0", "important");
-        panel.style.setProperty("width", "100vw", "important");
-        panel.style.setProperty("height", "100dvh", "important");
-        panel.style.setProperty("max-height", "100dvh", "important");
-        panel.style.setProperty("z-index", "2147483005", "important");
-      }
-    });
-  };
-  portalNativeOverlays();
-  new MutationObserver(portalNativeOverlays).observe(document.documentElement, {childList:true, subtree:true});
-  if (!document.getElementById("vivid-android-panel-fixes")) {
-    var nativePanelFixes = document.createElement("style");
-    nativePanelFixes.id = "vivid-android-panel-fixes";
-    nativePanelFixes.textContent = ".vivid-native-app .vivid-release-popover{position:fixed!important;z-index:2147483001!important;left:12px!important;right:12px!important;top:max(12px,env(safe-area-inset-top,0px))!important;bottom:calc(82px + env(safe-area-inset-bottom,0px))!important;width:auto!important;max-width:none!important;max-height:calc(100dvh - 112px - env(safe-area-inset-top,0px))!important;box-sizing:border-box!important;overflow:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}.vivid-native-app .vivid-native-more-menu{position:fixed!important;z-index:2147483002!important;max-height:calc(100dvh - 112px - env(safe-area-inset-top,0px))!important;box-sizing:border-box!important;overflow:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}.vivid-native-app .vivid-onboarding-modal{display:none!important;visibility:hidden!important;pointer-events:none!important}.vivid-native-app body.vivid-onboarding-active{overflow:auto!important}.vivid-native-app body.vivid-onboarding-active>*:not(.vivid-onboarding-modal){visibility:visible!important}.vivid-native-app #vivid-native-release-picker{position:fixed!important;inset:0!important;z-index:2147483646!important;width:100vw!important;height:100dvh!important;min-height:100vh!important;max-height:100dvh!important;box-sizing:border-box!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}.vivid-native-app #vivid-native-release-picker>section{width:min(100%,420px)!important;max-width:420px!important;max-height:calc(100dvh - 36px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;box-sizing:border-box!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}.vivid-native-app .vivid-search-dialog,.vivid-native-app .vivid-trailer-modal{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-height:100dvh!important;box-sizing:border-box!important;z-index:2147483005!important;overflow:auto!important}.vivid-native-app .vivid-search-window,.vivid-native-app .vivid-trailer-dialog{max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;box-sizing:border-box!important;overflow:auto!important}.vivid-native-app dialog[open]{position:fixed!important;inset:12px!important;max-width:calc(100vw - 24px)!important;max-height:calc(100dvh - 24px)!important;box-sizing:border-box!important;overflow:auto!important;z-index:2147483005!important}";
-    document.head.appendChild(nativePanelFixes);
-  }
+  // Preserve the website's overlay DOM, CSS, and positioning. Reparenting
+  // panels to the document root breaks site selectors and inherited layout.
   var pending = new Map();
   var sequence = 0;
   var currentProfile = null;
@@ -538,7 +468,7 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
     panel.appendChild(close);
     overlay.appendChild(panel);
     overlay.addEventListener("click", function (event) { if (event.target === overlay) overlay.remove(); });
-    document.documentElement.appendChild(overlay);
+    document.body.appendChild(overlay);
   };
   var openDownloadSearch = function (detail) {
     var old = document.getElementById("vivid-native-release-picker");
@@ -566,7 +496,7 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
     var close = document.createElement("button"); close.type = "button"; close.textContent = "Close"; close.style.cssText = "width:100%;padding:12px;margin-top:7px;border:0;background:transparent;color:#aeb4bf;font:600 14px system-ui"; close.addEventListener("click", function () { overlay.remove(); });
     panel.append(eyebrow, heading, title, hint, search, close); overlay.appendChild(panel);
     overlay.addEventListener("click", function (event) { if (event.target === overlay) overlay.remove(); });
-    document.documentElement.appendChild(overlay);
+    document.body.appendChild(overlay);
   };
   var openPendingTitleDownload = function () {
     if (!pendingTitleDownload) return;
