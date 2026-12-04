@@ -108,6 +108,7 @@ test("title download action opens the native Vivid Offline library", async () =>
   assert.match(hybrid, /min-height:180px!important/);
   assert.match(hybrid, /\.vivid-download-modal\{position:fixed!important;inset:0!important;width:100vw!important;display:grid!important/);
   assert.match(hybrid, /\.vivid-search-dialog,\.vivid-quick-actions-backdrop,\.vivid-news-reader/);
+  assert.match(hybrid, /\.vivid-trailer-dialog,\.vivid-watch-player-dialog/);
   assert.match(hybrid, /statusMessage/);
   assert.match(hybrid, /searchResult\.message/);
   assert.match(nativeTitleCss, /\.vivid-download-modal\{position:fixed;inset:0;display:grid;place-items:center/);
