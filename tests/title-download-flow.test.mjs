@@ -126,7 +126,7 @@ test("title download action opens the native Vivid Offline library", async () =>
   assert.match(hybrid, /\\.vivid-search-window\\{box-sizing:border-box!important;width:min\\(100vw,1000px\\)!important;height:100%/);
   assert.match(hybrid, /\\.vivid-news-reader-panel/);
   assert.match(hybrid, /\\.vivid-player-dialog/);
-  assert.match(hybrid, /\\]\\.join\\("\\\\n"\\)/);
+  assert.ok(hybrid.includes('].join("\\n");'));
   assert.match(hybrid, /ViewCompat\\.setOnApplyWindowInsetsListener\\(this\\) \\{ _, insets -> insets \\}/);
   assert.match(hybrid, /rendererCrashCount\\.value <= 1/);
   assert.match(hybrid, /view\\.destroy\\(\\)/);
