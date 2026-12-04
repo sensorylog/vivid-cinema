@@ -559,7 +559,7 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
       var type = params.get("type") === "tv" ? "tv" : "movie";
       var heading = document.querySelector("h1");
       var displayTitle = heading ? heading.textContent.trim() : document.title.replace(/\s*[·|—].*$/, "");
-      download(type + ":" + id, displayTitle || "Vivid Cinema title", titleName);
+      download(type + ":" + id, displayTitle || "Vivid Cinema title", displayTitle || "Vivid Cinema title");
     }, true);
 
     // Expose the native Downloads destination in the More panel as well as
