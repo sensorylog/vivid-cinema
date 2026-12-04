@@ -175,13 +175,6 @@ class NativeDownloadRepository(
 
     fun torrentJobs(profileId: String? = null): List<NativeTorrentEngine.TransferSnapshot> = torrentEngine.snapshots(profileId)
 
-    @Deprecated("Use enqueueAuthorizedTorrent so the server grant is revalidated.")
-    internal fun enqueueTorrent(source: NativeTorrentEngine.AuthorizedTransferSource): String {
-        torrentEngine.restore()
-        startTorrentService()
-        return torrentEngine.enqueue(source)
-    }
-
     fun selectTorrentFiles(id: String, profileId: String, selectedIndices: Set<Int>) {
         if (torrentEngine.snapshots(profileId).none { it.id == id }) return
         torrentEngine.selectFiles(id, selectedIndices)
