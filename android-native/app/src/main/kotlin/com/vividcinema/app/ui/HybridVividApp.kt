@@ -49,6 +49,27 @@ import org.json.JSONObject
 
 private const val VIVID_ORIGIN = "https://vivid-cinema.pages.dev"
 
+private const val NATIVE_EARLY_DOWNLOAD_GUARD = """
+(function () {
+  if (window.__vividNativeEarlyDownloadGuard) return;
+  window.__vividNativeEarlyDownloadGuard = true;
+  document.addEventListener("click", function (event) {
+    var button = event.target && event.target.closest ? event.target.closest("#title-download") : null;
+    if (!button) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    var params = new URLSearchParams(location.search);
+    var id = params.get("id");
+    if (!id || !/^\\d+$/.test(id)) return;
+    var type = params.get("type") === "tv" ? "tv" : "movie";
+    var heading = document.querySelector("h1");
+    var title = heading ? heading.textContent.trim() : document.title.replace(/\\s*[·|—].*$/, "");
+    window.__vividNativePendingDownload = {contentId:type + ":" + id, displayTitle:title || "Vivid Cinema title", searchTitle:title || "Vivid Cinema title"};
+    if (typeof window.__vividNativeHandlePendingDownload === "function") window.__vividNativeHandlePendingDownload();
+  }, true);
+})();
+""".trimIndent()
+
 @Composable
 fun HybridVividApp(
     activity: ComponentActivity,
@@ -123,6 +144,10 @@ fun HybridVividApp(
                             val cookies = android.webkit.CookieManager.getInstance()
                             cookies.setAcceptCookie(true)
                             cookies.setAcceptThirdPartyCookies(this, true)
+
+                            if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+                                WebViewCompat.addDocumentStartJavaScript(this, NATIVE_EARLY_DOWNLOAD_GUARD, setOf(VIVID_ORIGIN))
+                            }
 
                             if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
                                 WebViewCompat.addWebMessageListener(
