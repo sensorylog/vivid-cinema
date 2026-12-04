@@ -142,8 +142,8 @@ internal class NativeTorrentDiscoveryRepository {
                         if (failures.isNotBlank()) " $failures" else ""
                 matched.isEmpty() ->
                     "Found ${withMagnet.size} releases, but none matched this title" +
-                        if (mediaType == "tv" && season != null) " and selected season." else "." +
-                        if (failures.isNotBlank()) " $failures" else ""
+                        (if (mediaType == "tv" && season != null) " and selected season." else ".") +
+                        (if (failures.isNotBlank()) " $failures" else "")
                 else ->
                     "No matching releases were found from ${providerNames.joinToString()}."
             }
