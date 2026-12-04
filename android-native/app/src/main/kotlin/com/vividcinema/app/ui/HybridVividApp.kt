@@ -379,6 +379,24 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
 (function () {
   if (window.__vividNativeBridgeInjected || !window.VividNative || typeof window.VividNative.postMessage !== "function") return;
   window.__vividNativeBridgeInjected = true;
+  // Mark the live website as running inside the native Android shell and load
+  // the native-only responsive panel/navigation polish from the same site origin.
+  document.documentElement.classList.add("vivid-native-app");
+  if (!document.querySelector('link[data-vivid-android-native-styles]')) {
+    var nativeStyles = document.createElement("link");
+    nativeStyles.rel = "stylesheet";
+    nativeStyles.href = "/styles/vivid-native-app.css?v=android-native-1";
+    nativeStyles.dataset.vividAndroidNativeStyles = "true";
+    document.head.appendChild(nativeStyles);
+  }
+  if (!window.vividDownloads) window.vividDownloads = {};
+  window.vividDownloads.available = true;
+  if (!document.getElementById("vivid-android-panel-fixes")) {
+    var nativePanelFixes = document.createElement("style");
+    nativePanelFixes.id = "vivid-android-panel-fixes";
+    nativePanelFixes.textContent = ".vivid-native-app .vivid-release-popover{position:fixed!important;z-index:2147483001!important;left:12px!important;right:12px!important;top:auto!important;bottom:calc(82px + env(safe-area-inset-bottom,0px))!important;width:auto!important;max-width:none!important;max-height:calc(100dvh - 112px - env(safe-area-inset-top,0px))!important;overflow:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}.vivid-native-app .vivid-native-more-menu{z-index:2147483002!important;max-height:calc(100dvh - 112px - env(safe-area-inset-top,0px))!important;overflow:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}";
+    document.head.appendChild(nativePanelFixes);
+  }
   var pending = new Map();
   var sequence = 0;
   var currentProfile = null;
@@ -532,6 +550,37 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
       send({type:"listReleases", requestId:requestId, profileId:currentProfile, contentId:contentId});
       notify("Checking available download qualities…");
     };
+    // The website's normal title button still carries its Windows/browser
+    // fallback handler. Capture it first so Android always enters the native
+    // release picker instead of showing the Windows-only notice.
+    document.addEventListener("click", function (event) {
+      var titleDownload = event.target.closest && event.target.closest("#title-download");
+      if (!titleDownload) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      var params = new URLSearchParams(location.search);
+      var id = params.get("id");
+      if (!id || !/^\\d+$/.test(id)) { notify("This title could not be identified for download."); return; }
+      var type = params.get("type") === "tv" ? "tv" : "movie";
+      var heading = document.querySelector("h1");
+      var displayTitle = heading ? heading.textContent.trim() : document.title.replace(/\\s*[·|—].*$/, "");
+      download(type + ":" + id, displayTitle || "Vivid Cinema title");
+    }, true);
+
+    // Expose the native Downloads destination in the More panel as well as
+    // the floating shortcut, and route it through the native overlay.
+    var installNativeDownloadsLink = function () {
+      var menu = document.getElementById("vivid-more-menu");
+      if (!menu || menu.querySelector("[data-vivid-native-downloads-link]")) return;
+      var link = document.createElement("a");
+      link.href = "my-downloads.html";
+      link.dataset.vividNativeDownloadsLink = "true";
+      link.setAttribute("role", "menuitem");
+      link.innerHTML = '<i class="bi bi-cloud-download" aria-hidden="true"></i><span>My Downloads</span>';
+      menu.appendChild(link);
+    };
+    installNativeDownloadsLink();
+    new MutationObserver(installNativeDownloadsLink).observe(document.body, {childList:true, subtree:true});
     var installActions = function () {
       var params = new URLSearchParams(location.search);
       var id = params.get("id");
