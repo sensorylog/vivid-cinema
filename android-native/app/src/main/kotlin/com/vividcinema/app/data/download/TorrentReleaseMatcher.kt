@@ -45,7 +45,9 @@ internal fun matchesNativeTorrentRelease(
         val s = season.toString().padStart(2, '0')
         if (episode == null) {
             return Regex("""\bs${s}(?:e\d{2})?\b""", RegexOption.IGNORE_CASE).containsMatchIn(text) ||
-                Regex("""\b${season}x(?:\d{2})?\b""", RegexOption.IGNORE_CASE).containsMatchIn(text)
+                Regex("""\b${season}x(?:\d{2})?\b""", RegexOption.IGNORE_CASE).containsMatchIn(text) ||
+                Regex("""\bseason[\s._-]*0?${season}\b""", RegexOption.IGNORE_CASE).containsMatchIn(text) ||
+                Regex("""\b${season}(?:st|nd|rd|th)[\s._-]*season\b""", RegexOption.IGNORE_CASE).containsMatchIn(text)
         }
         if (episode < 0) return false
         val e = episode.toString().padStart(2, '0')
