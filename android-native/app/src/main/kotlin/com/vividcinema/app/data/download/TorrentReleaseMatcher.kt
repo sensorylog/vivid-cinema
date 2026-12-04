@@ -2,7 +2,9 @@ package com.vividcinema.app.data.download
 
 private val RELEASE_PREFIXES = setOf(
     "yts", "mx", "rarbg", "1337x", "eztv", "ettv", "torrent", "download",
-    "www", "galaxy", "evo", "ntb", "ctrlhd"
+    "www", "galaxy", "evo", "ntb", "ctrlhd",
+    "subsplease", "erai", "raws", "horriblesubs", "commie", "judas", "asw", "ember",
+    "seadex", "nyaa", "anidex", "kaleido", "gg", "damedesuyo", "neohevc", "lostyears"
 )
 private val NON_FEATURE_MARKERS = Regex(
     """\b(?:fan[\s._-]*edit|fanmade|parody|trailer|teaser|sample|clip|workprint)\b""",
