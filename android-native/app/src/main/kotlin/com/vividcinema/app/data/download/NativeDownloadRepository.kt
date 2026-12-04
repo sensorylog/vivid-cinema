@@ -286,10 +286,15 @@ class NativeDownloadRepository(
         val savedSource = source(id) ?: throw IllegalStateException("The saved download source is unavailable.")
         val renewed = (authorization ?: error("Secure offline downloads are unavailable."))
             .authorize(savedSource.contentId, savedSource.profileId, savedSource.releaseId)
-        require(renewed.sourceType == "https" && renewed.sourceUrl == savedSource.url) {
-            "The provider's download source changed. Remove this item and request a fresh download."
+        val renewedHost = runCatching { URL(renewed.sourceUrl).host.lowercase() }.getOrNull()
+        require(renewed.sourceType == "https" && renewed.sourceUrl == savedSource.url &&
+            renewedHost != null && renewed.allowedHosts.any { it.equals(renewedHost, true) } &&
+            renewed.fileName.isNotBlank()) {
+            "The provider's download source or host policy changed. Remove this item and request a fresh download."
         }
         val updatedSource = savedSource.copy(
+            fileName = renewed.fileName,
+            allowedHosts = renewed.allowedHosts,
             authorizationGrant = renewed.grant,
             authorizationExpiresAtEpochMs = renewed.expiresAtEpochMs,
             expiresAtEpochMs = renewed.sourceExpiresAtEpochMs
