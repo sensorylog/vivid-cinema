@@ -10,7 +10,8 @@ import androidx.core.view.WindowInsetsControllerCompat
 import com.vividcinema.app.BuildConfig
 import com.vividcinema.app.data.auth.FirebaseBootstrap
 import com.vividcinema.app.data.download.NativeDownloadRepository
-import com.vividcinema.app.ui.VividApp
+import com.vividcinema.app.data.download.WebSessionState
+import com.vividcinema.app.ui.HybridVividApp
 import com.vividcinema.app.ui.VividNativeTheme
 
 class MainActivity : ComponentActivity() {
@@ -32,20 +33,20 @@ class MainActivity : ComponentActivity() {
         }
 
         val firebaseRuntime = FirebaseBootstrap.initialize(applicationContext)
+        val webSession = WebSessionState()
+        firebaseRuntime.downloadAuthorizationRepository?.setExternalIdTokenProvider { webSession.idToken }
         val downloadRepository = NativeDownloadRepository(applicationContext, firebaseRuntime.downloadAuthorizationRepository)
         downloadRepository.restoreTorrentTransfers()
 
         setContent {
             VividNativeTheme {
-                VividApp(
+                HybridVividApp(
+                    activity = this,
+                    catalog = firebaseRuntime.catalogRepository,
                     authRepository = firebaseRuntime.authRepository,
-                    profileRepository = firebaseRuntime.profileRepository,
-                    catalogRepository = firebaseRuntime.catalogRepository,
-                    libraryRepository = firebaseRuntime.libraryRepository,
-                    premiumRepository = firebaseRuntime.premiumRepository,
                     googleWebClientId = BuildConfig.GOOGLE_WEB_CLIENT_ID,
-                    configurationError = firebaseRuntime.configurationError,
-                    downloadRepository = downloadRepository
+                    downloads = downloadRepository,
+                    webSession = webSession
                 )
             }
         }
