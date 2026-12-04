@@ -119,6 +119,7 @@ test("title download action opens the native Vivid Offline library", async () =>
   assert.match(nativeMatcher, /season == null/);
   assert.match(hybrid, /vivid-native-viewport-fixes/);
   assert.match(hybrid, /search\.textContent = "Search download links"/);
+  assert.match(nativeDownloadRepository, /internal suspend fun availableOfflineReleases/);
   assert.match(nativeDownloadRepository, /locallyDiscovered = true/);
   assert.match(nativeTorrentEngine, /source\.locallyDiscovered \|\|/);
   assert.doesNotMatch(hybrid, /Sign in and choose a Vivid profile/);
