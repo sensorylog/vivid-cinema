@@ -107,3 +107,5 @@ test("title download action opens the native Vivid Offline library", async () =>
   assert.match(page, /offline-player/);
   assert.doesNotMatch(script, /Internet Archive|archive\.org|Wikimedia|wikimedia\.org/i);
 });
+
+// Android viewport regression checks run before every downloadable test build.
