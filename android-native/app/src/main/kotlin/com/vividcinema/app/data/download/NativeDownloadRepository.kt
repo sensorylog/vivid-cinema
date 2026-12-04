@@ -68,10 +68,28 @@ class NativeDownloadRepository(
     private val secrets = EncryptedDownloadSources(context)
     private val work = WorkManager.getInstance(context)
     private val torrentEngine = NativeTorrentEngineProvider.get(context)
+    private val torrentDiscovery = NativeTorrentDiscoveryRepository(context)
 
-    suspend fun availableOfflineReleases(contentId: String, profileId: String): List<OfflineReleaseOption> =
-        (authorization ?: error("Secure offline downloads are unavailable until Vivid sign-in is configured."))
-            .listReleases(contentId, profileId)
+    suspend fun availableOfflineReleases(contentId: String, profileId: String, displayTitle: String): List<OfflineReleaseOption> =
+        torrentDiscovery.find(contentId, profileId, displayTitle)
+
+    suspend fun enqueueDiscoveredTorrent(contentId: String, profileId: String, releaseId: String, displayTitle: String): String {
+        require(profileId.isNotBlank()) { "Sign in and choose a Vivid profile before downloading." }
+        val result = torrentDiscovery.take(releaseId)
+        val magnet = result.magnetUrl?.takeIf { it.startsWith("magnet:?", ignoreCase = true) }
+            ?: error("This search result does not contain a usable torrent link. Search again.")
+        val id = torrentEngine.enqueue(NativeTorrentEngine.AuthorizedTransferSource(
+            profileId = profileId,
+            contentId = contentId,
+            releaseId = releaseId,
+            displayTitle = (displayTitle.trim().ifBlank { result.title } + " · " + result.title).take(180),
+            magnetUri = magnet,
+            explicitlyAuthorizedForOffline = false,
+            locallyDiscovered = true
+        ))
+        startTorrentService()
+        return id
+    }
 
     suspend fun authorizeOffline(contentId: String, profileId: String, releaseId: String): OfflineDownloadGrant =
         (authorization ?: error("Secure offline downloads are unavailable until Vivid sign-in is configured."))
@@ -189,6 +207,12 @@ class NativeDownloadRepository(
     suspend fun resumeTorrent(id: String, profileId: String) {
         val transfer = torrentEngine.snapshots(profileId).firstOrNull { it.id == id }
             ?: throw IllegalArgumentException("This download is no longer available.")
+        if (transfer.releaseId.startsWith("discovered:")) {
+            torrentEngine.restore()
+            startTorrentService()
+            torrentEngine.resumeDiscovered(id)
+            return
+        }
         val renewed = (authorization ?: error("Secure offline downloads are unavailable."))
             .authorize(transfer.contentId, transfer.profileId, transfer.releaseId)
         require(renewed.isValidNow() && renewed.profileId == profileId &&
