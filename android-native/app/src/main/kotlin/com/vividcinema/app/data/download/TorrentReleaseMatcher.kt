@@ -47,8 +47,14 @@ internal fun matchesNativeTorrentRelease(
         }
         if (episode < 0) return false
         val e = episode.toString().padStart(2, '0')
-        return Regex("""\bs${s}e${e}\b""", RegexOption.IGNORE_CASE).containsMatchIn(text) ||
+        val standardEpisode = Regex("""\bs${s}e${e}\b""", RegexOption.IGNORE_CASE).containsMatchIn(text) ||
             Regex("""\b${season}x${e}\b""", RegexOption.IGNORE_CASE).containsMatchIn(text)
+        // Anime releases commonly use "Series Title - 01" instead of S01E01.
+        val animeEpisode = season == 1 && Regex(
+            """(?:^|[\\s._-])0?${episode}(?:[\\s._-]|\\(|$)""",
+            RegexOption.IGNORE_CASE
+        ).containsMatchIn(text)
+        return standardEpisode || animeEpisode
     }
     if (mediaType != "movie") return false
     if (year.isNullOrBlank()) return true
