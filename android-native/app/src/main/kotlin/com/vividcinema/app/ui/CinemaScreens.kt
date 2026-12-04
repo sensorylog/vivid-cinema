@@ -412,7 +412,7 @@ private fun TitleRow(title: CinemaTitle, onSave: () -> Unit, onFavorite: () -> U
                 TextButton(onClick = onPlay) { Text("▶ Play") }
                 TextButton(onClick = onSave) { Text("＋ Watch later") }
                 TextButton(onClick = onFavorite) { Text("♥ Favourite") }
-                TextButton(onClick = onDownload, enabled = !downloadBusy) { Text("↓ Download") }
+                TextButton(onClick = onDownload) { Text("↓ Download") }
             }
         }
     }
@@ -828,7 +828,6 @@ private fun GuestTitleDetails(
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(title.title, color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
-            downloadNotice?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
             Text(title.year + " · " + title.mediaType.uppercase() + " · ★ " + "%.1f".format(title.rating), color = MaterialTheme.colorScheme.primary)
             if (loading) CircularProgressIndicator()
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
@@ -927,6 +926,7 @@ private fun CinemaTitleDetailsScreen(
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(title.title, color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
+            downloadNotice?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
             Text(title.year + " · " + title.mediaType.uppercase() + " · ★ " + "%.1f".format(title.rating) + if (title.isAnime) " · ANIME PREMIUM" else "",
                 color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
             if (loading) CircularProgressIndicator()
@@ -979,7 +979,7 @@ private fun CinemaTitleDetailsScreen(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                 TextButton(onClick = onSave) { Text("＋ Watch later") }
                 TextButton(onClick = onFavorite) { Text("♥ Favourite") }
-                TextButton(onClick = onDownload) { Text("↓ Download") }
+                TextButton(onClick = onDownload, enabled = !downloadBusy) { Text("↓ Download") }
             }
         }
     }
