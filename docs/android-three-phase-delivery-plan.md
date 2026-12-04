@@ -79,19 +79,23 @@
 4. Verify Firebase Android registration, Google OAuth handoff, native App Check/Play Integrity, Cloudflare endpoints and provider authorization in the intended release configuration.
 5. Inspect release/minified APK configuration, permissions, exported components, WebView security, dependency/native ABI packaging and embedded resources. No service-account credentials, private keys or provider secrets may be in the APK.
 6. Produce a reproducible APK from a clean checkout, install it, and record the exact commit, artifact checksum, device/OS test results and known limitations.
-7. Update the Android build and handoff documentation. Keep deployment/merge under the user's existing Cloudflare preference; do not trigger a website deployment as part of Android-only work.
+7. Add a lightweight Android update check against a versioned HTTPS release manifest. When a newer compatible build is published, show a clear in-app prompt; tapping Update downloads the APK, verifies its SHA-256, and hands installation to Android's package installer for the user's approval. Never attempt a silent install.
+8. Configure reproducible release signing and publish the manifest plus APK as one versioned release. Updates must be signed with the same app-signing certificate as the installed build; reject malformed manifests, unsupported versions, untrusted download hosts and checksum mismatches.
+9. Update the Android build and handoff documentation. Keep deployment/merge under the user's existing Cloudflare preference; do not trigger a website deployment as part of Android-only work.
 
 ### Acceptance — all required
 - All Phase 1 and Phase 2 gates remain green on the final commit.
 - Physical-device install, launch, sign-in, browsing, playback, download, offline playback and recovery pass.
 - Security, permissions, accessibility and performance checks pass with no release-blocking issue.
 - The final APK is reproducible, installable and linked to the exact tested commit.
+- The update prompt detects a newer release, validates its metadata and checksum, downloads the matching APK, and opens Android's installer with the required user consent.
+- The installed and update APKs use the same verified signing certificate; the release manifest and APK are published together and the update path is tested end-to-end.
 - Any external provider/console requirement is explicitly configured and verified, not silently assumed.
 - Only after all gates pass is the single final PR prepared for review. Do not merge it or deploy the website without the user's instruction.
 
 ## Current baseline and known gaps
 
-The branch contains the native welcome screen, Firebase/profile foundations, direct-file transfer, libtorrent4j torrent transfer, Media3 adaptive-download foundations, provider-grant authorization and the native Downloads/offline player. MainActivity now routes from the native welcome screen into the canonical Vivid Cinema website through a hardened WebView; the former Compose cinema shell remains only as unused legacy code. Website title/episode download actions are connected to the native manager through the origin-restricted bridge. Existing audit documents still leave real seeded payload transfer, direct/adaptive fixture transfer, process-death/reboot/device validation, SAF and physical ARM64 testing open. The provider contract is implemented, but no licensed commercial movie/TV provider catalogue is populated.
+The branch contains the native welcome screen, Firebase/profile foundations, direct-file transfer, libtorrent4j torrent transfer, Media3 adaptive-download foundations, provider-grant authorization and the native Downloads/offline player. MainActivity now routes from the native welcome screen into the canonical Vivid Cinema website through a hardened WebView; the former Compose cinema shell remains only as unused legacy code. Website title/episode download actions are connected to the native manager through the origin-restricted bridge. Existing audit documents still leave real seeded payload transfer, direct/adaptive fixture transfer, process-death/reboot/device validation, SAF and physical ARM64 testing open. The provider contract is implemented, but no licensed commercial movie/TV provider catalogue is populated. Release signing is not yet configured in the Gradle build; a stable private signing key must be supplied securely before an APK can be distributed and updated in place.
 
 The Windows desktop app uses Electron/WebTorrent and a Chromium-based offline player. Its user-visible download behaviours are the parity reference; its Node/Electron runtime is not portable to Android. Android must prove its own native implementation with lawful fixtures and real device tests.
 
@@ -99,6 +103,6 @@ The Windows desktop app uses Electron/WebTorrent and a Chromium-based offline pl
 
 - [x] Phase 1 — Android download implementation and automated code gates complete; device validation carried into Phase 3
 - [x] Phase 2 — Website experience integrated; native welcome/downloads retained; device validation carried into Phase 3
-- [ ] Phase 3 — Full device QA and final APK validated
+- [ ] Phase 3 — Full device QA, signed update flow and final APK validated (in progress)
 
 No phase is complete based on code presence or a successful debug build alone. Record test commands, CI runs, device details and results before checking a phase off.
