@@ -30,6 +30,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,6 +45,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.vividcinema.app.data.catalog.CinemaTitle
+import com.vividcinema.app.data.catalog.NativeAnimeIdResolver
+import com.vividcinema.app.data.catalog.NativeAnimeIds
 
 private enum class NativePlayerTab { PLAYER_ONE, PLAYER_TWO }
 private data class EmbedServer(val id: String, val name: String)
@@ -51,30 +54,51 @@ private val PLAYER_ONE_SERVERS = listOf(
     EmbedServer("vidapi", "VidAPI · Primary"), EmbedServer("vidsrc", "VidSrc"),
     EmbedServer("embedwave", "EmbedWave"), EmbedServer("vidfast", "VidFast"),
     EmbedServer("ezvidapi", "ezvidapi"), EmbedServer("embedapistream", "Embed API Stream"),
-    EmbedServer("moviesapi", "MoviesAPI")
+    EmbedServer("moviesapi", "MoviesAPI"), EmbedServer("vidlink", "VidLink"),
+    EmbedServer("vidplus", "VidPlus"), EmbedServer("vidking", "VidKing")
 )
 private val PLAYER_TWO_SERVERS = listOf(
     EmbedServer("moviesapi", "Bard · MoviesAPI"), EmbedServer("vidsrc-embed", "Xayah · VidSrc Embed"),
     EmbedServer("cinesrc", "Ekko · CineSRC"), EmbedServer("vidfast", "Naafiri · VidFast"),
     EmbedServer("vidlink", "Ryze · VidLink")
 )
+private val ANIME_PLAYER_TWO_SERVERS = listOf(
+    EmbedServer("anixo", "AniXo"), EmbedServer("anilink", "AniLink"),
+    EmbedServer("megaplay", "MegaPlay"), EmbedServer("megavid", "Megavid"),
+    EmbedServer("megaflix", "MegaFlix")
+)
 
 @Composable
 fun NativePlayerScreen(title: CinemaTitle, onBack: () -> Unit, initialSeason: Int = 1, initialEpisode: Int = 1) {
     var activeTab by remember { mutableStateOf(NativePlayerTab.PLAYER_ONE) }
     var serverOne by remember { mutableStateOf("vidapi") }
-    var serverTwo by remember { mutableStateOf("moviesapi") }
+    var serverTwo by remember(title.id) { mutableStateOf(if (title.isAnime) "anixo" else "moviesapi") }
     var seasonText by remember(title.id, initialSeason) { mutableStateOf(initialSeason.toString()) }
     var episodeText by remember(title.id, initialEpisode) { mutableStateOf(initialEpisode.toString()) }
     var statusOne by remember { mutableStateOf("Choose a server to begin playback.") }
     var statusTwo by remember { mutableStateOf("Choose a server to begin playback.") }
     var reloadOne by remember { mutableStateOf(0) }
     var reloadTwo by remember { mutableStateOf(0) }
-    var playerTwoStarted by remember { mutableStateOf(false) }
+    var playerTwoStarted by remember(title.id) { mutableStateOf(false) }
+    var animeIds by remember(title.id) { mutableStateOf(NativeAnimeIds()) }
+    var animeLookupComplete by remember(title.id) { mutableStateOf(!title.isAnime) }
+    var animeTrack by remember(title.id) { mutableStateOf("sub") }
+    LaunchedEffect(title.id, title.title, title.isAnime) {
+        if (title.isAnime) {
+            animeLookupComplete = false
+            animeIds = runCatching { NativeAnimeIdResolver.resolve(title.title) }.getOrDefault(NativeAnimeIds())
+            animeLookupComplete = true
+        }
+    }
     val season = seasonText.toIntOrNull()?.coerceIn(1, 100) ?: 1
     val episode = episodeText.toIntOrNull()?.coerceIn(1, 10000) ?: 1
     val urlOne = remember(title.id, title.mediaType, serverOne, season, episode) { buildPlayerOneUrl(serverOne, title, season, episode) }
-    val urlTwo = remember(title.id, title.mediaType, serverTwo, season, episode, activeTab, playerTwoStarted) { if (activeTab == NativePlayerTab.PLAYER_TWO && playerTwoStarted) buildPlayerTwoUrl(serverTwo, title, season, episode) else "" }
+    val urlTwo = remember(title.id, title.mediaType, serverTwo, season, episode, activeTab, playerTwoStarted, animeIds, animeTrack) {
+        if (activeTab == NativePlayerTab.PLAYER_TWO && playerTwoStarted) {
+            if (title.isAnime) buildAnimePlayerTwoUrl(serverTwo, animeIds, episode, animeTrack)
+            else buildPlayerTwoUrl(serverTwo, title, season, episode)
+        } else ""
+    }
     BackHandler { onBack() }
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -103,10 +127,41 @@ fun NativePlayerScreen(title: CinemaTitle, onBack: () -> Unit, initialSeason: In
                     OutlinedTextField(episodeText, { episodeText = it.filter(Char::isDigit).take(4) }, modifier = Modifier.weight(1f), label = { Text("Episode") }, singleLine = true)
                 }
             }
-            val servers = if (activeTab == NativePlayerTab.PLAYER_ONE) PLAYER_ONE_SERVERS else PLAYER_TWO_SERVERS
+            val servers = when {
+                activeTab == NativePlayerTab.PLAYER_ONE && title.isAnime -> listOf(PLAYER_ONE_SERVERS.first())
+                activeTab == NativePlayerTab.PLAYER_TWO && title.isAnime -> ANIME_PLAYER_TWO_SERVERS
+                activeTab == NativePlayerTab.PLAYER_ONE -> PLAYER_ONE_SERVERS
+                else -> PLAYER_TWO_SERVERS
+            }
             val selected = if (activeTab == NativePlayerTab.PLAYER_ONE) serverOne else serverTwo
+            if (activeTab == NativePlayerTab.PLAYER_TWO && title.isAnime) {
+                Text("ANIME AUDIO", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (animeTrack == "sub") Button(onClick = { animeTrack = "sub"; if (playerTwoStarted) reloadTwo++ }, modifier = Modifier.weight(1f)) { Text("Sub") }
+                    else OutlinedButton(onClick = { animeTrack = "sub"; if (playerTwoStarted) reloadTwo++ }, modifier = Modifier.weight(1f)) { Text("Sub") }
+                    if (animeTrack == "dub") Button(onClick = { animeTrack = "dub"; if (playerTwoStarted) reloadTwo++ }, modifier = Modifier.weight(1f)) { Text("Dub") }
+                    else OutlinedButton(onClick = { animeTrack = "dub"; if (playerTwoStarted) reloadTwo++ }, modifier = Modifier.weight(1f)) { Text("Dub") }
+                }
+                Text(
+                    when {
+                        !animeLookupComplete -> "Finding the AniList and MAL IDs needed by anime providers…"
+                        animeIds.aniListId.isBlank() && animeIds.malId.isBlank() -> "Anime provider IDs could not be matched. Player 1 remains available."
+                        else -> "Choose an anime server. Sub and dub availability depends on the provider."
+                    },
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
             if (activeTab == NativePlayerTab.PLAYER_TWO && !playerTwoStarted) {
-                Button(onClick = { playerTwoStarted = true; statusTwo = "Loading Player 2…" }, modifier = Modifier.fillMaxWidth()) { Text("Start playback") }
+                Button(
+                    onClick = {
+                        playerTwoStarted = true
+                        statusTwo = if (title.isAnime && !animeLookupComplete) "Looking up anime provider IDs…"
+                            else "Loading Player 2…"
+                    },
+                    enabled = !title.isAnime || (animeLookupComplete && (animeIds.aniListId.isNotBlank() || animeIds.malId.isNotBlank())),
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Start playback") }
             }
             servers.chunked(2).forEach { pair ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -247,6 +302,37 @@ private fun buildPlayerOneUrl(server: String, title: CinemaTitle, season: Int, e
         "moviesapi" -> "https://moviesapi.to" + path + "?theme=e50914"
         "vidplus" -> "https://player.vidplus.to/embed" + episodePath + "?autoplay=true&primarycolor=e50914&secondarycolor=171717&iconcolor=ffffff"
         "vidking" -> "https://www.vidking.net/embed" + episodePath + "?color=e50914&autoPlay=true"
+        else -> ""
+    }
+}
+
+private fun buildAnimePlayerTwoUrl(server: String, ids: NativeAnimeIds, episode: Int, track: String): String {
+    val ep = episode.coerceIn(1, 10000)
+    val audio = if (track == "dub") "dub" else "sub"
+    val ani = ids.aniListId
+    val mal = ids.malId
+    return when (server) {
+        "anixo" -> when {
+            ani.isNotBlank() -> "https://anixo.buzz/embed/ani/$ani/$ep?track=$audio"
+            mal.isNotBlank() -> "https://anixo.buzz/embed/mal/$mal/$ep?track=$audio"
+            else -> ""
+        }
+        "anilink" -> if (ani.isNotBlank()) "https://anilink.cc/watch/$ani/$ep?variant=$audio" else ""
+        "megaplay" -> when {
+            ani.isNotBlank() -> "https://ani.megaplay.su/ani/$ani/$ep/$audio"
+            mal.isNotBlank() -> "https://ani.megaplay.su/mal/$mal/$ep/$audio"
+            else -> ""
+        }
+        "megavid" -> when {
+            ani.isNotBlank() -> "https://megavid.buzz/ani/$ani/$ep/$audio"
+            mal.isNotBlank() -> "https://megavid.buzz/mal/$mal/$ep/$audio"
+            else -> ""
+        }
+        "megaflix" -> when {
+            ani.isNotBlank() -> "https://megaflix.buzz/stream/ani/$ani/$ep/$audio"
+            mal.isNotBlank() -> "https://megaflix.buzz/stream/mal/$mal/$ep/$audio"
+            else -> ""
+        }
         else -> ""
     }
 }
