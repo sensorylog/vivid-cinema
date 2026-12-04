@@ -56,7 +56,7 @@ private val NATIVE_EARLY_DOWNLOAD_GUARD = """
   // Skip the first-run taste picker in this app WebView only.
   try { localStorage.setItem("vivid:onboarding:shown:v1", "1"); } catch (_) {}
 })();
-""".trimIndent()"".trimIndent()
+""".trimIndent()
 
 @Composable
 fun HybridVividApp(
