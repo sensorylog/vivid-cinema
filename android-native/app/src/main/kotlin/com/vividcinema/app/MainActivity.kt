@@ -21,10 +21,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Keep the WebView's layout viewport aligned with the visible app content.
-        // The website already handles viewport-fit and CSS safe-area insets; combining
-        // those with Compose safeContent padding was applying two viewport systems.
-        WindowCompat.setDecorFitsSystemWindows(window, true)
+        // Let the website own the full-bleed viewport and its CSS safe-area insets.
+        // Compose must not shrink the WebView first: viewport-fit=cover pages already
+        // place fixed panels, bottom navigation and player controls around system bars.
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = AndroidColor.TRANSPARENT
         window.navigationBarColor = AndroidColor.TRANSPARENT
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
