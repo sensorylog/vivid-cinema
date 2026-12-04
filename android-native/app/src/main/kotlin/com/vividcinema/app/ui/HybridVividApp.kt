@@ -54,6 +54,7 @@ fun HybridVividApp(
     val offline = remember { mutableStateOf<Triple<String, String, String>?>(null) }
     val profileId = remember { mutableStateOf(webSession.profileId) }
     val webViewRef = remember { mutableStateOf<WebView?>(null) }
+    val fullscreenExit = remember { mutableStateOf<(() -> Unit)?>(null) }
     val scope = rememberCoroutineScope()
     val google = remember(activity, authRepository, googleWebClientId) {
         if (authRepository != null && googleWebClientId.isNotBlank())
@@ -63,6 +64,7 @@ fun HybridVividApp(
 
     BackHandler(enabled = route.value != null) {
         when {
+            fullscreenExit.value != null -> fullscreenExit.value?.invoke()
             offline.value != null -> offline.value = null
             showDownloads.value -> showDownloads.value = false
             webViewRef.value?.canGoBack() == true -> webViewRef.value?.goBack()
@@ -251,6 +253,7 @@ fun HybridVividApp(
                                     }
                                     customView = view
                                     customViewCallback = callback
+                                    fullscreenExit.value = { onHideCustomView() }
                                     (activity.window.decorView as? FrameLayout)?.addView(
                                         view,
                                         FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
@@ -262,6 +265,7 @@ fun HybridVividApp(
                                     val current = customView ?: return
                                     (activity.window.decorView as? FrameLayout)?.removeView(current)
                                     customView = null
+                                    fullscreenExit.value = null
                                     this@apply.visibility = View.VISIBLE
                                     customViewCallback?.onCustomViewHidden()
                                     customViewCallback = null
@@ -282,6 +286,7 @@ fun HybridVividApp(
                         }
                     },
                     onRelease = { view ->
+                        fullscreenExit.value?.invoke()
                         runCatching { WebViewCompat.removeWebMessageListener(view, "VividNative") }
                         view.stopLoading()
                         view.destroy()
@@ -380,10 +385,14 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
   };
   window.VividNative.onmessage = function (event) {
     var message = event.data || {};
+    if (typeof message === "string") {
+      try { message = JSON.parse(message); } catch (_) { return; }
+    }
     if (message.type === "releaseOptions") {
       if (!message.ok) { notify(message.message || "No approved downloads are available."); return; }
       if (!Array.isArray(message.releases) || !message.releases.length) { notify("No approved downloads are available for this title."); return; }
       var detail = pending.get(message.requestId);
+      pending.delete(message.requestId);
       if (!detail) return;
       picker(detail, message.releases);
     } else if (message.type === "downloadStarted") {
@@ -460,8 +469,9 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
     };
     var download = function (contentId, displayTitle) {
       if (!currentProfile) { notify("Sign in and choose a profile to download."); return; }
-      var requestId = request("listReleases", {contentId:contentId});
+      var requestId = "native-" + (++sequence);
       pending.set(requestId, {contentId:contentId, displayTitle:displayTitle});
+      send({type:"listReleases", requestId:requestId, profileId:currentProfile, contentId:contentId});
       notify("Checking available download qualities…");
     };
     var installActions = function () {
