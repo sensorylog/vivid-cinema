@@ -497,7 +497,7 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
     var surface = createDownloadSurface(detail);
     var hint = document.createElement("p"); hint.className = "vivid-download-note";
     hint.textContent = "Search for available links, then choose the quality you want.";
-    var search = document.createElement("button"); search.type = "button"; search.className = "vivid-button vivid-button--primary"; search.textContent = "Search available links";
+    var search = document.createElement("button"); search.type = "button"; search.className = "vivid-button vivid-button--primary"; search.textContent = "Search download links";
     search.addEventListener("click", function () {
       search.disabled = true; search.textContent = "Searching…";
       var requestId = request("listReleases", {contentId:detail.contentId, displayTitle:detail.searchTitle || detail.displayTitle});
