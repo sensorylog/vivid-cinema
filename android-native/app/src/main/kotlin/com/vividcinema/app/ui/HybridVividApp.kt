@@ -562,7 +562,7 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
     var close = document.createElement("button"); close.type = "button"; close.textContent = "Close"; close.style.cssText = "width:100%;padding:12px;margin-top:7px;border:0;background:transparent;color:#aeb4bf;font:600 14px system-ui"; close.addEventListener("click", function () { overlay.remove(); });
     panel.append(eyebrow, heading, title, hint, search, close); overlay.appendChild(panel);
     overlay.addEventListener("click", function (event) { if (event.target === overlay) overlay.remove(); });
-    document.body.appendChild(overlay);
+    document.documentElement.appendChild(overlay);
   };
   var openPendingTitleDownload = function () {
     if (!pendingTitleDownload) return;
