@@ -94,6 +94,7 @@ test("title download action opens the native Vivid Offline library", async () =>
   assert.match(hybrid, /--vivid-native-viewport-height/);
   assert.match(hybrid, /window\.visualViewport\.addEventListener\("resize"/);
   assert.match(hybrid, /vivid-native-viewport-fixes/);
+  assert.match(hybrid, /search\.textContent = "Search download links"/);
   assert.match(hybrid, /document\.body\.appendChild\(overlay\)/);
   assert.doesNotMatch(nativeCss, /\.vivid-native-app \.vivid-native-more-menu\s*\{/);
   assert.doesNotMatch(hybrid, /vivid-native-downloads|data-vivid-native-downloads-link/);
