@@ -423,21 +423,21 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
     if (old) old.remove();
     var overlay = document.createElement("div");
     overlay.id = "vivid-native-release-picker";
-    overlay.style.cssText = "position:fixed;inset:0;z-index:2147483646;background:#000b;display:flex;align-items:center;justify-content:center;padding:20px";
+    overlay.style.cssText = "position:fixed;inset:0;z-index:2147483646;background:rgba(3,5,9,.76);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:18px";
     var panel = document.createElement("section");
-    panel.style.cssText = "width:min(100%,440px);max-height:80vh;overflow:auto;border-radius:22px;background:#111318;color:#fff;padding:22px;font:14px system-ui;border:1px solid #333";
+    panel.style.cssText = "width:min(100%,420px);max-height:76vh;overflow:auto;border-radius:24px;background:linear-gradient(155deg,#20242b,#111318 62%);color:#fff;padding:22px;font:14px system-ui;border:1px solid rgba(199,255,85,.28);box-shadow:0 24px 80px #000b";
     var heading = document.createElement("h2");
     heading.textContent = "Download quality";
-    heading.style.cssText = "font-size:20px;margin:0 0 6px";
+    heading.style.cssText = "font-size:22px;margin:0 0 7px;font-weight:750";
     var subtitle = document.createElement("p");
     subtitle.textContent = detail.displayTitle;
-    subtitle.style.cssText = "color:#aaa;margin:0 0 16px";
+    subtitle.style.cssText = "color:#aeb4bf;margin:0 0 18px";
     panel.append(heading, subtitle);
     options.forEach(function (option) {
       var button = document.createElement("button");
       button.type = "button";
       button.textContent = option.quality + sizeLabel(option.sizeBytes);
-      button.style.cssText = "display:block;width:100%;text-align:left;padding:14px;margin:8px 0;border:1px solid #41454c;border-radius:12px;background:#20242b;color:#fff;font:600 15px system-ui";
+      button.style.cssText = "display:block;width:100%;text-align:left;padding:15px;margin:9px 0;border:1px solid #3c444c;border-radius:15px;background:linear-gradient(110deg,#252b32,#1a1e24);color:#fff;font:650 15px system-ui";
       button.addEventListener("click", function () {
         overlay.remove();
         request("startDownload", {contentId:detail.contentId, releaseId:option.id, displayTitle:detail.displayTitle});
