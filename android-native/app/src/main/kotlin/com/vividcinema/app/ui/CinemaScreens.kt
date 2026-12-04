@@ -121,7 +121,7 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
             downloadBusy = true
             downloadNotice = "Checking available download qualities…"
             try {
-                val options = downloads.availableOfflineReleases(contentId, profile.id)
+                val options = downloads.availableOfflineReleases(contentId, profile.id, displayTitle)
                 require(options.isNotEmpty()) { "No offline download options are available for this selection." }
                 if (options.size == 1) startDownload(contentId, displayTitle, options.first().id)
                 else {
