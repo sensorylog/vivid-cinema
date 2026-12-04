@@ -145,7 +145,8 @@ fun HybridVividApp(
                             cookies.setAcceptCookie(true)
                             cookies.setAcceptThirdPartyCookies(this, true)
 
-                            if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+                            if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT) &&
+                                WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
                                 WebViewCompat.addDocumentStartJavaScript(this, NATIVE_EARLY_DOWNLOAD_GUARD, setOf(VIVID_ORIGIN))
                             }
 
@@ -570,6 +571,11 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
       if (!user || user.isAnonymous) {
         currentProfile = null;
         send({type:"session", idToken:"", profileId:""});
+        if (pendingTitleDownload) {
+          pendingTitleDownload = null;
+          window.__vividNativePendingDownload = null;
+          notify("Sign in and choose a Vivid profile to download.");
+        }
         return;
       }
       var result = await user.getIdTokenResult();
@@ -582,6 +588,7 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
     } catch (error) {
       currentProfile = null;
       send({type:"session", idToken:"", profileId:""});
+      if (pendingTitleDownload) notify("Your Vivid profile could not be verified. Please try again.");
     }
   };
   // Register the main title download handler immediately. Do not wait for
