@@ -15,8 +15,11 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.webkit.PermissionRequest
+import android.webkit.ValueCallback
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -55,6 +58,15 @@ fun HybridVividApp(
     val profileId = remember { mutableStateOf(webSession.profileId) }
     val webViewRef = remember { mutableStateOf<WebView?>(null) }
     val fullscreenExit = remember { mutableStateOf<(() -> Unit)?>(null) }
+    val pendingFileSelection = remember { mutableStateOf<ValueCallback<Array<Uri>>?>(null) }
+    val singleFilePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        pendingFileSelection.value?.onReceiveValue(uri?.let { arrayOf(it) })
+        pendingFileSelection.value = null
+    }
+    val multipleFilePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        pendingFileSelection.value?.onReceiveValue(uris.toTypedArray().takeIf { it.isNotEmpty() })
+        pendingFileSelection.value = null
+    }
     val scope = rememberCoroutineScope()
     val google = remember(activity, authRepository, googleWebClientId) {
         if (authRepository != null && googleWebClientId.isNotBlank())
@@ -271,6 +283,34 @@ fun HybridVividApp(
                                     customViewCallback = null
                                 }
 
+                                override fun onShowFileChooser(
+                                    webView: WebView?,
+                                    filePathCallback: ValueCallback<Array<Uri>>,
+                                    fileChooserParams: WebChromeClient.FileChooserParams
+                                ): Boolean {
+                                    pendingFileSelection.value?.onReceiveValue(null)
+                                    pendingFileSelection.value = filePathCallback
+                                    val acceptedTypes = fileChooserParams.acceptTypes
+                                        .flatMap { it.split(",") }
+                                        .map { it.trim() }
+                                        .filter { it.isNotEmpty() }
+                                        .distinct()
+                                        .toTypedArray()
+                                        .ifEmpty { arrayOf("*/*") }
+                                    return runCatching {
+                                        if (fileChooserParams.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) {
+                                            multipleFilePicker.launch(acceptedTypes)
+                                        } else {
+                                            singleFilePicker.launch(acceptedTypes)
+                                        }
+                                        true
+                                    }.getOrElse {
+                                        pendingFileSelection.value?.onReceiveValue(null)
+                                        pendingFileSelection.value = null
+                                        false
+                                    }
+                                }
+
                                 override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message): Boolean = false
                                 override fun onPermissionRequest(request: PermissionRequest) { request.deny() }
                             }
@@ -287,6 +327,8 @@ fun HybridVividApp(
                     },
                     onRelease = { view ->
                         fullscreenExit.value?.invoke()
+                        pendingFileSelection.value?.onReceiveValue(null)
+                        pendingFileSelection.value = null
                         runCatching { WebViewCompat.removeWebMessageListener(view, "VividNative") }
                         view.stopLoading()
                         view.destroy()
