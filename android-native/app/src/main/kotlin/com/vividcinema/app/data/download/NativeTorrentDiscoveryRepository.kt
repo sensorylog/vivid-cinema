@@ -141,7 +141,9 @@ internal class NativeTorrentDiscoveryRepository {
                 mediaType = mediaType,
                 resultTitle = torrent.title,
                 season = season,
-                episode = episode
+                episode = episode,
+                expectedImdbId = imdbId,
+                resultImdbId = torrent.imdbId
             )
         }.sortedWith(
             compareByDescending<TorrentDescription> { it.seeds.coerceAtLeast(0) }
