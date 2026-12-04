@@ -15,14 +15,12 @@ import org.libtorrent4j.TorrentHandle
 import org.libtorrent4j.TorrentInfo
 import org.libtorrent4j.TorrentStatus
 import org.libtorrent4j.TorrentFlags
-import org.libtorrent4j.Vectors
 import org.libtorrent4j.alerts.AddTorrentAlert
 import org.libtorrent4j.alerts.Alert
 import org.libtorrent4j.alerts.AlertType
 import org.libtorrent4j.alerts.MetadataReceivedAlert
 import org.libtorrent4j.alerts.SaveResumeDataAlert
 import org.libtorrent4j.alerts.TorrentFinishedAlert
-import org.libtorrent4j.swig.libtorrent
 import org.libtorrent4j.swig.torrent_flags_t
 import java.io.File
 import java.io.FileOutputStream
@@ -228,9 +226,16 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                 val torrentFile = decryptToTemporary(record, "metadata.torrent.enc", "metadata.torrent")
                 val resumeFile = decryptToTemporary(record, "fast-resume.enc", "fast-resume.dat")
                 try {
-                    if (torrentFile?.isFile == true && resumeFile?.isFile == true && resumeFile.length() > 0) {
-                        session.download(TorrentInfo(torrentFile), record.directory, resumeFile, null, null, torrent_flags_t())
+                    val savedInfo = torrentFile?.takeIf { it.isFile }?.let { file ->
+                        runCatching { TorrentInfo(file).takeIf { info -> info.isValid } }.getOrNull()
+                    }
+                    if (savedInfo != null && resumeFile?.isFile == true && resumeFile.length() > 0) {
+                        session.download(savedInfo, record.directory, resumeFile, null, null, torrent_flags_t())
                     } else {
+                        // Discard corrupt/legacy recovery state and recover from the
+                        // encrypted original magnet instead of failing the whole job.
+                        File(record.directory, "metadata.torrent.enc").delete()
+                        File(record.directory, "fast-resume.enc").delete()
                         session.download(addFallbackTrackers(record.magnetUri), record.directory, torrent_flags_t())
                     }
                 } finally {
@@ -450,9 +455,16 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                 val torrentFile = decryptToTemporary(record, "metadata.torrent.enc", "metadata.torrent")
                 val resumeFile = decryptToTemporary(record, "fast-resume.enc", "fast-resume.dat")
                 try {
-                    if (torrentFile?.isFile == true && resumeFile?.isFile == true && resumeFile.length() > 0) {
-                        session.download(TorrentInfo(torrentFile), record.directory, resumeFile, null, null, torrent_flags_t())
+                    val savedInfo = torrentFile?.takeIf { it.isFile }?.let { file ->
+                        runCatching { TorrentInfo(file).takeIf { info -> info.isValid } }.getOrNull()
+                    }
+                    if (savedInfo != null && resumeFile?.isFile == true && resumeFile.length() > 0) {
+                        session.download(savedInfo, record.directory, resumeFile, null, null, torrent_flags_t())
                     } else {
+                        // Discard corrupt/legacy recovery state and recover from the
+                        // encrypted original magnet instead of failing the whole job.
+                        File(record.directory, "metadata.torrent.enc").delete()
+                        File(record.directory, "fast-resume.enc").delete()
                         session.download(addFallbackTrackers(record.magnetUri), record.directory, torrent_flags_t())
                     }
                 } finally {
@@ -688,12 +700,18 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
     private fun onResumeDataSaved(alert: SaveResumeDataAlert) {
         val handle = alert.handle()
         val record = findRecord(handle) ?: return
+        // Save-resume alerts may precede metadata acquisition. Do not serialize
+        // an incomplete params object: libtorrent can emit a .torrent without its
+        // required info dictionary, which then breaks every subsequent restore.
+        val info = runCatching { handle.torrentFile() }.getOrNull()
+        if (info?.isValid != true) return
         runCatching {
+            val torrentBytes = info.entry().bencode()
+            check(TorrentInfo(torrentBytes).isValid) { "Torrent metadata snapshot is invalid." }
             val params = alert.params()
             val resumeBytes = AddTorrentParams.writeResumeDataBuf(params)
-            val torrentBytes = Vectors.byte_vector2bytes(libtorrent.write_torrent_file_buf_ex(params.swig()))
-            writeEncrypted(File(record.directory, "fast-resume.enc"), resumeBytes)
             writeEncrypted(File(record.directory, "metadata.torrent.enc"), torrentBytes)
+            writeEncrypted(File(record.directory, "fast-resume.enc"), resumeBytes)
         }.onFailure { error ->
             // A resume-data write failure must not mark a live transfer failed:
             // libtorrent may still be downloading valid pieces. Keep the transfer
