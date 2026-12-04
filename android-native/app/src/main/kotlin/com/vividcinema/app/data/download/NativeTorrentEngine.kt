@@ -109,7 +109,6 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
     private val lock = Any()
     private val records = linkedMapOf<String, TransferRecord>()
     @Volatile private var started = false
-    @Volatile private var restored = false
 
     private val lifecycleListener = object : AlertListener {
         override fun types(): IntArray = intArrayOf(
@@ -180,20 +179,48 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
      */
     @Synchronized
     fun restore() {
-        synchronized(lock) {
-            if (restored) return
-            restored = true
-        }
+        // This method can be called by Activity startup and by the transfer job.
+        // Reconcile on every call, but never add a second libtorrent handle for a
+        // transfer that is already attached to this process.
         val pending = synchronized(lock) {
-            records.values.filter { it.status in setOf("queued", "downloading", "preparing", "verifying") }.toList()
+            records.values.filter {
+                it.status in setOf("queued", "downloading", "preparing", "verifying") &&
+                    (it.handle == null || !it.handle!!.isValid)
+            }.toList()
+        }
+        val alreadyAttached = synchronized(lock) {
+            records.values.filter { it.status == "queued" && it.handle?.isValid == true }.toList()
+        }
+        alreadyAttached.forEach { record ->
+            runCatching {
+                record.handle?.takeIf { it.isValid }?.resume()
+                synchronized(lock) {
+                    if (record.status == "queued") record.status = "preparing"
+                    record.error = null
+                    persistIndexLocked()
+                }
+            }.onFailure { error ->
+                synchronized(lock) {
+                    record.status = "failed"
+                    record.error = error.message ?: "The queued transfer could not be resumed."
+                    persistIndexLocked()
+                }
+            }
         }
         if (pending.isEmpty()) return
         start()
         pending.forEach { record ->
             runCatching {
+                // A concurrent restore/enqueue may have attached the record while
+                // this batch was being prepared. Check again before adding it.
+                val existing = synchronized(lock) { record.handle?.takeIf { it.isValid } }
+                if (existing != null) {
+                    existing.resume()
+                    return@runCatching
+                }
                 val torrentFile = decryptToTemporary(record, "metadata.torrent.enc", "metadata.torrent")
                 val resumeFile = decryptToTemporary(record, "fast-resume.enc", "fast-resume.dat")
-                try {
+                val handle = try {
                     if (torrentFile?.isFile == true && resumeFile?.isFile == true && resumeFile.length() > 0) {
                         session.download(TorrentInfo(torrentFile), record.directory, resumeFile, null, null, torrent_flags_t())
                     } else {
@@ -204,6 +231,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                     resumeFile?.delete()
                 }
                 synchronized(lock) {
+                    record.handle = handle
                     record.status = "verifying"
                     record.error = null
                     persistIndexLocked()
@@ -268,7 +296,14 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         }
         start()
         try {
-            session.download(addFallbackTrackers(source.magnetUri), File(root, id), torrent_flags_t())
+            val handle = session.download(addFallbackTrackers(source.magnetUri), File(root, id), torrent_flags_t())
+            synchronized(lock) {
+                records[id]?.let { record ->
+                    record.handle = handle
+                    if (record.status == "queued") record.status = "preparing"
+                    persistIndexLocked()
+                }
+            }
         } catch (error: Exception) {
             synchronized(lock) {
                 records[id]?.apply {
@@ -457,6 +492,27 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                 .map { it.id }
         }
         ids.forEach(::pause)
+    }
+
+    /**
+     * Called only when Android interrupts a user-initiated transfer job for a
+     * system reason. Preserve the queue as resumable rather than converting it
+     * into a user-paused state; the rescheduled job can then reattach the handle.
+     */
+    fun pauseAllForSystemStop() {
+        synchronized(lock) {
+            records.values
+                .filter { it.status in setOf("queued", "preparing", "verifying", "downloading") }
+                .forEach { record ->
+                    record.handle?.takeIf { it.isValid }?.let {
+                        it.pause()
+                        requestResumeSave(record, it)
+                    }
+                    record.status = "queued"
+                    record.error = null
+                }
+            persistIndexLocked()
+        }
     }
 
     private fun onTorrentAdded(alert: AddTorrentAlert) {
