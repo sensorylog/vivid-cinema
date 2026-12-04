@@ -389,6 +389,8 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
   }
   if (!window.vividDownloads) window.vividDownloads = {};
   window.vividDownloads.available = true;
+  // Keep Android page panels inside the visible WebView viewport and suppress
+  // the first-entry taste picker only in the native app.
   if (!document.getElementById("vivid-android-panel-fixes")) {
     var nativePanelFixes = document.createElement("style");
     nativePanelFixes.id = "vivid-android-panel-fixes";
