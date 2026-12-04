@@ -130,6 +130,10 @@ test("title download action opens the native Vivid Offline library", async () =>
   assert.match(hybrid, /all:initial;position:fixed;display:block;box-sizing:border-box/);
   assert.match(hybrid, /overflow-wrap:anywhere/);
   assert.match(nativeTitleCss, /\.vivid-download-modal\{position:fixed;inset:0;z-index:10000;display:grid;place-items:center/);
+  assert.match(nativeDiscovery, /isAnime -> Category\.ANIME/);
+  assert.match(nativeDiscovery, /if \(!isAnime && tmdbId != null\)/);
+  assert.match(hybrid, /payload\.optBoolean\("isAnime", false\)/);
+  assert.match(hybrid, /isAnime:params\.get\("anime"\) === "1"/);
   assert.match(nativeDiscovery, /providerResults\(cancelOnComplete = false\)/);
   assert.match(nativeDiscovery, /DnsOverHttps\.Builder\(\)/);
   assert.match(nativeDiscovery, /withTimeoutOrNull\(30_000\)/);
