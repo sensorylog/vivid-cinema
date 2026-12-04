@@ -1,35 +1,59 @@
 package com.vividcinema.app.data.download
 
-import android.content.Context
+import com.vividcinema.app.BuildConfig
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.request.get
+import io.ktor.client.request.parameter
+import io.ktor.client.statement.bodyAsText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import org.json.JSONObject
 import torrentsearch.TorrentSearch
 import torrentsearch.models.Category
+import torrentsearch.models.ProviderResult
 import torrentsearch.models.TorrentDescription
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * On-device equivalent of the Windows torrent-search flow. Search results are
- * kept in memory and only a release explicitly selected by the user is handed
- * to libtorrent. Downloads are stored locally on this device.
+ * Device-local release discovery for the Android download flow.
+ *
+ * This is deliberately independent of Vivid account/profile state. The user
+ * chooses a title in Vivid, searches available indexers, selects a release,
+ * and hands that selected magnet to the native transfer engine.
  */
-internal class NativeTorrentDiscoveryRepository(context: Context) {
-    private val appContext = context.applicationContext
-    private val search = TorrentSearch(httpClient = HttpClient(OkHttp)).apply {
-        // Nyaa is disabled by this library by default; Vivid needs it for anime releases.
+internal data class OfflineReleaseSearchResult(
+    val releases: List<OfflineReleaseOption>,
+    val message: String? = null,
+    val providersChecked: Int = 0,
+    val providersSucceeded: Int = 0
+)
+
+internal class NativeTorrentDiscoveryRepository {
+    private val http = HttpClient(OkHttp) {
+        install(HttpTimeout) {
+            connectTimeoutMillis = 8_000
+            requestTimeoutMillis = 18_000
+            socketTimeoutMillis = 18_000
+        }
+    }
+    private val search = TorrentSearch(httpClient = http).apply {
+        // The library's default public movie/TV providers stay enabled.
+        // Nyaa is disabled by default, so explicitly include it for anime.
         enableProvider(name = "nyaa", apiKey = null)
     }
     private val selected = ConcurrentHashMap<String, TorrentDescription>()
+    private val imdbIdCache = ConcurrentHashMap<String, String>()
 
     suspend fun find(
         contentId: String,
         profileId: String,
         displayTitle: String
-    ): List<OfflineReleaseOption> = withContext(Dispatchers.IO) {
+    ): OfflineReleaseSearchResult = withContext(Dispatchers.IO) {
         require(profileId.isNotBlank()) { "The local download session is unavailable. Please try again." }
         require(displayTitle.isNotBlank()) { "This title could not be identified." }
         val parts = contentId.split(":")
@@ -47,32 +71,44 @@ internal class NativeTorrentDiscoveryRepository(context: Context) {
                 if (episode != null) append("E").append(episode.toString().padStart(2, '0'))
             }
         }
-        val result = search.search {
+
+        // IMDb identity unlocks providers such as EZTV and improves movie
+        // matching on YTS. If TMDB is unavailable, title-based providers still
+        // run normally; this lookup is an enhancement, never a hard gate.
+        val imdbId = tmdbId?.let { lookupImdbId(mediaType, it) }
+        val providerResults = search.search {
             content = query
             category = if (mediaType == "tv") Category.TV else Category.MOVIES
             if (tmdbId != null) this.tmdbId = tmdbId
+            if (!imdbId.isNullOrBlank()) this.imdbId = imdbId
             limit = 60
-        }
-        val found = result.torrents(cancelOnComplete = true).toList()
+        }.providerResults(cancelOnComplete = true).toList()
+
+        val successfulProviders = providerResults.filterIsInstance<ProviderResult.Success>()
+        val providerErrors = providerResults.filterIsInstance<ProviderResult.Error>()
+        val found = successfulProviders.flatMap { it.torrents }
         val unresolved = found.filterNot { it.isResolved }
-        val resolved = if (unresolved.isNotEmpty()) search.resolve(unresolved).resolved else emptyList()
-        val all = (found.filter { it.isResolved } + resolved)
-            .distinctBy { it.hash ?: it.magnetUrl ?: (it.provider + it.title) }
-            .filter { torrent ->
-                !torrent.magnetUrl.isNullOrBlank() && (torrent.seeds > 0 || torrent.peers > 0) &&
-                    matchesNativeTorrentRelease(
-                        title = displayTitle,
-                        mediaType = mediaType,
-                        resultTitle = torrent.title,
-                        season = season,
-                        episode = episode
-                    )
-            }
-            .sortedWith(compareByDescending<TorrentDescription> { it.seeds }.thenByDescending { qualityRank(it.title) })
-            .take(30)
+        val resolution = if (unresolved.isNotEmpty()) {
+            runCatching { search.resolve(unresolved) }.getOrNull()
+        } else null
+        val all = (found.filter { it.isResolved } + resolution?.resolved.orEmpty())
+            .distinctBy { it.hash?.takeIf(String::isNotBlank) ?: it.magnetUrl ?: (it.provider + it.title) }
+        val withMagnet = all.filter { it.magnetUrl?.trim()?.startsWith("magnet:?", ignoreCase = true) == true }
+        val matched = withMagnet.filter { torrent ->
+            matchesNativeTorrentRelease(
+                title = displayTitle,
+                mediaType = mediaType,
+                resultTitle = torrent.title,
+                season = season,
+                episode = episode
+            )
+        }.sortedWith(
+            compareByDescending<TorrentDescription> { it.seeds.coerceAtLeast(0) }
+                .thenByDescending { qualityRank(it.title) }
+        ).take(30)
 
         selected.clear()
-        all.map { torrent ->
+        val options = matched.map { torrent ->
             val id = UUID.randomUUID().toString()
             selected[id] = torrent
             OfflineReleaseOption(
@@ -82,12 +118,65 @@ internal class NativeTorrentDiscoveryRepository(context: Context) {
                 sourceType = "magnet"
             )
         }
+
+        val diagnostic = if (options.isNotEmpty()) null else {
+            val providerNames = providerResults.map { it.providerName }.distinct()
+            val failures = (providerErrors.map { it.providerName to it.message } +
+                resolution?.failed.orEmpty().map { it.providerName to it.message })
+                .distinctBy { it.first }
+                .take(3)
+                .joinToString("; ") { (name, reason) ->
+                    "$name: ${reason?.take(100)?.ifBlank { "request failed" } ?: "request failed"}"
+                }
+            when {
+                providerResults.isEmpty() ->
+                    "No search providers were available for this title type."
+                successfulProviders.isEmpty() ->
+                    "Search providers could not be reached. Check your connection and try again." +
+                        if (failures.isNotBlank()) " $failures" else ""
+                found.isEmpty() ->
+                    "The providers responded, but returned no releases for this title." +
+                        if (failures.isNotBlank()) " $failures" else ""
+                withMagnet.isEmpty() ->
+                    "Found ${found.size} possible results, but none supplied a usable download link." +
+                        if (failures.isNotBlank()) " $failures" else ""
+                matched.isEmpty() ->
+                    "Found ${withMagnet.size} releases, but none matched this title" +
+                        if (mediaType == "tv" && season != null) " and selected season." else "." +
+                        if (failures.isNotBlank()) " $failures" else ""
+                else ->
+                    "No matching releases were found from ${providerNames.joinToString()}."
+            }
+        }
+
+        OfflineReleaseSearchResult(
+            releases = options,
+            message = diagnostic,
+            providersChecked = providerResults.size,
+            providersSucceeded = successfulProviders.size
+        )
     }
 
     fun take(releaseId: String): TorrentDescription {
         require(releaseId.startsWith("discovered:")) { "Choose one of the search results first." }
         return selected.remove(releaseId.removePrefix("discovered:"))
             ?: throw IllegalStateException("That search result has expired. Search again and choose a release.")
+    }
+
+    private suspend fun lookupImdbId(mediaType: String, tmdbId: Int): String? {
+        val key = "$mediaType:$tmdbId"
+        imdbIdCache[key]?.let { return it }
+        if (BuildConfig.TMDB_API_KEY.isBlank()) return null
+        return runCatching {
+            withTimeout(6_000) {
+                val response = http.get("https://api.themoviedb.org/3/$mediaType/$tmdbId/external_ids") {
+                    parameter("api_key", BuildConfig.TMDB_API_KEY)
+                }
+                if (response.status.value !in 200..299) return@withTimeout null
+                JSONObject(response.bodyAsText()).optString("imdb_id")
+                    .takeIf { it.matches(Regex("tt\\d+")) }
+            }
+        }.getOrNull()?.also { imdbIdCache[key] = it }
     }
 
     private fun qualityRank(title: String): Int = when {
@@ -105,5 +194,7 @@ internal class NativeTorrentDiscoveryRepository(context: Context) {
         return listOfNotNull(quality, codec, source).distinct().joinToString(" · ").ifBlank { "Available" }
     }
 
-    fun close() { search.dispose() }
+    fun close() {
+        search.dispose()
+    }
 }
