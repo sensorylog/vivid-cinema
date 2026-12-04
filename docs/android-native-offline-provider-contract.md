@@ -49,6 +49,7 @@ Example document:
       "allowedHosts": ["downloads.example.org"],
       "fileName": "title-1080p.mp4",
       "mimeType": "video/mp4",
+      "sha256": "64-character-lowercase-hex-checksum",
       "sourceExpiresAt": "Firestore Timestamp",
       "rightsExpiresAt": "Firestore Timestamp",
       "sourceVersion": "2026-12-01"
@@ -65,7 +66,7 @@ Allowed `sourceType` values:
 
 For HLS/DASH, use stable manifest URLs without query-string or fragment bearer tokens; the Media3 download index persists the manifest URI. Live streams and DRM-protected streams requiring an offline licence are rejected by this pipeline. A future provider-specific offline DRM licence adapter must be implemented before those sources can be enabled.
 
-Each release must include a non-empty `allowedHosts` list. Direct and adaptive HTTPS sources must resolve to one of those exact hosts. For HLS/DASH, include every host used by manifests, media segments, audio/subtitle tracks and keys. The Android adaptive downloader validates every requested segment URI and every redirect against that exact allowlist, refuses non-HTTPS and query/fragment bearer tokens, and disables automatic cross-host redirects. Direct-file redirects are checked hop by hop. `sourceExpiresAt` controls signed source URL lifetime; `rightsExpiresAt` controls the maximum permitted offline rights window. Use a monotonically changed `sourceVersion` whenever the source URL, quality, file name, MIME type or host policy changes.
+Each release must include a non-empty `allowedHosts` list. Direct and adaptive HTTPS sources must resolve to one of those exact hosts. For HLS/DASH, include every host used by manifests, media segments, audio/subtitle tracks and keys. The Android adaptive downloader validates every requested segment URI and every redirect against that exact allowlist, refuses non-HTTPS and query/fragment bearer tokens, and disables automatic cross-host redirects. Direct-file redirects are checked hop by hop. For direct HTTPS files, providers should include an optional `sha256` field containing the 64-character hexadecimal SHA-256 checksum. The authorization API includes it in the signed source identity, and Android verifies it before committing the completed file to offline storage. `sourceExpiresAt` controls signed source URL lifetime; `rightsExpiresAt` controls the maximum permitted offline rights window. Use a monotonically changed `sourceVersion` whenever the source URL, quality, file name, MIME type or host policy changes.
 
 Kids profiles are denied unless the title document explicitly sets `kidsAllowed: true`; the profile's active session and `downloadsDisabled` policy are checked server-side. The endpoint is rate-limited per account. Firestore security rules explicitly deny client reads and writes to `offlineDownloadAuthorizations`. Only trusted server/admin tooling should publish these records. The example values above are schema documentation only, not a configured provider or real source.
 
