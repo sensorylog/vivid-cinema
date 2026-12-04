@@ -71,7 +71,7 @@ test("browsing pages use cache-busted advertising assets", async () => {
   for (const page of ["home.html", "discover.html", "collection.html", "anime.html", "for-you.html"]) {
     const html = await readFile(path.join(root, page), "utf8");
     assert.match(html, /styles\/vivid-advertising\.css\?v=5/);
-    assert.match(html, /scripts\/advertising\.js\?v=13/);
+    assert.match(html, /scripts\/advertising\.js\?v=14/);
   }
 });
 
@@ -81,14 +81,14 @@ test("redirect popunder advertising is removed while approved ads remain", async
   const worker = await readFile(path.join(root, "service-worker.js"), "utf8");
   const privacy = await readFile(path.join(root, "privacy.html"), "utf8");
   const cookies = await readFile(path.join(root, "cookies.html"), "utf8");
-  assert.doesNotMatch(advertising, /POPUNDER_CONFIG|loadPopunderAfterEligibleClick|aarems\\.org/);
-  assert.doesNotMatch(headers, /aarems\\.org/);
+  assert.doesNotMatch(advertising, /POPUNDER_CONFIG|loadPopunderAfterEligibleClick|aarems\.org/);
+  assert.doesNotMatch(headers, /aarems\.org/);
   assert.match(advertising, /nativeBanner: true/);
   assert.match(advertising, /socialBar: true/);
-  assert.match(advertising, /const SPONSORED_DISPLAY = Object\\.freeze/);
-  assert.match(advertising, /bancadeltempoidea\\.org/);
-  assert.doesNotMatch(advertising, /scripts\\/providers\\/hilltopads-vivid-cinema-sponsored/i);
-  assert.doesNotMatch(advertising, /src:\\s*"https:\\/\\/prizefamily\\.com/i);
+  assert.match(advertising, /const SPONSORED_DISPLAY = Object\.freeze/);
+  assert.match(advertising, /bancadeltempoidea\.org/);
+  assert.doesNotMatch(advertising, /scripts\/providers\/hilltopads-vivid-cinema-sponsored/i);
+  assert.doesNotMatch(advertising, /src:\s*"https:\/\/prizefamily\.com/i);
   assert.doesNotMatch(worker, /hilltopads-vivid-cinema-sponsored/);
   assert.doesNotMatch(privacy + cookies, /HilltopAds|Prizefamily/i);
   assert.match(privacy, /Adsterra/);
@@ -144,7 +144,7 @@ test("premium sponsored display placements are limited to landing, newsroom, cas
   assert.match(advertising, /navigator\.doNotTrack === "1"/);
   assert.ok(advertising.includes('page !== "landing" && window.vividProfileGateReady !== true'));
   assert.match(advertising, /socialBar: true/);
-  assert.doesNotMatch(advertising, /POPUNDER_CONFIG|loadPopunderAfterEligibleClick|aarems\\.org/);
+  assert.doesNotMatch(advertising, /POPUNDER_CONFIG|loadPopunderAfterEligibleClick|aarems\.org/);
   assert.match(style, /vivid-sponsored-display-slot/);
   assert.ok(!style.includes("overflow: hidden"));
 });
