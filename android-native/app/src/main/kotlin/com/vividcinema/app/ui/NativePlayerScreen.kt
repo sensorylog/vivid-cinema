@@ -203,7 +203,7 @@ private fun NativeEmbedWebView(url: String, visible: Boolean, reloadKey: Int, on
     DisposableEffect(webView, container, lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_RESUME -> if (visible) webView.onResume()
+                Lifecycle.Event.ON_RESUME -> if (container.visibility == View.VISIBLE) webView.onResume()
                 Lifecycle.Event.ON_PAUSE -> webView.onPause()
                 else -> Unit
             }
