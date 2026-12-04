@@ -218,6 +218,13 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                     existing.resume()
                     return@runCatching
                 }
+                // Set the persisted state before posting the asynchronous add: the
+                // AddTorrentAlert may arrive immediately on the session alert thread.
+                synchronized(lock) {
+                    record.status = "verifying"
+                    record.error = null
+                    persistIndexLocked()
+                }
                 val torrentFile = decryptToTemporary(record, "metadata.torrent.enc", "metadata.torrent")
                 val resumeFile = decryptToTemporary(record, "fast-resume.enc", "fast-resume.dat")
                 try {
@@ -229,13 +236,6 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                 } finally {
                     torrentFile?.delete()
                     resumeFile?.delete()
-                }
-                // SessionManager.download() queues an asynchronous add and returns Unit.
-                // The AddTorrentAlert callback owns handle attachment.
-                synchronized(lock) {
-                    record.status = "verifying"
-                    record.error = null
-                    persistIndexLocked()
                 }
             }.onFailure { error ->
                 synchronized(lock) {
@@ -297,15 +297,16 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         }
         start()
         try {
-            // SessionManager.download() posts an asynchronous add and returns Unit.
-            // The matching AddTorrentAlert attaches the real handle to this record.
-            session.download(addFallbackTrackers(source.magnetUri), File(root, id), torrent_flags_t())
+            // Persist the state before the asynchronous add can emit AddTorrentAlert.
             synchronized(lock) {
                 records[id]?.let { record ->
                     if (record.status == "queued") record.status = "preparing"
                     persistIndexLocked()
                 }
             }
+            // SessionManager.download() posts an asynchronous add and returns Unit.
+            // The matching AddTorrentAlert attaches the real handle to this record.
+            session.download(addFallbackTrackers(source.magnetUri), File(root, id), torrent_flags_t())
         } catch (error: Exception) {
             synchronized(lock) {
                 records[id]?.apply {
@@ -435,26 +436,37 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         start()
         record.directory.mkdirs()
         val handle = record.handle?.takeIf { it.isValid }
-        if (handle != null) {
-            handle.resume()
-        } else {
-            val torrentFile = decryptToTemporary(record, "metadata.torrent.enc", "metadata.torrent")
-            val resumeFile = decryptToTemporary(record, "fast-resume.enc", "fast-resume.dat")
-            try {
-                if (torrentFile?.isFile == true && resumeFile?.isFile == true && resumeFile.length() > 0) {
-                    session.download(TorrentInfo(torrentFile), record.directory, resumeFile, null, null, torrent_flags_t())
-                } else {
-                    session.download(addFallbackTrackers(record.magnetUri), record.directory, torrent_flags_t())
-                }
-            } finally {
-                torrentFile?.delete()
-                resumeFile?.delete()
-            }
-        }
+        // Update the record before resuming/adding. AddTorrentAlert is asynchronous
+        // and must never be overwritten by a late "queued" state from this caller.
         synchronized(lock) {
             record.status = "queued"
             record.error = null
             persistIndexLocked()
+        }
+        try {
+            if (handle != null) {
+                handle.resume()
+            } else {
+                val torrentFile = decryptToTemporary(record, "metadata.torrent.enc", "metadata.torrent")
+                val resumeFile = decryptToTemporary(record, "fast-resume.enc", "fast-resume.dat")
+                try {
+                    if (torrentFile?.isFile == true && resumeFile?.isFile == true && resumeFile.length() > 0) {
+                        session.download(TorrentInfo(torrentFile), record.directory, resumeFile, null, null, torrent_flags_t())
+                    } else {
+                        session.download(addFallbackTrackers(record.magnetUri), record.directory, torrent_flags_t())
+                    }
+                } finally {
+                    torrentFile?.delete()
+                    resumeFile?.delete()
+                }
+            }
+        } catch (error: Exception) {
+            synchronized(lock) {
+                record.status = "failed"
+                record.error = error.message ?: "The saved download could not be resumed."
+                persistIndexLocked()
+            }
+            throw error
         }
     }
 
