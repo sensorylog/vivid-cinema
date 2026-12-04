@@ -176,3 +176,15 @@ internal fun parseOptionalSha256(value: String?): String? {
     }
     return normalized.lowercase().ifBlank { null }
 }
+
+internal fun offlineSeasonContentId(seriesId: Long, season: Int): String {
+    require(seriesId > 0L && season in 0..999) { "A valid series and season are required." }
+    return "tv:$seriesId:s$season"
+}
+
+internal fun offlineEpisodeContentId(seriesId: Long, season: Int, episode: Int): String {
+    require(seriesId > 0L && season in 0..999 && episode in 1..999) {
+        "A valid series, season and episode are required."
+    }
+    return "tv:$seriesId:s$season:e$episode"
+}
