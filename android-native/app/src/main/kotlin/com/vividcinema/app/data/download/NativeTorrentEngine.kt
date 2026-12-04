@@ -223,25 +223,12 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                     record.error = null
                     persistIndexLocked()
                 }
-                val torrentFile = decryptToTemporary(record, "metadata.torrent.enc", "metadata.torrent")
-                val resumeFile = decryptToTemporary(record, "fast-resume.enc", "fast-resume.dat")
-                try {
-                    val savedInfo = torrentFile?.takeIf { it.isFile }?.let { file ->
-                        runCatching { TorrentInfo(file).takeIf { info -> info.isValid } }.getOrNull()
-                    }
-                    if (savedInfo != null && resumeFile?.isFile == true && resumeFile.length() > 0) {
-                        session.download(savedInfo, record.directory, resumeFile, null, null, torrent_flags_t())
-                    } else {
-                        // Discard corrupt/legacy recovery state and recover from the
-                        // encrypted original magnet instead of failing the whole job.
-                        File(record.directory, "metadata.torrent.enc").delete()
-                        File(record.directory, "fast-resume.enc").delete()
-                        session.download(addFallbackTrackers(record.magnetUri), record.directory, torrent_flags_t())
-                    }
-                } finally {
-                    torrentFile?.delete()
-                    resumeFile?.delete()
-                }
+                // Re-add the original magnet after process death. libtorrent
+                // reacquires its metadata and rechecks existing pieces in this same
+                // private directory. This avoids persisting a second, potentially
+                // incomplete .torrent representation alongside the magnet identity.
+                File(record.directory, "metadata.torrent.enc").delete()
+                session.download(addFallbackTrackers(record.magnetUri), record.directory, torrent_flags_t())
             }.onFailure { error ->
                 synchronized(lock) {
                     record.status = "failed"
@@ -452,25 +439,12 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
             if (handle != null) {
                 handle.resume()
             } else {
-                val torrentFile = decryptToTemporary(record, "metadata.torrent.enc", "metadata.torrent")
-                val resumeFile = decryptToTemporary(record, "fast-resume.enc", "fast-resume.dat")
-                try {
-                    val savedInfo = torrentFile?.takeIf { it.isFile }?.let { file ->
-                        runCatching { TorrentInfo(file).takeIf { info -> info.isValid } }.getOrNull()
-                    }
-                    if (savedInfo != null && resumeFile?.isFile == true && resumeFile.length() > 0) {
-                        session.download(savedInfo, record.directory, resumeFile, null, null, torrent_flags_t())
-                    } else {
-                        // Discard corrupt/legacy recovery state and recover from the
-                        // encrypted original magnet instead of failing the whole job.
-                        File(record.directory, "metadata.torrent.enc").delete()
-                        File(record.directory, "fast-resume.enc").delete()
-                        session.download(addFallbackTrackers(record.magnetUri), record.directory, torrent_flags_t())
-                    }
-                } finally {
-                    torrentFile?.delete()
-                    resumeFile?.delete()
-                }
+                // Re-add the original magnet after process death. libtorrent
+                // reacquires its metadata and rechecks existing pieces in this same
+                // private directory. This avoids persisting a second, potentially
+                // incomplete .torrent representation alongside the magnet identity.
+                File(record.directory, "metadata.torrent.enc").delete()
+                session.download(addFallbackTrackers(record.magnetUri), record.directory, torrent_flags_t())
             }
         } catch (error: Exception) {
             synchronized(lock) {
@@ -700,25 +674,17 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
     private fun onResumeDataSaved(alert: SaveResumeDataAlert) {
         val handle = alert.handle()
         val record = findRecord(handle) ?: return
-        // Save-resume alerts may precede metadata acquisition. Do not serialize
-        // an incomplete params object: libtorrent can emit a .torrent without its
-        // required info dictionary, which then breaks every subsequent restore.
-        val info = runCatching { handle.torrentFile() }.getOrNull()
-        if (info?.isValid != true) return
+        // Fast-resume data is retained as a best-effort checkpoint. The encrypted
+        // original magnet remains the recovery source of truth; on process restart
+        // libtorrent reacquires metadata and verifies existing files in place.
         runCatching {
             val params = alert.params()
-            val torrentBytes = Vectors.byte_vector2bytes(libtorrent.write_torrent_file_buf_ex(params.swig()))
-            check(TorrentInfo(torrentBytes).isValid()) { "Torrent metadata snapshot is invalid." }
             val resumeBytes = AddTorrentParams.writeResumeDataBuf(params)
-            writeEncrypted(File(record.directory, "metadata.torrent.enc"), torrentBytes)
             writeEncrypted(File(record.directory, "fast-resume.enc"), resumeBytes)
         }.onFailure { error ->
-            // A resume-data write failure must not mark a live transfer failed:
-            // libtorrent may still be downloading valid pieces. Keep the transfer
-            // active and expose the recovery warning without interrupting it.
             synchronized(lock) {
-                record.error = error.message?.let { "Download is continuing, but restart recovery could not be saved: $it" }
-                    ?: "Download is continuing, but restart recovery could not be saved."
+                record.error = error.message?.let { "Download is continuing; restart may need to recheck saved data: $it" }
+                    ?: "Download is continuing; restart may need to recheck saved data."
                 persistIndexLocked()
             }
         }
