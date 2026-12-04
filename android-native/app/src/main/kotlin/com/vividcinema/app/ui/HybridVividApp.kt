@@ -635,20 +635,6 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
     var download = function (contentId, displayTitle, searchTitle) {
       openDownloadSearch({contentId:contentId, displayTitle:displayTitle, searchTitle:searchTitle || displayTitle});
     };
-    // Expose the native Downloads destination in the More panel as well as
-    // the floating shortcut, and route it through the native overlay.
-    var installNativeDownloadsLink = function () {
-      var menu = document.getElementById("vivid-more-menu");
-      if (!menu || menu.querySelector("[data-vivid-native-downloads-link]")) return;
-      var link = document.createElement("a");
-      link.href = "my-downloads.html";
-      link.dataset.vividNativeDownloadsLink = "true";
-      link.setAttribute("role", "menuitem");
-      link.innerHTML = '<i class="bi bi-cloud-download" aria-hidden="true"></i><span>My Downloads</span>';
-      menu.appendChild(link);
-    };
-    installNativeDownloadsLink();
-    new MutationObserver(installNativeDownloadsLink).observe(document.body, {childList:true, subtree:true});
     var installActions = function () {
       var params = new URLSearchParams(location.search);
       var id = params.get("id");
@@ -676,13 +662,6 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
         });
       }
     };
-    var downloadsButton = document.createElement("button");
-    downloadsButton.type = "button";
-    downloadsButton.id = "vivid-native-downloads";
-    downloadsButton.textContent = "↓ Downloads";
-    downloadsButton.style.cssText = "position:fixed;right:16px;bottom:18px;z-index:2147483000;border:1px solid #c7ff55;border-radius:999px;padding:12px 17px;background:#111318;color:#fff;font:700 13px system-ui;box-shadow:0 6px 24px #0008";
-    downloadsButton.addEventListener("click", function () { send({type:"openDownloads"}); });
-    if (!document.getElementById(downloadsButton.id)) document.documentElement.appendChild(downloadsButton);
     installActions();
     new MutationObserver(installActions).observe(document.body, {childList:true, subtree:true});
   }).catch(function () {
