@@ -428,7 +428,7 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
   var portalNativeOverlays = function () {
     var root = document.documentElement;
     ["release-alert-popover", "vivid-more-menu", "vivid-search-dialog", "trailer-modal",
-     "vivid-search-window", "vivid-native-release-picker"].forEach(function (id) {
+     "vivid-native-release-picker"].forEach(function (id) {
       var panel = document.getElementById(id);
       if (!panel) return;
       if (panel.parentElement !== root) root.appendChild(panel);
