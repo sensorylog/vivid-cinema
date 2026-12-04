@@ -24,7 +24,7 @@ test("title download action opens the native Vivid Offline library", async () =>
   assert.match(script, /currentDetails\?\.seasons/);
   assert.match(script, /my-downloads\.html/);
   assert.match(script, /window\.__vividNativeOpenCurrentTitleDownload\(\)/);
-  assert.doesNotMatch(script, /Movie and TV offline downloads are coming to the Vivid Cinema Android app/);
+  assert.ok(script.indexOf("window.__vividNativeOpenCurrentTitleDownload()") < script.indexOf("if (!window.vividDownloads?.available)"));
   assert.match(hybrid, /window\.__vividNativeOpenCurrentTitleDownload = function/);
   assert.match(hybrid, /Search download links/);
   assert.match(hybrid, /var currentProfile = "device-local"/);
