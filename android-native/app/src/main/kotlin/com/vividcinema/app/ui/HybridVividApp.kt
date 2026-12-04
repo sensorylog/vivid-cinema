@@ -1,0 +1,508 @@
+package com.vividcinema.app.ui
+
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import android.os.Message
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.webkit.SafeBrowsingResponse
+import android.webkit.SslErrorHandler
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.webkit.PermissionRequest
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
+import com.vividcinema.app.data.auth.FirebaseAuthRepository
+import com.vividcinema.app.data.auth.GoogleSignInRepository
+import com.vividcinema.app.data.catalog.NativeCatalogRepository
+import com.vividcinema.app.data.download.NativeDownloadRepository
+import com.vividcinema.app.data.download.WebSessionState
+import kotlinx.coroutines.launch
+import org.json.JSONArray
+import org.json.JSONObject
+
+private const val VIVID_ORIGIN = "https://vivid-cinema.pages.dev"
+
+@Composable
+fun HybridVividApp(
+    activity: ComponentActivity,
+    catalog: NativeCatalogRepository?,
+    authRepository: FirebaseAuthRepository?,
+    googleWebClientId: String,
+    downloads: NativeDownloadRepository,
+    webSession: WebSessionState
+) {
+    val route = remember { mutableStateOf<String?>(null) }
+    val showDownloads = remember { mutableStateOf(false) }
+    val offline = remember { mutableStateOf<Triple<String, String, String>?>(null) }
+    val profileId = remember { mutableStateOf(webSession.profileId) }
+    val webViewRef = remember { mutableStateOf<WebView?>(null) }
+    val scope = rememberCoroutineScope()
+    val google = remember(activity, authRepository, googleWebClientId) {
+        if (authRepository != null && googleWebClientId.isNotBlank())
+            GoogleSignInRepository(activity, googleWebClientId, authRepository)
+        else null
+    }
+
+    BackHandler(enabled = route.value != null) {
+        when {
+            offline.value != null -> offline.value = null
+            showDownloads.value -> showDownloads.value = false
+            webViewRef.value?.canGoBack() == true -> webViewRef.value?.goBack()
+            else -> route.value = null
+        }
+    }
+
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        if (route.value == null) {
+            WelcomeScreen(
+                catalog = catalog,
+                onSignIn = { route.value = "login.html" },
+                onCreateAccount = { route.value = "auth.html" },
+                onGuest = { route.value = "home.html" }
+            )
+        } else {
+            Box(Modifier.fillMaxSize()) {
+                AndroidView(
+                    modifier = Modifier.fillMaxSize(),
+                    factory = { context ->
+                        WebView(context).apply {
+                            webViewRef.value = this
+                            settings.apply {
+                                javaScriptEnabled = true
+                                domStorageEnabled = true
+                                databaseEnabled = true
+                                allowFileAccess = false
+                                allowContentAccess = false
+                                javaScriptCanOpenWindowsAutomatically = false
+                                setSupportMultipleWindows(false)
+                                mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                                mediaPlaybackRequiresUserGesture = true
+                                safeBrowsingEnabled = true
+                                cacheMode = WebSettings.LOAD_DEFAULT
+                            }
+                            val cookies = android.webkit.CookieManager.getInstance()
+                            cookies.setAcceptCookie(true)
+                            cookies.setAcceptThirdPartyCookies(this, true)
+
+                            if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+                                WebViewCompat.addWebMessageListener(
+                                    this,
+                                    "VividNative",
+                                    setOf(VIVID_ORIGIN)
+                                ) { view, message, sourceOrigin, isMainFrame, replyProxy ->
+                                    if (!isMainFrame || sourceOrigin.scheme != "https" || sourceOrigin.host != "vivid-cinema.pages.dev") {
+                                        return@addWebMessageListener
+                                    }
+                                    val payload = runCatching { JSONObject(message.data ?: "") }.getOrNull()
+                                        ?: return@addWebMessageListener
+                                    when (payload.optString("type")) {
+                                        "session" -> {
+                                            val token = payload.optString("idToken").takeIf { it.isNotBlank() }
+                                            val claimedProfile = payload.optString("profileId").takeIf { it.isNotBlank() }
+                                            webSession.update(token, claimedProfile)
+                                            profileId.value = webSession.profileId
+                                            if (profileId.value == null) showDownloads.value = false
+                                        }
+                                        "openDownloads" -> {
+                                            if (webSession.profileId == null) {
+                                                replyProxy.postMessage(JSONObject().put("type", "error").put("message", "Sign in and choose a Vivid profile to use Downloads.").toString())
+                                            } else {
+                                                showDownloads.value = true
+                                            }
+                                        }
+                                        "listReleases" -> {
+                                            val requestId = payload.optString("requestId")
+                                            val contentId = payload.optString("contentId")
+                                            val requestedProfile = payload.optString("profileId")
+                                            val activeProfile = webSession.profileId
+                                            if (activeProfile == null || requestedProfile != activeProfile) {
+                                                replyProxy.postMessage(JSONObject().put("type", "releaseOptions").put("requestId", requestId).put("ok", false).put("message", "Sign in and choose a Vivid profile before downloading.").toString())
+                                            } else {
+                                                scope.launch {
+                                                    val response = runCatching {
+                                                        val options = downloads.availableOfflineReleases(contentId, activeProfile)
+                                                        JSONObject().put("type", "releaseOptions").put("requestId", requestId).put("ok", true).put("releases", JSONArray().apply {
+                                                            options.forEach { option ->
+                                                                put(JSONObject().put("id", option.id).put("quality", option.quality)
+                                                                    .put("sizeBytes", option.sizeBytes).put("sourceType", option.sourceType))
+                                                            }
+                                                        })
+                                                    }.getOrElse { JSONObject().put("type", "releaseOptions").put("requestId", requestId).put("ok", false).put("message", it.message ?: "No approved downloads are available.") }
+                                                    replyProxy.postMessage(response.toString())
+                                                }
+                                            }
+                                        }
+                                        "startDownload" -> {
+                                            val requestId = payload.optString("requestId")
+                                            val contentId = payload.optString("contentId")
+                                            val releaseId = payload.optString("releaseId")
+                                            val displayTitle = payload.optString("displayTitle").take(180)
+                                            val activeProfile = webSession.profileId
+                                            if (activeProfile == null || payload.optString("profileId") != activeProfile) {
+                                                replyProxy.postMessage(JSONObject().put("type", "downloadStarted").put("requestId", requestId).put("ok", false).put("message", "Your Vivid profile session has changed. Refresh the page and try again.").toString())
+                                            } else {
+                                                scope.launch {
+                                                    val response = runCatching {
+                                                        val grant = downloads.authorizeOffline(contentId, activeProfile, releaseId)
+                                                        val jobId = when (grant.sourceType) {
+                                                            "magnet" -> downloads.enqueueAuthorizedTorrent(grant, displayTitle)
+                                                            "https" -> downloads.enqueueAuthorizedFile(grant, displayTitle)
+                                                            "hls", "dash" -> downloads.enqueueAuthorizedAdaptive(grant, displayTitle)
+                                                            else -> error("This download format is not supported.")
+                                                        }
+                                                        JSONObject().put("type", "downloadStarted").put("requestId", requestId).put("ok", true).put("jobId", jobId)
+                                                    }.getOrElse { JSONObject().put("type", "downloadStarted").put("requestId", requestId).put("ok", false).put("message", it.message ?: "The download could not be started.") }
+                                                    replyProxy.postMessage(response.toString())
+                                                }
+                                            }
+                                        }
+                                        "googleSignIn" -> {
+                                            scope.launch {
+                                                val result = runCatching {
+                                                    google?.requestGoogleIdToken()
+                                                        ?: error("Google sign-in is not configured for this app.")
+                                                }
+                                                val script = if (result.isSuccess) {
+                                                    "window.dispatchEvent(new CustomEvent('vivid:native-google-token',{detail:{idToken:" +
+                                                        JSONObject.quote(result.getOrThrow()) + "}}));"
+                                                } else {
+                                                    "window.dispatchEvent(new CustomEvent('vivid:native-google-error',{detail:{message:" +
+                                                        JSONObject.quote(result.exceptionOrNull()?.message ?: "Google sign-in could not be completed.") + "}}));"
+                                                }
+                                                view.evaluateJavascript(script, null)
+                                            }
+                                        }
+                                        "openExternal" -> {
+                                            val target = payload.optString("url")
+                                            runCatching {
+                                                val uri = Uri.parse(target)
+                                                if (uri.scheme in setOf("https", "http")) activity.startActivity(Intent(Intent.ACTION_VIEW, uri))
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            webViewClient = object : WebViewClient() {
+                                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                                    if (!request.isForMainFrame) return false
+                                    val uri = request.url
+                                    if (uri.scheme == "https" && uri.host == "vivid-cinema.pages.dev") {
+                                        if (uri.path == "/my-downloads.html" && webSession.profileId != null) {
+                                            showDownloads.value = true
+                                            return true
+                                        }
+                                        return false
+                                    }
+                                    if (uri.scheme == "https" || uri.scheme == "http" || uri.scheme == "mailto" || uri.scheme == "tel") {
+                                        return try {
+                                            activity.startActivity(Intent(Intent.ACTION_VIEW, uri))
+                                            true
+                                        } catch (_: ActivityNotFoundException) { true }
+                                    }
+                                    return true
+                                }
+
+                                override fun onPageFinished(view: WebView, url: String) {
+                                    super.onPageFinished(view, url)
+                                    if (url.startsWith(VIVID_ORIGIN)) view.evaluateJavascript(NATIVE_WEB_BRIDGE_SCRIPT, null)
+                                }
+
+                                override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: android.net.http.SslError) {
+                                    handler.cancel()
+                                }
+
+                                override fun onSafeBrowsingHit(
+                                    view: WebView,
+                                    request: WebResourceRequest,
+                                    threatType: Int,
+                                    callback: SafeBrowsingResponse
+                                ) {
+                                    callback.backToSafety(true)
+                                }
+                            }
+
+                            webChromeClient = object : WebChromeClient() {
+                                private var customView: View? = null
+                                private var customViewCallback: CustomViewCallback? = null
+
+                                override fun onShowCustomView(view: View, callback: CustomViewCallback) {
+                                    if (customView != null) {
+                                        callback.onCustomViewHidden()
+                                        return
+                                    }
+                                    customView = view
+                                    customViewCallback = callback
+                                    (activity.window.decorView as? FrameLayout)?.addView(
+                                        view,
+                                        FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                                    )
+                                    this@apply.visibility = View.GONE
+                                }
+
+                                override fun onHideCustomView() {
+                                    val current = customView ?: return
+                                    (activity.window.decorView as? FrameLayout)?.removeView(current)
+                                    customView = null
+                                    this@apply.visibility = View.VISIBLE
+                                    customViewCallback?.onCustomViewHidden()
+                                    customViewCallback = null
+                                }
+
+                                override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message): Boolean = false
+                                override fun onPermissionRequest(request: PermissionRequest) { request.deny() }
+                            }
+                            loadUrl(VIVID_ORIGIN + "/" + route.value)
+                        }
+                    },
+                    update = { view ->
+                        webViewRef.value = view
+                        val target = VIVID_ORIGIN + "/" + route.value
+                        if (view.url != target && view.tag != target) {
+                            view.tag = target
+                            view.loadUrl(target)
+                        }
+                    },
+                    onRelease = { view ->
+                        runCatching { WebViewCompat.removeWebMessageListener(view, "VividNative") }
+                        view.stopLoading()
+                        view.destroy()
+                        webViewRef.value = null
+                        webSession.clear()
+                        profileId.value = null
+                    }
+                )
+
+                if (showDownloads.value && profileId.value != null) {
+                    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                        NativeDownloadsScreen(downloads, profileId.value!!) { uri, title ->
+                            offline.value = Triple(uri, title, profileId.value!!)
+                            showDownloads.value = false
+                        }
+                    }
+                }
+                offline.value?.let { media ->
+                    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                        NativeOfflinePlayerScreen(media.first, media.second, media.third) {
+                            offline.value = null
+                            showDownloads.value = true
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private val NATIVE_WEB_BRIDGE_SCRIPT = """
+(function () {
+  if (window.__vividNativeBridgeInjected || !window.VividNative || typeof window.VividNative.postMessage !== "function") return;
+  window.__vividNativeBridgeInjected = true;
+  var pending = new Map();
+  var sequence = 0;
+  var currentProfile = null;
+  var send = function (payload) { window.VividNative.postMessage(JSON.stringify(payload)); };
+  var notify = function (message) {
+    var old = document.getElementById("vivid-native-notice");
+    if (old) old.remove();
+    var node = document.createElement("div");
+    node.id = "vivid-native-notice";
+    node.textContent = message;
+    node.style.cssText = "position:fixed;z-index:2147483647;left:16px;right:16px;bottom:76px;padding:13px 16px;border-radius:14px;background:#171a20;color:#fff;border:1px solid #c7ff55;font:500 14px system-ui;box-shadow:0 8px 30px #0008";
+    document.body.appendChild(node);
+    window.setTimeout(function () { node.remove(); }, 4200);
+  };
+  var request = function (type, detail) {
+    var requestId = "native-" + (++sequence);
+    send(Object.assign({type:type, requestId:requestId, profileId:currentProfile}, detail));
+    return requestId;
+  };
+  var sizeLabel = function (bytes) {
+    var value = Number(bytes || 0);
+    if (!value) return "";
+    var units = ["B", "KB", "MB", "GB", "TB"], index = 0;
+    while (value >= 1024 && index < units.length - 1) { value /= 1024; index++; }
+    return " · " + value.toFixed(1) + " " + units[index];
+  };
+  var picker = function (detail, options) {
+    var old = document.getElementById("vivid-native-release-picker");
+    if (old) old.remove();
+    var overlay = document.createElement("div");
+    overlay.id = "vivid-native-release-picker";
+    overlay.style.cssText = "position:fixed;inset:0;z-index:2147483646;background:#000b;display:flex;align-items:center;justify-content:center;padding:20px";
+    var panel = document.createElement("section");
+    panel.style.cssText = "width:min(100%,440px);max-height:80vh;overflow:auto;border-radius:22px;background:#111318;color:#fff;padding:22px;font:14px system-ui;border:1px solid #333";
+    var heading = document.createElement("h2");
+    heading.textContent = "Download quality";
+    heading.style.cssText = "font-size:20px;margin:0 0 6px";
+    var subtitle = document.createElement("p");
+    subtitle.textContent = detail.displayTitle;
+    subtitle.style.cssText = "color:#aaa;margin:0 0 16px";
+    panel.append(heading, subtitle);
+    options.forEach(function (option) {
+      var button = document.createElement("button");
+      button.type = "button";
+      button.textContent = option.quality + sizeLabel(option.sizeBytes);
+      button.style.cssText = "display:block;width:100%;text-align:left;padding:14px;margin:8px 0;border:1px solid #41454c;border-radius:12px;background:#20242b;color:#fff;font:600 15px system-ui";
+      button.addEventListener("click", function () {
+        overlay.remove();
+        request("startDownload", {contentId:detail.contentId, releaseId:option.id, displayTitle:detail.displayTitle});
+        notify("Preparing your download…");
+      });
+      panel.appendChild(button);
+    });
+    var close = document.createElement("button");
+    close.textContent = "Cancel";
+    close.style.cssText = "display:block;width:100%;padding:12px;margin-top:10px;border:0;background:transparent;color:#ccc;font:600 14px system-ui";
+    close.addEventListener("click", function () { overlay.remove(); });
+    panel.appendChild(close);
+    overlay.appendChild(panel);
+    overlay.addEventListener("click", function (event) { if (event.target === overlay) overlay.remove(); });
+    document.body.appendChild(overlay);
+  };
+  window.VividNative.onmessage = function (event) {
+    var message = event.data || {};
+    if (message.type === "releaseOptions") {
+      if (!message.ok) { notify(message.message || "No approved downloads are available."); return; }
+      if (!Array.isArray(message.releases) || !message.releases.length) { notify("No approved downloads are available for this title."); return; }
+      var detail = pending.get(message.requestId);
+      if (!detail) return;
+      picker(detail, message.releases);
+    } else if (message.type === "downloadStarted") {
+      notify(message.ok ? "Added to My Downloads." : (message.message || "The download could not be started."));
+    } else if (message.type === "error") {
+      notify(message.message || "This feature is unavailable right now.");
+    }
+  };
+  var syncSession = async function (user) {
+    try {
+      if (!user || user.isAnonymous) {
+        currentProfile = null;
+        send({type:"session", idToken:"", profileId:""});
+        return;
+      }
+      var result = await user.getIdTokenResult();
+      var claims = result.claims || {};
+      var profile = typeof claims.profileId === "string" && typeof claims.profileSessionId === "string" ? claims.profileId : "";
+      var token = await user.getIdToken();
+      currentProfile = profile || null;
+      send({type:"session", idToken:token, profileId:profile});
+    } catch (error) {
+      currentProfile = null;
+      send({type:"session", idToken:"", profileId:""});
+    }
+  };
+  Promise.all([
+    import("/scripts/firebase.js"),
+    import("/scripts/profiles.js"),
+    import("https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js")
+  ]).then(function (modules) {
+    var auth = modules[0].auth;
+    var authSdk = modules[2];
+    auth.authStateReady().then(function () { syncSession(auth.currentUser); });
+    authSdk.onIdTokenChanged(auth, syncSession);
+    window.addEventListener("vivid:native-google-token", async function (event) {
+      try {
+        var credential = authSdk.GoogleAuthProvider.credential(event.detail.idToken);
+        await authSdk.signInWithCredential(auth, credential);
+      } catch (error) {
+        notify(error && error.message ? error.message : "Google sign-in could not be completed.");
+      }
+    });
+    window.addEventListener("vivid:native-google-error", function (event) {
+      notify(event.detail && event.detail.message ? event.detail.message : "Google sign-in could not be completed.");
+    });
+    document.addEventListener("click", function (event) {
+      var googleButton = event.target.closest && event.target.closest("[data-google-auth]");
+      if (googleButton) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        send({type:"googleSignIn"});
+        return;
+      }
+      var external = event.target.closest && event.target.closest("a[target='_blank'][href]");
+      if (external) {
+        var target;
+        try { target = new URL(external.href, location.href); } catch (_) { return; }
+        if (target.origin !== location.origin && ["https:", "http:"].includes(target.protocol)) {
+          event.preventDefault();
+          send({type:"openExternal", url:target.href});
+        }
+      }
+    }, true);
+    var addButton = function (parent, label, action) {
+      if (!parent || parent.querySelector("[data-vivid-native-action]")) return;
+      var button = document.createElement("button");
+      button.type = "button";
+      button.dataset.vividNativeAction = "true";
+      button.className = "vivid-button vivid-button--secondary";
+      button.textContent = label;
+      button.addEventListener("click", action);
+      parent.appendChild(button);
+    };
+    var download = function (contentId, displayTitle) {
+      if (!currentProfile) { notify("Sign in and choose a profile to download."); return; }
+      var requestId = request("listReleases", {contentId:contentId});
+      pending.set(requestId, {contentId:contentId, displayTitle:displayTitle});
+      notify("Checking available download qualities…");
+    };
+    var installActions = function () {
+      var params = new URLSearchParams(location.search);
+      var id = params.get("id");
+      var type = params.get("type") === "tv" ? "tv" : "movie";
+      var titleHeading = document.querySelector("h1");
+      var titleName = titleHeading ? titleHeading.textContent.trim() : document.title.replace(/\s*[·|—].*$/, "");
+      if (document.body.dataset.vividPage === "title" && id && /^\d+$/.test(id)) {
+        var actions = document.querySelector(".vivid-title-library-actions");
+        addButton(actions, "↓ Download", function () { download(type + ":" + id, titleName); });
+        var seasonSelect = document.getElementById("season-select");
+        if (seasonSelect) {
+          addButton(seasonSelect.closest(".vivid-section-heading"), "↓ Download season", function () {
+            download("tv:" + id + ":s" + seasonSelect.value, titleName + " · Season " + seasonSelect.value);
+          });
+        }
+        document.querySelectorAll(".vivid-episode").forEach(function (episode) {
+          var copy = episode.querySelector(".vivid-episode-copy");
+          var label = episode.querySelector("strong");
+          var heading = episode.querySelector("h3");
+          var match = (label ? label.textContent : "").match(/Episode\s+(\d+)/i);
+          if (!match || !seasonSelect) return;
+          var number = Number(match[1]), season = Number(seasonSelect.value);
+          addButton(copy, "↓ Download episode", function () {
+            download("tv:" + id + ":s" + season + ":e" + number, titleName + " · S" + String(season).padStart(2,"0") + " E" + String(number).padStart(2,"0") + (heading ? " · " + heading.textContent.trim() : ""));
+          });
+        });
+      }
+    };
+    var downloadsButton = document.createElement("button");
+    downloadsButton.type = "button";
+    downloadsButton.id = "vivid-native-downloads";
+    downloadsButton.textContent = "↓ Downloads";
+    downloadsButton.style.cssText = "position:fixed;right:16px;bottom:18px;z-index:2147483000;border:1px solid #c7ff55;border-radius:999px;padding:12px 17px;background:#111318;color:#fff;font:700 13px system-ui;box-shadow:0 6px 24px #0008";
+    downloadsButton.addEventListener("click", function () { send({type:"openDownloads"}); });
+    if (!document.getElementById(downloadsButton.id)) document.body.appendChild(downloadsButton);
+    installActions();
+    new MutationObserver(installActions).observe(document.body, {childList:true, subtree:true});
+  }).catch(function () {
+    // The website remains usable if an optional native integration cannot initialize.
+  });
+})();
+""".trimIndent()
