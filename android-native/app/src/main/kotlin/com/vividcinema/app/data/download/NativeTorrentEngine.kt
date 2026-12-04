@@ -501,8 +501,13 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                 }
                 (matchingEpisodeFiles.takeIf { it.isNotEmpty() } ?: videoIndices.takeIf { it.size == 1 }).orEmpty().toSet()
                     .ifEmpty { videoIndices.toSet() }
+            } else if (season != null) {
+                val seasonPattern = Regex("""(?i)(?:s0?${season}e\\d{1,2}|${season}x\\d{1,2})""")
+                val matchingSeasonFiles = videoIndices.filter { index ->
+                    seasonPattern.containsMatchIn(storage.fileName(index))
+                }
+                (matchingSeasonFiles.takeIf { it.isNotEmpty() } ?: videoIndices).toSet()
             } else {
-                // A season-pack request intentionally keeps every video episode.
                 videoIndices.toSet()
             }
         }
