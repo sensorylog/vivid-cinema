@@ -284,7 +284,12 @@ fun HybridVividApp(
                                         return try {
                                             activity.startActivity(Intent(Intent.ACTION_VIEW, uri))
                                             true
-                                        } catch (_: ActivityNotFoundException) { true }
+                                        } catch (error: Exception) {
+                                            // External download handlers vary by Android/WebView version.
+                                            // A missing or rejecting handler must not crash Vivid's Activity.
+                                            Log.w("VividWebView", "Could not hand external URL to Android", error)
+                                            true
+                                        }
                                     }
                                     return true
                                 }
@@ -500,7 +505,10 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
       ".vivid-download-dialog{box-sizing:border-box!important;width:min(520px,calc(100vw - 32px))!important;min-width:0!important;min-height:0!important;height:auto!important;max-height:calc(var(--vivid-native-viewport-height,100dvh) - max(16px,env(safe-area-inset-top,0px)) - max(16px,env(safe-area-inset-bottom,0px)) - 24px)!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;margin:auto!important;}",
       // Website-owned temporary windows retain their visual design, but receive
       // one reliable Android WebView viewport and bounded, scrollable dialog geometry.
-      ".vivid-search-dialog,.vivid-trailer-modal,.vivid-quick-actions-backdrop,.vivid-news-reader,.vivid-player-overlay{box-sizing:border-box!important;position:fixed!important;inset:0!important;width:100vw!important;height:var(--vivid-native-viewport-height,100dvh)!important;max-height:var(--vivid-native-viewport-height,100dvh)!important;}",
+      // Apply the same measured full-screen viewport used by the working download picker
+      // to every known Vivid temporary surface, including future modal/backdrop variants.
+      ".vivid-search-dialog,.vivid-trailer-modal,.vivid-quick-actions-backdrop,.vivid-news-reader,.vivid-player-overlay,.vivid-modal-backdrop,.vivid-modal-overlay,.modal-backdrop,.modal-overlay,[data-vivid-overlay]{box-sizing:border-box!important;position:fixed!important;inset:0!important;width:100vw!important;height:var(--vivid-native-viewport-height,100dvh)!important;max-height:var(--vivid-native-viewport-height,100dvh)!important;min-height:0!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;}",
+      "dialog[open],[role=dialog][aria-modal=true]{box-sizing:border-box!important;max-width:calc(100vw - 24px)!important;max-height:calc(var(--vivid-native-viewport-height,100dvh) - max(12px,env(safe-area-inset-top,0px)) - max(12px,env(safe-area-inset-bottom,0px)))!important;min-height:0!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;}",
       ".vivid-search-window{box-sizing:border-box!important;width:min(100vw,1000px)!important;height:100%!important;max-height:100%!important;min-height:0!important;overflow:hidden!important;}",
       ".vivid-trailer-modal{padding:max(12px,env(safe-area-inset-top,0px)) 12px max(12px,env(safe-area-inset-bottom,0px))!important;overflow:auto!important;}",
       ".vivid-trailer-dialog{box-sizing:border-box!important;width:min(1000px,calc(100vw - 24px))!important;max-height:calc(var(--vivid-native-viewport-height,100dvh) - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;overflow:auto!important;}",
