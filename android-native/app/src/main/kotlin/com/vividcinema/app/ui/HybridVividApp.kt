@@ -222,6 +222,9 @@ fun HybridVividApp(
                                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                                     if (!request.isForMainFrame) return false
                                     val uri = request.url
+                                    // Block unsolicited cross-origin redirect chains (including ad redirects).
+                                    // Explicitly tapped external links still use the dedicated openExternal bridge.
+                                    if (request.isRedirect && uri.host != "vivid-cinema.pages.dev") return true
                                     if (uri.scheme == "https" && uri.host == "vivid-cinema.pages.dev") {
                                         if (uri.path == "/my-downloads.html" && webSession.profileId != null) {
                                             showDownloads.value = true
