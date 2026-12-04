@@ -11,6 +11,8 @@ test("title download action opens the native Vivid Offline library", async () =>
   const offline = await readFile(new URL("../scripts/downloads/desktop-offline.js", import.meta.url), "utf8");
   const page = await readFile(new URL("../my-downloads.html", import.meta.url), "utf8");
   const shell = await readFile(new URL("../scripts/app-shell.js", import.meta.url), "utf8");
+  const hybrid = await readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/ui/HybridVividApp.kt", import.meta.url), "utf8");
+  const nativeCss = await readFile(new URL("../styles/vivid-native-app.css", import.meta.url), "utf8");
   assert.match(script, /id="title-download"/);
   assert.match(script, /vivid:pending-desktop-download/);
   assert.match(script, /currentDetails\?\.seasons/);
@@ -64,6 +66,12 @@ test("title download action opens the native Vivid Offline library", async () =>
   assert.match(page, /desktop-episodes/);
   assert.ok(shell.includes('search.href = "search.html"'));
   assert.ok(shell.includes("function syncMoreNavigation(nav, page)"));
+  assert.match(hybrid, /Preserve the website\x27s overlay DOM, CSS, and positioning/);
+  assert.doesNotMatch(hybrid, /portalNativeOverlays|appendChild\(panel\).*root/);
+  assert.match(hybrid, /className = "vivid-download-modal"/);
+  assert.match(hybrid, /className = "vivid-download-dialog"/);
+  assert.match(hybrid, /document\.body\.appendChild\(overlay\)/);
+  assert.doesNotMatch(nativeCss, /\.vivid-native-app \.vivid-native-more-menu\s*\{/);
   assert.match(offline, /engine\.openDownloadTranscode\(job\.id,fileIndex\)/);
   assert.match(offline, /engine\.openLocalTranscode\(\)/);
   assert.match(preload, /openDownloadTranscode/);
