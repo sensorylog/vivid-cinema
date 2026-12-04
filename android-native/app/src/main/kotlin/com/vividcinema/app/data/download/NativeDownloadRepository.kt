@@ -114,10 +114,13 @@ class NativeDownloadRepository(
 
     fun adaptiveJobs(): List<AdaptiveDownloadSnapshot> = NativeAdaptiveDownloadRuntime.snapshots(context)
 
-    fun pauseAdaptive(id: String) = NativeAdaptiveDownloadRuntime.pause(context, id)
+    fun pauseAdaptive(id: String, profileId: String) {
+        if (adaptiveJobs().none { it.id == id && it.profileId == profileId }) return
+        NativeAdaptiveDownloadRuntime.pause(context, id)
+    }
 
-    suspend fun resumeAdaptive(id: String) {
-        val job = adaptiveJobs().firstOrNull { it.id == id }
+    suspend fun resumeAdaptive(id: String, profileId: String) {
+        val job = adaptiveJobs().firstOrNull { it.id == id && it.profileId == profileId }
             ?: throw IllegalArgumentException("This adaptive download is no longer available.")
         val renewed = (authorization ?: error("Secure offline downloads are unavailable."))
             .authorize(job.contentId, job.profileId, job.releaseId)
@@ -132,7 +135,10 @@ class NativeDownloadRepository(
         NativeAdaptiveDownloadRuntime.resume(context, id)
     }
 
-    fun deleteAdaptive(id: String) = NativeAdaptiveDownloadRuntime.remove(context, id)
+    fun deleteAdaptive(id: String, profileId: String) {
+        if (adaptiveJobs().none { it.id == id && it.profileId == profileId }) return
+        NativeAdaptiveDownloadRuntime.remove(context, id)
+    }
 
     suspend fun enqueueAuthorizedAdaptive(grant: OfflineDownloadGrant): String {
         val current = (authorization ?: error("Secure offline downloads are unavailable.")).revalidate(grant)
@@ -166,18 +172,25 @@ class NativeDownloadRepository(
 
     fun torrentJobs(profileId: String? = null): List<NativeTorrentEngine.TransferSnapshot> = torrentEngine.snapshots(profileId)
 
-    fun enqueueTorrent(source: NativeTorrentEngine.AuthorizedTransferSource): String {
+    @Deprecated("Use enqueueAuthorizedTorrent so the server grant is revalidated.")
+    internal fun enqueueTorrent(source: NativeTorrentEngine.AuthorizedTransferSource): String {
         torrentEngine.restore()
         startTorrentService()
         return torrentEngine.enqueue(source)
     }
 
-    fun selectTorrentFiles(id: String, selectedIndices: Set<Int>) = torrentEngine.selectFiles(id, selectedIndices)
+    fun selectTorrentFiles(id: String, profileId: String, selectedIndices: Set<Int>) {
+        if (torrentEngine.snapshots(profileId).none { it.id == id }) return
+        torrentEngine.selectFiles(id, selectedIndices)
+    }
 
-    fun pauseTorrent(id: String) = torrentEngine.pause(id)
+    fun pauseTorrent(id: String, profileId: String) {
+        if (torrentEngine.snapshots(profileId).none { it.id == id }) return
+        torrentEngine.pause(id)
+    }
 
-    suspend fun resumeTorrent(id: String) {
-        val transfer = torrentEngine.snapshots().firstOrNull { it.id == id }
+    suspend fun resumeTorrent(id: String, profileId: String) {
+        val transfer = torrentEngine.snapshots(profileId).firstOrNull { it.id == id }
             ?: throw IllegalArgumentException("This download is no longer available.")
         val renewed = (authorization ?: error("Secure offline downloads are unavailable."))
             .authorize(transfer.contentId, transfer.profileId, transfer.releaseId)
@@ -190,8 +203,14 @@ class NativeDownloadRepository(
         torrentEngine.resume(id, renewed.grant, renewed.expiresAtEpochMs)
     }
 
-    fun cancelTorrent(id: String) = torrentEngine.cancel(id)
-    fun deleteTorrent(id: String) = torrentEngine.delete(id)
+    fun cancelTorrent(id: String, profileId: String) {
+        if (torrentEngine.snapshots(profileId).none { it.id == id }) return
+        torrentEngine.cancel(id)
+    }
+    fun deleteTorrent(id: String, profileId: String) {
+        if (torrentEngine.snapshots(profileId).none { it.id == id }) return
+        torrentEngine.delete(id)
+    }
 
     private fun startTorrentService() {
         if (Build.VERSION.SDK_INT >= 34 && NativeTorrentTransferJobService.schedule(context)) return
@@ -286,10 +305,15 @@ class NativeDownloadRepository(
         }
     }
 
-    fun pause(id: String) { work.cancelUniqueWork(workName(id)); db.updateStatus(id, "paused", null) }
-    suspend fun resume(id: String) {
+    fun pause(id: String, profileId: String) {
         val job = db.find(id) ?: return
-        if (job.status == "completed") return
+        if (job.profileId != profileId) return
+        work.cancelUniqueWork(workName(id))
+        db.updateStatus(id, "paused", null)
+    }
+    suspend fun resume(id: String, profileId: String) {
+        val job = db.find(id) ?: return
+        if (job.profileId != profileId || job.status == "completed") return
         val savedSource = source(id) ?: throw IllegalStateException("The saved download source is unavailable.")
         val renewed = (authorization ?: error("Secure offline downloads are unavailable."))
             .authorize(savedSource.contentId, savedSource.profileId, savedSource.releaseId)
@@ -311,15 +335,18 @@ class NativeDownloadRepository(
         db.updateStatus(id, "queued", null)
         schedule(id)
     }
-    fun cancel(id: String) {
+    fun cancel(id: String, profileId: String) {
+        val job = db.find(id) ?: return
+        if (job.profileId != profileId) return
         work.cancelUniqueWork(workName(id))
         File(context.filesDir, "download-parts/" + id + ".part").delete()
         secrets.delete(id)
         db.updateStatus(id, "cancelled", null)
     }
-    fun delete(id: String) {
+    fun delete(id: String, profileId: String) {
+        val job = db.find(id) ?: return
+        if (job.profileId != profileId) return
         work.cancelUniqueWork(workName(id))
-        val job = db.find(id)
         File(context.filesDir, "download-parts/" + id + ".part").delete()
         job?.localUri?.let { saved -> runCatching {
             val uri = Uri.parse(saved)
