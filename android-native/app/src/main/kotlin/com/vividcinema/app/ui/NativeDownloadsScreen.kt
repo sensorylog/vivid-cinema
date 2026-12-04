@@ -74,6 +74,7 @@ import androidx.media3.ui.TrackSelectionDialogBuilder
 import com.vividcinema.app.data.download.NativeDownloadJob
 import com.vividcinema.app.data.download.NativeDownloadRepository
 import com.vividcinema.app.data.download.NativeTorrentEngine
+import com.vividcinema.app.data.download.adaptiveCacheKey
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.security.MessageDigest
@@ -315,11 +316,14 @@ fun NativeOfflinePlayerScreen(uri: String, title: String, profileId: String = "d
     val adaptiveHlsOffline = uri.startsWith("adaptive-hls:")
     val adaptiveDashOffline = uri.startsWith("adaptive-dash:")
     val adaptiveOffline = adaptiveHlsOffline || adaptiveDashOffline
-    val playbackUri = when {
+    val adaptivePayload = when {
         adaptiveHlsOffline -> uri.removePrefix("adaptive-hls:")
         adaptiveDashOffline -> uri.removePrefix("adaptive-dash:")
-        else -> uri
+        else -> ""
     }
+    val adaptiveDownloadId = adaptivePayload.substringBefore('|')
+        .takeIf { it.startsWith("vivid-adaptive-") }
+    val playbackUri = if (adaptiveDownloadId != null) adaptivePayload.substringAfter('|') else if (adaptiveOffline) adaptivePayload else uri
     val preferences = remember(profileId) { context.getSharedPreferences("vivid-offline-playback", Context.MODE_PRIVATE) }
     val positionKey = remember(uri, profileId) { "position_" + digest("$profileId|$uri") }
     val subtitleKey = remember(uri, profileId) { "subtitle_" + positionKey }
@@ -342,6 +346,13 @@ fun NativeOfflinePlayerScreen(uri: String, title: String, profileId: String = "d
         if (adaptiveOffline) {
             val cacheFactory = CacheDataSource.Factory()
                 .setCache(NativeAdaptiveDownloadRuntime.cacheForPlayback(context))
+                .setCacheKeyFactory { spec ->
+                    if (adaptiveDownloadId != null) {
+                        adaptiveCacheKey(profileId, adaptiveDownloadId, spec.key ?: spec.uri.toString())
+                    } else {
+                        spec.key ?: spec.uri.toString()
+                    }
+                }
                 .setUpstreamDataSourceFactory(DataSource.Factory { throw IOException("Offline stream cache miss.") })
                 .setFlags(CacheDataSource.FLAG_BLOCK_ON_CACHE)
             builder.setMediaSourceFactory(DefaultMediaSourceFactory(cacheFactory))
