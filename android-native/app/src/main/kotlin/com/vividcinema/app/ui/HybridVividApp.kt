@@ -507,7 +507,7 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
     overlay.id = "vivid-native-release-picker";
     overlay.style.cssText = "position:fixed;inset:0;z-index:2147483646;background:rgba(3,5,9,.76);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:18px";
     var panel = document.createElement("section");
-    panel.style.cssText = "width:min(100%,420px);max-height:76vh;overflow:auto;border-radius:24px;background:linear-gradient(155deg,#20242b,#111318 62%);color:#fff;padding:22px;font:14px system-ui;border:1px solid rgba(199,255,85,.28);box-shadow:0 24px 80px #000b";
+    panel.style.cssText = "width:min(100%,420px);max-height:calc(100dvh - 48px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border-radius:24px;background:linear-gradient(155deg,#20242b,#111318 62%);color:#fff;padding:22px;font:14px system-ui;border:1px solid rgba(199,255,85,.28);box-shadow:0 24px 80px #000b";
     var heading = document.createElement("h2");
     heading.textContent = "Download quality";
     heading.style.cssText = "font-size:22px;margin:0 0 7px;font-weight:750";
@@ -543,7 +543,7 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
     overlay.id = "vivid-native-release-picker";
     overlay.style.cssText = "position:fixed;inset:0;z-index:2147483646;background:rgba(3,5,9,.76);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:18px";
     var panel = document.createElement("section");
-    panel.style.cssText = "width:min(100%,420px);border-radius:24px;background:linear-gradient(155deg,#20242b,#111318);color:#fff;padding:22px;border:1px solid rgba(199,255,85,.3);box-shadow:0 24px 80px #000b;font:14px system-ui";
+    panel.style.cssText = "width:min(100%,420px);max-height:calc(100dvh - 48px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border-radius:24px;background:linear-gradient(155deg,#20242b,#111318);color:#fff;padding:22px;border:1px solid rgba(199,255,85,.3);box-shadow:0 24px 80px #000b;font:14px system-ui";
     var eyebrow = document.createElement("div"); eyebrow.textContent = "VIVID OFFLINE"; eyebrow.style.cssText = "font-size:10px;letter-spacing:2px;font-weight:800;color:#c7ff55;margin-bottom:10px";
     var heading = document.createElement("h2"); heading.textContent = "Download"; heading.style.cssText = "font-size:22px;margin:0 0 7px";
     var title = document.createElement("p"); title.textContent = detail.displayTitle; title.style.cssText = "color:#aeb4bf;margin:0 0 14px";
