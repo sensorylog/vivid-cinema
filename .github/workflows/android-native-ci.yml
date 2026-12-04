@@ -23,11 +23,6 @@ on:
       - ".github/workflows/android-native-ci.yml"
   workflow_dispatch:
     inputs:
-      build_apk:
-        description: "Build and upload the development APK."
-        required: false
-        type: boolean
-        default: false
       run_device_tests:
         description: "Run slower Android emulator/device-cutout instrumentation tests separately."
         required: false
@@ -91,7 +86,7 @@ jobs:
   instrumentation-compile:
     name: Compile instrumentation tests (no emulator)
     needs: debug-build
-    if: (github.event_name == 'workflow_dispatch' && inputs.build_apk) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-apk]')) || github.event_name == 'pull_request'
+    if: github.event_name != 'workflow_dispatch' || inputs.run_device_tests
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -132,7 +127,7 @@ jobs:
 
   device-validation:
     name: Optional notch and hole-punch emulator validation
-    if: github.event_name == 'workflow_dispatch' && inputs.run_device_tests
+    if: false # Device APK assembly and emulator execution are paused until Phase 3.
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
