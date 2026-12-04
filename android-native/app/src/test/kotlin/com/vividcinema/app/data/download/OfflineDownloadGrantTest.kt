@@ -84,6 +84,18 @@ class OfflineDownloadGrantTest {
     }
 
     @Test
+    fun nativeReleaseMatcherMirrorsWindowsTitleAndEpisodeIdentityRules() {
+        assertTrue(matchesNativeTorrentRelease("The Odyssey", "movie", "YTS.MX.The.Odyssey.2026.1080p", "2026"))
+        assertFalse(matchesNativeTorrentRelease("The Odyssey", "movie", "The Odyssey 1997 1080p", "2026"))
+        assertFalse(matchesNativeTorrentRelease("The Odyssey", "movie", "An Odyssey of Space 2026", "2026"))
+        assertFalse(matchesNativeTorrentRelease("The Odyssey", "movie", "The Odyssey Fan Edit 2026", "2026"))
+        assertTrue(matchesNativeTorrentRelease("Game of Thrones", "tv", "Game.of.Thrones.S01E05.1080p", season = 1, episode = 5))
+        assertTrue(matchesNativeTorrentRelease("Game of Thrones", "tv", "Game.of.Thrones.1x05.1080p", season = 1, episode = 5))
+        assertFalse(matchesNativeTorrentRelease("Game of Thrones", "tv", "Game.of.Thrones.S01E06.1080p", season = 1, episode = 5))
+        assertFalse(matchesNativeTorrentRelease("Another Game of Thrones", "tv", "Game.of.Thrones.S01E05.1080p", season = 1, episode = 5))
+    }
+
+    @Test
     fun nativeTorrentAddsWindowsFallbackTrackersWithoutDroppingMagnetTrackers() {
         val magnet = "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=Example&tr=udp%3A%2F%2Fexisting.example%3A80"
         val enriched = addFallbackTrackers(magnet)
