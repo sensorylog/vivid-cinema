@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseOfflineContentIdentity } from "../cloudflare/functions/lib/offline-content-identity.js";
+import { isValidOfflineMagnetUri, parseOfflineContentIdentity } from "../cloudflare/functions/lib/offline-content-identity.js";
 
 test("offline content identities cover movies, series, seasons and individual episodes", () => {
   assert.deepEqual(parseOfflineContentIdentity("movie:550"), {
@@ -26,4 +26,14 @@ test("offline content identities reject malformed or out-of-range season and epi
     "tv:1399:s1000", "tv:1399:s1:e1000", "tv:1399:s1:e2:extra",
     "movie:abc", "tv:1399/../../other"
   ]) assert.equal(parseOfflineContentIdentity(value), null, value);
+});
+
+test("provider torrent releases require a valid info hash and safe tracker URLs, not an HTTP host allowlist", () => {
+  assert.equal(isValidOfflineMagnetUri("magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567"), true);
+  assert.equal(isValidOfflineMagnetUri("magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&tr=udp%3A%2F%2Ftracker.example%3A1337%2Fannounce"), true);
+  assert.equal(isValidOfflineMagnetUri("magnet:?xt=urn:btmh:1220" + "a".repeat(64)), true);
+  assert.equal(isValidOfflineMagnetUri("magnet:?dn=missing-info-hash"), false);
+  assert.equal(isValidOfflineMagnetUri("magnet:?xt=urn:btih:bad"), false);
+  assert.equal(isValidOfflineMagnetUri("magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&tr=file%3A%2F%2F%2Fetc%2Fpasswd"), false);
+  assert.equal(isValidOfflineMagnetUri("magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&tr=https%3A%2F%2Fuser%3Apass%40tracker.example%2Fannounce"), false);
 });
