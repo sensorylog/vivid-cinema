@@ -120,11 +120,36 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         )
 
         override fun alert(alert: Alert<*>) {
-            when (alert) {
-                is AddTorrentAlert -> onTorrentAdded(alert)
-                is MetadataReceivedAlert -> onMetadataReceived(alert.handle())
-                is TorrentFinishedAlert -> onTorrentFinished(alert.handle())
-                is SaveResumeDataAlert -> onResumeDataSaved(alert)
+            // libtorrent invokes this callback on its alert thread. Never allow an
+            // unexpected JNI/native exception to escape the callback and terminate
+            // the process; surface it on the affected download row instead.
+            try {
+                when (alert) {
+                    is AddTorrentAlert -> onTorrentAdded(alert)
+                    is MetadataReceivedAlert -> onMetadataReceived(alert.handle())
+                    is TorrentFinishedAlert -> onTorrentFinished(alert.handle())
+                    is SaveResumeDataAlert -> onResumeDataSaved(alert)
+                }
+            } catch (error: Exception) {
+                val handle = runCatching {
+                    when (alert) {
+                        is AddTorrentAlert -> alert.handle()
+                        is MetadataReceivedAlert -> alert.handle()
+                        is TorrentFinishedAlert -> alert.handle()
+                        is SaveResumeDataAlert -> alert.handle()
+                        else -> null
+                    }
+                }.getOrNull()
+                if (handle != null) {
+                    runCatching {
+                        val record = findRecord(handle) ?: return@runCatching
+                        synchronized(lock) {
+                            record.error = error.message ?: "The transfer engine encountered an unexpected error."
+                            if (record.status !in setOf("completed", "paused", "cancelled")) record.status = "failed"
+                            persistIndexLocked()
+                        }
+                    }
+                }
             }
         }
     }
@@ -600,9 +625,12 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
             writeEncrypted(File(record.directory, "fast-resume.enc"), resumeBytes)
             writeEncrypted(File(record.directory, "metadata.torrent.enc"), torrentBytes)
         }.onFailure { error ->
+            // A resume-data write failure must not mark a live transfer failed:
+            // libtorrent may still be downloading valid pieces. Keep the transfer
+            // active and expose the recovery warning without interrupting it.
             synchronized(lock) {
-                record.error = error.message ?: "Download recovery information could not be saved."
-                if (record.status != "completed") record.status = "failed"
+                record.error = error.message?.let { "Download is continuing, but restart recovery could not be saved: $it" }
+                    ?: "Download is continuing, but restart recovery could not be saved."
                 persistIndexLocked()
             }
         }
