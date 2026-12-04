@@ -5,7 +5,7 @@ private val RELEASE_PREFIXES = setOf(
     "www", "galaxy", "evo", "ntb", "ctrlhd"
 )
 private val NON_FEATURE_MARKERS = Regex(
-    """\\b(?:fan[\\s._-]*edit|fanmade|parody|trailer|teaser|sample|clip|workprint)\\b""",
+    """\b(?:fan[\s._-]*edit|fanmade|parody|trailer|teaser|sample|clip|workprint)\b""",
     RegexOption.IGNORE_CASE
 )
 
@@ -42,8 +42,8 @@ internal fun matchesNativeTorrentRelease(
         val text = resultTitle.lowercase()
         val s = season.toString().padStart(2, '0')
         val e = episode.toString().padStart(2, '0')
-        return Regex("""\\bs${s}e${e}\\b""", RegexOption.IGNORE_CASE).containsMatchIn(text) ||
-            Regex("""\\b${season}x${e}\\b""", RegexOption.IGNORE_CASE).containsMatchIn(text)
+        return Regex("""\bs${s}e${e}\b""", RegexOption.IGNORE_CASE).containsMatchIn(text) ||
+            Regex("""\b${season}x${e}\b""", RegexOption.IGNORE_CASE).containsMatchIn(text)
     }
     if (mediaType != "movie" || year?.matches(Regex("(19|20)\\d{2}")) != true) return false
     val years = releaseTokens.mapIndexedNotNull { index, word ->
