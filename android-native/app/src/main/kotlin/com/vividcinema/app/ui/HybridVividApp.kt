@@ -1,6 +1,7 @@
 package com.vividcinema.app.ui
 
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Message
@@ -66,7 +67,14 @@ fun HybridVividApp(
     downloads: NativeDownloadRepository,
     webSession: WebSessionState
 ) {
-    val route = remember { mutableStateOf<String?>(null) }
+    // Remember the guest entry choice across process death and app restarts.
+    // Keep this separate from Firebase auth: guest mode is a local device session.
+    val guestPreferences = remember(activity) {
+        activity.getSharedPreferences("vivid_native_entry", Context.MODE_PRIVATE)
+    }
+    val route = remember(activity) {
+        mutableStateOf(if (guestPreferences.getBoolean("guest_entered", false)) "home.html" else null)
+    }
     val showDownloads = remember { mutableStateOf(false) }
     val offline = remember { mutableStateOf<Triple<String, String, String>?>(null) }
     val profileId = remember { mutableStateOf(webSession.profileId ?: DEVICE_DOWNLOAD_OWNER) }
@@ -103,9 +111,18 @@ fun HybridVividApp(
             Box(Modifier.fillMaxSize()) {
                 WelcomeScreen(
                     catalog = catalog,
-                    onSignIn = { route.value = "login.html" },
-                    onCreateAccount = { route.value = "auth.html" },
-                    onGuest = { route.value = "home.html" }
+                    onSignIn = {
+                        guestPreferences.edit().putBoolean("guest_entered", false).apply()
+                        route.value = "login.html"
+                    },
+                    onCreateAccount = {
+                        guestPreferences.edit().putBoolean("guest_entered", false).apply()
+                        route.value = "auth.html"
+                    },
+                    onGuest = {
+                        guestPreferences.edit().putBoolean("guest_entered", true).apply()
+                        route.value = "home.html"
+                    }
                 )
             }
         } else {
