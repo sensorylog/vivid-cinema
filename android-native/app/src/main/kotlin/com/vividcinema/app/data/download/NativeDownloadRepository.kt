@@ -342,15 +342,43 @@ class NativeDownloadRepository(
     internal fun part(id: String) = File(context.filesDir, "download-parts/" + id + ".part")
 
     internal fun complete(id: String, source: AuthorizedDownloadSource, part: File): String {
+        val expectedBytes = part.length()
+        val expectedHash = sha256File(part)
         val uri = source.destinationTreeUri?.let { tree ->
             val treeUri = Uri.parse(tree)
             val parentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, DocumentsContract.getTreeDocumentId(treeUri))
-            val mime = when (source.fileName.substringAfterLast(".").lowercase()) { "mp4" -> "video/mp4"; "mkv" -> "video/x-matroska"; "webm" -> "video/webm"; else -> "application/octet-stream" }
+            val mime = when (source.fileName.substringAfterLast(".").lowercase()) {
+                "mp4" -> "video/mp4"
+                "mkv" -> "video/x-matroska"
+                "webm" -> "video/webm"
+                else -> "application/octet-stream"
+            }
             val created = DocumentsContract.createDocument(context.contentResolver, parentUri, mime, source.fileName)
                 ?: throw IllegalStateException("Could not create the file in the selected folder.")
-            context.contentResolver.openOutputStream(created, "w")?.use { output -> FileInputStream(part).use { it.copyTo(output, 1024 * 1024) } }
-                ?: throw IllegalStateException("The selected folder is no longer writable.")
-            created.toString()
+            try {
+                context.contentResolver.openOutputStream(created, "w")?.use { output ->
+                    FileInputStream(part).use { it.copyTo(output, 1024 * 1024) }
+                } ?: throw IllegalStateException("The selected folder is no longer writable.")
+                val copied = context.contentResolver.openInputStream(created)?.use { input ->
+                    val digest = MessageDigest.getInstance("SHA-256")
+                    val buffer = ByteArray(128 * 1024)
+                    var bytes = 0L
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        digest.update(buffer, 0, count)
+                        bytes += count
+                    }
+                    bytes to digest.digest().joinToString("") { "%02x".format(it) }
+                } ?: throw IllegalStateException("Vivid could not verify the copied offline file.")
+                require(copied.first == expectedBytes && copied.second == expectedHash) {
+                    "The copied offline file did not pass its integrity check."
+                }
+                created.toString()
+            } catch (error: Exception) {
+                runCatching { context.contentResolver.delete(created, null, null) }
+                throw error
+            }
         } ?: run {
             val offlineRoot = File(context.filesDir, "offline").canonicalFile
             val profileDirectory = File(offlineRoot, offlineProfileStorageKey(source.profileId)).canonicalFile
@@ -364,7 +392,27 @@ class NativeDownloadRepository(
             val target = File(jobDirectory, source.fileName).canonicalFile
             require(target.parentFile == jobDirectory) { "Invalid offline filename." }
             if (target.exists() && !target.delete()) throw IllegalStateException("Could not replace the existing offline file.")
-            if (!part.renameTo(target)) FileInputStream(part).use { input -> FileOutputStream(target).use { input.copyTo(it, 1024 * 1024) } }
+            if (!part.renameTo(target)) {
+                val temporary = File(jobDirectory, source.fileName + ".tmp")
+                try {
+                    FileInputStream(part).use { input ->
+                        FileOutputStream(temporary).use { output ->
+                            input.copyTo(output, 1024 * 1024)
+                            output.fd.sync()
+                        }
+                    }
+                    require(temporary.length() == expectedBytes && sha256File(temporary) == expectedHash) {
+                        "The copied offline file did not pass its integrity check."
+                    }
+                    require(temporary.renameTo(target)) { "Could not commit the completed offline file." }
+                } finally {
+                    temporary.delete()
+                }
+            }
+            require(target.isFile && target.length() == expectedBytes && sha256File(target) == expectedHash) {
+                target.delete()
+                "The completed offline file did not pass its integrity check."
+            }
             target.toURI().toString()
         }
         part.delete()
