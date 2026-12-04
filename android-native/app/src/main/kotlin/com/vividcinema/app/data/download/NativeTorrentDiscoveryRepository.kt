@@ -4,6 +4,12 @@ import com.vividcinema.app.BuildConfig
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout
+import okhttp3.Dns
+import okhttp3.OkHttpClient
+import okhttp3.dnsoverhttps.DnsOverHttps
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import java.net.InetAddress
+import java.net.UnknownHostException
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.client.statement.bodyAsText
@@ -11,6 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import torrentsearch.TorrentSearch
 import torrentsearch.models.Category
@@ -18,6 +25,31 @@ import torrentsearch.models.ProviderResult
 import torrentsearch.models.TorrentDescription
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * Android's carrier DNS can intermittently fail for individual public indexers.
+ * Try the system resolver first, then retry that hostname through Cloudflare DoH.
+ * The DoH endpoint itself is bootstrapped by IP so this fallback does not depend
+ * on resolving cloudflare-dns.com through the resolver that just failed.
+ */
+private val resilientTorrentDns: Dns by lazy {
+    val doh = DnsOverHttps.Builder()
+        .client(OkHttpClient())
+        .url("https://cloudflare-dns.com/dns-query".toHttpUrl())
+        .bootstrapDnsHosts(
+            InetAddress.getByName("1.1.1.1"),
+            InetAddress.getByName("1.0.0.1")
+        )
+        .build()
+    Dns { hostname ->
+        try {
+            Dns.SYSTEM.lookup(hostname)
+        } catch (systemFailure: UnknownHostException) {
+            runCatching { doh.lookup(hostname) }
+                .getOrElse { throw systemFailure }
+        }
+    }
+}
 
 /**
  * Device-local release discovery for the Android download flow.
@@ -35,6 +67,9 @@ internal data class OfflineReleaseSearchResult(
 
 internal class NativeTorrentDiscoveryRepository {
     private val http = HttpClient(OkHttp) {
+        engine {
+            config { dns(resilientTorrentDns) }
+        }
         install(HttpTimeout) {
             connectTimeoutMillis = 8_000
             requestTimeoutMillis = 18_000
@@ -76,20 +111,26 @@ internal class NativeTorrentDiscoveryRepository {
         // matching on YTS. If TMDB is unavailable, title-based providers still
         // run normally; this lookup is an enhancement, never a hard gate.
         val imdbId = tmdbId?.let { lookupImdbId(mediaType, it) }
-        val providerResults = search.search {
-            content = query
-            category = if (mediaType == "tv") Category.TV else Category.MOVIES
-            if (tmdbId != null) this.tmdbId = tmdbId
-            if (!imdbId.isNullOrBlank()) this.imdbId = imdbId
-            limit = 60
-        }.providerResults(cancelOnComplete = true).toList()
+        // Collect providers independently and retain partial successes. A single
+        // slow indexer must never hold the whole search open for minutes.
+        val providerResults = mutableListOf<ProviderResult>()
+        val providerSearchTimedOut = withTimeoutOrNull(30_000) {
+            search.search {
+                content = query
+                category = if (mediaType == "tv") Category.TV else Category.MOVIES
+                if (tmdbId != null) this.tmdbId = tmdbId
+                if (!imdbId.isNullOrBlank()) this.imdbId = imdbId
+                limit = 60
+            }.providerResults(cancelOnComplete = false).collect { providerResults += it }
+            false
+        } ?: true
 
         val successfulProviders = providerResults.filterIsInstance<ProviderResult.Success>()
         val providerErrors = providerResults.filterIsInstance<ProviderResult.Error>()
         val found = successfulProviders.flatMap { it.torrents }
         val unresolved = found.filterNot { it.isResolved }
         val resolution = if (unresolved.isNotEmpty()) {
-            runCatching { search.resolve(unresolved) }.getOrNull()
+            withTimeoutOrNull(12_000) { runCatching { search.resolve(unresolved) }.getOrNull() }
         } else null
         val all = (found.filter { it.isResolved } + resolution?.resolved.orEmpty())
             .distinctBy { it.hash?.takeIf(String::isNotBlank) ?: it.magnetUrl ?: (it.provider + it.title) }
@@ -129,19 +170,21 @@ internal class NativeTorrentDiscoveryRepository {
                     "$name: ${reason?.take(100)?.ifBlank { "request failed" } ?: "request failed"}"
                 }
             when {
+                providerResults.isEmpty() && providerSearchTimedOut ->
+                    "Download search timed out before any provider returned. Check your connection and try again."
                 providerResults.isEmpty() ->
-                    "No search providers were available for this title type."
+                    "No search providers returned a response for this title type."
                 successfulProviders.isEmpty() ->
-                    "Search providers could not be reached. Check your connection and try again." +
+                    "The search providers could not be reached. Check your connection and try again." +
                         if (failures.isNotBlank()) " $failures" else ""
                 found.isEmpty() ->
-                    "The providers responded, but returned no releases for this title." +
+                    "Reachable providers returned no releases. Other providers were unavailable or timed out." +
                         if (failures.isNotBlank()) " $failures" else ""
                 withMagnet.isEmpty() ->
-                    "Found ${found.size} possible results, but none supplied a usable download link." +
+                    "Found ${found.size} possible results, but none supplied a usable torrent link." +
                         if (failures.isNotBlank()) " $failures" else ""
                 matched.isEmpty() ->
-                    "Found ${withMagnet.size} releases, but none matched this title" +
+                    "Found ${withMagnet.size} releases, but their titles did not match this selection" +
                         (if (mediaType == "tv" && season != null) " and selected season." else ".") +
                         (if (failures.isNotBlank()) " $failures" else "")
                 else ->
@@ -196,5 +239,6 @@ internal class NativeTorrentDiscoveryRepository {
 
     fun close() {
         search.dispose()
+        http.close()
     }
 }
