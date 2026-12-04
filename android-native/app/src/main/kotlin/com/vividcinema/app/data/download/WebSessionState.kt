@@ -8,8 +8,9 @@ class WebSessionState {
         private set
 
     fun update(token: String?, profile: String?) {
-        idToken = token?.takeIf { it.length in 20..8192 }
-        profileId = profile?.takeIf { PROFILE_ID.matches(it) }
+        val acceptedToken = token?.takeIf { it.length in 20..8192 }
+        idToken = acceptedToken
+        profileId = if (acceptedToken == null) null else profile?.takeIf { PROFILE_ID.matches(it) }
     }
 
     fun clear() {
