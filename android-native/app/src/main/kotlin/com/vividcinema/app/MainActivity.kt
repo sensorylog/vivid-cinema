@@ -1,5 +1,6 @@
 package com.vividcinema.app
 
+import android.app.AlertDialog
 import android.graphics.Color as AndroidColor
 import android.os.Build
 import android.os.Bundle
@@ -11,10 +12,12 @@ import com.vividcinema.app.BuildConfig
 import com.vividcinema.app.data.auth.FirebaseBootstrap
 import com.vividcinema.app.data.download.NativeDownloadRepository
 import com.vividcinema.app.data.download.WebSessionState
+import com.vividcinema.app.data.update.AndroidAppUpdater
 import com.vividcinema.app.ui.HybridVividApp
 import com.vividcinema.app.ui.VividNativeTheme
 
 class MainActivity : ComponentActivity() {
+    private var appUpdater: AndroidAppUpdater? = null
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -31,6 +34,8 @@ class MainActivity : ComponentActivity() {
             isAppearanceLightStatusBars = false
             isAppearanceLightNavigationBars = false
         }
+
+        appUpdater = AndroidAppUpdater(this)
 
         val firebaseRuntime = FirebaseBootstrap.initialize(applicationContext)
         val webSession = WebSessionState()
@@ -50,5 +55,25 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+
+        // Check quietly at launch; users only see a prompt when a newer release exists.
+        window.decorView.postDelayed({
+            appUpdater?.checkForUpdate { update ->
+                if (!isFinishing && !isDestroyed) {
+                    AlertDialog.Builder(this)
+                        .setTitle("Vivid Cinema update")
+                        .setMessage("Version ${update.versionName} is ready. Update now to get the latest improvements.")
+                        .setNegativeButton("Later", null)
+                        .setPositiveButton("Update") { _, _ -> appUpdater?.downloadAndInstall(update) }
+                        .show()
+                }
+            }
+        }, 1200L)
+    }
+
+    override fun onDestroy() {
+        appUpdater?.dispose()
+        appUpdater = null
+        super.onDestroy()
     }
 }
