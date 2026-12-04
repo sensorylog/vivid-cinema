@@ -260,18 +260,18 @@ private class LocalTorrentFixtureServer(private val contentRoot: File) : AutoClo
                         start = match.groupValues[1].toIntOrNull() ?: 0
                         end = match.groupValues[2].takeIf { it.isNotBlank() }?.toIntOrNull() ?: body.lastIndex
                         if (start >= body.size) {
-                            output.write("HTTP/1.1 416 Range Not Satisfiable\\r\\nContent-Range: bytes */${body.size}\\r\\nContent-Length: 0\\r\\nConnection: close\\r\\n\\r\\n".toByteArray(StandardCharsets.US_ASCII))
+                            output.write("HTTP/1.1 416 Range Not Satisfiable\r\nContent-Range: bytes */${body.size}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray(StandardCharsets.US_ASCII))
                             output.flush()
                             return
                         }
                         end = end.coerceAtMost(body.lastIndex)
                         status = "206 Partial Content"
-                        contentRange = "Content-Range: bytes $start-$end/${body.size}\\r\\n"
+                        contentRange = "Content-Range: bytes $start-$end/${body.size}\r\n"
                     }
                 }
                 val length = (end - start + 1).coerceAtLeast(0)
                 val contentType = if (path == "/fixture.torrent") "application/x-bittorrent" else "application/octet-stream"
-                val responseHeaders = "HTTP/1.1 $status\\r\\nContent-Type: $contentType\\r\\nContent-Length: $length\\r\\nAccept-Ranges: bytes\\r\\n${contentRange}Connection: close\\r\\n\\r\\n"
+                val responseHeaders = "HTTP/1.1 $status\r\nContent-Type: $contentType\r\nContent-Length: $length\r\nAccept-Ranges: bytes\r\n${contentRange}Connection: close\r\n\r\n"
                 output.write(responseHeaders.toByteArray(StandardCharsets.US_ASCII))
                 if (method != "HEAD" && length > 0) output.write(body, start, length)
                 output.flush()
