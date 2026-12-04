@@ -40,7 +40,7 @@ import javax.crypto.spec.GCMParameterSpec
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.coroutineContext
 
-data class AuthorizedDownloadSource(
+internal data class AuthorizedDownloadSource(
     val contentId: String, val title: String, val fileName: String, val url: String,
     val allowedHosts: Set<String>, val explicitlyAuthorizedForOffline: Boolean,
     val expiresAtEpochMs: Long? = null, val expectedSha256: String? = null,
@@ -218,7 +218,7 @@ class NativeDownloadRepository(
         ContextCompat.startForegroundService(context, intent)
     }
 
-    suspend fun enqueue(source: AuthorizedDownloadSource): String {
+    private suspend fun enqueue(source: AuthorizedDownloadSource): String {
         require(source.explicitlyAuthorizedForOffline && !source.authorizationGrant.isNullOrBlank() &&
             source.authorizationExpiresAtEpochMs > System.currentTimeMillis()) {
             "A current server-verified offline permission is required."
