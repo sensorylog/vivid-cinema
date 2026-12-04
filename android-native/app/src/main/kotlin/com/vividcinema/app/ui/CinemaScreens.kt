@@ -105,9 +105,9 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
             try {
                 val grant = downloads.authorizeOffline(contentId, profile.id, releaseId)
                 when (grant.sourceType) {
-                    "magnet" -> downloads.enqueueAuthorizedTorrent(grant)
-                    "https" -> downloads.enqueueAuthorizedFile(grant)
-                    "hls", "dash" -> downloads.enqueueAuthorizedAdaptive(grant)
+                    "magnet" -> downloads.enqueueAuthorizedTorrent(grant, displayTitle)
+                    "https" -> downloads.enqueueAuthorizedFile(grant, displayTitle)
+                    "hls", "dash" -> downloads.enqueueAuthorizedAdaptive(grant, displayTitle)
                     else -> error("This provider's download format is not supported.")
                 }
                 downloadNotice = "$displayTitle added to My Downloads."
