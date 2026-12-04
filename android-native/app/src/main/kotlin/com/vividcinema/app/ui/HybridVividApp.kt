@@ -454,6 +454,30 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
     overlay.addEventListener("click", function (event) { if (event.target === overlay) overlay.remove(); });
     document.body.appendChild(overlay);
   };
+  var openDownloadSearch = function (detail) {
+    var old = document.getElementById("vivid-native-release-picker");
+    if (old) old.remove();
+    var overlay = document.createElement("div");
+    overlay.id = "vivid-native-release-picker";
+    overlay.style.cssText = "position:fixed;inset:0;z-index:2147483646;background:rgba(3,5,9,.76);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:18px";
+    var panel = document.createElement("section");
+    panel.style.cssText = "width:min(100%,420px);border-radius:24px;background:linear-gradient(155deg,#20242b,#111318);color:#fff;padding:22px;border:1px solid rgba(199,255,85,.3);box-shadow:0 24px 80px #000b;font:14px system-ui";
+    var eyebrow = document.createElement("div"); eyebrow.textContent = "VIVID OFFLINE"; eyebrow.style.cssText = "font-size:10px;letter-spacing:2px;font-weight:800;color:#c7ff55;margin-bottom:10px";
+    var heading = document.createElement("h2"); heading.textContent = "Download"; heading.style.cssText = "font-size:22px;margin:0 0 7px";
+    var title = document.createElement("p"); title.textContent = detail.displayTitle; title.style.cssText = "color:#aeb4bf;margin:0 0 14px";
+    var hint = document.createElement("p"); hint.textContent = "Search for available links, then choose the quality you want."; hint.style.cssText = "color:#c5cad2;line-height:1.5;margin:0 0 20px";
+    var search = document.createElement("button"); search.type = "button"; search.textContent = "Search available links"; search.style.cssText = "width:100%;padding:14px;border:0;border-radius:15px;background:#c7ff55;color:#111318;font:750 15px system-ui";
+    search.addEventListener("click", function () {
+      search.disabled = true; search.textContent = "Searching…"; search.style.opacity = ".7";
+      var requestId = request("listReleases", {contentId:detail.contentId, displayTitle:detail.searchTitle || detail.displayTitle});
+      pending.set(requestId, detail);
+      hint.textContent = "Searching available qualities. This may take a moment…";
+    });
+    var close = document.createElement("button"); close.type = "button"; close.textContent = "Close"; close.style.cssText = "width:100%;padding:12px;margin-top:7px;border:0;background:transparent;color:#aeb4bf;font:600 14px system-ui"; close.addEventListener("click", function () { overlay.remove(); });
+    panel.append(eyebrow, heading, title, hint, search, close); overlay.appendChild(panel);
+    overlay.addEventListener("click", function (event) { if (event.target === overlay) overlay.remove(); });
+    document.body.appendChild(overlay);
+  };
   window.VividNative.onmessage = function (event) {
     var message = event.data || {};
     if (typeof message === "string") {
@@ -545,30 +569,6 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
       button.textContent = label;
       button.addEventListener("click", action);
       parent.appendChild(button);
-    };
-    var openDownloadSearch = function (detail) {
-      var old = document.getElementById("vivid-native-release-picker");
-      if (old) old.remove();
-      var overlay = document.createElement("div");
-      overlay.id = "vivid-native-release-picker";
-      overlay.style.cssText = "position:fixed;inset:0;z-index:2147483646;background:rgba(3,5,9,.76);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:18px";
-      var panel = document.createElement("section");
-      panel.style.cssText = "width:min(100%,420px);border-radius:24px;background:linear-gradient(155deg,#20242b,#111318);color:#fff;padding:22px;border:1px solid rgba(199,255,85,.3);box-shadow:0 24px 80px #000b;font:14px system-ui";
-      var eyebrow = document.createElement("div"); eyebrow.textContent = "VIVID OFFLINE"; eyebrow.style.cssText = "font-size:10px;letter-spacing:2px;font-weight:800;color:#c7ff55;margin-bottom:10px";
-      var heading = document.createElement("h2"); heading.textContent = "Download"; heading.style.cssText = "font-size:22px;margin:0 0 7px";
-      var title = document.createElement("p"); title.textContent = detail.displayTitle; title.style.cssText = "color:#aeb4bf;margin:0 0 14px";
-      var hint = document.createElement("p"); hint.textContent = "Search for available links, then choose the quality you want."; hint.style.cssText = "color:#c5cad2;line-height:1.5;margin:0 0 20px";
-      var search = document.createElement("button"); search.type = "button"; search.textContent = "Search available links"; search.style.cssText = "width:100%;padding:14px;border:0;border-radius:15px;background:#c7ff55;color:#111318;font:750 15px system-ui";
-      search.addEventListener("click", function () {
-        search.disabled = true; search.textContent = "Searching…"; search.style.opacity = ".7";
-        var requestId = request("listReleases", {contentId:detail.contentId, displayTitle:detail.searchTitle || detail.displayTitle});
-        pending.set(requestId, detail);
-        hint.textContent = "Searching available qualities. This may take a moment…";
-      });
-      var close = document.createElement("button"); close.type = "button"; close.textContent = "Close"; close.style.cssText = "width:100%;padding:12px;margin-top:7px;border:0;background:transparent;color:#aeb4bf;font:600 14px system-ui"; close.addEventListener("click", function () { overlay.remove(); });
-      panel.append(eyebrow, heading, title, hint, search, close); overlay.appendChild(panel);
-      overlay.addEventListener("click", function (event) { if (event.target === overlay) overlay.remove(); });
-      document.body.appendChild(overlay);
     };
     var download = function (contentId, displayTitle, searchTitle) {
       if (!currentProfile) { notify("Sign in and choose a profile to download."); return; }
