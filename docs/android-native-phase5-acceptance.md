@@ -52,7 +52,7 @@ Phase 5 is the final integration and operational gate, not a substitute for miss
 ## Current known blockers / limits
 
 - Latest integrated branch CI is still running; the last completed emulator run failed before instrumentation because Linux hardware acceleration was disabled. The workflow now enables hardware acceleration and adds JUnit grant-expiry plus Android instrumentation coverage. Wait for the latest head to finish before claiming CI acceptance.
-- The provider authorization endpoint and release schema are implemented, but no licensed commercial movie/TV provider catalogue is populated. The app correctly shows no offline release choices until trusted provider/admin records exist. No public-index scraping or iframe URL extraction is used.
+- Torrent release discovery is device-local and user-initiated; it does not wait for a Vivid account, profile, or server-side catalogue. It queries the configured search providers and reports provider/network failures separately from a genuine empty result. Physical-device checks must still verify real search availability and a seeded fixture transfer.
 - No real seeded payload transfer or HLS/DASH VOD fixture transfer has yet been demonstrated. Instrumentation smoke/recovery tests are not substitutes for an actual payload transfer.
 - No physical ARM64 device test has been run. The APK includes ARM64/ARMv7/x86_64 native artifacts; packaging is not runtime validation.
 - Firebase Android registrations, Google OAuth client ID, App Check Play Integrity/debug registration, Cloudflare service-account secret, and Paystack config must be set in their respective consoles/secrets for live backend flows. No secrets are committed.
