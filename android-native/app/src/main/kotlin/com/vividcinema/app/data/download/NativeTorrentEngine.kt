@@ -497,13 +497,13 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                     """(?i)(?:s0?${season}e0?${episode}|${season}x0?${episode}|episode[ ._-]*0?${episode}\b)"""
                 )
                 val animeEpisodePattern = Regex(
-                    """(?i)(?:^|[/ ._-])0?${episode}(?:[ ._-]|\\(|$)"""
+                    """(?i)(?:^|[/ ._-])0?${episode}(?:[ ._-]|\(|$)"""
                 )
                 val seasonLabelPattern = Regex(
-                    """(?i)(?:s0?${season}\\b|season[ ._-]*0?${season}\\b|${season}(?:st|nd|rd|th)[ ._-]*season)"""
+                    """(?i)(?:s0?${season}\b|season[ ._-]*0?${season}\b|${season}(?:st|nd|rd|th)[ ._-]*season)"""
                 )
                 val matchingEpisodeFiles = videoIndices.filter { index ->
-                    val filePath = storage.fileName(index).replace('\\\\', '/')
+                    val filePath = storage.fileName(index).replace('\\', '/')
                     episodePattern.containsMatchIn(filePath) ||
                         (animeEpisodePattern.containsMatchIn(filePath) &&
                             (season == 1 || seasonLabelPattern.containsMatchIn(filePath)))
@@ -512,10 +512,10 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                     .ifEmpty { videoIndices.toSet() }
             } else if (season != null) {
                 val seasonPattern = Regex(
-                    """(?i)(?:s0?${season}e\\d{1,2}|${season}x\\d{1,2}|season[ ._-]*0?${season}\\b|${season}(?:st|nd|rd|th)[ ._-]*season)"""
+                    """(?i)(?:s0?${season}e\d{1,2}|${season}x\d{1,2}|season[ ._-]*0?${season}\b|${season}(?:st|nd|rd|th)[ ._-]*season)"""
                 )
                 val matchingSeasonFiles = videoIndices.filter { index ->
-                    seasonPattern.containsMatchIn(storage.fileName(index).replace('\\\\', '/'))
+                    seasonPattern.containsMatchIn(storage.fileName(index).replace('\\', '/'))
                 }
                 (matchingSeasonFiles.takeIf { it.isNotEmpty() } ?: videoIndices).toSet()
             } else {
