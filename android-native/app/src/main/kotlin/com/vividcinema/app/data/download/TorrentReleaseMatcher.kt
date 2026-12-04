@@ -30,8 +30,12 @@ internal fun matchesNativeTorrentRelease(
     episode: Int? = null
 ): Boolean {
     if (title.isBlank() || resultTitle.isBlank() || NON_FEATURE_MARKERS.containsMatchIn(resultTitle)) return false
-    val titleTokens = releaseWords(title)
-    val releaseTokens = releaseWords(resultTitle)
+    // Leading articles are inconsistently retained by indexers (for example,
+    // "The Odyssey" may be indexed as either "The Odyssey" or "Odyssey").
+    // Ignore articles on both sides before requiring an exact title-token run.
+    val articles = setOf("the", "a", "an")
+    val titleTokens = releaseWords(title).filterNot { it in articles }
+    val releaseTokens = releaseWords(resultTitle).filterNot { it in articles }
     if (titleTokens.isEmpty() || titleTokens.size > releaseTokens.size) return false
     val titleStart = (0..(releaseTokens.size - titleTokens.size)).firstOrNull { index ->
         titleTokens.indices.all { offset -> releaseTokens[index + offset] == titleTokens[offset] }
