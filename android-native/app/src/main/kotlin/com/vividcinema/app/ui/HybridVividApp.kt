@@ -110,7 +110,10 @@ fun HybridVividApp(
                 )
             }
         } else {
-            Box(Modifier.fillMaxSize()) {
+            // The Activity draws edge-to-edge. Give the WebView the same safe
+            // viewport the website receives in a normal browser, so fixed panels
+            // and the player are measured inside the visible content area.
+            Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeContent)) {
                 AndroidView(
                     modifier = Modifier.fillMaxSize(),
                     factory = { context ->
@@ -365,7 +368,7 @@ fun HybridVividApp(
                 )
 
                 if (showDownloads.value && profileId.value != null) {
-                    Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeContent)) {
+                    Box(Modifier.fillMaxSize()) {
                         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                             NativeDownloadsScreen(downloads, profileId.value!!) { uri, title ->
                                 offline.value = Triple(uri, title, profileId.value!!)
@@ -391,18 +394,8 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
 (function () {
   if (window.__vividNativeBridgeInjected || !window.VividNative || typeof window.VividNative.postMessage !== "function") return;
   window.__vividNativeBridgeInjected = true;
-  // Mark the live website as running inside the native Android shell and load
-  // the native-only responsive panel/navigation polish from the same site origin.
-  document.documentElement.classList.add("vivid-native-app");
-  // Also set the app-local flag after navigation as a fallback for older WebViews.
+  // Keep the live website's own styles and page layout unchanged in Android.
   try { localStorage.setItem("vivid:onboarding:shown:v1", "1"); } catch (_) {}
-  if (!document.querySelector('link[data-vivid-android-native-styles]')) {
-    var nativeStyles = document.createElement("link");
-    nativeStyles.rel = "stylesheet";
-    nativeStyles.href = "/styles/vivid-native-app.css?v=android-native-1";
-    nativeStyles.dataset.vividAndroidNativeStyles = "true";
-    document.head.appendChild(nativeStyles);
-  }
   if (!window.vividDownloads) window.vividDownloads = {};
   window.vividDownloads.available = true;
   // Preserve the website's overlay DOM, CSS, and positioning. Reparenting
@@ -410,6 +403,7 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
   var pending = new Map();
   var sequence = 0;
   var currentProfile = null;
+  var sessionSyncSequence = 0;
   var pendingTitleDownload = window.__vividNativePendingDownload || null;
   var send = function (payload) { window.VividNative.postMessage(JSON.stringify(payload)); };
   var notify = function (message) {
@@ -541,6 +535,10 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
     }
   };
   var syncSession = async function (user) {
+    // The website's profile gate restores the server-issued profile custom token.
+    // Never publish the earlier account-only token to the native download bridge.
+    if (window.vividProfileGateReady !== true) return;
+    var syncId = ++sessionSyncSequence;
     try {
       if (!user || user.isAnonymous) {
         currentProfile = null;
@@ -553,13 +551,18 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
         return;
       }
       var result = await user.getIdTokenResult();
+      if (syncId !== sessionSyncSequence || window.vividProfileGateReady !== true) return;
       var claims = result.claims || {};
-      var profile = typeof claims.profileId === "string" && typeof claims.profileSessionId === "string" ? claims.profileId : "";
+      var profile = typeof claims.profileId === "string" &&
+        typeof claims.profileSessionId === "string" &&
+        claims.profileSessionId ? claims.profileId : "";
       var token = await user.getIdToken();
+      if (syncId !== sessionSyncSequence || window.vividProfileGateReady !== true) return;
       currentProfile = profile || null;
       send({type:"session", idToken:token, profileId:profile});
-      openPendingTitleDownload();
+      if (currentProfile) openPendingTitleDownload();
     } catch (error) {
+      if (syncId !== sessionSyncSequence) return;
       currentProfile = null;
       send({type:"session", idToken:"", profileId:""});
       if (pendingTitleDownload) notify("Your Vivid profile could not be verified. Please try again.");
@@ -591,8 +594,18 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
   ]).then(function (modules) {
     var auth = modules[0].auth;
     var authSdk = modules[2];
-    auth.authStateReady().then(function () { syncSession(auth.currentUser); });
-    authSdk.onIdTokenChanged(auth, syncSession);
+    // Wait until the website has completed restoreProfileSession and profile validation.
+    // If the gate already completed before this bridge was injected, sync immediately.
+    if (window.vividProfileGateReady === true) {
+      syncSession(auth.currentUser);
+    } else {
+      window.addEventListener("vivid:profile-gate-ready", function () {
+        syncSession(auth.currentUser);
+      }, { once:true });
+    }
+    authSdk.onIdTokenChanged(auth, function (user) {
+      if (window.vividProfileGateReady === true) syncSession(user);
+    });
     window.addEventListener("vivid:native-google-token", async function (event) {
       try {
         var credential = authSdk.GoogleAuthProvider.credential(event.detail.idToken);
