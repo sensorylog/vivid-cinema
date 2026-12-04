@@ -60,10 +60,10 @@ private const val NATIVE_EARLY_DOWNLOAD_GUARD = """
     event.stopImmediatePropagation();
     var params = new URLSearchParams(location.search);
     var id = params.get("id");
-    if (!id || !/^\\d+$/.test(id)) return;
+    if (!id || !/^\d+$/.test(id)) return;
     var type = params.get("type") === "tv" ? "tv" : "movie";
     var heading = document.querySelector("h1");
-    var title = heading ? heading.textContent.trim() : document.title.replace(/\\s*[·|—].*$/, "");
+    var title = heading ? heading.textContent.trim() : document.title.replace(/\s*[·|—].*$/, "");
     window.__vividNativePendingDownload = {contentId:type + ":" + id, displayTitle:title || "Vivid Cinema title", searchTitle:title || "Vivid Cinema title"};
     if (typeof window.__vividNativeHandlePendingDownload === "function") window.__vividNativeHandlePendingDownload();
   }, true);
@@ -528,10 +528,10 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
   window.__vividNativeOpenCurrentTitleDownload = function () {
     var params = new URLSearchParams(location.search);
     var id = params.get("id");
-    if (!id || !/^\\d+$/.test(id)) return;
+    if (!id || !/^\d+$/.test(id)) return;
     var type = params.get("type") === "tv" ? "tv" : "movie";
     var heading = document.querySelector("h1");
-    var displayTitle = heading ? heading.textContent.trim() : document.title.replace(/\\s*[·|—].*$/, "");
+    var displayTitle = heading ? heading.textContent.trim() : document.title.replace(/\s*[·|—].*$/, "");
     try { sessionStorage.removeItem("vivid:pending-desktop-download"); } catch (_) {}
     pendingTitleDownload = {contentId:type + ":" + id, displayTitle:displayTitle || "Vivid Cinema title", searchTitle:displayTitle || "Vivid Cinema title"};
     window.__vividNativePendingDownload = pendingTitleDownload;
