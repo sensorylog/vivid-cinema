@@ -54,6 +54,31 @@ class TorrentReleaseMatcherTest {
     }
 
     @Test
+    fun movieMatcherHandlesIndexersThatDropLeadingArticles() {
+        assertTrue(
+            matchesNativeTorrentRelease(
+                title = "The Odyssey",
+                mediaType = "movie",
+                resultTitle = "Odyssey.2026.1080p.WEB-DL"
+            )
+        )
+        assertTrue(
+            matchesNativeTorrentRelease(
+                title = "The Odyssey",
+                mediaType = "movie",
+                resultTitle = "The.Odyssey.2026.2160p.WEB-DL"
+            )
+        )
+        assertTrue(
+            matchesNativeTorrentRelease(
+                title = "A Man Called Otto",
+                mediaType = "movie",
+                resultTitle = "Man.Called.Otto.2022.1080p.BluRay"
+            )
+        )
+    }
+
+    @Test
     fun unrelatedAndPromotionalResultsAreRejected() {
         assertFalse(
             matchesNativeTorrentRelease(
