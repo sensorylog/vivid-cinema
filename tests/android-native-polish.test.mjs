@@ -9,7 +9,7 @@ import { resolveAndroidBackAction } from "../scripts/android-navigation.js";
 import { getCloudflareApiUrl } from "../scripts/cloudflare-api.js";
 import { applyPerformanceProfile, isLegacyPerformanceDevice } from "../scripts/performance-profile.js";
 
-const [builder, nativeCss, shellCss, capacitorConfig, nativeConfigurator, appShell, nativeNavigation, nativeWebChrome, nativeHybrid] = await Promise.all([
+const [builder, nativeCss, shellCss, capacitorConfig, nativeConfigurator, appShell, nativeNavigation, nativeWebChrome, nativeHybrid, torrentEngine, torrentJobService] = await Promise.all([
   readFile(new URL("../automation/build-static-dist.mjs", import.meta.url), "utf8"),
   readFile(new URL("../styles/vivid-native-app.css", import.meta.url), "utf8"),
   readFile(new URL("../styles/vivid-shell.css", import.meta.url), "utf8"),
@@ -17,7 +17,9 @@ const [builder, nativeCss, shellCss, capacitorConfig, nativeConfigurator, appShe
   readFile(new URL("../automation/configure-android-native-project.mjs", import.meta.url), "utf8"),
   readFile(new URL("../scripts/app-shell.js", import.meta.url), "utf8"),
   readFile(new URL("../native/android/VividNavigationPlugin.java", import.meta.url), "utf8"),
-  readFile(new URL("../native/android/VividWebChromeClient.java", import.meta.url), "utf8")
+  readFile(new URL("../native/android/VividWebChromeClient.java", import.meta.url), "utf8"),
+  readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/data/download/NativeTorrentEngine.kt", import.meta.url), "utf8"),
+  readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/data/download/NativeTorrentTransferJobService.kt", import.meta.url), "utf8")
 ]);
 
 test("native-only styling is injected into the generated bundle, not source HTML", () => {
@@ -53,6 +55,22 @@ test("Android WebView preserves website-owned temporary window geometry", () => 
     "More menu must retain the website's own responsive geometry");
   assert.doesNotMatch(nativeHybrid, /\.vivid-release-popover\{box-sizing/,
     "notification/release popovers must retain website sizing rules");
+});
+
+test("torrent recovery does not re-add live handles and system-stopped UIDT jobs remain resumable", () => {
+  assert.doesNotMatch(torrentEngine, /if\s*\(restored\)\s*return/,
+    "restore must reconcile again when Android reschedules a transfer job");
+  assert.match(torrentEngine, /it\.handle == null \|\| !it\.handle!!\.isValid/,
+    "restore must only reattach transfers without a live libtorrent handle");
+  assert.match(torrentEngine, /record\.handle = handle/,
+    "the engine must retain the handle returned by session.download");
+  assert.match(torrentEngine, /fun pauseAllForSystemStop\(\)/);
+  assert.match(torrentEngine, /record\.status = "queued"/,
+    "system interruptions must preserve a retryable queued state");
+  assert.match(torrentJobService, /params\.stopReason == JobParameters\.STOP_REASON_USER/);
+  assert.match(torrentJobService, /engine\.pauseAllForSystemStop\(\)/);
+  assert.match(torrentJobService, /return !userStopped/,
+    "user cancellation stays paused while system interruptions are retried");
 });
 
 test("Android mobile navigation uses five accessible primary tabs and a secondary More menu", () => {
