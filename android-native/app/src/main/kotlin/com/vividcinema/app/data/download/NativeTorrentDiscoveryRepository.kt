@@ -30,7 +30,7 @@ internal class NativeTorrentDiscoveryRepository(context: Context) {
         profileId: String,
         displayTitle: String
     ): List<OfflineReleaseOption> = withContext(Dispatchers.IO) {
-        require(profileId.isNotBlank()) { "Sign in and choose a Vivid profile before downloading." }
+        require(profileId.isNotBlank()) { "The local download session is unavailable. Please try again." }
         require(displayTitle.isNotBlank()) { "This title could not be identified." }
         val parts = contentId.split(":")
         require(parts.size >= 2 && parts[0] in setOf("movie", "tv") && parts[1].toLongOrNull() != null) {
