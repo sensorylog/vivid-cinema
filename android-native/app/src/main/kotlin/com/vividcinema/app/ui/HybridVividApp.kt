@@ -422,14 +422,49 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
   window.vividDownloads.available = true;
   // Keep Android page panels inside the visible WebView viewport and suppress
   // the first-entry taste picker only in the native app.
-  var moveNativeOverlaysToBody = function () {
-    ["release-alert-popover", "vivid-more-menu", "vivid-search-dialog", "trailer-modal"].forEach(function (id) {
+  // WebView pages can have transformed/glass ancestors that turn fixed panels
+  // into page-positioned cards. Portal every transient panel to <html>, outside
+  // the scrolling page, and pin its geometry explicitly for Android.
+  var portalNativeOverlays = function () {
+    var root = document.documentElement;
+    ["release-alert-popover", "vivid-more-menu", "vivid-search-dialog", "trailer-modal",
+     "vivid-search-window", "vivid-native-release-picker"].forEach(function (id) {
       var panel = document.getElementById(id);
-      if (panel && panel.parentElement !== document.body) document.body.appendChild(panel);
+      if (!panel) return;
+      if (panel.parentElement !== root) root.appendChild(panel);
+      if (id === "release-alert-popover") {
+        panel.style.setProperty("position", "fixed", "important");
+        panel.style.setProperty("left", "12px", "important");
+        panel.style.setProperty("right", "12px", "important");
+        panel.style.setProperty("top", "auto", "important");
+        panel.style.setProperty("bottom", "calc(88px + env(safe-area-inset-bottom, 0px))", "important");
+        panel.style.setProperty("width", "auto", "important");
+        panel.style.setProperty("max-width", "none", "important");
+        panel.style.setProperty("max-height", "calc(100dvh - 112px - env(safe-area-inset-top, 0px))", "important");
+        panel.style.setProperty("overflow", "auto", "important");
+        panel.style.setProperty("z-index", "2147483001", "important");
+      } else if (id === "vivid-more-menu") {
+        panel.style.setProperty("position", "fixed", "important");
+        panel.style.setProperty("left", "auto", "important");
+        panel.style.setProperty("right", "12px", "important");
+        panel.style.setProperty("bottom", "calc(88px + env(safe-area-inset-bottom, 0px))", "important");
+        panel.style.setProperty("top", "auto", "important");
+        panel.style.setProperty("width", "min(500px, calc(100vw - 24px))", "important");
+        panel.style.setProperty("max-height", "calc(100dvh - 120px - env(safe-area-inset-top, 0px))", "important");
+        panel.style.setProperty("overflow", "auto", "important");
+        panel.style.setProperty("z-index", "2147483002", "important");
+      } else {
+        panel.style.setProperty("position", "fixed", "important");
+        panel.style.setProperty("inset", "0", "important");
+        panel.style.setProperty("width", "100vw", "important");
+        panel.style.setProperty("height", "100dvh", "important");
+        panel.style.setProperty("max-height", "100dvh", "important");
+        panel.style.setProperty("z-index", "2147483005", "important");
+      }
     });
   };
-  moveNativeOverlaysToBody();
-  new MutationObserver(moveNativeOverlaysToBody).observe(document.documentElement, {childList:true, subtree:true});
+  portalNativeOverlays();
+  new MutationObserver(portalNativeOverlays).observe(document.documentElement, {childList:true, subtree:true});
   if (!document.getElementById("vivid-android-panel-fixes")) {
     var nativePanelFixes = document.createElement("style");
     nativePanelFixes.id = "vivid-android-panel-fixes";
@@ -448,7 +483,7 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
     node.id = "vivid-native-notice";
     node.textContent = message;
     node.style.cssText = "position:fixed;z-index:2147483647;left:16px;right:16px;bottom:76px;padding:13px 16px;border-radius:14px;background:#171a20;color:#fff;border:1px solid #c7ff55;font:500 14px system-ui;box-shadow:0 8px 30px #0008";
-    document.body.appendChild(node);
+    document.documentElement.appendChild(node);
     window.setTimeout(function () { node.remove(); }, 4200);
   };
   var request = function (type, detail) {
@@ -497,7 +532,7 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
     panel.appendChild(close);
     overlay.appendChild(panel);
     overlay.addEventListener("click", function (event) { if (event.target === overlay) overlay.remove(); });
-    document.body.appendChild(overlay);
+    document.documentElement.appendChild(overlay);
   };
   var openDownloadSearch = function (detail) {
     var old = document.getElementById("vivid-native-release-picker");
