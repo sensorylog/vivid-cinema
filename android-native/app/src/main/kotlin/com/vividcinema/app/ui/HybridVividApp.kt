@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -75,6 +76,7 @@ fun HybridVividApp(
     val route = remember(activity) {
         mutableStateOf(if (guestPreferences.getBoolean("guest_entered", false)) "home.html" else null)
     }
+    val webViewGeneration = remember(activity) { mutableStateOf(0) }
     val showDownloads = remember { mutableStateOf(false) }
     val offline = remember { mutableStateOf<Triple<String, String, String>?>(null) }
     val profileId = remember { mutableStateOf(webSession.profileId ?: DEVICE_DOWNLOAD_OWNER) }
@@ -130,6 +132,7 @@ fun HybridVividApp(
             // at the full available content size so website fixed panels, dialogs and
             // players all share one viewport instead of receiving a second inset.
             Box(Modifier.fillMaxSize()) {
+                key(webViewGeneration.value) {
                 AndroidView(
                     modifier = Modifier.fillMaxSize(),
                     factory = { context ->
@@ -278,7 +281,23 @@ fun HybridVividApp(
                                     return true
                                 }
 
-                                override fun onPageFinished(view: WebView, url: String) {
+                                override fun onRenderProcessGone(
+                            view: WebView,
+                            detail: android.webkit.RenderProcessGoneDetail
+                        ): Boolean {
+                            // A Chromium renderer crash should not take down the native
+                            // Activity. Recreate only the WebView and restore the current route.
+                            if (webViewRef.value === view) {
+                                webViewRef.value = null
+                                pendingFileSelection.value?.onReceiveValue(null)
+                                pendingFileSelection.value = null
+                                fullscreenExit.value?.invoke()
+                                webViewGeneration.value += 1
+                            }
+                            return true
+                        }
+
+                        override fun onPageFinished(view: WebView, url: String) {
                                     super.onPageFinished(view, url)
                                     if (url.startsWith(VIVID_ORIGIN)) view.evaluateJavascript(NATIVE_WEB_BRIDGE_SCRIPT, null)
                                 }
@@ -386,6 +405,7 @@ fun HybridVividApp(
                         profileId.value = DEVICE_DOWNLOAD_OWNER
                     }
                 )
+                }
 
                 if (showDownloads.value && profileId.value != null) {
                     Box(Modifier.fillMaxSize()) {
