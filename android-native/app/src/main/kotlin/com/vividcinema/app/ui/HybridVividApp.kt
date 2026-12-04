@@ -437,23 +437,13 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
 (function () {
   if (window.__vividNativeBridgeInjected || !window.VividNative || typeof window.VividNative.postMessage !== "function") return;
   window.__vividNativeBridgeInjected = true;
-  // Keep the live website's own layout, but give every fixed panel the real
-  // WebView visual viewport. Android edge-to-edge can make vh/dvh stale or
-  // unexpectedly short, which clips otherwise-correct website dialogs.
-  document.documentElement.classList.add("vivid-android-webview");
-  // Android WebView can report a transiently tiny visualViewport during
-  // first paint/edge-to-edge inset negotiation. Never let that transient value
-  // collapse every fixed dialog in the app into a short strip.
+  // Measure the WebView's visible viewport for the native download picker only.
+  // Website-owned dialogs, notifications, achievements and menus already have
+  // their own tested responsive CSS; do not globally rewrite their geometry.
   var updateNativeViewport = function () {
-    var layoutHeight = Math.max(
-      window.innerHeight || 0,
-      document.documentElement.clientHeight || 0
-    );
+    var layoutHeight = Math.max(window.innerHeight || 0, document.documentElement.clientHeight || 0);
     var visualHeight = window.visualViewport && window.visualViewport.height
-      ? window.visualViewport.height
-      : 0;
-    // Use the visual viewport when the keyboard or system UI reduces the
-    // actually visible area. Ignore only implausibly tiny first-paint values.
+      ? window.visualViewport.height : 0;
     var height = layoutHeight || visualHeight;
     if (visualHeight > 0 && (layoutHeight === 0 || visualHeight >= layoutHeight * 0.45)) {
       height = Math.min(layoutHeight || visualHeight, visualHeight);
@@ -475,19 +465,10 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
     var viewportFixes = document.createElement("style");
     viewportFixes.id = "vivid-native-viewport-fixes";
     viewportFixes.textContent = [
-      ".vivid-download-modal,.vivid-search-dialog,.vivid-quick-actions-backdrop,.vivid-news-reader,.vivid-onboarding-modal,.vivid-trailer-modal{box-sizing:border-box!important;height:var(--vivid-native-viewport-height,100dvh)!important;min-height:var(--vivid-native-viewport-height,100dvh)!important;max-height:var(--vivid-native-viewport-height,100dvh)!important;}",
-      ".vivid-search-dialog,.vivid-quick-actions-backdrop,.vivid-news-reader,.vivid-onboarding-modal,.vivid-trailer-modal{position:fixed!important;inset:0!important;width:100vw!important;}",
-      ".vivid-download-modal{position:fixed!important;inset:0!important;width:100vw!important;display:grid!important;place-items:center!important;z-index:2147483000!important;}",
-      ".vivid-download-modal,.vivid-quick-actions-backdrop,.vivid-news-reader,.vivid-onboarding-modal,.vivid-trailer-modal{overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;padding-top:max(16px,env(safe-area-inset-top,0px))!important;padding-bottom:max(16px,env(safe-area-inset-bottom,0px))!important;}",
-      ".vivid-download-dialog{box-sizing:border-box!important;width:min(520px,calc(100vw - 32px))!important;min-width:0!important;min-height:0!important;height:auto!important;max-height:calc(var(--vivid-native-viewport-height,100dvh) - max(16px,env(safe-area-inset-top,0px)) - max(16px,env(safe-area-inset-bottom,0px)) - 24px)!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;margin:auto!important;}",
-      ".vivid-quick-actions-panel,.vivid-news-reader-panel,.vivid-onboarding-dialog,.vivid-trailer-dialog,.vivid-watch-player-dialog{box-sizing:border-box!important;min-width:0!important;min-height:0!important;height:auto!important;max-width:calc(100vw - 24px)!important;max-height:calc(var(--vivid-native-viewport-height,100dvh) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 32px)!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;}",
-      ".vivid-search-dialog{overflow:hidden!important;}.vivid-search-window{box-sizing:border-box!important;width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important;}.vivid-search-content{box-sizing:border-box!important;min-width:0!important;min-height:0!important;overflow-x:hidden!important;overflow-y:auto!important;}",
-      ".vivid-native-more-menu{box-sizing:border-box!important;max-height:calc(var(--vivid-native-viewport-height,100dvh) - 120px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;}",
-      ".vivid-release-popover{box-sizing:border-box!important;max-height:calc(var(--vivid-native-viewport-height,100dvh) - 80px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;}",
-      ".vivid-release-alert-list{min-height:0!important;max-height:none!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;}",
-      // Normalize every dialog surface, including older page-specific dialogs
-      // that were not in the original hand-maintained selector list.
-      "html.vivid-android-webview [role=dialog],html.vivid-android-webview dialog,html.vivid-android-webview .vivid-dialog,html.vivid-android-webview .modal-content,html.vivid-android-webview .vivid-modal-content{box-sizing:border-box!important;min-width:0!important;min-height:0!important;max-width:calc(100vw - 24px)!important;max-height:calc(var(--vivid-native-viewport-height,100dvh) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px)!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;}"
+      // These rules belong only to the release picker created by this bridge.
+      // All website-owned temporary windows keep their original CSS unchanged.
+      ".vivid-download-modal{box-sizing:border-box!important;position:fixed!important;inset:0!important;width:100vw!important;height:var(--vivid-native-viewport-height,100dvh)!important;max-height:var(--vivid-native-viewport-height,100dvh)!important;display:grid!important;place-items:center!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;padding:max(16px,env(safe-area-inset-top,0px)) 16px max(16px,env(safe-area-inset-bottom,0px))!important;z-index:2147483000!important;}",
+      ".vivid-download-dialog{box-sizing:border-box!important;width:min(520px,calc(100vw - 32px))!important;min-width:0!important;min-height:0!important;height:auto!important;max-height:calc(var(--vivid-native-viewport-height,100dvh) - max(16px,env(safe-area-inset-top,0px)) - max(16px,env(safe-area-inset-bottom,0px)) - 24px)!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;margin:auto!important;}"
     ].join("\\n");
     document.head.appendChild(viewportFixes);
   }
