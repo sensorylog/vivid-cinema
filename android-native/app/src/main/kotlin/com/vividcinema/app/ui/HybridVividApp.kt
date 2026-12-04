@@ -613,7 +613,6 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
       var titleName = titleHeading ? titleHeading.textContent.trim() : document.title.replace(/\s*[·|—].*$/, "");
       if (document.body.dataset.vividPage === "title" && id && /^\d+$/.test(id)) {
         var actions = document.querySelector(".vivid-title-library-actions");
-        addButton(actions, "↓ Download", function () { download(type + ":" + id, titleName, titleName); });
         var seasonSelect = document.getElementById("season-select");
         if (seasonSelect) {
           addButton(seasonSelect.closest(".vivid-section-heading"), "↓ Download season", function () {
