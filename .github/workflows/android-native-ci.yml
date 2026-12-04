@@ -6,6 +6,9 @@ on:
       - rebuild/android-native-v1
     paths:
       - "android-native/**"
+      - "scripts/title.js"
+      - "styles/vivid-native-app.css"
+      - "tests/title-download-flow.test.mjs"
       - "cloudflare/functions/**"
       - "tests/download-authorization.test.mjs"
       - "automation/build-cloudflare-functions.mjs"
