@@ -201,9 +201,10 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         require(source.magnetUri.startsWith("magnet:?", ignoreCase = true)) {
             "The authorized provider returned an unsupported transfer source."
         }
-        // Include the release identity: two quality/provider releases can legitimately
-        // point at the same magnet but must not overwrite one another's metadata.
-        val id = sha256(source.profileId + "|" + source.contentId + "|" + source.releaseId + "|" + source.magnetUri).take(32)
+        // libtorrent de-duplicates identical info-hashes inside one session. Keep the
+        // same profile/content/magnet identity so a second label for identical bytes
+        // reuses the existing transfer instead of creating an orphan record.
+        val id = sha256(source.profileId + "|" + source.contentId + "|" + source.magnetUri).take(32)
         synchronized(lock) {
             records[id]?.let { return id }
             val directory = File(root, id).canonicalFile
