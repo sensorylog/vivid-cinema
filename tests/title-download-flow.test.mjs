@@ -12,6 +12,7 @@ test("title download action opens the native Vivid Offline library", async () =>
   const page = await readFile(new URL("../my-downloads.html", import.meta.url), "utf8");
   const shell = await readFile(new URL("../scripts/app-shell.js", import.meta.url), "utf8");
   const hybrid = await readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/ui/HybridVividApp.kt", import.meta.url), "utf8");
+  const activity = await readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/MainActivity.kt", import.meta.url), "utf8");
   const nativeCss = await readFile(new URL("../styles/vivid-native-app.css", import.meta.url), "utf8");
   assert.match(script, /id="title-download"/);
   assert.match(script, /vivid:pending-desktop-download/);
@@ -71,7 +72,9 @@ test("title download action opens the native Vivid Offline library", async () =>
   assert.match(hybrid, /window\.vividProfileGateReady !== true/);
   assert.match(hybrid, /vivid:profile-gate-ready/);
   assert.match(hybrid, /sessionSyncSequence/);
-  assert.match(hybrid, /WindowInsets\.safeContent/);
+  assert.doesNotMatch(hybrid, /WindowInsets\.safeContent|windowInsetsPadding/);
+  assert.match(activity, /setDecorFitsSystemWindows\(window, true\)/);
+  assert.match(hybrid, /AndroidView\([\s\S]*?modifier = Modifier\.fillMaxSize\(\)/);
   assert.match(hybrid, /useWideViewPort = true/);
   assert.doesNotMatch(hybrid, /portalNativeOverlays|appendChild\(panel\).*root/);
   assert.match(hybrid, /className = "vivid-download-modal"/);
