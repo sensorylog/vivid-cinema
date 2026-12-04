@@ -119,8 +119,13 @@ class NativeDownloadRepository(
             ?: throw IllegalArgumentException("This adaptive download is no longer available.")
         val renewed = (authorization ?: error("Secure offline downloads are unavailable."))
             .authorize(job.contentId, job.profileId, job.releaseId)
-        require(renewed.sourceType in setOf("hls", "dash") && renewed.sourceUrl == job.uri.toString()) {
-            "The provider's offline source changed. Remove this item and request a fresh download."
+        val renewedHosts = renewed.allowedHosts.map { it.lowercase() }.toSet()
+        val savedHosts = NativeAdaptiveDownloadRuntime.allowedHosts(context, id)
+        require(renewed.sourceType in setOf("hls", "dash") &&
+            renewed.sourceUrl == job.uri.toString() &&
+            renewed.sourceExpiresAtEpochMs > System.currentTimeMillis() &&
+            savedHosts.isNotEmpty() && savedHosts == renewedHosts) {
+            "The provider's offline source or host policy changed. Remove this item and request a fresh download."
         }
         NativeAdaptiveDownloadRuntime.resume(context, id)
     }
