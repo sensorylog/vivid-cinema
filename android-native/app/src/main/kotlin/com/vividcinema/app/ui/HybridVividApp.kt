@@ -560,10 +560,10 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
       event.stopImmediatePropagation();
       var params = new URLSearchParams(location.search);
       var id = params.get("id");
-      if (!id || !/^\\d+$/.test(id)) { notify("This title could not be identified for download."); return; }
+      if (!id || !/^\d+$/.test(id)) { notify("This title could not be identified for download."); return; }
       var type = params.get("type") === "tv" ? "tv" : "movie";
       var heading = document.querySelector("h1");
-      var displayTitle = heading ? heading.textContent.trim() : document.title.replace(/\\s*[·|—].*$/, "");
+      var displayTitle = heading ? heading.textContent.trim() : document.title.replace(/\s*[·|—].*$/, "");
       download(type + ":" + id, displayTitle || "Vivid Cinema title");
     }, true);
 
