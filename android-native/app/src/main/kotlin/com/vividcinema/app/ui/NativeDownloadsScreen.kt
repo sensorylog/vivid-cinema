@@ -203,6 +203,8 @@ private fun TorrentDownloadRow(
                         color = if (job.status == "failed") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                     if (job.totalBytes > 0L) Text(formatBytes(job.downloadedBytes) + " of " + formatBytes(job.totalBytes),
                         style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (job.downloadBytesPerSecond > 0L) Text(formatBytes(job.downloadBytesPerSecond) + "/s",
+                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (job.status in setOf("downloading", "completed")) {
                     Text("${job.progress}%", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
