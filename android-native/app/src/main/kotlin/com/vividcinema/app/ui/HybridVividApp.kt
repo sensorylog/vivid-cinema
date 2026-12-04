@@ -3,6 +3,7 @@ package com.vividcinema.app.ui
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import android.net.Uri
 import android.os.Message
 import android.view.View
@@ -17,6 +18,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -77,6 +79,7 @@ fun HybridVividApp(
         mutableStateOf(if (guestPreferences.getBoolean("guest_entered", false)) "home.html" else null)
     }
     val webViewGeneration = remember(activity) { mutableStateOf(0) }
+    val rendererCrashCount = remember(activity) { mutableStateOf(0) }
     val showDownloads = remember { mutableStateOf(false) }
     val offline = remember { mutableStateOf<Triple<String, String, String>?>(null) }
     val profileId = remember { mutableStateOf(webSession.profileId ?: DEVICE_DOWNLOAD_OWNER) }
@@ -138,6 +141,9 @@ fun HybridVividApp(
                     factory = { context ->
                         WebView(context).apply {
                             webViewRef.value = this
+                            // Forward untouched insets to Chromium; Compose does not pad this WebView.
+                            ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets -> insets }
+                            ViewCompat.requestApplyInsets(this)
                             settings.apply {
                                 javaScriptEnabled = true
                                 domStorageEnabled = true
@@ -287,12 +293,33 @@ fun HybridVividApp(
                         ): Boolean {
                             // A Chromium renderer crash should not take down the native
                             // Activity. Recreate only the WebView and restore the current route.
+                            Log.e("VividWebView", "Renderer exited; didCrash=${detail.didCrash()}, priority=${detail.rendererPriorityAtExit()}")
                             if (webViewRef.value === view) {
                                 webViewRef.value = null
                                 pendingFileSelection.value?.onReceiveValue(null)
                                 pendingFileSelection.value = null
                                 fullscreenExit.value?.invoke()
-                                webViewGeneration.value += 1
+                                (view.parent as? ViewGroup)?.removeView(view)
+                                runCatching { view.stopLoading(); view.destroy() }
+                                rendererCrashCount.value += 1
+                                // One automatic recreation is safe. Repeated renderer
+                                // failures require an explicit retry instead of a crash loop.
+                                if (rendererCrashCount.value <= 1) {
+                                    webViewGeneration.value += 1
+                                } else {
+                                    activity.runOnUiThread {
+                                        AlertDialog.Builder(activity)
+                                            .setTitle("Vivid needs to reload")
+                                            .setMessage("The web renderer stopped unexpectedly again. Reload Vivid to try once more.")
+                                            .setCancelable(false)
+                                            .setPositiveButton("Reload") { _, _ ->
+                                                rendererCrashCount.value = 0
+                                                webViewGeneration.value += 1
+                                            }
+                                            .setNegativeButton("Close", null)
+                                            .show()
+                                    }
+                                }
                             }
                             return true
                         }
@@ -479,7 +506,7 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
       ".vivid-quick-actions-panel,.vivid-news-reader-panel,.vivid-player-dialog{box-sizing:border-box!important;max-height:calc(var(--vivid-native-viewport-height,100dvh) - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;min-height:0!important;overflow:auto!important;}",
       ".vivid-news-reader{padding:max(12px,env(safe-area-inset-top,0px)) 12px max(12px,env(safe-area-inset-bottom,0px))!important;}",
       ".vivid-player-overlay{padding:max(12px,env(safe-area-inset-top,0px)) 12px max(12px,env(safe-area-inset-bottom,0px))!important;overflow:auto!important;}"
-    ].join("\\n");
+    ].join("\n");
     document.head.appendChild(viewportFixes);
   }
   // Keep the website's existing safe-area and content styles intact.
