@@ -24,6 +24,11 @@ on:
       - ".github/workflows/android-native-ci.yml"
   workflow_dispatch:
     inputs:
+      build_test_apk:
+        description: "Assemble and upload a test APK only when explicitly requested."
+        required: false
+        type: boolean
+        default: false
       run_device_tests:
         description: "Run slower Android emulator/device-cutout instrumentation tests separately."
         required: false
@@ -39,7 +44,7 @@ concurrency:
 
 jobs:
   debug-build:
-    name: Build Android test APK and run unit tests
+    name: Compile Android sources and run unit tests
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -84,9 +89,11 @@ jobs:
         run: gradle -p android-native --no-daemon --console=plain --max-workers=2 :app:testDebugUnitTest
 
       - name: Assemble Android test APK
+        if: github.event_name == 'workflow_dispatch' && inputs.build_test_apk
         run: gradle -p android-native --no-daemon --console=plain --max-workers=2 :app:assembleDebug
 
       - name: Upload Android test APK
+        if: github.event_name == 'workflow_dispatch' && inputs.build_test_apk
         uses: actions/upload-artifact@v4
         with:
           name: vivid-cinema-android-test-apk
