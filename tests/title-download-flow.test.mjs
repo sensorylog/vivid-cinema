@@ -75,6 +75,10 @@ test("title download action opens the native Vivid Offline library", async () =>
   assert.match(hybrid, /window\.vividProfileGateReady !== true/);
   assert.match(hybrid, /vivid:profile-gate-ready/);
   assert.match(hybrid, /sessionSyncSequence/);
+  assert.match(hybrid, /DEVICE_DOWNLOAD_OWNER = "device-local"/);
+  assert.match(hybrid, /var currentProfile = "device-local"/);
+  assert.doesNotMatch(hybrid, /Sign in and choose a Vivid profile first/);
+  assert.doesNotMatch(hybrid, /Sign in and choose a Vivid profile before downloading/);
   assert.doesNotMatch(hybrid, /WindowInsets\.safeContent|windowInsetsPadding/);
   assert.match(activity, /setDecorFitsSystemWindows\(window, false\)/);
   for (const page of [homePage, titlePage, watchPage]) {
@@ -84,6 +88,8 @@ test("title download action opens the native Vivid Offline library", async () =>
   assert.match(hybrid, /useWideViewPort = true/);
   assert.doesNotMatch(hybrid, /portalNativeOverlays|appendChild\(panel\).*root/);
   assert.match(hybrid, /className = "vivid-download-modal"/);
+  assert.match(hybrid, /"openDownloads" -> \{\s*showDownloads\.value = true/);
+  assert.match(hybrid, /val activeProfile = profileId\.value \?: DEVICE_DOWNLOAD_OWNER/);
   assert.match(hybrid, /className = "vivid-download-dialog"/);
   assert.match(hybrid, /document\.body\.appendChild\(overlay\)/);
   assert.doesNotMatch(nativeCss, /\.vivid-native-app \.vivid-native-more-menu\s*\{/);
