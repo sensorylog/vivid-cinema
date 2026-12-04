@@ -51,6 +51,14 @@ val tmdbApiKey = providers.gradleProperty("VIVID_TMDB_API_KEY").orElse(providers
 val googleWebClientId = providers.gradleProperty("VIVID_GOOGLE_WEB_CLIENT_ID")
     .orElse(providers.environmentVariable("VIVID_GOOGLE_WEB_CLIENT_ID"))
     .getOrElse(firebaseWebClientIdFromFile)
+val releaseStoreFile = providers.gradleProperty("VIVID_RELEASE_STORE_FILE")
+    .orElse(providers.environmentVariable("VIVID_RELEASE_STORE_FILE")).getOrElse("")
+val releaseStorePassword = providers.gradleProperty("VIVID_RELEASE_STORE_PASSWORD")
+    .orElse(providers.environmentVariable("VIVID_RELEASE_STORE_PASSWORD")).getOrElse("")
+val releaseKeyAlias = providers.gradleProperty("VIVID_RELEASE_KEY_ALIAS")
+    .orElse(providers.environmentVariable("VIVID_RELEASE_KEY_ALIAS")).getOrElse("")
+val releaseKeyPassword = providers.gradleProperty("VIVID_RELEASE_KEY_PASSWORD")
+    .orElse(providers.environmentVariable("VIVID_RELEASE_KEY_PASSWORD")).getOrElse("")
 
 android {
     namespace = "com.vividcinema.app"
@@ -70,6 +78,17 @@ android {
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
 
+    signingConfigs {
+        create("release") {
+            if (releaseStoreFile.isNotBlank()) {
+                storeFile = file(releaseStoreFile)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix = ".dev"
@@ -77,6 +96,7 @@ android {
             buildConfigField("String", "FIREBASE_APP_ID", "\"$firebaseDebugAppId\"")
         }
         release {
+            signingConfig = signingConfigs.getByName("release")
             buildConfigField("String", "FIREBASE_APP_ID", "\"$firebaseReleaseAppId\"")
         }
     }
