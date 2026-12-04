@@ -140,6 +140,16 @@ function listReleaseOptions(record, contentId, now) {
     } catch { return null; }
   }).filter(Boolean).slice(0, 20);
 }
+export function parseOfflineContentIdentity(contentId) {
+  const match = String(contentId || "").match(/^(movie|tv):(\d{1,12})(?::s(\d{1,3})(?::e(\d{1,3}))?)?$/);
+  if (!match || (match[1] === "movie" && match[3] != null)) return null;
+  const season = match[3] == null ? null : Number(match[3]);
+  const episode = match[4] == null ? null : Number(match[4]);
+  if (season != null && season > 999) return null;
+  if (episode != null && (season == null || episode < 1 || episode > 999)) return null;
+  return { mediaType: match[1], tmdbId: match[2], season, episode };
+}
+
 function response(payload, status, origin, env) { return jsonResponse(payload, status, origin || "", env); }
 
 export async function onRequestOptions({ request, env }) {
@@ -202,12 +212,13 @@ export async function onRequestPost({ request, env }) {
     } else {
       throw new AnimePremiumError(400, "invalid-action", "The offline-download action is not supported.");
     }
+    const mediaIdentity = parseOfflineContentIdentity(contentId);
+    if (!mediaIdentity) throw new AnimePremiumError(400, "invalid-content", "Use a valid Vivid movie, series, season or episode identifier.");
     // Anime is a subscription-only catalogue. Enforce this server-side for
-    // offline release listing, grant creation and grant revalidation; never
-    // trust a client-supplied isAnime flag.
-    const mediaMatch = contentId.match(/^(movie|tv):(\\d{1,12})$/);
-    if (mediaMatch) {
-      const metadataUrl = new URL("https://api.themoviedb.org/3/" + mediaMatch[1] + "/" + mediaMatch[2]);
+    // movie, series, season and episode release listing, grant creation and
+    // grant revalidation; never trust a client-supplied isAnime flag.
+    if (mediaIdentity.mediaType === "movie" || mediaIdentity.mediaType === "tv") {
+      const metadataUrl = new URL("https://api.themoviedb.org/3/" + mediaIdentity.mediaType + "/" + mediaIdentity.tmdbId);
       metadataUrl.searchParams.set("api_key", VIVID_CONFIG.api.tmdbApiKey);
       let metadataResponse;
       try { metadataResponse = await fetch(metadataUrl.toString(), { signal: AbortSignal.timeout(7000) }); }
