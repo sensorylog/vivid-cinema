@@ -45,7 +45,9 @@ internal fun matchesNativeTorrentRelease(
         return Regex("""\bs${s}e${e}\b""", RegexOption.IGNORE_CASE).containsMatchIn(text) ||
             Regex("""\b${season}x${e}\b""", RegexOption.IGNORE_CASE).containsMatchIn(text)
     }
-    if (mediaType != "movie" || year?.matches(Regex("(19|20)\\d{2}")) != true) return false
+    if (mediaType != "movie") return false
+    if (year.isNullOrBlank()) return true
+    if (!year.matches(Regex("(19|20)\\d{2}"))) return false
     val years = releaseTokens.mapIndexedNotNull { index, word ->
         if ((index < titleStart || index >= end) && word.matches(Regex("(19|20)\\d{2}"))) word else null
     }
