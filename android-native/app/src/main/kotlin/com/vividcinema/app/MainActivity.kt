@@ -21,9 +21,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Draw edge-to-edge; Compose applies safe drawing insets so content never
-        // collides with status bars, gesture navigation, rounded corners or cutouts.
-        WindowCompat.setDecorFitsSystemWindows(window, false)
+        // Keep the WebView's layout viewport aligned with the visible app content.
+        // The website already handles viewport-fit and CSS safe-area insets; combining
+        // those with Compose safeContent padding was applying two viewport systems.
+        WindowCompat.setDecorFitsSystemWindows(window, true)
         window.statusBarColor = AndroidColor.TRANSPARENT
         window.navigationBarColor = AndroidColor.TRANSPARENT
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
