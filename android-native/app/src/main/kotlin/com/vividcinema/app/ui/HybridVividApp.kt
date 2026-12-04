@@ -450,6 +450,8 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
         panel.style.setProperty("bottom", "calc(88px + env(safe-area-inset-bottom, 0px))", "important");
         panel.style.setProperty("top", "auto", "important");
         panel.style.setProperty("width", "min(500px, calc(100vw - 24px))", "important");
+        panel.style.setProperty("display", "grid", "important");
+        panel.style.setProperty("grid-template-columns", "minmax(0, 1fr)", "important");
         panel.style.setProperty("max-height", "calc(100dvh - 120px - env(safe-area-inset-top, 0px))", "important");
         panel.style.setProperty("overflow", "auto", "important");
         panel.style.setProperty("z-index", "2147483002", "important");
@@ -753,7 +755,7 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
     downloadsButton.textContent = "↓ Downloads";
     downloadsButton.style.cssText = "position:fixed;right:16px;bottom:18px;z-index:2147483000;border:1px solid #c7ff55;border-radius:999px;padding:12px 17px;background:#111318;color:#fff;font:700 13px system-ui;box-shadow:0 6px 24px #0008";
     downloadsButton.addEventListener("click", function () { send({type:"openDownloads"}); });
-    if (!document.getElementById(downloadsButton.id)) document.body.appendChild(downloadsButton);
+    if (!document.getElementById(downloadsButton.id)) document.documentElement.appendChild(downloadsButton);
     installActions();
     new MutationObserver(installActions).observe(document.body, {childList:true, subtree:true});
   }).catch(function () {
