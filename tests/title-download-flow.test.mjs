@@ -182,15 +182,15 @@ test("title download action opens the native Vivid Offline library", async () =>
   assert.match(page, /desktop-search-form/);
   assert.match(page, /offline-player/);
   assert.doesNotMatch(script, /Internet Archive|archive\.org|Wikimedia|wikimedia\.org/i);
-});
 
-// Android 16 WebView overlay selectors must be present as literal CSS selectors.
-for (const selector of [
-  ".vivid-search-dialog", ".vivid-trailer-modal", ".vivid-quick-actions-backdrop",
-  ".vivid-news-reader", ".vivid-player-overlay", ".vivid-download-dialog",
-  ".vivid-search-window", ".vivid-news-reader-panel", ".vivid-player-dialog"
-]) {
-  assert.ok(hybrid.includes(selector), `Missing Android WebView overlay selector: ${selector}`);
-}
+  // Android 16 WebView overlay selectors must be present as literal CSS selectors.
+  for (const selector of [
+    ".vivid-search-dialog", ".vivid-trailer-modal", ".vivid-quick-actions-backdrop",
+    ".vivid-news-reader", ".vivid-player-overlay", ".vivid-download-dialog",
+    ".vivid-search-window", ".vivid-news-reader-panel", ".vivid-player-dialog"
+  ]) {
+    assert.ok(hybrid.includes(selector), `Missing Android WebView overlay selector: ${selector}`);
+  }
+});
 
 // Android viewport regression checks run before every downloadable test build.
