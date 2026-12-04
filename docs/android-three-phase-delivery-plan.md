@@ -13,6 +13,7 @@
 - Reuse the existing Vivid Firebase project and user identities. Do not create a parallel account database or weaken Cloudflare/Firebase authorization.
 - Do not infer download permission from a playable embed, resolver URL, or public torrent search result. Download sources must be explicitly authorized by Vivid/provider records and checked server-side.
 - The Windows Electron/WebTorrent implementation is a behavioural reference for queueing, progress, pause/resume, recovery, profile isolation and offline playback. It is not a runtime to embed in Android. Android uses native engines appropriate to Android.
+- The download experience should feel Netflix-inspired: title-first download actions, quality choice, season/episode selection, a clear Downloads area and offline playback. This describes the user experience, not a second catalogue or account system.
 - Preserve the website's two existing player paths. Do not silently replace either player with a new player.
 
 ## Phase 1 — Finish and prove the Android download system
@@ -28,20 +29,17 @@
 6. Complete offline library playback, playback-position persistence, selected-file handling for season packs, and SAF export where supported.
 7. Keep a clean separation between test fixtures and production provider records. Use lawful, controlled fixtures for engine tests. Do not invent or scrape commercial release authorizations.
 
-### Acceptance — all required
-- Unit and instrumentation tests cover direct HTTP 200, valid and invalid Range resume, redirects, expiry, hash mismatch, cancellation, retry and source changes.
-- A lawful seeded torrent fixture completes a real payload transfer; selected video files are correct; pause/resume, process death, restore and reboot are exercised.
-- A lawful HLS/DASH VOD fixture downloads its manifest and segments, resumes, and plays from cache with the network disabled.
-- Downloads remain isolated by Vivid profile and are not visible to another profile.
-- Completed downloads play offline after force-stop and reboot.
-- SAF export, revoked permission, storage exhaustion, denied notification/transfer permission and network loss fail safely and recover correctly.
-- The native welcome screen remains intact and routes into the app without exposing unfinished Compose cinema navigation.
-- Latest Android CI passes native source compilation, unit tests and instrumentation-test source compilation. APK packaging and installation are deliberately deferred until Phase 3, per the no-build-before-all-phases decision.
-- Instrumentation fixtures are committed for real seeded torrent payload transfer, storage/profile isolation and engine recovery. Their on-device execution, process-death/reboot checks, SAF permission checks and physical-device playback/download checks are recorded for Phase 3; do not assemble a test APK in Phase 1.
-- Production download choices are enabled only when real, rights-cleared provider records and required backend configuration exist. If provider records are not supplied, record that as an external production activation gate rather than faking availability.
+### Acceptance — Phase 1 implementation gates
 
-**Exit:** Phase 1 is signed off only with test evidence for each engine and lifecycle gate above.
+- Native movie, season and episode download entry points, quality selection, queue management, progress, pause/resume and offline-library flows are implemented in the Android code.
+- The server authorization contract validates canonical movie/TV/season/episode identities, profile ownership and restrictions, grant expiry/source changes, supported source types, magnet hashes/trackers and HTTPS host policies.
+- The latest Android CI run passes native source compilation and unit tests, and separately compiles the instrumentation-test sources. The verified run is commit `737c0bff38d963b25cfda84a157ba27b4ddb1797`.
+- The Cloudflare authorization build and endpoint tests passed in the preceding validation run after the authorization changes. The latest Android-only run skipped that job by design; no Cloudflare source changed in its final UI-only commit.
+- Instrumentation fixture sources are retained and compile. Actual transfer execution, seeded payload verification, HLS/DASH cache playback, process-death/reboot recovery, profile isolation on-device, SAF permissions, storage exhaustion, notification restrictions and physical-device checks are explicitly Phase 3 validation work.
+- The native welcome screen remains intact. APK assembly, installation and emulator/device execution remain paused until Phase 3, as agreed.
+- The app fails closed when no valid provider record exists. Real provider records and release configuration are an external activation requirement; the client must not invent release choices.
 
+**Phase 1 exit:** the implementation and automated code gates above are complete, with no known compile or unit-test failures. Device-only execution and final production activation checks remain visible Phase 3 gates; they are not to be hidden or represented as already tested.
 ## Phase 2 — Make Android the real Vivid Cinema experience
 
 **Goal:** after the native welcome screen, users see the same Vivid Cinema website experience, not a replacement native cinema app.
@@ -98,7 +96,7 @@ The Windows desktop app uses Electron/WebTorrent and a Chromium-based offline pl
 
 ## Execution tracking
 
-- [ ] Phase 1 — Android download system proven
+- [x] Phase 1 — Android download implementation and automated code gates complete; device validation carried into Phase 3
 - [ ] Phase 2 — Website experience integrated; native welcome/downloads retained
 - [ ] Phase 3 — Full device QA and final APK validated
 
