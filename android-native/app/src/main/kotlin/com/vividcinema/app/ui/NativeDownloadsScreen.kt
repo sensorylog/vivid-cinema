@@ -76,8 +76,10 @@ import com.vividcinema.app.data.download.NativeDownloadJob
 import com.vividcinema.app.data.download.NativeDownloadRepository
 import com.vividcinema.app.data.download.NativeTorrentEngine
 import com.vividcinema.app.data.download.adaptiveCacheKey
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.security.MessageDigest
 import java.util.Locale
 
@@ -87,9 +89,23 @@ fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: Strin
     var refresh by remember { mutableIntStateOf(0) }
     var exportMessage by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    val jobs = remember(refresh, profileId) { repository.jobs(profileId) }
-    val torrentJobs = remember(refresh, profileId) { repository.torrentJobs(profileId) }
-    val adaptiveJobs = remember(refresh, profileId) { repository.adaptiveJobs().filter { it.profileId == profileId } }
+    var jobs by remember { mutableStateOf(emptyList<NativeDownloadJob>()) }
+    var torrentJobs by remember { mutableStateOf(emptyList<NativeTorrentEngine.TransferSnapshot>()) }
+    var adaptiveJobs by remember { mutableStateOf(emptyList<com.vividcinema.app.data.download.AdaptiveDownloadSnapshot>()) }
+    LaunchedEffect(refresh, profileId) {
+        // Torrent JNI status calls, WorkManager queries and database reads must not run
+        // during Compose composition on Android's main thread.
+        val snapshot = withContext(Dispatchers.IO) {
+            Triple(
+                runCatching { repository.jobs(profileId) }.getOrDefault(emptyList()),
+                runCatching { repository.torrentJobs(profileId) }.getOrDefault(emptyList()),
+                runCatching { repository.adaptiveJobs().filter { it.profileId == profileId } }.getOrDefault(emptyList())
+            )
+        }
+        jobs = snapshot.first
+        torrentJobs = snapshot.second
+        adaptiveJobs = snapshot.third
+    }
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) { runCatching { repository.setDestination(uri) }; refresh++ }
     }
