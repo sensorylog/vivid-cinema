@@ -87,7 +87,8 @@ internal class NativeTorrentDiscoveryRepository {
     suspend fun find(
         contentId: String,
         profileId: String,
-        displayTitle: String
+        displayTitle: String,
+        isAnime: Boolean = false
     ): OfflineReleaseSearchResult = withContext(Dispatchers.IO) {
         require(profileId.isNotBlank()) { "The local download session is unavailable. Please try again." }
         require(displayTitle.isNotBlank()) { "This title could not be identified." }
@@ -110,15 +111,19 @@ internal class NativeTorrentDiscoveryRepository {
         // IMDb identity unlocks providers such as EZTV and improves movie
         // matching on YTS. If TMDB is unavailable, title-based providers still
         // run normally; this lookup is an enhancement, never a hard gate.
-        val imdbId = tmdbId?.let { lookupImdbId(mediaType, it) }
+        val imdbId = if (isAnime) null else tmdbId?.let { lookupImdbId(mediaType, it) }
         // Collect providers independently and retain partial successes. A single
         // slow indexer must never hold the whole search open for minutes.
         val providerResults = mutableListOf<ProviderResult>()
         val providerSearchTimedOut = withTimeoutOrNull(30_000) {
             search.search {
                 content = query
-                category = if (mediaType == "tv") Category.TV else Category.MOVIES
-                if (tmdbId != null) this.tmdbId = tmdbId
+                category = when {
+                    isAnime -> Category.ANIME
+                    mediaType == "tv" -> Category.TV
+                    else -> Category.MOVIES
+                }
+                if (!isAnime && tmdbId != null) this.tmdbId = tmdbId
                 if (!imdbId.isNullOrBlank()) this.imdbId = imdbId
                 limit = 60
             }.providerResults(cancelOnComplete = false).collect { providerResults += it }
