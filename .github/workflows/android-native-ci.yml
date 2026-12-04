@@ -89,11 +89,11 @@ jobs:
         run: gradle -p android-native --no-daemon --console=plain --max-workers=2 :app:testDebugUnitTest
 
       - name: Assemble Android test APK
-        if: github.event_name == 'workflow_dispatch' && inputs.build_test_apk
+        if: (github.event_name == 'workflow_dispatch' && inputs.build_test_apk) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-test-apk]'))
         run: gradle -p android-native --no-daemon --console=plain --max-workers=2 :app:assembleDebug
 
       - name: Upload Android test APK
-        if: github.event_name == 'workflow_dispatch' && inputs.build_test_apk
+        if: (github.event_name == 'workflow_dispatch' && inputs.build_test_apk) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-test-apk]'))
         uses: actions/upload-artifact@v4
         with:
           name: vivid-cinema-android-test-apk
