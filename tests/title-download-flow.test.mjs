@@ -91,6 +91,9 @@ test("title download action opens the native Vivid Offline library", async () =>
   assert.match(hybrid, /"openDownloads" -> \{\s*showDownloads\.value = true/);
   assert.match(hybrid, /val activeProfile = profileId\.value \?: DEVICE_DOWNLOAD_OWNER/);
   assert.match(hybrid, /className = "vivid-download-dialog"/);
+  assert.match(hybrid, /--vivid-native-viewport-height/);
+  assert.match(hybrid, /window\.visualViewport\.addEventListener\("resize"/);
+  assert.match(hybrid, /vivid-native-viewport-fixes/);
   assert.match(hybrid, /document\.body\.appendChild\(overlay\)/);
   assert.doesNotMatch(nativeCss, /\.vivid-native-app \.vivid-native-more-menu\s*\{/);
   assert.doesNotMatch(hybrid, /vivid-native-downloads|data-vivid-native-downloads-link/);
