@@ -331,13 +331,15 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
 
     fun pause(id: String) {
         val record = synchronized(lock) { records[id] } ?: return
-        record.handle?.takeIf { it.isValid }?.let {
-            it.pause()
-            requestResumeSave(record, it)
-        }
         synchronized(lock) {
+            // Serialize the pause state transition with AddTorrentAlert handling.
+            // Otherwise a just-added torrent can be resumed after this call pauses it.
             record.status = "paused"
             record.error = null
+            record.handle?.takeIf { it.isValid }?.let {
+                it.pause()
+                requestResumeSave(record, it)
+            }
             persistIndexLocked()
         }
     }
@@ -399,26 +401,38 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
     }
 
     fun pauseAll() {
-        val ids = synchronized(lock) { records.values.filter { it.status !in setOf("completed", "cancelled") }.map { it.id } }
+        val ids = synchronized(lock) {
+            records.values
+                .filter { it.status in setOf("queued", "preparing", "verifying", "downloading") }
+                .map { it.id }
+        }
         ids.forEach(::pause)
     }
 
     private fun onTorrentAdded(alert: AddTorrentAlert) {
         val handle = alert.handle()
         val record = findRecord(handle) ?: return
-        synchronized(lock) {
+        val shouldResume = synchronized(lock) {
             record.handle = handle
             if (alert.error().isError()) {
                 record.status = "failed"
                 record.error = alert.error().getMessage()
                 persistIndexLocked()
-                return
+                false
+            } else {
+                val resume = record.status != "paused"
+                if (resume) {
+                    record.status = "preparing"
+                    handle.resume()
+                } else {
+                    handle.pause()
+                }
+                record.error = null
+                persistIndexLocked()
+                resume
             }
-            if (record.status != "paused") record.status = "preparing"
-            record.error = null
-            persistIndexLocked()
         }
-        handle.resume()
+        if (alert.error().isError() || !shouldResume) return
         if (handle.torrentFile()?.isValid == true) selectVideoFiles(record, handle)
     }
 
@@ -465,12 +479,21 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         val firstPiece = storage.pieceIndexAtFile(firstFile)
         val lastPiece = storage.lastPieceIndexAtFile(lastFile)
         if (firstPiece >= 0 && lastPiece >= firstPiece) handle.setSequentialRange(firstPiece, lastPiece)
-        synchronized(lock) {
-            record.selectedIndices = selected
-            record.totalBytes = selectedBytes
-            record.status = "downloading"
-            record.error = null
-            persistIndexLocked()
+        val shouldContinue = synchronized(lock) {
+            if (record.status == "paused") {
+                false
+            } else {
+                record.selectedIndices = selected
+                record.totalBytes = selectedBytes
+                record.status = "downloading"
+                record.error = null
+                persistIndexLocked()
+                true
+            }
+        }
+        if (!shouldContinue) {
+            handle.pause()
+            return
         }
         requestResumeSave(record, handle)
     }
