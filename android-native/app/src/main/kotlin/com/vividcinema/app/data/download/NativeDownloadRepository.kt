@@ -70,7 +70,7 @@ class NativeDownloadRepository(
     private val torrentEngine = NativeTorrentEngineProvider.get(context)
     private val torrentDiscovery = NativeTorrentDiscoveryRepository()
 
-    suspend fun availableOfflineReleases(contentId: String, profileId: String, displayTitle: String): OfflineReleaseSearchResult =
+    internal suspend fun availableOfflineReleases(contentId: String, profileId: String, displayTitle: String): OfflineReleaseSearchResult =
         torrentDiscovery.find(contentId, profileId, displayTitle)
 
     suspend fun enqueueDiscoveredTorrent(contentId: String, profileId: String, releaseId: String, displayTitle: String): String {
