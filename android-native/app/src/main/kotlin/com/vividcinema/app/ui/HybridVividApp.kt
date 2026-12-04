@@ -524,7 +524,11 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
     document.body.appendChild(overlay);
   };
   var openPendingTitleDownload = function () {
-    if (!pendingTitleDownload || !currentProfile) return;
+    if (!pendingTitleDownload) return;
+    if (!currentProfile) {
+      notify("Sign in and choose a Vivid profile to download.");
+      return;
+    }
     var detail = pendingTitleDownload;
     pendingTitleDownload = null;
     window.__vividNativePendingDownload = null;
@@ -612,8 +616,7 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
     var displayTitle = heading ? heading.textContent.trim() : document.title.replace(/\s*[·|—].*$/, "");
     pendingTitleDownload = {contentId:type + ":" + id, displayTitle:displayTitle || "Vivid Cinema title", searchTitle:displayTitle || "Vivid Cinema title"};
     window.__vividNativePendingDownload = pendingTitleDownload;
-    if (currentProfile) openPendingTitleDownload();
-    else notify("Your Vivid profile is still connecting. Please try again in a moment.");
+    openPendingTitleDownload();
   }, true);
 
   Promise.all([
