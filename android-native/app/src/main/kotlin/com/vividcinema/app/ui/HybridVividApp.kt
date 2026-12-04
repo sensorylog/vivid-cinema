@@ -131,6 +131,10 @@ fun HybridVividApp(
                                 mediaPlaybackRequiresUserGesture = true
                                 safeBrowsingEnabled = true
                                 cacheMode = WebSettings.LOAD_DEFAULT
+                                useWideViewPort = true
+                                loadWithOverviewMode = false
+                                textZoom = 100
+                                setSupportZoom(false)
                             }
                             val cookies = android.webkit.CookieManager.getInstance()
                             cookies.setAcceptCookie(true)
