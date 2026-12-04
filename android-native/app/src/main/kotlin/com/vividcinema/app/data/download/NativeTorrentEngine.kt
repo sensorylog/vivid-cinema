@@ -488,7 +488,24 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
             !storage.padFileAt(index) && storage.fileSize(index) > 0L && storage.fileName(index).substringAfterLast('.', "").lowercase() in VIDEO_EXTENSIONS
         }
         val requested = record.selectedIndices
-        val selected = requested ?: videoIndices.toSet()
+        val selected = requested ?: run {
+            val contentParts = record.contentId.split(":")
+            val season = contentParts.firstOrNull { it.startsWith("s") }?.drop(1)?.toIntOrNull()
+            val episode = contentParts.firstOrNull { it.startsWith("e") }?.drop(1)?.toIntOrNull()
+            if (season != null && episode != null) {
+                val episodePattern = Regex(
+                    """(?i)(?:s0?${season}e0?${episode}|${season}x0?${episode}|episode[ ._-]*0?${episode}\\b)"""
+                )
+                val matchingEpisodeFiles = videoIndices.filter { index ->
+                    episodePattern.containsMatchIn(storage.fileName(index))
+                }
+                (matchingEpisodeFiles.takeIf { it.isNotEmpty() } ?: videoIndices.takeIf { it.size == 1 }).orEmpty().toSet()
+                    .ifEmpty { videoIndices.toSet() }
+            } else {
+                // A season-pack request intentionally keeps every video episode.
+                videoIndices.toSet()
+            }
+        }
         if (selected.isEmpty() || selected.any { it !in videoIndices }) {
             synchronized(lock) {
                 record.status = "failed"
