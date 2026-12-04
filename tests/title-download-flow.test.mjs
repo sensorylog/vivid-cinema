@@ -120,6 +120,8 @@ test("title download action opens the native Vivid Offline library", async () =>
   assert.match(hybrid, /visualHeight >= layoutHeight \* 0\.45/);
   assert.match(hybrid, /height:var\(--vivid-native-viewport-height,100dvh\)/);
   assert.match(hybrid, /min-height:0!important/);
+  assert.match(hybrid, /These rules belong only to the release picker created by this bridge/);
+  assert.doesNotMatch(hybrid, /\\.vivid-search-dialog|\\.vivid-quick-actions-backdrop|html\\.vivid-android-webview \\[role=dialog\\]/);
   assert.match(hybrid, /statusMessage/);
   assert.match(hybrid, /searchResult\.message/);
   assert.match(hybrid, /all:initial;position:fixed;display:block;box-sizing:border-box/);
