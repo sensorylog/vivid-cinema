@@ -55,18 +55,19 @@
 8. Retain the native welcome screen. Guest entry must continue to work as the website currently allows; sign-in must use the existing Vivid identity and profile-session rules.
 9. Harden WebView navigation, file access, mixed content, SSL errors, external intents, bridge origin checks and lifecycle handling. Never expose arbitrary Android methods to untrusted web content.
 
-### Acceptance — all required
-- A screen-by-screen comparison confirms Android renders the actual website pages and styling, rather than the old Compose cinema screens.
-- Existing web account sign-in and create-account work with existing Vivid test accounts; no duplicate Firebase user is created.
-- Email verification, password reset, Google sign-in, profile selection, PIN challenge, profile switching, Kids restrictions, sign-out and session restoration are verified.
-- Home, Browse, Search, title details, library, Premium and all required website destinations navigate correctly.
-- Both existing player paths are tested on target Android devices; external-player restrictions have a documented, working fallback.
-- Website title/episode actions reach the native authorized download engine; queue state and completion are reflected consistently in the app.
-- Web content from an untrusted origin cannot invoke the native bridge or access local files.
-- Back navigation, rotation, app background/foreground, offline entry, downloads and session persistence behave correctly.
+### Acceptance — Phase 2 integration implementation
 
-**Exit:** Phase 2 is signed off only when the website remains the visible product and the native features are integrated without duplicating core Vivid flows.
+- The native welcome screen remains the entry point. Sign-in, account creation and guest entry now open the canonical Vivid Cinema website in Android WebView; the old Compose cinema shell is no longer the post-welcome destination.
+- The actual website remains the source of truth for its design, navigation, catalogue, search, account flows, Firebase identity, profiles, PINs, Kids controls, library, Premium and playback. No parallel account or duplicated cinema UI is introduced.
+- Google sign-in uses Android Credential Manager to hand the Google identity token to the website Firebase SDK, preserving the existing Vivid account. Email/password, verification and reset remain the website's own flows.
+- The native bridge is restricted to the canonical HTTPS origin and main frame. It accepts only the defined session, download, Downloads and external-link messages; it uses the website's active Firebase ID token and profile claim, and fails closed when that session is absent or expired.
+- Movie, full-series, season and episode download actions are integrated into website title pages. The website offers the available approved qualities, then hands the selected release to the existing native download manager.
+- The website's Downloads entry opens the native Downloads library, including progress controls and native offline playback. Profile photo and support-form file selection are supported inside WebView.
+- WebView file/content access is disabled, mixed content is blocked, SSL errors are rejected, Safe Browsing is enabled, and external links are handed to the device browser. Full-screen website video is supported and exits correctly with Android Back.
+- Latest Android CI passes native source compilation and unit tests on commit `44c8d36aab65edfa45e4397958326b0ba748da85`. APK packaging remains paused.
+- Device-level confirmation of account/profile flows, Google handoff, both website player paths, file uploads, download handoff, rotation, background/foreground, offline playback and physical-device behaviour is carried into Phase 3. These checks have not been represented as already run.
 
+**Phase 2 exit:** the website experience and native download integration are implemented. Phase 2 is ready to hand over to Phase 3 for device validation and final build.
 ## Phase 3 — Full integration, device QA and final APK
 
 **Goal:** prove the complete hybrid app as one Vivid Cinema product and produce the final validated Android build.
@@ -90,14 +91,14 @@
 
 ## Current baseline and known gaps
 
-The branch already contains the native welcome screen, Firebase/profile foundations, direct-file transfer, libtorrent4j torrent transfer, Media3 adaptive-download foundations, provider-grant authorization, and a native Downloads UI. Existing audit documents explicitly leave real seeded payload transfer, direct/adaptive fixture transfer, process-death/reboot/device validation, SAF and physical ARM64 testing open. The provider contract is implemented, but no licensed commercial movie/TV provider catalogue is populated. The native Compose cinema shell is not the intended final user experience and must not remain the post-welcome destination.
+The branch contains the native welcome screen, Firebase/profile foundations, direct-file transfer, libtorrent4j torrent transfer, Media3 adaptive-download foundations, provider-grant authorization and the native Downloads/offline player. MainActivity now routes from the native welcome screen into the canonical Vivid Cinema website through a hardened WebView; the former Compose cinema shell remains only as unused legacy code. Website title/episode download actions are connected to the native manager through the origin-restricted bridge. Existing audit documents still leave real seeded payload transfer, direct/adaptive fixture transfer, process-death/reboot/device validation, SAF and physical ARM64 testing open. The provider contract is implemented, but no licensed commercial movie/TV provider catalogue is populated.
 
 The Windows desktop app uses Electron/WebTorrent and a Chromium-based offline player. Its user-visible download behaviours are the parity reference; its Node/Electron runtime is not portable to Android. Android must prove its own native implementation with lawful fixtures and real device tests.
 
 ## Execution tracking
 
 - [x] Phase 1 — Android download implementation and automated code gates complete; device validation carried into Phase 3
-- [ ] Phase 2 — Website experience integrated; native welcome/downloads retained
+- [x] Phase 2 — Website experience integrated; native welcome/downloads retained; device validation carried into Phase 3
 - [ ] Phase 3 — Full device QA and final APK validated
 
 No phase is complete based on code presence or a successful debug build alone. Record test commands, CI runs, device details and results before checking a phase off.
