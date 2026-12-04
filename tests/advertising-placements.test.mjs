@@ -61,7 +61,7 @@ test("Adsterra remains allowed while removed ad networks are excluded from CSP",
   const headers = await readFile(path.join(root, "_headers"), "utf8");
   assert.match(headers, /script-src[^\n]*https:\/\/bancadeltempoidea\.org/);
   assert.match(headers, /connect-src[^\n]*https:\/\/bancadeltempoidea\.org/);
-  assert.doesNotMatch(headers, /aarems\.org/);
+  assert.match(headers, /script-src[^\n]*https:\/\/aarems\.org/);
   for (const host of ["watchful-beyond.com", "ptekuwiny.pro", "prizefamily.com"]) {
     assert.doesNotMatch(headers, new RegExp(host.replaceAll(".", "\\.")));
   }
@@ -71,22 +71,23 @@ test("browsing pages use cache-busted advertising assets", async () => {
   for (const page of ["home.html", "discover.html", "collection.html", "anime.html", "for-you.html"]) {
     const html = await readFile(path.join(root, page), "utf8");
     assert.match(html, /styles\/vivid-advertising\.css\?v=5/);
-    assert.match(html, /scripts\/advertising\.js\?v=14/);
+    assert.match(html, /scripts\/advertising\.js\?v=13/);
   }
 });
 
-test("redirect popunder advertising is removed while approved ads remain", async () => {
+test("Adsterra popunder is gated and legacy ad providers remain removed", async () => {
   const advertising = await readFile(path.join(root, "scripts", "advertising.js"), "utf8");
-  const headers = await readFile(path.join(root, "_headers"), "utf8");
   const worker = await readFile(path.join(root, "service-worker.js"), "utf8");
   const privacy = await readFile(path.join(root, "privacy.html"), "utf8");
   const cookies = await readFile(path.join(root, "cookies.html"), "utf8");
-  assert.doesNotMatch(advertising, /POPUNDER_CONFIG|loadPopunderAfterEligibleClick|aarems\.org/);
-  assert.doesNotMatch(headers, /aarems\.org/);
-  assert.match(advertising, /nativeBanner: true/);
-  assert.match(advertising, /socialBar: true/);
-  assert.match(advertising, /const SPONSORED_DISPLAY = Object\.freeze/);
-  assert.match(advertising, /bancadeltempoidea\.org/);
+  assert.match(advertising, /function loadPopunderAfterEligibleClick\(\)/);
+  assert.match(advertising, /https:\/\/aarems\.org\/1\/afc16a6f6fd987b460882c312398d244/);
+  assert.match(advertising, /minimumIntervalMs: 24 \* 60 \* 60 \* 1000/);
+  assert.match(advertising, /maxLoadsPerWindow: 3/);
+  assert.match(advertising, /document\.addEventListener\("click", onEligibleClick, true\)/);
+  assert.match(advertising, /a, button, input, select, textarea, label, summary, video, audio, iframe/);
+  assert.match(advertising, /if \(!target \|\| target\.closest\(/);
+  assert.match(advertising, /loadPopunderAfterEligibleClick\(\)/);
   assert.doesNotMatch(advertising, /scripts\/providers\/hilltopads-vivid-cinema-sponsored/i);
   assert.doesNotMatch(advertising, /src:\s*"https:\/\/prizefamily\.com/i);
   assert.doesNotMatch(worker, /hilltopads-vivid-cinema-sponsored/);
@@ -144,7 +145,7 @@ test("premium sponsored display placements are limited to landing, newsroom, cas
   assert.match(advertising, /navigator\.doNotTrack === "1"/);
   assert.ok(advertising.includes('page !== "landing" && window.vividProfileGateReady !== true'));
   assert.match(advertising, /socialBar: true/);
-  assert.doesNotMatch(advertising, /POPUNDER_CONFIG|loadPopunderAfterEligibleClick|aarems\.org/);
+  assert.match(advertising, /POPUNDER_CONFIG/);
   assert.match(style, /vivid-sponsored-display-slot/);
   assert.ok(!style.includes("overflow: hidden"));
 });
@@ -153,7 +154,7 @@ test("new sponsored display pages load the shared ad runtime and responsive styl
   for (const page of ["index.html", "news.html", "person.html", "title.html"]) {
     const html = await readFile(path.join(root, page), "utf8");
     assert.ok(html.includes(`vivid-advertising.css?v=${"5"}`), `${page} is missing sponsored ad styling`);
-    assert.ok(html.includes("scripts/advertising.js?v=14"), `${page} is missing the shared ad runtime`);
+    assert.ok(html.includes("scripts/advertising.js?v=13"), `${page} is missing the shared ad runtime`);
   }
 });
 
@@ -162,8 +163,8 @@ test("Adsterra display provider is covered by CSP and current service-worker cac
   const worker = await readFile(path.join(root, "service-worker.js"), "utf8");
   assert.ok(headers.includes("https://bancadeltempoidea.org"));
   assert.ok(!headers.includes("https://prizefamily.com"));
-  assert.ok(worker.includes("vivid-cinema-shell-v415"));
-  assert.ok(worker.includes("scripts/advertising.js?v=14"));
+  assert.ok(worker.includes("vivid-cinema-shell-v414"));
+  assert.ok(worker.includes("scripts/advertising.js?v=13"));
   assert.ok(!worker.includes("hilltopads-vivid-cinema-sponsored"));
 });
 
