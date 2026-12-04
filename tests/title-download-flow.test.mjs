@@ -33,6 +33,8 @@ test("title download action opens the native Vivid Offline library", async () =>
   assert.match(hybrid, /Search download links/);
   assert.match(hybrid, /getSharedPreferences\("vivid_native_entry"/);
   assert.match(hybrid, /onRenderProcessGone/);
+  assert.match(hybrid, /Releasing a WebView is a view-lifecycle event, not a user/);
+  assert.doesNotMatch(hybrid, /onRelease = \{ view ->[\s\S]*?webSession\.clear\(\)/);
   assert.match(hybrid, /webViewGeneration\.value \+= 1/);
   assert.match(hybrid, /key\(webViewGeneration\.value\)/);
   assert.match(nativeTorrentEngine, /Never allow an[\s\S]*?unexpected JNI\/native exception to escape/);
