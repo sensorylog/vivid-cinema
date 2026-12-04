@@ -69,19 +69,6 @@ const EXCLUDED_PAGES = new Set([
   "verify-email", "forgot-password", "account", "offline"
 ]);
 
-// Popunders are deliberately conservative: one tag load per 24 hours and no
-// more than three loads in a rolling seven-day window. Storage failure means
-// no popunder. The provider script is loaded only after a trusted click on
-// non-interactive page content, never on playback or navigation controls.
-const POPUNDER_CONFIG = Object.freeze({
-  enabled: true,
-  src: "https://aarems.org/1/afc16a6f6fd987b460882c312398d244",
-  storageKey: "vivid:adsterra-popunder:loads",
-  minimumIntervalMs: 24 * 60 * 60 * 1000,
-  windowMs: 7 * 24 * 60 * 60 * 1000,
-  maxLoadsPerWindow: 3
-});
-
 function currentPage() {
   return document.body?.dataset.vividPage ||
     location.pathname.split("/").pop()?.replace(/\.html$/i, "") || "home";
@@ -303,56 +290,6 @@ function loadSocialBar() {
   document.body.append(script);
 }
 
-function loadPopunderAfterEligibleClick() {
-  const page = currentPage();
-  if (!AD_CONFIG.enabled || !POPUNDER_CONFIG.enabled || EXCLUDED_PAGES.has(page) ||
-      !PAGE_PLACEMENTS[page] || hasAdvertisingPrivacyOptOut()) return;
-  if (document.querySelector('script[data-vivid-popunder="true"]')) return;
-
-  const onEligibleClick = event => {
-    if (!event.isTrusted || hasAdvertisingPrivacyOptOut() ||
-        window.vividKidsMode === true || document.documentElement?.dataset?.vividKids === "true") return;
-    const target = event.target instanceof Element ? event.target : null;
-    if (!target || target.closest(
-      'a, button, input, select, textarea, label, summary, video, audio, iframe, ' +
-      '[role="button"], [role="link"], [contenteditable="true"], [data-no-popunder]'
-    )) return;
-
-    let history = [];
-    const now = Date.now();
-    try {
-      const stored = JSON.parse(localStorage.getItem(POPUNDER_CONFIG.storageKey) || "[]");
-      if (!Array.isArray(stored) || stored.some(value => !Number.isFinite(value))) return;
-      history = stored.filter(value => now - value >= 0 && now - value < POPUNDER_CONFIG.windowMs);
-      if (history.length >= POPUNDER_CONFIG.maxLoadsPerWindow) return;
-      if (history.length && now - Math.max(...history) < POPUNDER_CONFIG.minimumIntervalMs) return;
-      // Persist before requesting the provider so rapid clicks/navigation cannot
-      // cause duplicate loads. If storage is blocked, fail closed.
-      history.push(now);
-      localStorage.setItem(POPUNDER_CONFIG.storageKey, JSON.stringify(history));
-    } catch {
-      return;
-    }
-
-    document.removeEventListener("click", onEligibleClick, true);
-    const script = document.createElement("script");
-    script.async = true;
-    script.dataset.cfasync = "false";
-    script.dataset.vividPopunder = "true";
-    script.referrerPolicy = "strict-origin-when-cross-origin";
-    script.src = POPUNDER_CONFIG.src;
-    script.onerror = () => {
-      script.dataset.adState = "unavailable";
-    };
-    script.onload = () => {
-      script.dataset.adState = "loaded";
-    };
-    document.body.append(script);
-  };
-
-  document.addEventListener("click", onEligibleClick, true);
-}
-
 async function isKidsProfileSession() {
   try {
     const { auth } = await import("./firebase.js");
@@ -411,7 +348,6 @@ async function initVividAdvertising() {
     createSponsoredDisplayPlacement(page);
   }
   loadSocialBar();
-  loadPopunderAfterEligibleClick();
 }
 
 if (document.readyState === "loading") {
@@ -420,4 +356,4 @@ if (document.readyState === "loading") {
   void initVividAdvertising();
 }
 
-export { AD_CONFIG, POPUNDER_CONFIG, initVividAdvertising };
+export { AD_CONFIG, initVividAdvertising };
