@@ -93,7 +93,7 @@ test("title download action opens the native Vivid Offline library", async () =>
   assert.match(page, /desktop-episodes/);
   assert.ok(shell.includes('search.href = "search.html"'));
   assert.ok(shell.includes("function syncMoreNavigation(nav, page)"));
-  assert.match(hybrid, /Keep the live website\x27s own layout/);
+  assert.match(hybrid, /Keep the WebView[\s\S]*?full available content size/);
   assert.doesNotMatch(hybrid, /vivid-native-app\.css|classList\.add\("vivid-native-app"\)/);
   assert.match(hybrid, /window\.vividProfileGateReady !== true/);
   assert.match(hybrid, /vivid:profile-gate-ready/);
