@@ -861,9 +861,6 @@ private fun GuestTitleDetails(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
                                 if (item.overview.isNotBlank()) Text(item.overview, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 2, style = MaterialTheme.typography.bodySmall)
-                                TextButton(onClick = { onDownloadEpisode(season, item.episodeNumber, item.name) }) {
-                                    Text("↓ Download episode")
-                                }
                             }
                         }
                     }
@@ -964,6 +961,9 @@ private fun CinemaTitleDetailsScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
                                 if (item.overview.isNotBlank()) Text(item.overview, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 2, style = MaterialTheme.typography.bodySmall)
+                                TextButton(onClick = { onDownloadEpisode(season, item.episodeNumber, item.name) }) {
+                                    Text("↓ Download episode")
+                                }
                             }
                         }
                     }
