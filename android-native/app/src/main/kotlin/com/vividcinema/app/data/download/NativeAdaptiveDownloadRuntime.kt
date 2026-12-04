@@ -128,7 +128,7 @@ object NativeAdaptiveDownloadRuntime {
      * The caller must supply a source returned by the Vivid/provider authorization flow.
      * A playable stream URL alone is never sufficient.
      */
-    fun enqueueAuthorized(
+    internal fun enqueueAuthorized(
         context: android.content.Context,
         contentId: String,
         profileId: String,
@@ -211,10 +211,10 @@ object NativeAdaptiveDownloadRuntime {
         }
     }
 
-    fun pause(context: android.content.Context, id: String) =
+    internal fun pause(context: android.content.Context, id: String) =
         DownloadService.sendSetStopReason(context, VividAdaptiveDownloadService::class.java, id, USER_STOP_REASON, true)
 
-    fun resume(context: android.content.Context, id: String) {
+    internal fun resume(context: android.content.Context, id: String) {
         val existing = downloadManager(context).downloadIndex.getDownload(id)
         if (existing?.state == Download.STATE_FAILED) {
             DownloadService.sendRemoveDownload(context, VividAdaptiveDownloadService::class.java, id, true)
@@ -224,7 +224,7 @@ object NativeAdaptiveDownloadRuntime {
         }
     }
 
-    fun remove(context: android.content.Context, id: String) =
+    internal fun remove(context: android.content.Context, id: String) =
         DownloadService.sendRemoveDownload(context, VividAdaptiveDownloadService::class.java, id, true)
 
     fun cacheForPlayback(context: android.content.Context): SimpleCache {
