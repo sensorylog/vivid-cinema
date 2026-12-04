@@ -41,8 +41,8 @@ test("provider torrent releases require a valid info hash and safe tracker URLs,
 
 test("download authorization applies canonical content and source-specific security checks", async () => {
   const endpoint = await readFile(new URL("../cloudflare/functions/api/download-authorization.js", import.meta.url), "utf8");
-  assert.match(endpoint, /parseOfflineContentIdentity\\(contentId\\)/);
-  assert.match(endpoint, /requiresHostAllowlist = \\["https", "hls", "dash"\\]/);
-  assert.match(endpoint, /isValidOfflineMagnetUri\\(sourceUrl\\)/);
-  assert.match(endpoint, /mediaIdentity\\.tmdbId/);
+  assert.match(endpoint, /parseOfflineContentIdentity\(contentId\)/);
+  assert.match(endpoint, /requiresHostAllowlist = \["https", "hls", "dash"\]/);
+  assert.match(endpoint, /isValidOfflineMagnetUri\(sourceUrl\)/);
+  assert.match(endpoint, /mediaIdentity\.tmdbId/);
 });
