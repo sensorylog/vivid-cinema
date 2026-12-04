@@ -537,11 +537,11 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
       button.addEventListener("click", action);
       parent.appendChild(button);
     };
-    var download = function (contentId, displayTitle) {
+    var download = function (contentId, displayTitle, searchTitle) {
       if (!currentProfile) { notify("Sign in and choose a profile to download."); return; }
       var requestId = "native-" + (++sequence);
-      pending.set(requestId, {contentId:contentId, displayTitle:displayTitle});
-      send({type:"listReleases", requestId:requestId, profileId:currentProfile, contentId:contentId, displayTitle:displayTitle});
+      pending.set(requestId, {contentId:contentId, displayTitle:displayTitle, searchTitle:searchTitle || displayTitle});
+      send({type:"listReleases", requestId:requestId, profileId:currentProfile, contentId:contentId, displayTitle:searchTitle || displayTitle});
       notify("Searching available torrent qualities…");
     };
     // The website's normal title button still carries its Windows/browser
@@ -558,7 +558,7 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
       var type = params.get("type") === "tv" ? "tv" : "movie";
       var heading = document.querySelector("h1");
       var displayTitle = heading ? heading.textContent.trim() : document.title.replace(/\s*[·|—].*$/, "");
-      download(type + ":" + id, displayTitle || "Vivid Cinema title");
+      download(type + ":" + id, displayTitle || "Vivid Cinema title", titleName);
     }, true);
 
     // Expose the native Downloads destination in the More panel as well as
@@ -583,11 +583,11 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
       var titleName = titleHeading ? titleHeading.textContent.trim() : document.title.replace(/\s*[·|—].*$/, "");
       if (document.body.dataset.vividPage === "title" && id && /^\d+$/.test(id)) {
         var actions = document.querySelector(".vivid-title-library-actions");
-        addButton(actions, "↓ Download", function () { download(type + ":" + id, titleName); });
+        addButton(actions, "↓ Download", function () { download(type + ":" + id, titleName, titleName); });
         var seasonSelect = document.getElementById("season-select");
         if (seasonSelect) {
           addButton(seasonSelect.closest(".vivid-section-heading"), "↓ Download season", function () {
-            download("tv:" + id + ":s" + seasonSelect.value, titleName + " · Season " + seasonSelect.value);
+            download("tv:" + id + ":s" + seasonSelect.value, titleName + " · Season " + seasonSelect.value, titleName);
           });
         }
         document.querySelectorAll(".vivid-episode").forEach(function (episode) {
@@ -598,7 +598,7 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
           if (!match || !seasonSelect) return;
           var number = Number(match[1]), season = Number(seasonSelect.value);
           addButton(copy, "↓ Download episode", function () {
-            download("tv:" + id + ":s" + season + ":e" + number, titleName + " · S" + String(season).padStart(2,"0") + " E" + String(number).padStart(2,"0") + (heading ? " · " + heading.textContent.trim() : ""));
+            download("tv:" + id + ":s" + season + ":e" + number, titleName + " · S" + String(season).padStart(2,"0") + " E" + String(number).padStart(2,"0") + (heading ? " · " + heading.textContent.trim() : ""), titleName);
           });
         });
       }
