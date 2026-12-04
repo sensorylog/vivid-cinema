@@ -46,7 +46,8 @@ internal data class AuthorizedDownloadSource(
     val expiresAtEpochMs: Long? = null, val expectedSha256: String? = null,
     val headers: Map<String, String> = emptyMap(), val destinationTreeUri: String? = null,
     val authorizationGrant: String? = null, val authorizationExpiresAtEpochMs: Long = 0L,
-    val profileId: String = "", val releaseId: String = "default"
+    val profileId: String = "", val releaseId: String = "default",
+    val expectedBytes: Long = 0L
 )
 
 data class NativeDownloadJob(
@@ -108,7 +109,8 @@ class NativeDownloadRepository(
             authorizationGrant = current.grant,
             authorizationExpiresAtEpochMs = current.expiresAtEpochMs,
             profileId = current.profileId,
-            releaseId = current.releaseId
+            releaseId = current.releaseId,
+            expectedBytes = current.sizeBytes
         ))
     }
 
@@ -226,6 +228,7 @@ class NativeDownloadRepository(
         require(source.contentId.isNotBlank() && source.title.isNotBlank() && source.profileId.isNotBlank()) {
             "Download content and profile identity are required."
         }
+        require(source.expectedBytes in 0L..10_000_000_000_000L) { "The provider supplied an invalid download size." }
         require(source.url.startsWith("https://", true)) { "Only HTTPS download sources are supported." }
         val host = URL(source.url).host.lowercase()
         val allowed = source.allowedHosts.map { it.lowercase() }.toSet()
@@ -236,7 +239,7 @@ class NativeDownloadRepository(
         val id = java.util.UUID.randomUUID().toString()
         val resolvedSource = if (source.destinationTreeUri == null) source.copy(destinationTreeUri = destination()?.toString()) else source
         secrets.write(id, resolvedSource)
-        db.upsert(NativeDownloadJob(id, source.contentId, source.title, source.fileName, host, "queued", 0, 0, null, null, System.currentTimeMillis(), source.profileId, source.releaseId))
+        db.upsert(NativeDownloadJob(id, source.contentId, source.title, source.fileName, host, "queued", 0, source.expectedBytes, null, null, System.currentTimeMillis(), source.profileId, source.releaseId))
         schedule(id)
         return id
     }
@@ -328,10 +331,11 @@ class NativeDownloadRepository(
             allowedHosts = renewed.allowedHosts,
             authorizationGrant = renewed.grant,
             authorizationExpiresAtEpochMs = renewed.expiresAtEpochMs,
-            expiresAtEpochMs = renewed.sourceExpiresAtEpochMs
+            expiresAtEpochMs = renewed.sourceExpiresAtEpochMs,
+            expectedBytes = renewed.sizeBytes
         )
         secrets.write(id, updatedSource)
-        db.upsert(job.copy(fileName = renewed.fileName, host = renewedHost, updatedAt = System.currentTimeMillis()))
+        db.upsert(job.copy(fileName = renewed.fileName, host = renewedHost, totalBytes = renewed.sizeBytes, updatedAt = System.currentTimeMillis()))
         db.updateStatus(id, "queued", null)
         schedule(id)
     }
@@ -467,14 +471,54 @@ class AuthorizedFileDownloadWorker(context: Context, params: WorkerParameters) :
                 return@withContext Result.failure()
             }
             val part = repository.part(id).apply { parentFile?.mkdirs() }
-            val connection = openAuthorizedConnection(source, part.length())
+            val knownTotal = source.expectedBytes.takeIf { it > 0L } ?: db.find(id)?.totalBytes?.takeIf { it > 0L } ?: 0L
+            if (knownTotal > 0L && part.length() == knownTotal && part.length() > 0L) {
+                val hashMatches = source.expectedSha256 == null || sha256(part).equals(source.expectedSha256, true)
+                if (hashMatches) {
+                    val finalUri = repository.complete(id, source, part)
+                    db.updateCompleted(id, finalUri, knownTotal)
+                    setForeground(createForeground(id, "Download complete: " + source.title, 100))
+                    return@withContext Result.success()
+                }
+                part.delete()
+            } else if (knownTotal > 0L && part.length() > knownTotal) {
+                part.delete()
+            }
+            if (source.expectedBytes > 0L) {
+                val requiredSpace = source.expectedBytes + 128L * 1024L * 1024L
+                if (applicationContext.filesDir.usableSpace < requiredSpace) {
+                    db.updateStatus(id, "failed", "There is not enough free device storage for this download.")
+                    return@withContext Result.failure()
+                }
+            }
+            val offset = part.length()
+            val connection = openAuthorizedConnection(source, offset)
             try {
                 val code = connection.responseCode
-                if (part.length() > 0 && code == HttpURLConnection.HTTP_PARTIAL && !connection.getHeaderField("Content-Range").orEmpty().startsWith("bytes " + part.length() + "-")) throw IllegalStateException("Server returned an invalid byte-range response.")
+                if (code == HttpURLConnection.HTTP_REQUESTED_RANGE_NOT_SATISFIABLE && offset > 0L) {
+                    part.delete()
+                    throw java.io.IOException("The partial file no longer matches the source. Restarting from the beginning.")
+                }
+                if (code == 408 || code == 425 || code == 429 || code in 500..599) {
+                    throw java.io.IOException("The download server is temporarily unavailable (HTTP $code).")
+                }
                 if (code !in 200..299) throw IllegalStateException("Download server returned HTTP " + code + ".")
-                val append = part.length() > 0 && code == HttpURLConnection.HTTP_PARTIAL
-                if (part.length() > 0 && !append) part.delete()
-                val total = (if (append) part.length() else 0L) + connection.contentLengthLong.coerceAtLeast(0)
+                val range = if (code == HttpURLConnection.HTTP_PARTIAL) {
+                    val header = connection.getHeaderField("Content-Range")
+                    requireValidDownloadByteRange(header, offset, connection.contentLengthLong)
+                    parseDownloadByteRange(header)
+                } else null
+                if (source.expectedBytes > 0L && range?.total != null && range.total != source.expectedBytes) {
+                    throw IllegalStateException("The provider's file size changed. Request a fresh download source.")
+                }
+                if (source.expectedBytes > 0L && code == HttpURLConnection.HTTP_OK &&
+                    connection.contentLengthLong > 0L && connection.contentLengthLong != source.expectedBytes) {
+                    throw IllegalStateException("The provider's file size changed. Request a fresh download source.")
+                }
+                val append = offset > 0L && code == HttpURLConnection.HTTP_PARTIAL
+                if (offset > 0L && !append) part.delete()
+                val total = range?.total ?: source.expectedBytes.takeIf { it > 0L }
+                    ?: ((if (append) part.length() else 0L) + connection.contentLengthLong.coerceAtLeast(0L))
                 db.updateProgress(id, part.length(), total, "downloading")
                 setForeground(createForeground(id, "Downloading " + source.title, 0))
                 connection.inputStream.use { input ->
@@ -497,8 +541,12 @@ class AuthorizedFileDownloadWorker(context: Context, params: WorkerParameters) :
                         output.fd.sync()
                     }
                 }
+                if (total > 0L && part.length() != total) {
+                    throw java.io.IOException("The transfer ended before the provider's expected file size. Vivid will resume it.")
+                }
                 if (source.expectedSha256 != null && !sha256(part).equals(source.expectedSha256, true)) {
-                    throw IllegalStateException("Download integrity check failed (SHA-256 mismatch).")
+                    part.delete()
+                    throw IllegalStateException("Download integrity check failed (SHA-256 mismatch). The partial file was discarded.")
                 }
                 val completedBytes = part.length()
                 val finalUri = repository.complete(id, source, part)
@@ -515,11 +563,13 @@ class AuthorizedFileDownloadWorker(context: Context, params: WorkerParameters) :
             }
             throw cancelled
         } catch (error: java.io.IOException) {
-            if (runAttemptCount < 4) {
+            val detail = error.message?.lowercase().orEmpty()
+            val storageFull = "no space" in detail || "enospc" in detail
+            if (!storageFull && runAttemptCount < 4) {
                 db.updateStatus(id, "queued", "Network interrupted. Vivid will retry automatically.")
                 Result.retry()
             } else {
-                db.updateStatus(id, "failed", error.message ?: "The download could not recover after repeated network interruptions.")
+                db.updateStatus(id, "failed", error.message ?: "The download could not recover after repeated interruptions.")
                 Result.failure()
             }
         } catch (error: Exception) {
@@ -530,14 +580,21 @@ class AuthorizedFileDownloadWorker(context: Context, params: WorkerParameters) :
 
     private fun openAuthorizedConnection(source: AuthorizedDownloadSource, offset: Long): HttpURLConnection {
         var current = URL(source.url)
+        val originalHost = current.host.lowercase()
         repeat(6) { hop ->
-            require(current.protocol == "https" && current.host.lowercase() in source.allowedHosts.map { it.lowercase() }) {
+            require(current.protocol == "https" && current.userInfo == null &&
+                current.host.lowercase() in source.allowedHosts.map { it.lowercase() }) {
                 "Download redirected outside its HTTPS host allowlist."
             }
             val connection = (current.openConnection() as HttpURLConnection).apply {
                 instanceFollowRedirects = false; connectTimeout = 20_000; readTimeout = 30_000
                 setRequestProperty("Accept-Encoding", "identity")
-                source.headers.forEach { (name, value) -> setRequestProperty(name, value) }
+                source.headers.forEach { (name, value) ->
+                    // Never forward bearer credentials to a different allowlisted host.
+                    if (!name.equals("authorization", true) || current.host.equals(originalHost, true)) {
+                        setRequestProperty(name, value)
+                    }
+                }
                 if (offset > 0) setRequestProperty("Range", "bytes=" + offset + "-")
             }
             connection.connect()
@@ -610,7 +667,7 @@ private class EncryptedDownloadSources(private val context: Context) {
             put("destination", source.destinationTreeUri ?: JSONObject.NULL); put("headers", JSONObject(source.headers))
             put("authorizationGrant", source.authorizationGrant ?: JSONObject.NULL)
             put("authorizationExpiresAt", source.authorizationExpiresAtEpochMs)
-            put("profileId", source.profileId); put("releaseId", source.releaseId)
+            put("profileId", source.profileId); put("releaseId", source.releaseId); put("expectedBytes", source.expectedBytes)
         }.toString().toByteArray()
         val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key()) }
         val encrypted = cipher.doFinal(json)
@@ -629,7 +686,8 @@ private class EncryptedDownloadSources(private val context: Context) {
             if (json.isNull("destination")) null else json.getString("destination"),
             if (json.isNull("authorizationGrant")) null else json.getString("authorizationGrant"),
             json.optLong("authorizationExpiresAt", 0L),
-            json.optString("profileId", "owner").ifBlank { "owner" }, json.optString("releaseId", "default"))
+            json.optString("profileId", "owner").ifBlank { "owner" }, json.optString("releaseId", "default"),
+            json.optLong("expectedBytes", 0L))
     }.getOrNull()
     fun delete(id: String) { File(dir, id + ".bin").delete() }
     private fun key(): SecretKey {
@@ -663,4 +721,28 @@ internal fun offlineProfileStorageKey(profileId: String): String {
         .digest(profileId.toByteArray(Charsets.UTF_8))
         .take(16)
         .joinToString("") { "%02x".format(it) }
+}
+
+
+internal data class DownloadByteRange(val start: Long, val end: Long, val total: Long?)
+
+internal fun parseDownloadByteRange(header: String?): DownloadByteRange? {
+    val match = Regex("^bytes\\s+(\\d+)-(\\d+)/(\\d+|\\*)$", RegexOption.IGNORE_CASE)
+        .matchEntire(header?.trim() ?: return null) ?: return null
+    val start = match.groupValues[1].toLongOrNull() ?: return null
+    val end = match.groupValues[2].toLongOrNull() ?: return null
+    val total = match.groupValues[3].takeIf { it != "*" }?.toLongOrNull()
+    if (end < start || (match.groupValues[3] != "*" && total == null) || (total != null && total <= end)) return null
+    return DownloadByteRange(start, end, total)
+}
+
+internal fun requireValidDownloadByteRange(header: String?, offset: Long, responseBytes: Long) {
+    val range = parseDownloadByteRange(header)
+        ?: throw IllegalStateException("The server returned an invalid byte-range header.")
+    require(range.start == offset) { "The server returned the wrong byte range for this partial file." }
+    if (responseBytes >= 0L) {
+        require(range.end - range.start + 1L == responseBytes) {
+            "The server returned a byte range with an unexpected length."
+        }
+    }
 }
