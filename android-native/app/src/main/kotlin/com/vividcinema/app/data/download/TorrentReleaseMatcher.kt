@@ -27,9 +27,17 @@ internal fun matchesNativeTorrentRelease(
     resultTitle: String,
     year: String? = null,
     season: Int? = null,
-    episode: Int? = null
+    episode: Int? = null,
+    expectedImdbId: String? = null,
+    resultImdbId: String? = null
 ): Boolean {
     if (title.isBlank() || resultTitle.isBlank() || NON_FEATURE_MARKERS.containsMatchIn(resultTitle)) return false
+    // Prefer a provider-supplied exact IMDb identity when available. Some
+    // indexers use alternate display titles or omit leading articles entirely.
+    if (!expectedImdbId.isNullOrBlank() &&
+        expectedImdbId.matches(Regex("tt\\d+")) &&
+        resultImdbId.equals(expectedImdbId, ignoreCase = true)
+    ) return true
     // Leading articles are inconsistently retained by indexers (for example,
     // "The Odyssey" may be indexed as either "The Odyssey" or "Odyssey").
     // Ignore articles on both sides before requiring an exact title-token run.
