@@ -1,0 +1,57 @@
+package com.vividcinema.app.data.download
+
+private val RELEASE_PREFIXES = setOf(
+    "yts", "mx", "rarbg", "1337x", "eztv", "ettv", "torrent", "download",
+    "www", "galaxy", "evo", "ntb", "ctrlhd"
+)
+private val NON_FEATURE_MARKERS = Regex(
+    """\\b(?:fan[\\s._-]*edit|fanmade|parody|trailer|teaser|sample|clip|workprint)\\b""",
+    RegexOption.IGNORE_CASE
+)
+
+private fun releaseWords(value: String): List<String> = java.text.Normalizer
+    .normalize(value, java.text.Normalizer.Form.NFKD)
+    .replace(Regex("\\p{M}+"), "")
+    .lowercase()
+    .replace(Regex("[^a-z0-9]+"), " ")
+    .trim()
+    .split(Regex("\\s+"))
+    .filter { it.isNotBlank() }
+
+/** Mirrors the Windows release matcher: require an exact title/year or series/episode identity. */
+internal fun matchesNativeTorrentRelease(
+    title: String,
+    mediaType: String,
+    resultTitle: String,
+    year: String? = null,
+    season: Int? = null,
+    episode: Int? = null
+): Boolean {
+    if (title.isBlank() || resultTitle.isBlank() || NON_FEATURE_MARKERS.containsMatchIn(resultTitle)) return false
+    val titleTokens = releaseWords(title)
+    val releaseTokens = releaseWords(resultTitle)
+    if (titleTokens.isEmpty() || titleTokens.size > releaseTokens.size) return false
+    val titleStart = (0..(releaseTokens.size - titleTokens.size)).firstOrNull { index ->
+        titleTokens.indices.all { offset -> releaseTokens[index + offset] == titleTokens[offset] }
+    } ?: return false
+    val end = titleStart + titleTokens.size
+    if (releaseTokens.take(titleStart).any { it !in RELEASE_PREFIXES && !(mediaType == "movie" && it == year) }) return false
+
+    if (mediaType == "tv") {
+        if (season == null || episode == null || season < 0 || episode < 0) return false
+        val text = resultTitle.lowercase()
+        val s = season.toString().padStart(2, '0')
+        val e = episode.toString().padStart(2, '0')
+        return Regex("""\\bs${s}e${e}\\b""", RegexOption.IGNORE_CASE).containsMatchIn(text) ||
+            Regex("""\\b${season}x${e}\\b""", RegexOption.IGNORE_CASE).containsMatchIn(text)
+    }
+    if (mediaType != "movie" || year?.matches(Regex("(19|20)\\d{2}")) != true) return false
+    val years = releaseTokens.mapIndexedNotNull { index, word ->
+        if ((index < titleStart || index >= end) && word.matches(Regex("(19|20)\\d{2}"))) word else null
+    }
+    if (year !in years || years.any { it != year }) return false
+    val yearAfterTitle = releaseTokens.indexOfFirst { it == year && releaseTokens.indexOf(it) >= end }
+    if (yearAfterTitle >= 0 && yearAfterTitle != end) return false
+    if (releaseTokens.take(titleStart).any { it != year && it !in RELEASE_PREFIXES }) return false
+    return true
+}
