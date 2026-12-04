@@ -50,7 +50,11 @@ class DownloadAuthorizationRepository(
     }
 
     private suspend fun currentIdToken(): String {
-        externalIdTokenProvider?.invoke()?.takeIf { it.isNotBlank() }?.let { return it }
+        val websiteProvider = externalIdTokenProvider
+        if (websiteProvider != null) {
+            return websiteProvider()?.takeIf { it.isNotBlank() }
+                ?: error("Sign in to Vivid before downloading.")
+        }
         val user = auth.currentUser ?: error("Sign in to Vivid before downloading.")
         return user.getIdToken(false).await().token ?: error("Your Vivid sign-in needs refreshing.")
     }
