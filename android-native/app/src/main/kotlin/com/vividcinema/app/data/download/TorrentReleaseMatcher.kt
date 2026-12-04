@@ -49,8 +49,9 @@ internal fun matchesNativeTorrentRelease(
         titleTokens.indices.all { offset -> releaseTokens[index + offset] == titleTokens[offset] }
     } ?: return false
     val end = titleStart + titleTokens.size
-    if (releaseTokens.take(titleStart).any { it !in RELEASE_PREFIXES && !(mediaType == "movie" && it == year) }) return false
-
+    // TV/anime release groups commonly prefix the exact series title. The
+    // exact title-token run plus the selected season/episode is the identity
+    // check; requiring a hard-coded uploader allowlist rejected valid releases.
     if (mediaType == "tv") {
         // A series-level title-page download has no selected season yet. Keep
         // matching exact series-title releases (including complete-series and
@@ -83,6 +84,7 @@ internal fun matchesNativeTorrentRelease(
         return standardEpisode || animeEpisode
     }
     if (mediaType != "movie") return false
+    if (releaseTokens.take(titleStart).any { it !in RELEASE_PREFIXES && it != year }) return false
     if (year.isNullOrBlank()) return true
     if (!year.matches(Regex("(19|20)\\d{2}"))) return false
     val years = releaseTokens.mapIndexedNotNull { index, word ->
