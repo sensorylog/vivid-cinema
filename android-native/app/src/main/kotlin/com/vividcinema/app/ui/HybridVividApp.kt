@@ -460,11 +460,19 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
       try { message = JSON.parse(message); } catch (_) { return; }
     }
     if (message.type === "releaseOptions") {
-      if (!message.ok) { notify(message.message || "No matching torrent releases were found."); return; }
-      if (!Array.isArray(message.releases) || !message.releases.length) { notify("No matching torrent releases were found for this title."); return; }
       var detail = pending.get(message.requestId);
       pending.delete(message.requestId);
       if (!detail) return;
+      if (!message.ok) {
+        openDownloadSearch(detail);
+        notify(message.message || "Search could not be completed. Try again.");
+        return;
+      }
+      if (!Array.isArray(message.releases) || !message.releases.length) {
+        openDownloadSearch(detail);
+        notify("No matching releases were found. You can search again.");
+        return;
+      }
       picker(detail, message.releases);
     } else if (message.type === "downloadStarted") {
       notify(message.ok ? "Added to My Downloads." : (message.message || "The download could not be started."));
