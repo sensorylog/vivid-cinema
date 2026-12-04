@@ -189,9 +189,18 @@ class NativeDownloadRepository(
 
     fun restoreTorrentTransfers() {
         Thread({
-            torrentEngine.restore()
-            if (torrentEngine.hasActiveTransfers()) {
-                android.os.Handler(android.os.Looper.getMainLooper()).post { startTorrentService() }
+            // A damaged/unsupported native resume record must never take down the
+            // whole app during Activity startup. Keep Vivid launchable and log the
+            // failure for diagnosis; the queue remains available for user recovery.
+            val restored = runCatching { torrentEngine.restore() }.onFailure {
+                android.util.Log.e("VividDownloads", "Background torrent restore failed; app startup remains available", it)
+            }.isSuccess
+            if (restored && runCatching { torrentEngine.hasActiveTransfers() }.getOrDefault(false)) {
+                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    runCatching { startTorrentService() }.onFailure {
+                        android.util.Log.e("VividDownloads", "Could not restart download service", it)
+                    }
+                }
             }
         }, "vivid-download-restore").apply { isDaemon = true; start() }
     }
