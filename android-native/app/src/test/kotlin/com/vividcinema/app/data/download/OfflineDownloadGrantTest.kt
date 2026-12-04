@@ -70,4 +70,16 @@ class OfflineDownloadGrantTest {
         assertFalse(firstKey == adaptiveCacheKey("profile-two", otherProfile, "segment-1"))
         assertFalse(firstKey == adaptiveCacheKey("profile-one", "another-download", "segment-1"))
     }
+
+    @Test
+    fun byteRangeResponsesMustMatchOffsetAndLength() {
+        val range = parseDownloadByteRange("bytes 1024-2047/4096")
+        assertTrue(range != null && range.start == 1024L && range.end == 2047L && range.total == 4096L)
+        assertTrue(runCatching { requireValidDownloadByteRange("bytes 1024-2047/4096", 1024L, 1024L) }.isSuccess)
+        assertFalse(runCatching { requireValidDownloadByteRange("bytes 0-1023/4096", 1024L, 1024L) }.isSuccess)
+        assertFalse(runCatching { requireValidDownloadByteRange("bytes 1024-2047/4096", 1024L, 512L) }.isSuccess)
+        assertFalse(parseDownloadByteRange("bytes 2048-1024/4096") != null)
+        assertFalse(parseDownloadByteRange("bytes 1024-2047/1024") != null)
+        assertTrue(parseDownloadByteRange("bytes 0-99/*")?.total == null)
+    }
 }
