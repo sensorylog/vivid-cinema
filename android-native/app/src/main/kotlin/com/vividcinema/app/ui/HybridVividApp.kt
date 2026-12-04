@@ -604,7 +604,7 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
       }
       picker(detail, message.releases);
     } else if (message.type === "downloadStarted") {
-      notify(message.ok ? "Added to My Downloads." : (message.message || "The download could not be started."));
+      notify(message.ok ? "Download queued. Waiting for the source to connect…" : (message.message || "The download could not be started."));
     } else if (message.type === "error") {
       notify(message.message || "This feature is unavailable right now.");
     }
