@@ -550,6 +550,10 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
     var hint = document.createElement("p"); hint.textContent = "Search for available links, then choose the quality you want."; hint.style.cssText = "color:#c5cad2;line-height:1.5;margin:0 0 20px";
     var search = document.createElement("button"); search.type = "button"; search.textContent = "Search available links"; search.style.cssText = "width:100%;padding:14px;border:0;border-radius:15px;background:#c7ff55;color:#111318;font:750 15px system-ui";
     search.addEventListener("click", function () {
+      if (!currentProfile) {
+        hint.textContent = "Sign in and choose a Vivid profile first. Your download options will appear here once your profile is ready.";
+        return;
+      }
       search.disabled = true; search.textContent = "Searching…"; search.style.opacity = ".7";
       var requestId = request("listReleases", {contentId:detail.contentId, displayTitle:detail.searchTitle || detail.displayTitle});
       pending.set(requestId, detail);
@@ -562,13 +566,11 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
   };
   var openPendingTitleDownload = function () {
     if (!pendingTitleDownload) return;
-    if (!currentProfile) {
-      notify("Sign in and choose a Vivid profile to download.");
-      return;
-    }
     var detail = pendingTitleDownload;
     pendingTitleDownload = null;
     window.__vividNativePendingDownload = null;
+    // Always show a visible download panel. If the profile is not ready yet,
+    // the panel explains what is needed instead of silently doing nothing.
     openDownloadSearch(detail);
   };
   window.__vividNativeHandlePendingDownload = openPendingTitleDownload;
@@ -705,7 +707,6 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
       parent.appendChild(button);
     };
     var download = function (contentId, displayTitle, searchTitle) {
-      if (!currentProfile) { notify("Sign in and choose a profile to download."); return; }
       openDownloadSearch({contentId:contentId, displayTitle:displayTitle, searchTitle:searchTitle || displayTitle});
     };
     // Expose the native Downloads destination in the More panel as well as
