@@ -52,10 +52,14 @@ internal fun matchesNativeTorrentRelease(
         val standardEpisode = Regex("""\bs${s}e${e}\b""", RegexOption.IGNORE_CASE).containsMatchIn(text) ||
             Regex("""\b${season}x${e}\b""", RegexOption.IGNORE_CASE).containsMatchIn(text)
         // Anime releases commonly use "Series Title - 01" instead of S01E01.
-        val animeEpisode = season == 1 && Regex(
+        val animeEpisodeNumber = Regex(
             """(?:^|[\s._-])0?${episode}(?:[\s._-]|\(|$)""",
             RegexOption.IGNORE_CASE
         ).containsMatchIn(text)
+        val animeSeasonLabel = Regex(
+            """(?i)(?:s0?${season}\b|season[\s._-]*0?${season}\b|${season}(?:st|nd|rd|th)[\s._-]*season)"""
+        ).containsMatchIn(text)
+        val animeEpisode = animeEpisodeNumber && (season == 1 || animeSeasonLabel)
         return standardEpisode || animeEpisode
     }
     if (mediaType != "movie") return false
