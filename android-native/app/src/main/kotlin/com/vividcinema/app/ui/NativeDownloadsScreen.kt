@@ -49,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -453,18 +454,64 @@ fun NativeOfflinePlayerScreen(uri: String, title: String, profileId: String = "d
                 }
             }
         }
-        AndroidView(factory = { ctx ->
-            PlayerView(ctx).apply {
-                this.player = player
-                useController = false
-                resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
-                setOnClickListener { fullscreen = !fullscreen }
-                layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        Box(Modifier.fillMaxWidth().weight(1f)) {
+            AndroidView(factory = { ctx ->
+                PlayerView(ctx).apply {
+                    this.player = player
+                    useController = false
+                    resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
+                    setOnClickListener { fullscreen = !fullscreen }
+                    layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                }
+            }, update = {
+                it.player = player
+                it.setOnClickListener { fullscreen = !fullscreen }
+            }, modifier = Modifier.fillMaxSize())
+
+            if (!isPlaying) {
+                // The paused state becomes a cinematic intermission rather than a
+                // frozen frame. Playback state drives visibility, so Play clears it.
+                Box(
+                    Modifier.fillMaxSize().background(
+                        Brush.verticalGradient(
+                            listOf(Color(0xFF080A0F), Color(0xFF171923), Color(0xFF050609))
+                        )
+                    ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(horizontal = 30.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Text(
+                            "NOW PAUSED",
+                            color = Color(0xFFC7FF55),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = androidx.compose.ui.unit.TextUnit(3f, androidx.compose.ui.unit.TextUnitType.Sp)
+                        )
+                        Text(
+                            title,
+                            color = Color.White,
+                            style = MaterialTheme.typography.displaySmall.copy(
+                                fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            maxLines = 3
+                        )
+                        Box(Modifier.width(42.dp).height(2.dp).background(Color(0xFFC7FF55)))
+                        Text(
+                            "V I V I D   C I N E M A",
+                            color = Color.White.copy(alpha = .58f),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
             }
-        }, update = {
-            it.player = player
-            it.setOnClickListener { fullscreen = !fullscreen }
-        }, modifier = Modifier.fillMaxWidth().weight(1f))
+        }
         if (!fullscreen) {
             playbackError?.let { message ->
                 Text(message, color = Color(0xFFFF8A80), modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp))
