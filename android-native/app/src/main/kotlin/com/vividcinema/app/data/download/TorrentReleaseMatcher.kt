@@ -15,7 +15,7 @@ private fun releaseWords(value: String): List<String> = java.text.Normalizer
     .lowercase()
     .replace(Regex("[^a-z0-9]+"), " ")
     .trim()
-    .split(Regex("\s+"))
+    .split(Regex("\\s+"))
     .filter { it.isNotBlank() }
 
 /** Mirrors the Windows release matcher: require an exact title/year or series/episode identity. */
