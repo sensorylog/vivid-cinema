@@ -28,6 +28,7 @@ concurrency:
 
 jobs:
   release-guard:
+    if: false # Android APK builds and releases remain paused until Phase 3 acceptance.
     runs-on: ubuntu-latest
     outputs:
       should_build: ${{ steps.guard.outputs.should_build }}
