@@ -149,6 +149,27 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
             requestDownloadFor(title, contentId, displayTitle)
         }
     }
+    releaseSelection?.let { selection ->
+        AlertDialog(
+            onDismissRequest = { releaseSelection = null },
+            title = { Text("Choose download quality") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(selection.displayTitle, style = MaterialTheme.typography.titleSmall)
+                    selection.options.forEach { option ->
+                        TextButton(onClick = {
+                            releaseSelection = null
+                            startDownload(selection.contentId, selection.displayTitle, option.id)
+                        }, modifier = Modifier.fillMaxWidth()) {
+                            val size = if (option.sizeBytes > 0) " · " + String.format("%.1f GB", option.sizeBytes / 1_073_741_824.0) else ""
+                            Text(option.quality + size)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { releaseSelection = null }) { Text("Cancel") } }
+        )
+    }
     playingTitle?.let { title ->
         NativePlayerScreen(title, onBack = { playingTitle = null }, initialSeason = playbackSeason, initialEpisode = playbackEpisode)
         return
@@ -175,7 +196,9 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
             onFavorite = { downloadScope.launch { library.addFavorite(profile.id, title); refresh++ } },
             onDownload = { requestDownload(title) },
             onDownloadSeason = requestSeasonDownload,
-            onDownloadEpisode = requestEpisodeDownload
+            onDownloadEpisode = requestEpisodeDownload,
+            downloadNotice = downloadNotice,
+            downloadBusy = downloadBusy
         )
         return
     }
@@ -231,27 +254,6 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
             text = { Text(message) },
             confirmButton = { TextButton(onClick = { premiumGateMessage = null; tab = CinemaTab.PREMIUM }) { Text("View Premium") } },
             dismissButton = { TextButton(onClick = { premiumGateMessage = null }) { Text("Not now") } }
-        )
-    }
-    releaseSelection?.let { selection ->
-        AlertDialog(
-            onDismissRequest = { releaseSelection = null },
-            title = { Text("Choose download quality") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(selection.displayTitle, style = MaterialTheme.typography.titleSmall)
-                    selection.options.forEach { option ->
-                        TextButton(onClick = {
-                            releaseSelection = null
-                            startDownload(selection.contentId, selection.displayTitle, option.id)
-                        }, modifier = Modifier.fillMaxWidth()) {
-                            val size = if (option.sizeBytes > 0) " · " + String.format("%.1f GB", option.sizeBytes / 1_073_741_824.0) else ""
-                            Text(option.quality + size)
-                        }
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = { releaseSelection = null }) { Text("Cancel") } }
         )
     }
 }
@@ -410,7 +412,7 @@ private fun TitleRow(title: CinemaTitle, onSave: () -> Unit, onFavorite: () -> U
                 TextButton(onClick = onPlay) { Text("▶ Play") }
                 TextButton(onClick = onSave) { Text("＋ Watch later") }
                 TextButton(onClick = onFavorite) { Text("♥ Favourite") }
-                TextButton(onClick = onDownload) { Text("↓ Download") }
+                TextButton(onClick = onDownload, enabled = !downloadBusy) { Text("↓ Download") }
             }
         }
     }
@@ -826,6 +828,7 @@ private fun GuestTitleDetails(
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(title.title, color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
+            downloadNotice?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
             Text(title.year + " · " + title.mediaType.uppercase() + " · ★ " + "%.1f".format(title.rating), color = MaterialTheme.colorScheme.primary)
             if (loading) CircularProgressIndicator()
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
@@ -884,7 +887,9 @@ private fun CinemaTitleDetailsScreen(
     onFavorite: () -> Unit,
     onDownload: () -> Unit,
     onDownloadSeason: (Int) -> Unit,
-    onDownloadEpisode: (Int, Int, String) -> Unit
+    onDownloadEpisode: (Int, Int, String) -> Unit,
+    downloadNotice: String?,
+    downloadBusy: Boolean
 ) {
     var details by remember(title.id, title.mediaType) { mutableStateOf<com.vividcinema.app.data.catalog.CinemaDetails?>(null) }
     var loading by remember(title.id, title.mediaType) { mutableStateOf(true) }
@@ -939,7 +944,7 @@ private fun CinemaTitleDetailsScreen(
                             androidx.compose.material3.FilterChip(selected = season == number, onClick = { season = number; episode = 1 }, label = { Text("Season " + number) })
                         }
                     }
-                    OutlinedButton(onClick = { onDownloadSeason(season) }, modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(onClick = { onDownloadSeason(season) }, enabled = !downloadBusy, modifier = Modifier.fillMaxWidth()) {
                         Text("↓ Download Season $season")
                     }
                     Text("Episodes", color = Color.White, fontWeight = FontWeight.Bold)
@@ -961,7 +966,7 @@ private fun CinemaTitleDetailsScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
                                 if (item.overview.isNotBlank()) Text(item.overview, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 2, style = MaterialTheme.typography.bodySmall)
-                                TextButton(onClick = { onDownloadEpisode(season, item.episodeNumber, item.name) }) {
+                                TextButton(onClick = { onDownloadEpisode(season, item.episodeNumber, item.name) }, enabled = !downloadBusy) {
                                     Text("↓ Download episode")
                                 }
                             }
