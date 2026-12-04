@@ -66,7 +66,13 @@ test("title download action opens the native Vivid Offline library", async () =>
   assert.match(page, /desktop-episodes/);
   assert.ok(shell.includes('search.href = "search.html"'));
   assert.ok(shell.includes("function syncMoreNavigation(nav, page)"));
-  assert.match(hybrid, /Preserve the website\x27s overlay DOM, CSS, and positioning/);
+  assert.match(hybrid, /Keep the live website\x27s own styles and page layout unchanged/);
+  assert.doesNotMatch(hybrid, /vivid-native-app\.css|classList\.add\("vivid-native-app"\)/);
+  assert.match(hybrid, /window\.vividProfileGateReady !== true/);
+  assert.match(hybrid, /vivid:profile-gate-ready/);
+  assert.match(hybrid, /sessionSyncSequence/);
+  assert.match(hybrid, /WindowInsets\.safeContent/);
+  assert.match(hybrid, /useWideViewPort = true/);
   assert.doesNotMatch(hybrid, /portalNativeOverlays|appendChild\(panel\).*root/);
   assert.match(hybrid, /className = "vivid-download-modal"/);
   assert.match(hybrid, /className = "vivid-download-dialog"/);
