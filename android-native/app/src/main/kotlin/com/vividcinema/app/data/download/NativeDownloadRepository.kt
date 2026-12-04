@@ -13,6 +13,7 @@ import android.security.keystore.KeyProperties
 import android.provider.DocumentsContract
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.Data
@@ -36,6 +37,7 @@ import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
+import java.util.concurrent.TimeUnit
 import kotlin.coroutines.coroutineContext
 
 data class AuthorizedDownloadSource(
@@ -305,6 +307,7 @@ class NativeDownloadRepository(
             expiresAtEpochMs = renewed.sourceExpiresAtEpochMs
         )
         secrets.write(id, updatedSource)
+        db.upsert(job.copy(fileName = renewed.fileName, host = renewedHost, updatedAt = System.currentTimeMillis()))
         db.updateStatus(id, "queued", null)
         schedule(id)
     }
@@ -329,6 +332,7 @@ class NativeDownloadRepository(
         val request = OneTimeWorkRequestBuilder<AuthorizedFileDownloadWorker>()
             .setInputData(Data.Builder().putString(AuthorizedFileDownloadWorker.KEY_JOB_ID, id).build())
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
             .addTag("vivid-download").build()
         work.enqueueUniqueWork(workName(id), androidx.work.ExistingWorkPolicy.REPLACE, request)
     }
@@ -378,6 +382,11 @@ class AuthorizedFileDownloadWorker(context: Context, params: WorkerParameters) :
         val id = inputData.getString(KEY_JOB_ID) ?: return@withContext Result.failure()
         try {
             val source = repository.source(id) ?: return@withContext Result.failure()
+            if (source.authorizationGrant.isNullOrBlank() ||
+                source.authorizationExpiresAtEpochMs <= System.currentTimeMillis()) {
+                db.updateStatus(id, "failed", "Offline permission expired before this transfer started. Resume to request fresh permission.")
+                return@withContext Result.failure()
+            }
             if (source.expiresAtEpochMs != null && source.expiresAtEpochMs <= System.currentTimeMillis()) {
                 db.updateStatus(id, "failed", "The authorized download link expired. Request a fresh source.")
                 return@withContext Result.failure()
@@ -425,6 +434,14 @@ class AuthorizedFileDownloadWorker(context: Context, params: WorkerParameters) :
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             db.updateStatus(id, "paused", null)
             throw cancelled
+        } catch (error: java.io.IOException) {
+            if (runAttemptCount < 4) {
+                db.updateStatus(id, "queued", "Network interrupted. Vivid will retry automatically.")
+                Result.retry()
+            } else {
+                db.updateStatus(id, "failed", error.message ?: "The download could not recover after repeated network interruptions.")
+                Result.failure()
+            }
         } catch (error: Exception) {
             db.updateStatus(id, "failed", error.message ?: "Download failed.")
             Result.failure()
