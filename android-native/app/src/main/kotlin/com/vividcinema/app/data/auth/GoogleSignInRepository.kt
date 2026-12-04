@@ -18,6 +18,11 @@ class GoogleSignInRepository(
     private val credentialManager = CredentialManager.create(context.applicationContext)
 
     suspend fun signIn() {
+        authRepository.signInWithGoogleIdToken(requestGoogleIdToken())
+    }
+
+    /** Returns a Google ID token for the website Firebase SDK to sign in with the same identity. */
+    suspend fun requestGoogleIdToken(): String {
         require(webClientId.isNotBlank()) { "Google sign-in is not configured for this Android app yet." }
         val rawNonce = ByteArray(32).also { SecureRandom().nextBytes(it) }
         val nonce = Base64.encodeToString(rawNonce, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
@@ -32,6 +37,6 @@ class GoogleSignInRepository(
         val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
         val result = credentialManager.getCredential(context, request)
         val googleCredential = GoogleIdTokenCredential.createFrom(result.credential.data)
-        authRepository.signInWithGoogleIdToken(googleCredential.idToken)
+        return googleCredential.idToken
     }
 }
