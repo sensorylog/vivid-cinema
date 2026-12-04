@@ -84,6 +84,10 @@ function sourceFromRecord(record, contentId, now, releaseId = "") {
     throw new AnimePremiumError(403, "offline-format-not-supported", "This live or DRM-protected stream does not support Vivid offline downloads.");
   }
   const allowedHosts = normalizedHosts(release.allowedHosts || record.allowedHosts);
+  const sha256 = String(release.sha256 || record.sha256 || "").trim().toLowerCase();
+  if (sha256 && !/^[a-f0-9]{64}$/.test(sha256)) {
+    throw new AnimePremiumError(403, "offline-checksum-invalid", "The provider's file checksum is invalid.");
+  }
   const rightsExpiry = expiryMillis(release.rightsExpiresAt || record.rightsExpiresAt);
   const sourceExpiryValue = release.sourceExpiresAt ?? record.sourceExpiresAt;
   const sourceExpiry = sourceExpiryValue == null ? rightsExpiry : expiryMillis(sourceExpiryValue);
@@ -116,6 +120,7 @@ function sourceFromRecord(record, contentId, now, releaseId = "") {
     sizeBytes: Number.isFinite(Number(release.sizeBytes || 0)) ? Math.max(0, Math.min(Number(release.sizeBytes || 0), 10_000_000_000_000)) : 0,
     fileName: String(release.fileName || record.fileName || "").slice(0, 180),
     mimeType: String(release.mimeType || record.mimeType || "").slice(0, 100),
+    sha256: sha256 || null,
     rightsExpiresAt: rightsExpiry,
     sourceExpiresAt: sourceExpiry,
     sourceVersion: String(release.sourceVersion || record.sourceVersion || "1").slice(0, 80)
@@ -236,7 +241,7 @@ export async function onRequestPost({ request, env }) {
     const sourceHash = b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", json({
       url: source.sourceUrl, version: source.sourceVersion, sourceType: source.sourceType,
       allowedHosts: source.allowedHosts, fileName: source.fileName, mimeType: source.mimeType,
-      quality: source.quality, sizeBytes: source.sizeBytes
+      quality: source.quality, sizeBytes: source.sizeBytes, sha256: source.sha256
     }))));
     if (action === "validate") {
       const prior = await verifyGrant(body.grant, env);
