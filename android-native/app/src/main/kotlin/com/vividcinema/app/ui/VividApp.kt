@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import coil.compose.AsyncImage
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -446,58 +447,167 @@ internal fun WelcomeScreen(
             val artwork = coroutineScope {
                 val filmsAndSeries = async { runCatching { catalog.trending().titles }.getOrDefault(emptyList()) }
                 val anime = async { runCatching { catalog.anime().titles }.getOrDefault(emptyList()) }
-                filmsAndSeries.await().take(10) + anime.await().take(8)
+                filmsAndSeries.await().take(12) + anime.await().take(12)
             }
-            titles = artwork.distinctBy { it.mediaType + ":" + it.id }.take(18)
+            titles = artwork.distinctBy { it.mediaType + ":" + it.id }.take(24)
         }
     }
-    val featured = titles.firstOrNull()
-    Box(Modifier.fillMaxSize().background(Color(0xFF080A0E))) {
-        if (featured?.backdropUrl?.isNotBlank() == true) {
-            AsyncImage(featured.backdropUrl, contentDescription = null, modifier = Modifier.fillMaxWidth().aspectRatio(0.72f), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-        }
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x22000000), Color(0xFF080A0E), Color(0xFF080A0E)))))
-        Column(
-            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 46.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
-        ) {
-            Column(Modifier.padding(horizontal = 24.dp)) {
-                Text("V I V I D", color = VividAccent, fontSize = 15.sp, fontWeight = FontWeight.Black, letterSpacing = 5.sp)
-                Spacer(Modifier.height(8.dp))
-                Text("Stories worth\nstaying in for.", color = Color.White, fontSize = 38.sp, lineHeight = 42.sp, fontWeight = FontWeight.Black)
-                Text("MOVIES  ·  SERIES  ·  ANIME", color = Color(0xFFF4F2ED), style = MaterialTheme.typography.labelMedium, letterSpacing = 2.sp)
-            }
-            if (titles.isNotEmpty()) {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp)) {
-                    items(titles.take(12), key = { it.mediaType + it.id }) { title ->
-                        Column(Modifier.width(104.dp)) {
-                            AsyncImage(title.posterUrl, contentDescription = title.title,
-                                modifier = Modifier.fillMaxWidth().height(148.dp).clip(RoundedCornerShape(12.dp)),
-                                contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-                            Text(title.title, color = Color.White, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+
+    // The artwork wall uses real catalogue poster URLs and the established Vivid
+    // palette. Rotation is intentionally subtle; reduced-motion users get a static wall.
+    val posterRows = remember(titles) {
+        if (titles.isEmpty()) emptyList()
+        else List(3) { row -> titles.filterIndexed { index, _ -> index % 3 == row }.ifEmpty { titles }.take(8) }
+    }
+    val context = LocalContext.current
+    val reduceMotion = remember(context) {
+        runCatching {
+            android.provider.Settings.Global.getFloat(
+                context.contentResolver,
+                android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f
+            ) == 0f
+        }.getOrDefault(false)
+    }
+
+    Box(Modifier.fillMaxSize().background(VividBackground)) {
+        if (posterRows.isNotEmpty()) {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(vertical = 18.dp),
+                verticalArrangement = Arrangement.spacedBy((-22).dp)
+            ) {
+                posterRows.forEachIndexed { row, posters ->
+                    LazyRow(
+                        modifier = Modifier.weight(1f)
+                            .then(if (reduceMotion) Modifier else Modifier.graphicsLayer {
+                                rotationZ = if (row == 1) 5.5f else -5.5f
+                                scaleX = 1.16f
+                                scaleY = 1.12f
+                                translationX = if (row == 1) 22.dp.toPx() else (-22).dp.toPx()
+                            }),
+                        horizontalArrangement = Arrangement.spacedBy(9.dp),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp)
+                    ) {
+                        items(posters, key = { it.mediaType + ":" + it.id }) { title ->
+                            AsyncImage(
+                                model = title.posterUrl.ifBlank { title.backdropUrl },
+                                contentDescription = null,
+                                modifier = Modifier.width(104.dp).fillMaxSize()
+                                    .clip(RoundedCornerShape(13.dp)),
+                                contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                            )
                         }
                     }
                 }
-            } else {
-                Text("A world of stories, all in one place.", color = VividMuted, modifier = Modifier.padding(horizontal = 24.dp))
             }
-            Surface(
-                color = Color(0xEE111318),
-                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-                modifier = Modifier.fillMaxWidth()
+        } else {
+            // Keep the first-launch experience composed and branded while artwork loads.
+            Box(Modifier.fillMaxSize().background(
+                Brush.linearGradient(listOf(Color(0xFF171D27), VividBackground, Color(0xFF10151C)))
+            ))
+        }
+
+        // Layered scrims make poster imagery the full-screen canvas without sacrificing
+        // contrast or touch-target readability on OLED and low-brightness displays.
+        Box(Modifier.fillMaxSize().background(
+            Brush.verticalGradient(
+                0f to Color(0xCC030509),
+                0.34f to Color(0x5510141B),
+                0.62f to Color(0xB8030509),
+                1f to Color(0xF5030509)
+            )
+        ))
+        Box(Modifier.fillMaxSize().background(
+            Brush.horizontalGradient(listOf(Color(0x66030509), Color.Transparent, Color(0x66030509)))
+        ))
+
+        Column(
+            modifier = Modifier.fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .windowInsetsPadding(WindowInsets.safeContent)
+                .padding(horizontal = 22.dp, vertical = 26.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Column(
+                modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Column(Modifier.padding(horizontal = 22.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Your next favourite is waiting.", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text("Join Vivid or step inside as a guest. Browse first — no account needed.", color = VividMuted, style = MaterialTheme.typography.bodyMedium)
-                    Button(
-                        onClick = onCreateAccount, modifier = Modifier.fillMaxWidth().height(52.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = VividAccent, contentColor = Color(0xFF080A0E))
-                    ) { Text("Create your free account", fontWeight = FontWeight.Bold) }
-                    Button(onClick = onSignIn, modifier = Modifier.fillMaxWidth().height(50.dp)) { Text("Sign in") }
-                    TextButton(onClick = onGuest, modifier = Modifier.fillMaxWidth().height(48.dp)) {
-                        Text("Continue as Guest", color = Color.White, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "V I V I D",
+                    color = VividAccent,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = 6.sp
+                )
+                Text(
+                    "CINEMA",
+                    color = Color.White,
+                    fontSize = 42.sp,
+                    lineHeight = 46.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = 1.5.sp
+                )
+                Text(
+                    "Stories worth staying in for.",
+                    color = Color.White,
+                    fontSize = 23.sp,
+                    lineHeight = 29.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "MOVIES  ·  SERIES  ·  ANIME",
+                    color = Color(0xFFF4F2ED),
+                    style = MaterialTheme.typography.labelMedium,
+                    letterSpacing = 2.sp
+                )
+                Spacer(Modifier.height(12.dp))
+                Surface(
+                    color = Color(0xF20B0E13),
+                    contentColor = Color.White,
+                    shape = RoundedCornerShape(28.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        Modifier.padding(horizontal = 22.dp, vertical = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            "Your next favourite is waiting.",
+                            color = Color.White,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            "Join Vivid or step inside as a guest. Browse first — no account needed.",
+                            color = VividMuted,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Button(
+                            onClick = onCreateAccount,
+                            modifier = Modifier.fillMaxWidth().height(54.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = VividAccent,
+                                contentColor = Color(0xFF080A0E)
+                            ),
+                            shape = RoundedCornerShape(16.dp)
+                        ) { Text("Create your free account", fontWeight = FontWeight.Bold) }
+                        Button(
+                            onClick = onSignIn,
+                            modifier = Modifier.fillMaxWidth().height(52.dp),
+                            shape = RoundedCornerShape(16.dp)
+                        ) { Text("Sign in") }
+                        TextButton(onClick = onGuest, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                            Text("Continue as Guest", color = Color.White, fontWeight = FontWeight.SemiBold)
+                        }
+                        Text(
+                            "Vivid is free to explore. Anime Premium is optional.",
+                            color = VividMuted,
+                            style = MaterialTheme.typography.labelSmall
+                        )
                     }
-                    Text("Vivid is free to explore. Anime Premium is optional.", color = VividMuted, style = MaterialTheme.typography.labelSmall)
                 }
             }
         }
