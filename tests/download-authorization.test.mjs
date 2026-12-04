@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseOfflineContentIdentity } from "../cloudflare/functions/api/download-authorization.js";
+import { parseOfflineContentIdentity } from "../cloudflare/functions/lib/offline-content-identity.js";
 
 test("offline content identities cover movies, series, seasons and individual episodes", () => {
   assert.deepEqual(parseOfflineContentIdentity("movie:550"), {
