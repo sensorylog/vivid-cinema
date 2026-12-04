@@ -1,4 +1,5 @@
 import test from "node:test";
+import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import { isValidOfflineMagnetUri, parseOfflineContentIdentity } from "../cloudflare/functions/lib/offline-content-identity.js";
 
@@ -36,4 +37,12 @@ test("provider torrent releases require a valid info hash and safe tracker URLs,
   assert.equal(isValidOfflineMagnetUri("magnet:?xt=urn:btih:bad"), false);
   assert.equal(isValidOfflineMagnetUri("magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&tr=file%3A%2F%2F%2Fetc%2Fpasswd"), false);
   assert.equal(isValidOfflineMagnetUri("magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&tr=https%3A%2F%2Fuser%3Apass%40tracker.example%2Fannounce"), false);
+});
+
+test("download authorization applies canonical content and source-specific security checks", async () => {
+  const endpoint = await readFile(new URL("../cloudflare/functions/api/download-authorization.js", import.meta.url), "utf8");
+  assert.match(endpoint, /parseOfflineContentIdentity\\(contentId\\)/);
+  assert.match(endpoint, /requiresHostAllowlist = \\["https", "hls", "dash"\\]/);
+  assert.match(endpoint, /isValidOfflineMagnetUri\\(sourceUrl\\)/);
+  assert.match(endpoint, /mediaIdentity\\.tmdbId/);
 });
