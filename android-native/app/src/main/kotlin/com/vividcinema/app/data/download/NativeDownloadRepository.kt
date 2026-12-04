@@ -110,7 +110,8 @@ class NativeDownloadRepository(
             authorizationExpiresAtEpochMs = current.expiresAtEpochMs,
             profileId = current.profileId,
             releaseId = current.releaseId,
-            expectedBytes = current.sizeBytes
+            expectedBytes = current.sizeBytes,
+            expectedSha256 = current.expectedSha256
         ))
     }
 
@@ -225,6 +226,9 @@ class NativeDownloadRepository(
             "Download content and profile identity are required."
         }
         require(source.expectedBytes in 0L..10_000_000_000_000L) { "The provider supplied an invalid download size." }
+        require(source.expectedSha256 == null || source.expectedSha256.matches(Regex("[a-fA-F0-9]{64}"))) {
+            "The provider supplied an invalid file checksum."
+        }
         require(source.url.startsWith("https://", true)) { "Only HTTPS download sources are supported." }
         val host = URL(source.url).host.lowercase()
         val allowed = source.allowedHosts.map { it.lowercase() }.toSet()
@@ -330,7 +334,8 @@ class NativeDownloadRepository(
             authorizationGrant = renewed.grant,
             authorizationExpiresAtEpochMs = renewed.expiresAtEpochMs,
             expiresAtEpochMs = renewed.sourceExpiresAtEpochMs,
-            expectedBytes = renewed.sizeBytes
+            expectedBytes = renewed.sizeBytes,
+            expectedSha256 = renewed.expectedSha256
         )
         secrets.write(id, updatedSource)
         db.upsert(job.copy(fileName = renewed.fileName, host = renewedHost, totalBytes = renewed.sizeBytes, updatedAt = System.currentTimeMillis()))
