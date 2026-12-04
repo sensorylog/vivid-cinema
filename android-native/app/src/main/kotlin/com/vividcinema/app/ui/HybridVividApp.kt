@@ -432,6 +432,10 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
       var panel = document.getElementById(id);
       if (!panel) return;
       if (panel.parentElement !== root) root.appendChild(panel);
+      // The portal is outside <body>, so restore the site's inherited type and
+      // text colour explicitly instead of falling back to browser defaults.
+      panel.style.setProperty("font-family", "var(--vivid-font-sans, system-ui, sans-serif)", "important");
+      panel.style.setProperty("color", "var(--vivid-text, #f4f2ed)", "important");
       if (id === "release-alert-popover") {
         panel.style.setProperty("position", "fixed", "important");
         panel.style.setProperty("left", "12px", "important");
