@@ -455,7 +455,11 @@ class NativeDownloadRepository(
 }
 
 class AuthorizedFileDownloadWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
-    companion object { const val KEY_JOB_ID = "job_id"; private const val CHANNEL = "vivid_downloads" }
+    companion object {
+        const val KEY_JOB_ID = "job_id"
+        private const val CHANNEL = "vivid_downloads"
+        private const val HTTP_RANGE_NOT_SATISFIABLE = 416
+    }
     private val repository = NativeDownloadRepository(context)
     private val db = repository.database()
 
@@ -497,7 +501,7 @@ class AuthorizedFileDownloadWorker(context: Context, params: WorkerParameters) :
             val connection = openAuthorizedConnection(source, offset)
             try {
                 val code = connection.responseCode
-                if (code == HttpURLConnection.HTTP_REQUESTED_RANGE_NOT_SATISFIABLE && offset > 0L) {
+                if (code == HTTP_RANGE_NOT_SATISFIABLE && offset > 0L) {
                     part.delete()
                     throw java.io.IOException("The partial file no longer matches the source. Restarting from the beginning.")
                 }
