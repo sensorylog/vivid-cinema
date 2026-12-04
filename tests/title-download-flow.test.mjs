@@ -117,7 +117,10 @@ test("title download action opens the native Vivid Offline library", async () =>
   assert.match(hybrid, /all:initial;position:fixed;display:block;box-sizing:border-box/);
   assert.match(hybrid, /overflow-wrap:anywhere/);
   assert.match(nativeTitleCss, /\.vivid-download-modal\{position:fixed;inset:0;z-index:10000;display:grid;place-items:center/);
-  assert.match(nativeDiscovery, /providerResults\(cancelOnComplete = true\)/);
+  assert.match(nativeDiscovery, /providerResults\(cancelOnComplete = false\)/);
+  assert.match(nativeDiscovery, /DnsOverHttps\.Builder\(\)/);
+  assert.match(nativeDiscovery, /withTimeoutOrNull\(30_000\)/);
+  assert.match(nativeDiscovery, /Reachable providers returned no releases/);
   assert.match(nativeDiscovery, /lookupImdbId\(mediaType, it\)/);
   assert.match(nativeDiscovery, /providersChecked = providerResults\.size/);
   assert.match(nativeCinemaScreens, /releaseId\.startsWith\("discovered:"\)/);
@@ -128,6 +131,7 @@ test("title download action opens the native Vivid Offline library", async () =>
   assert.doesNotMatch(nativeDiscovery, /torrent\.seeds > 0 \|\| torrent\.peers > 0/);
   assert.match(nativeMatcher, /if \(season == null\) return episode == null/);
   assert.match(nativeMatcher, /season == null/);
+  assert.match(nativeMatcher, /filterNot \{ it in articles \}/);
   assert.match(hybrid, /vivid-native-viewport-fixes/);
   assert.match(hybrid, /search\.textContent = "Search download links"/);
   assert.match(nativeDownloadRepository, /internal suspend fun availableOfflineReleases/);
