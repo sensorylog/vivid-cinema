@@ -194,6 +194,19 @@ object NativeAdaptiveDownloadRuntime {
         }
     }
 
+    fun allowedHosts(context: android.content.Context, id: String): Set<String> {
+        val request = downloadManager(context).downloadIndex.getDownload(id)?.request
+            ?: return emptySet()
+        val metadata = runCatching { JSONObject(request.data.toString(Charsets.UTF_8)) }
+            .getOrElse { JSONObject() }
+        val values = metadata.optJSONArray("allowedHosts") ?: return emptySet()
+        return buildSet {
+            for (index in 0 until values.length()) {
+                values.optString(index).lowercase().takeIf { it.isNotBlank() }?.let(::add)
+            }
+        }
+    }
+
     fun pause(context: android.content.Context, id: String) =
         DownloadService.sendSetStopReason(context, VividAdaptiveDownloadService::class.java, id, USER_STOP_REASON, true)
 
