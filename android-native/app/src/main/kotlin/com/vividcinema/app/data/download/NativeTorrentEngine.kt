@@ -351,7 +351,9 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         require(authorizationGrant.isNotBlank() && authorizationExpiresAtEpochMs > System.currentTimeMillis()) {
             "A current server-verified offline permission is required to resume this download."
         }
-        val record = synchronized(lock) { records[id] } ?: return
+        val record = synchronized(lock) {
+            records[id]?.takeIf { it.status !in setOf("completed", "cancelled") }
+        } ?: return
         start()
         record.directory.mkdirs()
         val handle = record.handle?.takeIf { it.isValid }
@@ -380,21 +382,25 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
 
     fun cancel(id: String, deleteFiles: Boolean = true) {
         val record = synchronized(lock) { records[id] } ?: return
-        record.handle?.takeIf { it.isValid }?.let { session.remove(it) }
         synchronized(lock) {
+            // Mark cancelled before removing the handle so a late AddTorrentAlert
+            // cannot resume a transfer after the user has cancelled it.
             record.status = "cancelled"
             record.error = null
+            record.handle?.takeIf { it.isValid }?.let { session.remove(it) }
             persistIndexLocked()
         }
         if (deleteFiles) record.directory.deleteRecursively()
     }
 
     fun delete(id: String) {
-        val record = synchronized(lock) { records[id] } ?: return
-        record.handle?.takeIf { it.isValid }?.let { session.remove(it) }
-        synchronized(lock) {
+        val record = synchronized(lock) {
+            val current = records[id] ?: return
+            current.status = "cancelled"
+            current.handle?.takeIf { it.isValid }?.let { session.remove(it) }
             records.remove(id)
             persistIndexLocked()
+            current
         }
         record.directory.deleteRecursively()
     }
@@ -414,7 +420,14 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
 
     private fun onTorrentAdded(alert: AddTorrentAlert) {
         val handle = alert.handle()
-        val record = findRecord(handle) ?: return
+        val record = findRecord(handle)
+        if (record == null) {
+            // A queued add may complete after its row was deleted. Never leave an
+            // untracked torrent running in Vivid's private transfer directory.
+            val savePath = runCatching { File(handle.savePath()).canonicalFile }.getOrNull()
+            if (savePath?.parentFile == root.canonicalFile) session.remove(handle)
+            return
+        }
         val shouldResume = synchronized(lock) {
             record.handle = handle
             if (alert.error().isError()) {
@@ -423,12 +436,14 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                 persistIndexLocked()
                 false
             } else {
-                val resume = record.status != "paused"
-                if (resume) {
-                    record.status = "preparing"
-                    handle.resume()
-                } else {
-                    handle.pause()
+                val resume = record.status !in setOf("paused", "cancelled")
+                when (record.status) {
+                    "cancelled" -> session.remove(handle)
+                    "paused" -> handle.pause()
+                    else -> {
+                        record.status = "preparing"
+                        handle.resume()
+                    }
                 }
                 record.error = null
                 persistIndexLocked()
@@ -445,6 +460,13 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
     }
 
     private fun selectVideoFiles(record: TransferRecord, handle: TorrentHandle) {
+        val mayContinue = synchronized(lock) {
+            records[record.id] === record && record.status !in setOf("paused", "cancelled")
+        }
+        if (!mayContinue) {
+            handle.pause()
+            return
+        }
         val info = runCatching { handle.torrentFile() }.getOrNull() ?: return
         if (!info.isValid) return
         val storage: FileStorage = info.files()
@@ -483,7 +505,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         val lastPiece = storage.lastPieceIndexAtFile(lastFile)
         if (firstPiece >= 0 && lastPiece >= firstPiece) handle.setSequentialRange(firstPiece, lastPiece)
         val shouldContinue = synchronized(lock) {
-            if (record.status == "paused") {
+            if (records[record.id] !== record || record.status in setOf("paused", "cancelled")) {
                 false
             } else {
                 record.selectedIndices = selected
