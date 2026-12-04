@@ -35,8 +35,10 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 /**
- * Native transfer runtime. Discovery and rights decisions belong to a provider;
- * this class accepts only a provider-authorized magnet and never searches indexes.
+ * Native transfer runtime. Search/discovery lives in NativeTorrentDiscoveryRepository;
+ * this class receives only the release the user selected and validates its magnet
+ * before handing it to libtorrent. Device-local search does not require a Vivid
+ * account or profile.
  *
  * Torrent data is staged in app-private storage because libtorrent needs random
  * access. SAF is an export destination handled after the selected media files finish.
