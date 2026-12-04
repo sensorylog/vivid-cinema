@@ -70,8 +70,12 @@ class NativeDownloadRepository(
     private val torrentEngine = NativeTorrentEngineProvider.get(context)
     private val torrentDiscovery = NativeTorrentDiscoveryRepository()
 
-    internal suspend fun availableOfflineReleases(contentId: String, profileId: String, displayTitle: String): OfflineReleaseSearchResult =
-        torrentDiscovery.find(contentId, profileId, displayTitle)
+    internal suspend fun availableOfflineReleases(
+        contentId: String,
+        profileId: String,
+        displayTitle: String,
+        isAnime: Boolean = false
+    ): OfflineReleaseSearchResult = torrentDiscovery.find(contentId, profileId, displayTitle, isAnime)
 
     suspend fun enqueueDiscoveredTorrent(contentId: String, profileId: String, releaseId: String, displayTitle: String): String {
         require(profileId.isNotBlank()) { "The local download session is unavailable. Please try again." }
