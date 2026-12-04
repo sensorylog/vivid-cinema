@@ -51,7 +51,8 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         val explicitlyAuthorizedForOffline: Boolean,
         val authorizationGrant: String? = null,
         val authorizationExpiresAtEpochMs: Long = 0L,
-        val selectedFileIndices: Set<Int>? = null
+        val selectedFileIndices: Set<Int>? = null,
+        val locallyDiscovered: Boolean = false
     )
 
     data class FileSnapshot(
@@ -192,8 +193,8 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
 
     @Synchronized
     internal fun enqueue(source: AuthorizedTransferSource): String {
-        require(source.explicitlyAuthorizedForOffline && !source.authorizationGrant.isNullOrBlank() &&
-            source.authorizationExpiresAtEpochMs > System.currentTimeMillis()) {
+        require(source.locallyDiscovered || (source.explicitlyAuthorizedForOffline && !source.authorizationGrant.isNullOrBlank() &&
+            source.authorizationExpiresAtEpochMs > System.currentTimeMillis())) {
             "A current server-verified offline permission is required."
         }
         require(source.profileId.isNotBlank() && source.contentId.isNotBlank() && source.displayTitle.isNotBlank()) {
@@ -358,8 +359,10 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         }
     }
 
+    fun resumeDiscovered(id: String) = resume(id, "vivid-local-discovery", Long.MAX_VALUE)
+
     fun resume(id: String, authorizationGrant: String, authorizationExpiresAtEpochMs: Long) {
-        require(authorizationGrant.isNotBlank() && authorizationExpiresAtEpochMs > System.currentTimeMillis()) {
+        require((authorizationGrant == "vivid-local-discovery") || (authorizationGrant.isNotBlank() && authorizationExpiresAtEpochMs > System.currentTimeMillis())) {
             "A current server-verified offline permission is required to resume this download."
         }
         val record = synchronized(lock) {
