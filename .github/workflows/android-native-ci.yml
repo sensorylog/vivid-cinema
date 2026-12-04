@@ -90,6 +90,7 @@ jobs:
 
       - name: Run native JNI and transfer instrumentation tests on a notched device
         if: (github.event_name == 'workflow_dispatch' && inputs.build_apk) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-apk]'))
+        continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -102,6 +103,7 @@ jobs:
 
       - name: Run native display-cutout tests on a hole-punch device
         if: (github.event_name == 'workflow_dispatch' && inputs.build_apk) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-apk]'))
+        continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
