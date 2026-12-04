@@ -169,6 +169,35 @@ class NativeTorrentEngineTest {
     }
 
     @Test
+    fun identicalMagnetReusesOneTransferAndRefreshesReleaseMetadata() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val engine = NativeTorrentEngine(context)
+        val contentId = "dedupe-" + UUID.randomUUID().toString()
+        val base = NativeTorrentEngine.AuthorizedTransferSource(
+            profileId = "profile-dedupe",
+            contentId = contentId,
+            releaseId = "release-old",
+            displayTitle = "Old release label",
+            magnetUri = "magnet:?xt=urn:btih:0123456789012345678901234567890123456789&dn=SamePayload",
+            explicitlyAuthorizedForOffline = true,
+            authorizationGrant = "instrumentation-dedupe-grant",
+            authorizationExpiresAtEpochMs = System.currentTimeMillis() + 60_000
+        )
+        try {
+            val firstId = engine.enqueue(base)
+            val secondId = engine.enqueue(base.copy(releaseId = "release-current", displayTitle = "Current release label"))
+            assertEquals(firstId, secondId)
+            val snapshots = engine.snapshots("profile-dedupe")
+            assertEquals(1, snapshots.count { it.id == firstId })
+            assertEquals("release-current", snapshots.first { it.id == firstId }.releaseId)
+            assertEquals("Current release label", snapshots.first { it.id == firstId }.title)
+            engine.delete(firstId)
+        } finally {
+            engine.close()
+        }
+    }
+
+    @Test
     fun authorizedTransferIsProfileScopedAndCanBePausedAndRemoved() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val engine = NativeTorrentEngine(context)
