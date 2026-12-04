@@ -27,6 +27,7 @@ import org.libtorrent4j.swig.torrent_flags_t
 import java.io.File
 import java.io.FileOutputStream
 import java.security.MessageDigest
+import java.net.URLEncoder
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -168,7 +169,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                     if (torrentFile?.isFile == true && resumeFile?.isFile == true && resumeFile.length() > 0) {
                         session.download(TorrentInfo(torrentFile), record.directory, resumeFile, null, null, torrent_flags_t())
                     } else {
-                        session.download(record.magnetUri, record.directory, torrent_flags_t())
+                        session.download(addFallbackTrackers(record.magnetUri), record.directory, torrent_flags_t())
                     }
                 } finally {
                     torrentFile?.delete()
@@ -239,7 +240,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         }
         start()
         try {
-            session.download(source.magnetUri, File(root, id), torrent_flags_t())
+            session.download(addFallbackTrackers(source.magnetUri), File(root, id), torrent_flags_t())
         } catch (error: Exception) {
             synchronized(lock) {
                 records[id]?.apply {
@@ -376,7 +377,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                 if (torrentFile?.isFile == true && resumeFile?.isFile == true && resumeFile.length() > 0) {
                     session.download(TorrentInfo(torrentFile), record.directory, resumeFile, null, null, torrent_flags_t())
                 } else {
-                    session.download(record.magnetUri, record.directory, torrent_flags_t())
+                    session.download(addFallbackTrackers(record.magnetUri), record.directory, torrent_flags_t())
                 }
             } finally {
                 torrentFile?.delete()
@@ -707,6 +708,31 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
 
     companion object {
         private const val RESUME_SAVE_INTERVAL_MS = 30_000L
-        private val VIDEO_EXTENSIONS = setOf("mp4", "mkv", "webm", "mov", "m4v", "avi", "ts", "m2ts", "mpg", "mpeg")
+        internal val NATIVE_FALLBACK_TRACKERS = listOf(
+    "udp://tracker.opentrackr.org:1337/announce",
+    "udp://open.stealth.si:80/announce",
+    "udp://open.demonii.com:1337/announce",
+    "udp://tracker.qu.ax:6969/announce",
+    "udp://explodie.org:6969/announce",
+    "http://tracker2.dler.org:80/announce",
+    "http://tracker.renfei.net:8080/announce"
+)
+
+/** Mirrors the Windows engine's fallback announce set without replacing magnet-provided trackers. */
+internal fun addFallbackTrackers(magnetUri: String): String {
+    require(magnetUri.startsWith("magnet:?", ignoreCase = true)) { "A valid magnet link is required." }
+    val additions = NATIVE_FALLBACK_TRACKERS.filter { tracker ->
+        val encoded = URLEncoder.encode(tracker, Charsets.UTF_8.name()).replace("+", "%20")
+        !magnetUri.contains("tr=$encoded", ignoreCase = true) &&
+            !magnetUri.contains("tr=$tracker", ignoreCase = true)
+    }
+    if (additions.isEmpty()) return magnetUri
+    val separator = if (magnetUri.endsWith("?") || magnetUri.endsWith("&")) "" else "&"
+    return magnetUri + separator + additions.joinToString("&") { tracker ->
+        "tr=" + URLEncoder.encode(tracker, Charsets.UTF_8.name()).replace("+", "%20")
+    }
+}
+
+private val VIDEO_EXTENSIONS = setOf("mp4", "mkv", "webm", "mov", "m4v", "avi", "ts", "m2ts", "mpg", "mpeg")
     }
 }
