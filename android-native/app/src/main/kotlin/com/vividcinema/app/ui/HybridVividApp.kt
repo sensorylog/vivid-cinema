@@ -49,7 +49,7 @@ import org.json.JSONObject
 
 private const val VIVID_ORIGIN = "https://vivid-cinema.pages.dev"
 
-private const val NATIVE_EARLY_DOWNLOAD_GUARD = """
+private val NATIVE_EARLY_DOWNLOAD_GUARD = """
 (function () {
   if (window.__vividNativeEarlyDownloadGuard) return;
   window.__vividNativeEarlyDownloadGuard = true;
