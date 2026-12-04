@@ -412,9 +412,11 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
     var visualHeight = window.visualViewport && window.visualViewport.height
       ? window.visualViewport.height
       : 0;
+    // Use the visual viewport when the keyboard or system UI reduces the
+    // actually visible area. Ignore only implausibly tiny first-paint values.
     var height = layoutHeight || visualHeight;
-    if (layoutHeight > 0 && visualHeight >= layoutHeight * 0.72) {
-      height = Math.min(layoutHeight, visualHeight);
+    if (visualHeight > 0 && (layoutHeight === 0 || visualHeight >= layoutHeight * 0.45)) {
+      height = Math.min(layoutHeight || visualHeight, visualHeight);
     }
     if (height > 0) {
       document.documentElement.style.setProperty("--vivid-native-viewport-height", Math.round(height) + "px");
@@ -433,16 +435,19 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
     var viewportFixes = document.createElement("style");
     viewportFixes.id = "vivid-native-viewport-fixes";
     viewportFixes.textContent = [
-      ".vivid-download-modal,.vivid-search-dialog,.vivid-quick-actions-backdrop,.vivid-news-reader,.vivid-onboarding-modal,.vivid-trailer-modal{box-sizing:border-box!important;height:max(var(--vivid-native-viewport-height,100dvh),100dvh)!important;max-height:none!important;}",
+      ".vivid-download-modal,.vivid-search-dialog,.vivid-quick-actions-backdrop,.vivid-news-reader,.vivid-onboarding-modal,.vivid-trailer-modal{box-sizing:border-box!important;height:var(--vivid-native-viewport-height,100dvh)!important;min-height:var(--vivid-native-viewport-height,100dvh)!important;max-height:var(--vivid-native-viewport-height,100dvh)!important;}",
       ".vivid-search-dialog,.vivid-quick-actions-backdrop,.vivid-news-reader,.vivid-onboarding-modal,.vivid-trailer-modal{position:fixed!important;inset:0!important;width:100vw!important;}",
       ".vivid-download-modal{position:fixed!important;inset:0!important;width:100vw!important;display:grid!important;place-items:center!important;z-index:2147483000!important;}",
       ".vivid-download-modal,.vivid-quick-actions-backdrop,.vivid-news-reader,.vivid-onboarding-modal,.vivid-trailer-modal{overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;padding-top:max(16px,env(safe-area-inset-top,0px))!important;padding-bottom:max(16px,env(safe-area-inset-bottom,0px))!important;}",
-      ".vivid-download-dialog{box-sizing:border-box!important;width:min(520px,calc(100vw - 32px))!important;min-height:180px!important;height:auto!important;max-height:max(180px,calc(max(var(--vivid-native-viewport-height,100dvh),100dvh) - max(16px,env(safe-area-inset-top,0px)) - max(16px,env(safe-area-inset-bottom,0px))) )!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;margin:auto!important;}",
-      ".vivid-quick-actions-panel,.vivid-news-reader-panel,.vivid-onboarding-dialog,.vivid-trailer-dialog,.vivid-watch-player-dialog{box-sizing:border-box!important;min-height:0!important;height:auto!important;max-height:calc(max(var(--vivid-native-viewport-height,100dvh),100dvh) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 32px)!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;}",
-      ".vivid-search-dialog{overflow:hidden!important;}.vivid-search-window{height:100%!important;min-height:0!important;max-height:100%!important;}.vivid-search-content{min-height:0!important;overflow-y:auto!important;}",
+      ".vivid-download-dialog{box-sizing:border-box!important;width:min(520px,calc(100vw - 32px))!important;min-width:0!important;min-height:0!important;height:auto!important;max-height:calc(var(--vivid-native-viewport-height,100dvh) - max(16px,env(safe-area-inset-top,0px)) - max(16px,env(safe-area-inset-bottom,0px)) - 24px)!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;margin:auto!important;}",
+      ".vivid-quick-actions-panel,.vivid-news-reader-panel,.vivid-onboarding-dialog,.vivid-trailer-dialog,.vivid-watch-player-dialog{box-sizing:border-box!important;min-width:0!important;min-height:0!important;height:auto!important;max-width:calc(100vw - 24px)!important;max-height:calc(var(--vivid-native-viewport-height,100dvh) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 32px)!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;}",
+      ".vivid-search-dialog{overflow:hidden!important;}.vivid-search-window{box-sizing:border-box!important;width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important;}.vivid-search-content{box-sizing:border-box!important;min-width:0!important;min-height:0!important;overflow-x:hidden!important;overflow-y:auto!important;}",
       ".vivid-native-more-menu{box-sizing:border-box!important;max-height:calc(var(--vivid-native-viewport-height,100dvh) - 120px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;}",
       ".vivid-release-popover{box-sizing:border-box!important;max-height:calc(var(--vivid-native-viewport-height,100dvh) - 80px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;}",
-      ".vivid-release-alert-list{min-height:0!important;max-height:none!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;}"
+      ".vivid-release-alert-list{min-height:0!important;max-height:none!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;}",
+      // Normalize every dialog surface, including older page-specific dialogs
+      // that were not in the original hand-maintained selector list.
+      "html.vivid-android-webview [role=dialog],html.vivid-android-webview dialog,html.vivid-android-webview .vivid-dialog,html.vivid-android-webview .modal-content,html.vivid-android-webview .vivid-modal-content{box-sizing:border-box!important;min-width:0!important;min-height:0!important;max-width:calc(100vw - 24px)!important;max-height:calc(var(--vivid-native-viewport-height,100dvh) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px)!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;}"
     ].join("\\n");
     document.head.appendChild(viewportFixes);
   }
@@ -465,7 +470,7 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
     var node = document.createElement("div");
     node.id = "vivid-native-notice";
     node.textContent = message;
-    node.style.cssText = "position:fixed;z-index:2147483647;left:16px;right:16px;bottom:76px;padding:13px 16px;border-radius:14px;background:#171a20;color:#fff;border:1px solid #c7ff55;font:500 14px system-ui;box-shadow:0 8px 30px #0008";
+    node.style.cssText = "all:initial;position:fixed;display:block;box-sizing:border-box;z-index:2147483647;left:16px;right:16px;width:auto;max-width:680px;margin-inline:auto;bottom:max(76px,calc(env(safe-area-inset-bottom,0px) + 24px));max-height:calc(var(--vivid-native-viewport-height,100dvh) - 120px);overflow-x:hidden;overflow-y:auto;padding:13px 16px;border-radius:14px;background:#171a20;color:#fff;border:1px solid #7385b5;font:500 14px/1.5 system-ui,sans-serif;white-space:normal;overflow-wrap:anywhere;word-break:normal;text-align:left;box-shadow:0 8px 30px #0008;";
     document.documentElement.appendChild(node);
     window.setTimeout(function () { node.remove(); }, 4200);
   };
