@@ -184,6 +184,7 @@ fun HybridVividApp(
                                                 scope.launch {
                                                     val response = runCatching {
                                                         val jobId = downloads.enqueueDiscoveredTorrent(contentId, activeProfile, releaseId, displayTitle)
+                                                        showDownloads.value = true
                                                         JSONObject().put("type", "downloadStarted").put("requestId", requestId).put("ok", true).put("jobId", jobId)
                                                     }.getOrElse { JSONObject().put("type", "downloadStarted").put("requestId", requestId).put("ok", false).put("message", it.message ?: "The download could not be started.") }
                                                     replyProxy.postMessage(response.toString())
