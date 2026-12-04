@@ -401,8 +401,11 @@ fun HybridVividApp(
                         view.stopLoading()
                         view.destroy()
                         webViewRef.value = null
-                        webSession.clear()
-                        profileId.value = DEVICE_DOWNLOAD_OWNER
+                        // Releasing a WebView is a view-lifecycle event, not a user
+                        // sign-out. Keep the in-memory bridge session intact when
+                        // Compose recreates the renderer or swaps the native surface.
+                        // Explicit sign-out is handled by the auth/session flow.
+                        profileId.value = webSession.profileId ?: DEVICE_DOWNLOAD_OWNER
                     }
                 )
                 }
