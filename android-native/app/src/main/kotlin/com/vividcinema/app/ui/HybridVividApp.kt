@@ -160,7 +160,8 @@ fun HybridVividApp(
                                             val token = payload.optString("idToken").takeIf { it.isNotBlank() }
                                             val claimedProfile = payload.optString("profileId").takeIf { it.isNotBlank() }
                                             webSession.update(token, claimedProfile)
-                                            profileId.value = webSession.profileId ?: DEVICE_DOWNLOAD_OWNER
+                                            // Keep the download queue device-local even when an account profile is active.
+                                            profileId.value = DEVICE_DOWNLOAD_OWNER
                                         }
                                         "openDownloads" -> {
                                             showDownloads.value = true
