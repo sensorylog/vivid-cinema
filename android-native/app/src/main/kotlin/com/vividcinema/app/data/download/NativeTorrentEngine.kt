@@ -41,7 +41,7 @@ import javax.crypto.spec.GCMParameterSpec
  * access. SAF is an export destination handled after the selected media files finish.
  */
 class NativeTorrentEngine(context: Context) : AutoCloseable {
-    data class AuthorizedTransferSource(
+    internal data class AuthorizedTransferSource(
         val profileId: String,
         val contentId: String,
         val releaseId: String = "default",
@@ -190,7 +190,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
     }
 
     @Synchronized
-    fun enqueue(source: AuthorizedTransferSource): String {
+    internal fun enqueue(source: AuthorizedTransferSource): String {
         require(source.explicitlyAuthorizedForOffline && !source.authorizationGrant.isNullOrBlank() &&
             source.authorizationExpiresAtEpochMs > System.currentTimeMillis()) {
             "A current server-verified offline permission is required."
