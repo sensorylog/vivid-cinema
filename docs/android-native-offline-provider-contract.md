@@ -25,7 +25,7 @@ Create a server-managed document at:
 
 `offlineDownloadAuthorizations/{contentId}`
 
-Use canonical content IDs such as `movie:550`, `tv:1399`, or a provider-defined episode key such as `tv:1399:s1:e2`.
+Use canonical content IDs such as `movie:550`, `tv:1399`, `tv:1399:s1` for a season pack, or `tv:1399:s1:e2` for an individual episode. The Android title screen presents a Netflix-style quality picker for a movie, selected season or selected episode; each choice resolves to its own server-managed authorization record.
 
 Example document:
 
@@ -72,7 +72,7 @@ Kids profiles are denied unless the title document explicitly sets `kidsAllowed:
 
 ## Android behaviour
 
-- The Home and Search title cards request the available releases and show a quality picker.
+- The Home, Search and title-detail actions request the available releases and show a quality picker. TV title details offer downloads for the selected season and individual episodes; each selection has its own canonical content ID and provider release list.
 - Android obtains a server grant before enqueueing any direct, torrent or adaptive download.
 - Torrent and direct-file resumes request a fresh grant and compare the provider source fingerprint before resuming.
 - Adaptive resumes request a fresh grant and compare the stored manifest URI before resuming.
@@ -83,4 +83,4 @@ Kids profiles are denied unless the title document explicitly sets `kidsAllowed:
 
 ## Important operational note
 
-No licensed commercial movie/TV provider is configured by this contract alone. The endpoint and app integration are implemented, but download choices appear only after an authorized provider/admin publishes valid Firestore records. Do not populate this collection from scraped public indexes or third-party player iframes.
+No licensed commercial movie/TV provider is configured by this contract alone. The endpoint and app integration are implemented, but download choices appear only after an authorized provider/admin publishes valid Firestore records for the relevant movie, season or episode. The client never fabricates a download option when no record exists. Do not populate this collection from scraped public indexes or third-party player iframes.
