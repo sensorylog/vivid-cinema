@@ -53,6 +53,9 @@ private const val NATIVE_EARLY_DOWNLOAD_GUARD = """
 (function () {
   if (window.__vividNativeEarlyDownloadGuard) return;
   window.__vividNativeEarlyDownloadGuard = true;
+  // Keep the first-run taste picker disabled in this WebView's own storage,
+  // without marking the user's account-wide website onboarding as completed.
+  try { localStorage.setItem("vivid:onboarding:shown:v1", "1"); } catch (_) {}
   document.addEventListener("click", function (event) {
     var button = event.target && event.target.closest ? event.target.closest("#title-download") : null;
     if (!button) return;
@@ -406,6 +409,8 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
   // Mark the live website as running inside the native Android shell and load
   // the native-only responsive panel/navigation polish from the same site origin.
   document.documentElement.classList.add("vivid-native-app");
+  // Also set the app-local flag after navigation as a fallback for older WebViews.
+  try { localStorage.setItem("vivid:onboarding:shown:v1", "1"); } catch (_) {}
   if (!document.querySelector('link[data-vivid-android-native-styles]')) {
     var nativeStyles = document.createElement("link");
     nativeStyles.rel = "stylesheet";
