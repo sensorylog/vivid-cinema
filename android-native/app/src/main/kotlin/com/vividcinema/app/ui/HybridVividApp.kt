@@ -392,7 +392,7 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
   if (!document.getElementById("vivid-android-panel-fixes")) {
     var nativePanelFixes = document.createElement("style");
     nativePanelFixes.id = "vivid-android-panel-fixes";
-    nativePanelFixes.textContent = ".vivid-native-app .vivid-release-popover{position:fixed!important;z-index:2147483001!important;left:12px!important;right:12px!important;top:auto!important;bottom:calc(82px + env(safe-area-inset-bottom,0px))!important;width:auto!important;max-width:none!important;max-height:calc(100dvh - 112px - env(safe-area-inset-top,0px))!important;overflow:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}.vivid-native-app .vivid-native-more-menu{z-index:2147483002!important;max-height:calc(100dvh - 112px - env(safe-area-inset-top,0px))!important;overflow:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}";
+    nativePanelFixes.textContent = ".vivid-native-app .vivid-release-popover{position:fixed!important;z-index:2147483001!important;left:12px!important;right:12px!important;top:max(12px,env(safe-area-inset-top,0px))!important;bottom:calc(82px + env(safe-area-inset-bottom,0px))!important;width:auto!important;max-width:none!important;max-height:calc(100dvh - 112px - env(safe-area-inset-top,0px))!important;overflow:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}.vivid-native-app .vivid-native-more-menu{z-index:2147483002!important;max-height:calc(100dvh - 112px - env(safe-area-inset-top,0px))!important;overflow:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}.vivid-native-app .vivid-onboarding-modal{display:none!important;visibility:hidden!important;pointer-events:none!important}.vivid-native-app #vivid-native-release-picker{position:fixed!important;inset:0!important;z-index:2147483646!important;width:100vw!important;height:100dvh!important;min-height:100vh!important;max-height:100dvh!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}.vivid-native-app #vivid-native-release-picker>section{max-height:calc(100dvh - 36px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}.vivid-native-app .vivid-search-dialog,.vivid-native-app .vivid-search-overlay,.vivid-native-app .vivid-modal,.vivid-native-app .vivid-dialog{z-index:2147483005!important}";
     document.head.appendChild(nativePanelFixes);
   }
   var pending = new Map();
@@ -525,6 +525,23 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
       send({type:"session", idToken:"", profileId:""});
     }
   };
+  // Register the main title download handler immediately. Do not wait for
+  // Firebase module imports: otherwise an early tap falls through to the
+  // website's browser fallback and opens an empty Downloads manager.
+  document.addEventListener("click", function (event) {
+    var titleDownload = event.target.closest && event.target.closest("#title-download");
+    if (!titleDownload) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    var params = new URLSearchParams(location.search);
+    var id = params.get("id");
+    if (!id || !/^\d+$/.test(id)) { notify("This title could not be identified for download."); return; }
+    var type = params.get("type") === "tv" ? "tv" : "movie";
+    var heading = document.querySelector("h1");
+    var displayTitle = heading ? heading.textContent.trim() : document.title.replace(/\s*[·|—].*$/, "");
+    download(type + ":" + id, displayTitle || "Vivid Cinema title", displayTitle || "Vivid Cinema title");
+  }, true);
+
   Promise.all([
     import("/scripts/firebase.js"),
     import("/scripts/profiles.js"),
@@ -577,23 +594,6 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
       if (!currentProfile) { notify("Sign in and choose a profile to download."); return; }
       openDownloadSearch({contentId:contentId, displayTitle:displayTitle, searchTitle:searchTitle || displayTitle});
     };
-    // The website's normal title button still carries its Windows/browser
-    // fallback handler. Capture it first so Android always enters the native
-    // release picker instead of showing the Windows-only notice.
-    document.addEventListener("click", function (event) {
-      var titleDownload = event.target.closest && event.target.closest("#title-download");
-      if (!titleDownload) return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      var params = new URLSearchParams(location.search);
-      var id = params.get("id");
-      if (!id || !/^\d+$/.test(id)) { notify("This title could not be identified for download."); return; }
-      var type = params.get("type") === "tv" ? "tv" : "movie";
-      var heading = document.querySelector("h1");
-      var displayTitle = heading ? heading.textContent.trim() : document.title.replace(/\s*[·|—].*$/, "");
-      download(type + ":" + id, displayTitle || "Vivid Cinema title", displayTitle || "Vivid Cinema title");
-    }, true);
-
     // Expose the native Downloads destination in the More panel as well as
     // the floating shortcut, and route it through the native overlay.
     var installNativeDownloadsLink = function () {
