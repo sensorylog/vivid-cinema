@@ -156,3 +156,10 @@ class DownloadAuthorizationRepository(
         }
     }
 }
+
+
+internal fun adaptiveManifestMimeType(sourceType: String): String = when (sourceType.lowercase()) {
+    "hls" -> "application/vnd.apple.mpegurl"
+    "dash" -> "application/dash+xml"
+    else -> throw IllegalArgumentException("Unsupported adaptive offline source type.")
+}
