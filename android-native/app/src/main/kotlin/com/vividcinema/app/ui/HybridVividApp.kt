@@ -392,7 +392,35 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
 (function () {
   if (window.__vividNativeBridgeInjected || !window.VividNative || typeof window.VividNative.postMessage !== "function") return;
   window.__vividNativeBridgeInjected = true;
-  // Keep the live website's own styles and page layout unchanged in Android.
+  // Keep the live website's own layout, but give every fixed panel the real
+  // WebView visual viewport. Android edge-to-edge can make vh/dvh stale or
+  // unexpectedly short, which clips otherwise-correct website dialogs.
+  document.documentElement.classList.add("vivid-android-webview");
+  var updateNativeViewport = function () {
+    var height = window.visualViewport && window.visualViewport.height
+      ? window.visualViewport.height
+      : (window.innerHeight || document.documentElement.clientHeight || 0);
+    if (height > 0) document.documentElement.style.setProperty("--vivid-native-viewport-height", Math.round(height) + "px");
+  };
+  updateNativeViewport();
+  window.addEventListener("resize", updateNativeViewport, {passive:true});
+  window.addEventListener("orientationchange", updateNativeViewport, {passive:true});
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", updateNativeViewport, {passive:true});
+  if (!document.getElementById("vivid-native-viewport-fixes")) {
+    var viewportFixes = document.createElement("style");
+    viewportFixes.id = "vivid-native-viewport-fixes";
+    viewportFixes.textContent = [
+      ".vivid-download-modal,.vivid-search-dialog,.vivid-quick-actions-backdrop,.vivid-news-reader,.vivid-onboarding-modal,.vivid-trailer-modal{box-sizing:border-box!important;height:var(--vivid-native-viewport-height,100dvh)!important;max-height:none!important;}",
+      ".vivid-download-modal,.vivid-quick-actions-backdrop,.vivid-news-reader,.vivid-onboarding-modal,.vivid-trailer-modal{overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;padding-top:max(16px,env(safe-area-inset-top,0px))!important;padding-bottom:max(16px,env(safe-area-inset-bottom,0px))!important;}",
+      ".vivid-download-dialog,.vivid-quick-actions-panel,.vivid-news-reader-panel,.vivid-onboarding-dialog{box-sizing:border-box!important;min-height:0!important;height:auto!important;max-height:calc(var(--vivid-native-viewport-height,100dvh) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 32px)!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;}",
+      ".vivid-search-dialog{overflow:hidden!important;}.vivid-search-window{height:100%!important;min-height:0!important;max-height:100%!important;}.vivid-search-content{min-height:0!important;overflow-y:auto!important;}",
+      ".vivid-native-more-menu{box-sizing:border-box!important;max-height:calc(var(--vivid-native-viewport-height,100dvh) - 120px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;}",
+      ".vivid-release-popover{box-sizing:border-box!important;max-height:calc(var(--vivid-native-viewport-height,100dvh) - 80px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;}",
+      ".vivid-release-alert-list{min-height:0!important;max-height:none!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;}"
+    ].join("\\n");
+    document.head.appendChild(viewportFixes);
+  }
+  // Keep the website's existing safe-area and content styles intact.
   try { localStorage.setItem("vivid:onboarding:shown:v1", "1"); } catch (_) {}
   if (!window.vividDownloads) window.vividDownloads = {};
   window.vividDownloads.available = true;
