@@ -132,10 +132,7 @@ class NativeDownloadRepository(
         require(current.sourceType == "hls" || current.sourceType == "dash") {
             "This provider source is not an adaptive stream."
         }
-        val mime = when (grant.sourceType) {
-            "hls" -> "application/vnd.apple.mpegurl"
-            else -> "application/dash+xml"
-        }
+        val mime = adaptiveManifestMimeType(current.sourceType)
         return NativeAdaptiveDownloadRuntime.enqueueAuthorized(
             context = context,
             contentId = current.contentId,
@@ -200,7 +197,9 @@ class NativeDownloadRepository(
             source.authorizationExpiresAtEpochMs > System.currentTimeMillis()) {
             "A current server-verified offline permission is required."
         }
-        require(source.contentId.isNotBlank() && source.title.isNotBlank()) { "Download content identity is missing." }
+        require(source.contentId.isNotBlank() && source.title.isNotBlank() && source.profileId.isNotBlank()) {
+            "Download content and profile identity are required."
+        }
         require(source.url.startsWith("https://", true)) { "Only HTTPS download sources are supported." }
         val host = URL(source.url).host.lowercase()
         val allowed = source.allowedHosts.map { it.lowercase() }.toSet()
@@ -339,9 +338,18 @@ class NativeDownloadRepository(
                 ?: throw IllegalStateException("The selected folder is no longer writable.")
             created.toString()
         } ?: run {
-            val dir = File(context.filesDir, "offline").apply { mkdirs() }
-            val target = File(dir, source.fileName)
-            if (target.exists()) target.delete()
+            val offlineRoot = File(context.filesDir, "offline").canonicalFile
+            val profileDirectory = File(offlineRoot, offlineProfileStorageKey(source.profileId)).canonicalFile
+            val jobDirectory = File(profileDirectory, id).canonicalFile
+            require(jobDirectory.toPath().startsWith(offlineRoot.toPath()) && jobDirectory != offlineRoot) {
+                "The offline download destination is invalid."
+            }
+            require(jobDirectory.mkdirs() || jobDirectory.isDirectory) {
+                "Could not create private offline storage for this download."
+            }
+            val target = File(jobDirectory, source.fileName).canonicalFile
+            require(target.parentFile == jobDirectory) { "Invalid offline filename." }
+            if (target.exists() && !target.delete()) throw IllegalStateException("Could not replace the existing offline file.")
             if (!part.renameTo(target)) FileInputStream(part).use { input -> FileOutputStream(target).use { input.copyTo(it, 1024 * 1024) } }
             target.toURI().toString()
         }
@@ -539,4 +547,13 @@ private fun sha256File(file: File): String {
         }
     }
     return digest.digest().joinToString("") { "%02x".format(it) }
+}
+
+
+internal fun offlineProfileStorageKey(profileId: String): String {
+    require(profileId.isNotBlank()) { "A Vivid profile is required for private offline storage." }
+    return MessageDigest.getInstance("SHA-256")
+        .digest(profileId.toByteArray(Charsets.UTF_8))
+        .take(16)
+        .joinToString("") { "%02x".format(it) }
 }
