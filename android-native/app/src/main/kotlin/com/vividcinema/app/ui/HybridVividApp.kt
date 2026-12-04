@@ -362,7 +362,7 @@ fun HybridVividApp(
                         view.destroy()
                         webViewRef.value = null
                         webSession.clear()
-                        profileId.value = null
+                        profileId.value = DEVICE_DOWNLOAD_OWNER
                     }
                 )
 
