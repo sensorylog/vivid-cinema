@@ -34,6 +34,19 @@ class TorrentReleaseMatcherTest {
     }
 
     @Test
+    fun exactTvTitleAndEpisodeCanMatchUnlistedFansubGroups() {
+        assertTrue(
+            matchesNativeTorrentRelease(
+                title = "Jujutsu Kaisen",
+                mediaType = "tv",
+                resultTitle = "[IndependentGroup] Jujutsu Kaisen S01E01 1080p WEB-DL",
+                season = 1,
+                episode = 1
+            )
+        )
+    }
+
+    @Test
     fun movieSearchStillMatchesTitleAndYear() {
         assertTrue(
             matchesNativeTorrentRelease(
