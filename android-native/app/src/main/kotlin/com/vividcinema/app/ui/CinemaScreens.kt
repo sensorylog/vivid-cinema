@@ -128,7 +128,7 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
             downloadBusy = true
             downloadNotice = "Checking available download qualities…"
             try {
-                val searchResult = downloads.availableOfflineReleases(contentId, profile.id, displayTitle)
+                val searchResult = downloads.availableOfflineReleases(contentId, profile.id, displayTitle, title.isAnime)
                 val options = searchResult.releases
                 require(options.isNotEmpty()) { searchResult.message ?: "No matching releases were found for this title." }
                 if (options.size == 1) startDownload(contentId, displayTitle, options.first().id)
