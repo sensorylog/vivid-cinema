@@ -10,7 +10,6 @@ import android.net.Uri
 import android.os.Environment
 import android.provider.Settings
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import com.vividcinema.app.BuildConfig
 import okhttp3.OkHttpClient
@@ -73,7 +72,7 @@ class AndroidAppUpdater(private val activity: Activity) {
                     val uri = runCatching { Uri.parse(apkUrl) }.getOrNull()
                     if (versionCode <= BuildConfig.VERSION_CODE ||
                         versionName.isBlank() ||
-                        uri?.scheme != "https" ||
+                        uri == null || uri.scheme != "https" ||
                         uri.host != "github.com" ||
                         !apkUrl.startsWith(EXPECTED_APK_PREFIX) ||
                         !sha256.matches(Regex("^[a-f0-9]{64}$"))
