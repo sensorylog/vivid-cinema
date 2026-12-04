@@ -130,9 +130,9 @@ fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: Strin
             LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 items(jobs, key = { "direct-" + it.id }) { job ->
                     DownloadJobRow(job,
-                        onPause = { repository.pause(job.id); refresh++ },
-                        onResume = { scope.launch { runCatching { repository.resume(job.id) }.onFailure { exportMessage = it.message }; refresh++ } },
-                        onDelete = { repository.delete(job.id); refresh++ },
+                        onPause = { repository.pause(job.id, profileId); refresh++ },
+                        onResume = { scope.launch { runCatching { repository.resume(job.id, profileId) }.onFailure { exportMessage = it.message }; refresh++ } },
+                        onDelete = { repository.delete(job.id, profileId); refresh++ },
                         onPlay = { job.localUri?.let { onPlay(it, job.title) } })
                 }
                 items(adaptiveJobs, key = { "adaptive-" + it.id }) { job ->
@@ -140,9 +140,9 @@ fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: Strin
                         title = job.title,
                         state = job.state,
                         percent = job.percent,
-                        onPause = { repository.pauseAdaptive(job.id); refresh++ },
-                        onResume = { scope.launch { runCatching { repository.resumeAdaptive(job.id) }.onFailure { exportMessage = it.message }; refresh++ } },
-                        onDelete = { repository.deleteAdaptive(job.id); refresh++ },
+                        onPause = { repository.pauseAdaptive(job.id, profileId); refresh++ },
+                        onResume = { scope.launch { runCatching { repository.resumeAdaptive(job.id, profileId) }.onFailure { exportMessage = it.message }; refresh++ } },
+                        onDelete = { repository.deleteAdaptive(job.id, profileId); refresh++ },
                         onPlay = {
                             val prefix = if (job.mimeType.contains("dash", true)) "adaptive-dash:" else "adaptive-hls:"
                             onPlay(prefix + job.id + "|" + job.uri.toString(), job.title)
@@ -152,10 +152,10 @@ fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: Strin
                 items(torrentJobs, key = { "release-" + it.id }) { job ->
                     TorrentDownloadRow(
                         job = job,
-                        onSelectFiles = { selected -> runCatching { repository.selectTorrentFiles(job.id, selected) }.onFailure { exportMessage = it.message }; refresh++ },
-                        onPause = { repository.pauseTorrent(job.id); refresh++ },
-                        onResume = { scope.launch { runCatching { repository.resumeTorrent(job.id) }.onFailure { exportMessage = it.message }; refresh++ } },
-                        onDelete = { repository.deleteTorrent(job.id); refresh++ },
+                        onSelectFiles = { selected -> runCatching { repository.selectTorrentFiles(job.id, profileId, selected) }.onFailure { exportMessage = it.message }; refresh++ },
+                        onPause = { repository.pauseTorrent(job.id, profileId); refresh++ },
+                        onResume = { scope.launch { runCatching { repository.resumeTorrent(job.id, profileId) }.onFailure { exportMessage = it.message }; refresh++ } },
+                        onDelete = { repository.deleteTorrent(job.id, profileId); refresh++ },
                         onPlay = onPlay,
                         showExport = repository.destination() != null,
                         onExport = { fileIndex ->
