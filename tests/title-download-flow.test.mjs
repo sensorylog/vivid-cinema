@@ -72,6 +72,7 @@ test("title download action opens the native Vivid Offline library", async () =>
   assert.match(hybrid, /className = "vivid-download-dialog"/);
   assert.match(hybrid, /document\.body\.appendChild\(overlay\)/);
   assert.doesNotMatch(nativeCss, /\.vivid-native-app \.vivid-native-more-menu\s*\{/);
+  assert.doesNotMatch(hybrid, /vivid-native-downloads|data-vivid-native-downloads-link/);
   assert.match(offline, /engine\.openDownloadTranscode\(job\.id,fileIndex\)/);
   assert.match(offline, /engine\.openLocalTranscode\(\)/);
   assert.match(preload, /openDownloadTranscode/);
