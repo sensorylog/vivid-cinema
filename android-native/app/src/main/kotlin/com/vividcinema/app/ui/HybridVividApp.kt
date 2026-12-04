@@ -416,15 +416,24 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
   window.vividDownloads.available = true;
   // Keep Android page panels inside the visible WebView viewport and suppress
   // the first-entry taste picker only in the native app.
+  var moveNativeOverlaysToBody = function () {
+    ["release-alert-popover", "vivid-more-menu", "vivid-search-dialog", "trailer-modal"].forEach(function (id) {
+      var panel = document.getElementById(id);
+      if (panel && panel.parentElement !== document.body) document.body.appendChild(panel);
+    });
+  };
+  moveNativeOverlaysToBody();
+  new MutationObserver(moveNativeOverlaysToBody).observe(document.documentElement, {childList:true, subtree:true});
   if (!document.getElementById("vivid-android-panel-fixes")) {
     var nativePanelFixes = document.createElement("style");
     nativePanelFixes.id = "vivid-android-panel-fixes";
-    nativePanelFixes.textContent = ".vivid-native-app .vivid-release-popover{position:fixed!important;z-index:2147483001!important;left:12px!important;right:12px!important;top:max(12px,env(safe-area-inset-top,0px))!important;bottom:calc(82px + env(safe-area-inset-bottom,0px))!important;width:auto!important;max-width:none!important;max-height:calc(100dvh - 112px - env(safe-area-inset-top,0px))!important;overflow:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}.vivid-native-app .vivid-native-more-menu{z-index:2147483002!important;max-height:calc(100dvh - 112px - env(safe-area-inset-top,0px))!important;overflow:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}.vivid-native-app .vivid-onboarding-modal{display:none!important;visibility:hidden!important;pointer-events:none!important}.vivid-native-app body.vivid-onboarding-active{overflow:auto!important}.vivid-native-app body.vivid-onboarding-active>*:not(.vivid-onboarding-modal){visibility:visible!important}.vivid-native-app #vivid-native-release-picker{position:fixed!important;inset:0!important;z-index:2147483646!important;width:100vw!important;height:100dvh!important;min-height:100vh!important;max-height:100dvh!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}.vivid-native-app #vivid-native-release-picker>section{max-height:calc(100dvh - 36px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}.vivid-native-app .vivid-search-dialog,.vivid-native-app .vivid-search-overlay,.vivid-native-app .vivid-modal,.vivid-native-app .vivid-dialog{z-index:2147483005!important}";
+    nativePanelFixes.textContent = ".vivid-native-app .vivid-release-popover{position:fixed!important;z-index:2147483001!important;left:12px!important;right:12px!important;top:max(12px,env(safe-area-inset-top,0px))!important;bottom:calc(82px + env(safe-area-inset-bottom,0px))!important;width:auto!important;max-width:none!important;max-height:calc(100dvh - 112px - env(safe-area-inset-top,0px))!important;box-sizing:border-box!important;overflow:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}.vivid-native-app .vivid-native-more-menu{position:fixed!important;z-index:2147483002!important;max-height:calc(100dvh - 112px - env(safe-area-inset-top,0px))!important;box-sizing:border-box!important;overflow:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}.vivid-native-app .vivid-onboarding-modal{display:none!important;visibility:hidden!important;pointer-events:none!important}.vivid-native-app body.vivid-onboarding-active{overflow:auto!important}.vivid-native-app body.vivid-onboarding-active>*:not(.vivid-onboarding-modal){visibility:visible!important}.vivid-native-app #vivid-native-release-picker{position:fixed!important;inset:0!important;z-index:2147483646!important;width:100vw!important;height:100dvh!important;min-height:100vh!important;max-height:100dvh!important;box-sizing:border-box!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}.vivid-native-app #vivid-native-release-picker>section{width:min(100%,420px)!important;max-width:420px!important;max-height:calc(100dvh - 36px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;box-sizing:border-box!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}.vivid-native-app .vivid-search-dialog,.vivid-native-app .vivid-trailer-modal{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-height:100dvh!important;box-sizing:border-box!important;z-index:2147483005!important;overflow:auto!important}.vivid-native-app .vivid-search-window,.vivid-native-app .vivid-trailer-dialog{max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;box-sizing:border-box!important;overflow:auto!important}.vivid-native-app dialog[open]{position:fixed!important;inset:12px!important;max-width:calc(100vw - 24px)!important;max-height:calc(100dvh - 24px)!important;box-sizing:border-box!important;overflow:auto!important;z-index:2147483005!important}";
     document.head.appendChild(nativePanelFixes);
   }
   var pending = new Map();
   var sequence = 0;
   var currentProfile = null;
+  var pendingTitleDownload = window.__vividNativePendingDownload || null;
   var send = function (payload) { window.VividNative.postMessage(JSON.stringify(payload)); };
   var notify = function (message) {
     var old = document.getElementById("vivid-native-notice");
@@ -508,6 +517,28 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
     overlay.addEventListener("click", function (event) { if (event.target === overlay) overlay.remove(); });
     document.body.appendChild(overlay);
   };
+  var openPendingTitleDownload = function () {
+    if (!pendingTitleDownload || !currentProfile) return;
+    var detail = pendingTitleDownload;
+    pendingTitleDownload = null;
+    window.__vividNativePendingDownload = null;
+    openDownloadSearch(detail);
+  };
+  window.__vividNativeHandlePendingDownload = openPendingTitleDownload;
+  window.__vividNativeOpenCurrentTitleDownload = function () {
+    var params = new URLSearchParams(location.search);
+    var id = params.get("id");
+    if (!id || !/^\\d+$/.test(id)) return;
+    var type = params.get("type") === "tv" ? "tv" : "movie";
+    var heading = document.querySelector("h1");
+    var displayTitle = heading ? heading.textContent.trim() : document.title.replace(/\\s*[·|—].*$/, "");
+    try { sessionStorage.removeItem("vivid:pending-desktop-download"); } catch (_) {}
+    pendingTitleDownload = {contentId:type + ":" + id, displayTitle:displayTitle || "Vivid Cinema title", searchTitle:displayTitle || "Vivid Cinema title"};
+    window.__vividNativePendingDownload = pendingTitleDownload;
+    openPendingTitleDownload();
+  };
+  openPendingTitleDownload();
+
   window.VividNative.onmessage = function (event) {
     var message = event.data || {};
     if (typeof message === "string") {
@@ -547,6 +578,7 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
       var token = await user.getIdToken();
       currentProfile = profile || null;
       send({type:"session", idToken:token, profileId:profile});
+      openPendingTitleDownload();
     } catch (error) {
       currentProfile = null;
       send({type:"session", idToken:"", profileId:""});
@@ -566,8 +598,10 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
     var type = params.get("type") === "tv" ? "tv" : "movie";
     var heading = document.querySelector("h1");
     var displayTitle = heading ? heading.textContent.trim() : document.title.replace(/\s*[·|—].*$/, "");
-    if (!currentProfile) { notify("Your Vivid profile is still connecting. Please try again in a moment."); return; }
-    openDownloadSearch({contentId:type + ":" + id, displayTitle:displayTitle || "Vivid Cinema title", searchTitle:displayTitle || "Vivid Cinema title"});
+    pendingTitleDownload = {contentId:type + ":" + id, displayTitle:displayTitle || "Vivid Cinema title", searchTitle:displayTitle || "Vivid Cinema title"};
+    window.__vividNativePendingDownload = pendingTitleDownload;
+    if (currentProfile) openPendingTitleDownload();
+    else notify("Your Vivid profile is still connecting. Please try again in a moment.");
   }, true);
 
   Promise.all([
