@@ -134,6 +134,7 @@ dependencies {
     implementation(libs.androidx.credentials.play.services)
     implementation(libs.googleid)
     implementation(libs.okhttp)
+    implementation("com.squareup.okhttp3:okhttp-dnsoverhttps:4.12.0")
     implementation("org.drewcarlson:torrentsearch:0.11.0")
     implementation("org.drewcarlson:torrentsearch-jvm:0.11.0")
     implementation("io.ktor:ktor-client-okhttp:3.4.0")
