@@ -14,8 +14,8 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * On-device equivalent of the Windows torrent-search flow. Search results are
- * kept in memory and only a result selected by the signed-in Vivid profile can
- * be handed to libtorrent. The app never hosts or proxies torrent payloads.
+ * kept in memory and only a release explicitly selected by the user is handed
+ * to libtorrent. Downloads are stored locally on this device.
  */
 internal class NativeTorrentDiscoveryRepository(context: Context) {
     private val appContext = context.applicationContext
