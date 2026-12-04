@@ -31,6 +31,11 @@ test("title download action opens the native Vivid Offline library", async () =>
   assert.ok(script.indexOf("window.__vividNativeOpenCurrentTitleDownload()") < script.indexOf("if (!window.vividDownloads?.available)"));
   assert.match(hybrid, /window\.__vividNativeOpenCurrentTitleDownload = function/);
   assert.match(hybrid, /Search download links/);
+  assert.match(hybrid, /getSharedPreferences\("vivid_native_entry"/);
+  assert.match(hybrid, /getBoolean\("guest_entered", false\)/);
+  assert.match(hybrid, /putBoolean\("guest_entered", true\)/);
+  assert.match(hybrid, /putBoolean\("guest_entered", false\)/);
+  assert.match(hybrid, /mutableStateOf\(if \(guestPreferences\.getBoolean\("guest_entered", false\)\) "home\.html" else null\)/);
   assert.match(hybrid, /var currentProfile = "device-local"/);
   assert.match(hybrid, /profileId\.value = DEVICE_DOWNLOAD_OWNER/);
   assert.match(script, /window\.Capacitor\?\.isNativePlatform/);
