@@ -494,7 +494,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
             val episode = contentParts.firstOrNull { it.startsWith("e") }?.drop(1)?.toIntOrNull()
             if (season != null && episode != null) {
                 val episodePattern = Regex(
-                    """(?i)(?:s0?${season}e0?${episode}|${season}x0?${episode}|episode[ ._-]*0?${episode}\\b)"""
+                    """(?i)(?:s0?${season}e0?${episode}|${season}x0?${episode}|episode[ ._-]*0?${episode}\b)"""
                 )
                 val matchingEpisodeFiles = videoIndices.filter { index ->
                     episodePattern.containsMatchIn(storage.fileName(index))
@@ -502,7 +502,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                 (matchingEpisodeFiles.takeIf { it.isNotEmpty() } ?: videoIndices.takeIf { it.size == 1 }).orEmpty().toSet()
                     .ifEmpty { videoIndices.toSet() }
             } else if (season != null) {
-                val seasonPattern = Regex("""(?i)(?:s0?${season}e\\d{1,2}|${season}x\\d{1,2})""")
+                val seasonPattern = Regex("""(?i)(?:s0?${season}e\d{1,2}|${season}x\d{1,2})""")
                 val matchingSeasonFiles = videoIndices.filter { index ->
                     seasonPattern.containsMatchIn(storage.fileName(index))
                 }
