@@ -77,14 +77,14 @@ class NativeDownloadRepository(
         (authorization ?: error("Secure offline downloads are unavailable until Vivid sign-in is configured."))
             .authorize(contentId, profileId, releaseId)
 
-    suspend fun enqueueAuthorizedTorrent(grant: OfflineDownloadGrant): String {
+    suspend fun enqueueAuthorizedTorrent(grant: OfflineDownloadGrant, displayTitle: String? = null): String {
         val current = (authorization ?: error("Secure offline downloads are unavailable.")).revalidate(grant)
         require(current.sourceType == "magnet") { "This provider source is not a torrent release." }
         val id = torrentEngine.enqueue(NativeTorrentEngine.AuthorizedTransferSource(
             profileId = current.profileId,
             contentId = current.contentId,
             releaseId = current.releaseId,
-            displayTitle = current.title + " · " + current.quality,
+            displayTitle = (displayTitle?.trim()?.takeIf { it.isNotEmpty() } ?: (current.title + " · " + current.quality)).take(180),
             magnetUri = current.sourceUrl,
             explicitlyAuthorizedForOffline = true,
             authorizationGrant = current.grant,
@@ -94,13 +94,13 @@ class NativeDownloadRepository(
         return id
     }
 
-    suspend fun enqueueAuthorizedFile(grant: OfflineDownloadGrant): String {
+    suspend fun enqueueAuthorizedFile(grant: OfflineDownloadGrant, displayTitle: String? = null): String {
         val current = (authorization ?: error("Secure offline downloads are unavailable.")).revalidate(grant)
         require(current.sourceType == "https") { "This provider source is not a direct file." }
         require(current.fileName.isNotBlank()) { "The provider did not supply a download filename." }
         return enqueue(AuthorizedDownloadSource(
             contentId = current.contentId,
-            title = current.title + " · " + current.quality,
+            title = (displayTitle?.trim()?.takeIf { it.isNotEmpty() } ?: (current.title + " · " + current.quality)).take(180),
             fileName = current.fileName,
             url = current.sourceUrl,
             allowedHosts = current.allowedHosts,
@@ -144,7 +144,7 @@ class NativeDownloadRepository(
         NativeAdaptiveDownloadRuntime.remove(context, id)
     }
 
-    suspend fun enqueueAuthorizedAdaptive(grant: OfflineDownloadGrant): String {
+    suspend fun enqueueAuthorizedAdaptive(grant: OfflineDownloadGrant, displayTitle: String? = null): String {
         val current = (authorization ?: error("Secure offline downloads are unavailable.")).revalidate(grant)
         require(current.sourceType == "hls" || current.sourceType == "dash") {
             "This provider source is not an adaptive stream."
@@ -155,7 +155,7 @@ class NativeDownloadRepository(
             contentId = current.contentId,
             profileId = current.profileId,
             releaseId = current.releaseId,
-            title = current.title + " · " + current.quality,
+            title = (displayTitle?.trim()?.takeIf { it.isNotEmpty() } ?: (current.title + " · " + current.quality)).take(180),
             manifestUrl = current.sourceUrl,
             mimeType = mime,
             expectedBytes = current.sizeBytes,
