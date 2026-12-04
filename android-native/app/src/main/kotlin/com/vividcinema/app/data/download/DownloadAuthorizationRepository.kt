@@ -150,7 +150,9 @@ class DownloadAuthorizationRepository(
                     grant = response.getString("grant"),
                     expiresAtEpochMs = response.getLong("expiresAt"),
                     sourceExpiresAtEpochMs = source.optLong("sourceExpiresAt", response.getLong("expiresAt")),
-                    expectedSha256 = parseOptionalSha256(source.optString("sha256"))
+                    expectedSha256 = parseOptionalSha256(
+                        source.opt("sha256")?.takeUnless { it == JSONObject.NULL }?.toString()
+                    )
                 )
             } finally {
                 connection.disconnect()
