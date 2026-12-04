@@ -69,6 +69,13 @@ import kotlinx.coroutines.coroutineScope
 
 data class GuestResumeState(val title: CinemaTitle?, val tab: String, val query: String)
 
+private data class PendingOfflineReleaseSelection(
+    val title: CinemaTitle,
+    val contentId: String,
+    val displayTitle: String,
+    val options: List<OfflineReleaseOption>
+)
+
 private enum class CinemaTab(val label: String) { HOME("Home"), BROWSE("Browse"), FOR_YOU("For You"), LIBRARY("Library"), NEWS("News"), SEARCH("Search"), DOWNLOADS("Downloads"), PREMIUM("Premium"), PROFILE("Profile") }
 
 @Composable
@@ -86,40 +93,57 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
     var selectedOffline by remember { mutableStateOf<Triple<String, String, String>?>(null) }
     var downloadNotice by remember { mutableStateOf<String?>(null) }
     var downloadBusy by remember { mutableStateOf(false) }
-    var releaseSelection by remember { mutableStateOf<Pair<CinemaTitle, List<OfflineReleaseOption>>?>(null) }
+    var releaseSelection by remember { mutableStateOf<PendingOfflineReleaseSelection?>(null) }
     val downloadScope = rememberCoroutineScope()
-    val startDownload: (CinemaTitle, String) -> Unit = { title, releaseId ->
+    val startDownload: (String, String, String) -> Unit = { contentId, displayTitle, releaseId ->
         downloadScope.launch {
             downloadBusy = true
-            downloadNotice = "Authorizing your download…"
+            downloadNotice = "Preparing your offline download…"
             try {
-                val grant = downloads.authorizeOffline(title.mediaType + ":" + title.id, profile.id, releaseId)
+                val grant = downloads.authorizeOffline(contentId, profile.id, releaseId)
                 when (grant.sourceType) {
                     "magnet" -> downloads.enqueueAuthorizedTorrent(grant)
                     "https" -> downloads.enqueueAuthorizedFile(grant)
                     "hls", "dash" -> downloads.enqueueAuthorizedAdaptive(grant)
                     else -> error("This provider's download format is not supported.")
                 }
-                downloadNotice = "Added to My Downloads."
+                downloadNotice = "$displayTitle added to My Downloads."
             } catch (error: Exception) {
                 downloadNotice = error.message ?: "Offline download is unavailable for this title."
             } finally { downloadBusy = false }
         }
     }
-    val requestDownload: (CinemaTitle) -> Unit = { title ->
+    val requestDownloadFor: (CinemaTitle, String, String) -> Unit = { title, contentId, displayTitle ->
         downloadScope.launch {
             downloadBusy = true
             downloadNotice = "Checking available download qualities…"
             try {
-                val options = downloads.availableOfflineReleases(title.mediaType + ":" + title.id, profile.id)
-                if (options.size == 1) startDownload(title, options.first().id)
+                val options = downloads.availableOfflineReleases(contentId, profile.id)
+                require(options.isNotEmpty()) { "No offline download options are available for this selection." }
+                if (options.size == 1) startDownload(contentId, displayTitle, options.first().id)
                 else {
-                    releaseSelection = title to options
+                    releaseSelection = PendingOfflineReleaseSelection(title, contentId, displayTitle, options)
                     downloadNotice = null
                 }
             } catch (error: Exception) {
                 downloadNotice = error.message ?: "No approved offline releases are available."
             } finally { downloadBusy = false }
+        }
+    }
+    val requestDownload: (CinemaTitle) -> Unit = { title ->
+        requestDownloadFor(title, title.mediaType + ":" + title.id, title.title)
+    }
+    val requestSeasonDownload: (Int) -> Unit = { season ->
+        selectedTitle?.let { title ->
+            requestDownloadFor(title, "tv:" + title.id + ":s" + season, title.title + " · Season " + season)
+        }
+    }
+    val requestEpisodeDownload: (Int, Int, String) -> Unit = { season, episode, episodeTitle ->
+        selectedTitle?.let { title ->
+            val contentId = "tv:" + title.id + ":s" + season + ":e" + episode
+            val displayTitle = title.title + " · S" + season.toString().padStart(2, '0') +
+                " E" + episode.toString().padStart(2, '0') + " · " + episodeTitle
+            requestDownloadFor(title, contentId, displayTitle)
         }
     }
     playingTitle?.let { title ->
@@ -146,7 +170,9 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
             },
             onSave = { downloadScope.launch { library.addToWatchLater(profile.id, title); refresh++ } },
             onFavorite = { downloadScope.launch { library.addFavorite(profile.id, title); refresh++ } },
-            onDownload = { requestDownload(title) }
+            onDownload = { requestDownload(title) },
+            onDownloadSeason = requestSeasonDownload,
+            onDownloadEpisode = requestEpisodeDownload
         )
         return
     }
@@ -204,20 +230,20 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
             dismissButton = { TextButton(onClick = { premiumGateMessage = null }) { Text("Not now") } }
         )
     }
-    releaseSelection?.let { (title, options) ->
+    releaseSelection?.let { selection ->
         AlertDialog(
             onDismissRequest = { releaseSelection = null },
             title = { Text("Choose download quality") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(title.title, style = MaterialTheme.typography.titleSmall)
-                    options.forEach { option ->
+                    Text(selection.displayTitle, style = MaterialTheme.typography.titleSmall)
+                    selection.options.forEach { option ->
                         TextButton(onClick = {
                             releaseSelection = null
-                            startDownload(title, option.id)
+                            startDownload(selection.contentId, selection.displayTitle, option.id)
                         }, modifier = Modifier.fillMaxWidth()) {
                             val size = if (option.sizeBytes > 0) " · " + String.format("%.1f GB", option.sizeBytes / 1_073_741_824.0) else ""
-                            Text(option.quality + size + " · " + option.sourceType.uppercase())
+                            Text(option.quality + size)
                         }
                     }
                 }
@@ -832,6 +858,9 @@ private fun GuestTitleDetails(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
                                 if (item.overview.isNotBlank()) Text(item.overview, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 2, style = MaterialTheme.typography.bodySmall)
+                                TextButton(onClick = { onDownloadEpisode(season, item.episodeNumber, item.name) }) {
+                                    Text("↓ Download episode")
+                                }
                             }
                         }
                     }
@@ -853,7 +882,9 @@ private fun CinemaTitleDetailsScreen(
     onPlay: (Int, Int) -> Unit,
     onSave: () -> Unit,
     onFavorite: () -> Unit,
-    onDownload: () -> Unit
+    onDownload: () -> Unit,
+    onDownloadSeason: (Int) -> Unit,
+    onDownloadEpisode: (Int, Int, String) -> Unit
 ) {
     var details by remember(title.id, title.mediaType) { mutableStateOf<com.vividcinema.app.data.catalog.CinemaDetails?>(null) }
     var loading by remember(title.id, title.mediaType) { mutableStateOf(true) }
@@ -907,6 +938,9 @@ private fun CinemaTitleDetailsScreen(
                         info.seasons.forEach { number ->
                             androidx.compose.material3.FilterChip(selected = season == number, onClick = { season = number; episode = 1 }, label = { Text("Season " + number) })
                         }
+                    }
+                    OutlinedButton(onClick = { onDownloadSeason(season) }, modifier = Modifier.fillMaxWidth()) {
+                        Text("↓ Download Season $season")
                     }
                     Text("Episodes", color = Color.White, fontWeight = FontWeight.Bold)
                     if (episodesLoading) CircularProgressIndicator()
