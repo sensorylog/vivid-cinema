@@ -42,13 +42,13 @@ internal fun matchesNativeTorrentRelease(
         val text = resultTitle.lowercase()
         val s = season.toString().padStart(2, '0')
         if (episode == null) {
-            return Regex("""\\bs${s}(?:e\\d{2})?\\b""", RegexOption.IGNORE_CASE).containsMatchIn(text) ||
-                Regex("""\\b${season}x(?:\\d{2})?\\b""", RegexOption.IGNORE_CASE).containsMatchIn(text)
+            return Regex("""\bs${s}(?:e\d{2})?\b""", RegexOption.IGNORE_CASE).containsMatchIn(text) ||
+                Regex("""\b${season}x(?:\d{2})?\b""", RegexOption.IGNORE_CASE).containsMatchIn(text)
         }
         if (episode < 0) return false
         val e = episode.toString().padStart(2, '0')
-        return Regex("""\\bs${s}e${e}\\b""", RegexOption.IGNORE_CASE).containsMatchIn(text) ||
-            Regex("""\\b${season}x${e}\\b""", RegexOption.IGNORE_CASE).containsMatchIn(text)
+        return Regex("""\bs${s}e${e}\b""", RegexOption.IGNORE_CASE).containsMatchIn(text) ||
+            Regex("""\b${season}x${e}\b""", RegexOption.IGNORE_CASE).containsMatchIn(text)
     }
     if (mediaType != "movie") return false
     if (year.isNullOrBlank()) return true
