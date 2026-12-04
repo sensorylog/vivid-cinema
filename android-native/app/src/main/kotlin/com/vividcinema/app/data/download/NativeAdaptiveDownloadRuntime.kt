@@ -65,6 +65,8 @@ object NativeAdaptiveDownloadRuntime {
         val downloaderFactory = object : DownloaderFactory {
             override fun createDownloader(request: DownloadRequest): Downloader {
                 val metadata = JSONObject(request.data.toString(Charsets.UTF_8))
+                val profileId = metadata.optString("profileId")
+                require(profileId.isNotBlank()) { "The saved adaptive download has no profile owner." }
                 val hostArray = metadata.optJSONArray("allowedHosts") ?: JSONArray()
                 val hosts = buildSet {
                     for (index in 0 until hostArray.length()) {
@@ -104,6 +106,11 @@ object NativeAdaptiveDownloadRuntime {
                 val cacheFactory = CacheDataSource.Factory()
                     .setCache(downloadCache)
                     .setUpstreamDataSourceFactory(allowlisted)
+                    // Media3 cache keys are scoped to both profile and download. Removing
+                    // one profile's copy must never evict another profile's identical URL.
+                    .setCacheKeyFactory { spec ->
+                        adaptiveCacheKey(profileId, request.id, spec.key ?: spec.uri.toString())
+                    }
                 return DefaultDownloaderFactory(cacheFactory, executor).createDownloader(request)
             }
         }
@@ -134,7 +141,7 @@ object NativeAdaptiveDownloadRuntime {
         authorizationReference: String,
         authorizationExpiresAtMs: Long
     ): String {
-        require(contentId.isNotBlank() && title.isNotBlank())
+        require(contentId.isNotBlank() && profileId.isNotBlank() && releaseId.isNotBlank() && title.isNotBlank())
         val cacheDirectory = File(context.applicationContext.filesDir, "adaptive-offline-cache").apply { mkdirs() }
         val requiredSpace = expectedBytes.coerceIn(0L, 10_000_000_000_000L) + 128L * 1024L * 1024L
         require(cacheDirectory.usableSpace >= requiredSpace) { "There is not enough free device storage for this offline download." }
@@ -149,10 +156,7 @@ object NativeAdaptiveDownloadRuntime {
         require(normalizedMime in setOf("application/x-mpegurl", "application/vnd.apple.mpegurl", "application/dash+xml")) {
             "Only HLS and DASH manifests are supported."
         }
-        val identity = contentId + "|" + releaseId + "|" + manifestUrl
-        val id = "vivid-adaptive-" + MessageDigest.getInstance("SHA-256")
-            .digest(identity.toByteArray(Charsets.UTF_8))
-            .take(16).joinToString("") { "%02x".format(it) }
+        val id = adaptiveDownloadId(profileId, contentId, releaseId, manifestUrl)
         val metadata = JSONObject()
             .put("contentId", contentId)
             .put("profileId", profileId)
@@ -262,4 +266,18 @@ class VividAdaptiveDownloadService : DownloadService(
             .setOngoing(true)
             .build()
     }
+}
+
+
+internal fun adaptiveDownloadId(profileId: String, contentId: String, releaseId: String, manifestUrl: String): String {
+    require(profileId.isNotBlank() && contentId.isNotBlank() && releaseId.isNotBlank() && manifestUrl.isNotBlank())
+    val identity = "$profileId|$contentId|$releaseId|$manifestUrl"
+    return "vivid-adaptive-" + MessageDigest.getInstance("SHA-256")
+        .digest(identity.toByteArray(Charsets.UTF_8))
+        .take(16).joinToString("") { "%02x".format(it) }
+}
+
+internal fun adaptiveCacheKey(profileId: String, downloadId: String, sourceKey: String): String {
+    require(profileId.isNotBlank() && downloadId.isNotBlank() && sourceKey.isNotBlank())
+    return "$profileId|$downloadId|$sourceKey"
 }
