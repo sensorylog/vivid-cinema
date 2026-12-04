@@ -56,7 +56,7 @@ internal class NativeTorrentDiscoveryRepository(context: Context) {
         val all = (found.filter { it.isResolved } + resolved)
             .distinctBy { it.hash ?: it.magnetUrl ?: (it.provider + it.title) }
             .filter { torrent ->
-                !torrent.magnetUrl.isNullOrBlank() &&
+                !torrent.magnetUrl.isNullOrBlank() && (torrent.seeds > 0 || torrent.peers > 0) &&
                     matchesNativeTorrentRelease(
                         title = displayTitle,
                         mediaType = mediaType,
