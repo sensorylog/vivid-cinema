@@ -509,7 +509,6 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                             (season == 1 || seasonLabelPattern.containsMatchIn(filePath)))
                 }
                 (matchingEpisodeFiles.takeIf { it.isNotEmpty() } ?: videoIndices.takeIf { it.size == 1 }).orEmpty().toSet()
-                    .ifEmpty { videoIndices.toSet() }
             } else if (season != null) {
                 val seasonPattern = Regex(
                     """(?i)(?:s0?${season}e\d{1,2}|${season}x\d{1,2}|season[ ._-]*0?${season}\b|${season}(?:st|nd|rd|th)[ ._-]*season)"""
@@ -525,7 +524,11 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         if (selected.isEmpty() || selected.any { it !in videoIndices }) {
             synchronized(lock) {
                 record.status = "failed"
-                record.error = "This release does not contain a supported video file."
+                record.error = if (episode != null && videoIndices.isNotEmpty()) {
+                    "Vivid could not identify the requested episode file. Select the correct video in Downloads or search another release."
+                } else {
+                    "This release does not contain a supported video file."
+                }
                 persistIndexLocked()
             }
             handle.pause()
