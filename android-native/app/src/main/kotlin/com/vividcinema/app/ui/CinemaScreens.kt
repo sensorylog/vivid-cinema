@@ -103,12 +103,19 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
             downloadBusy = true
             downloadNotice = "Preparing your offline download…"
             try {
-                val grant = downloads.authorizeOffline(contentId, profile.id, releaseId)
-                when (grant.sourceType) {
-                    "magnet" -> downloads.enqueueAuthorizedTorrent(grant, displayTitle)
-                    "https" -> downloads.enqueueAuthorizedFile(grant, displayTitle)
-                    "hls", "dash" -> downloads.enqueueAuthorizedAdaptive(grant, displayTitle)
-                    else -> error("This provider's download format is not supported.")
+                if (releaseId.startsWith("discovered:")) {
+                    // User-selected local search results go directly to the
+                    // device-local torrent manager; no server grant or Vivid
+                    // sign-in is part of this flow.
+                    downloads.enqueueDiscoveredTorrent(contentId, profile.id, releaseId, displayTitle)
+                } else {
+                    val grant = downloads.authorizeOffline(contentId, profile.id, releaseId)
+                    when (grant.sourceType) {
+                        "magnet" -> downloads.enqueueAuthorizedTorrent(grant, displayTitle)
+                        "https" -> downloads.enqueueAuthorizedFile(grant, displayTitle)
+                        "hls", "dash" -> downloads.enqueueAuthorizedAdaptive(grant, displayTitle)
+                        else -> error("This download format is not supported.")
+                    }
                 }
                 downloadNotice = "$displayTitle added to My Downloads."
             } catch (error: Exception) {
@@ -121,15 +128,16 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
             downloadBusy = true
             downloadNotice = "Checking available download qualities…"
             try {
-                val options = downloads.availableOfflineReleases(contentId, profile.id, displayTitle)
-                require(options.isNotEmpty()) { "No offline download options are available for this selection." }
+                val searchResult = downloads.availableOfflineReleases(contentId, profile.id, displayTitle)
+                val options = searchResult.releases
+                require(options.isNotEmpty()) { searchResult.message ?: "No matching releases were found for this title." }
                 if (options.size == 1) startDownload(contentId, displayTitle, options.first().id)
                 else {
                     releaseSelection = PendingOfflineReleaseSelection(title, contentId, displayTitle, options)
                     downloadNotice = null
                 }
             } catch (error: Exception) {
-                downloadNotice = error.message ?: "No approved offline releases are available."
+                downloadNotice = error.message ?: "No matching releases were found for this title."
             } finally { downloadBusy = false }
         }
     }
