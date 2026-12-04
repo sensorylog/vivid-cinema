@@ -487,11 +487,11 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         val videoIndices = (0 until storage.numFiles()).filter { index ->
             !storage.padFileAt(index) && storage.fileSize(index) > 0L && storage.fileName(index).substringAfterLast('.', "").lowercase() in VIDEO_EXTENSIONS
         }
+        val contentParts = record.contentId.split(":")
+        val season = contentParts.firstOrNull { it.startsWith("s") }?.drop(1)?.toIntOrNull()
+        val episode = contentParts.firstOrNull { it.startsWith("e") }?.drop(1)?.toIntOrNull()
         val requested = record.selectedIndices
         val selected = requested ?: run {
-            val contentParts = record.contentId.split(":")
-            val season = contentParts.firstOrNull { it.startsWith("s") }?.drop(1)?.toIntOrNull()
-            val episode = contentParts.firstOrNull { it.startsWith("e") }?.drop(1)?.toIntOrNull()
             if (season != null && episode != null) {
                 val episodePattern = Regex(
                     """(?i)(?:s0?${season}e0?${episode}|${season}x0?${episode}|episode[ ._-]*0?${episode}\b)"""
