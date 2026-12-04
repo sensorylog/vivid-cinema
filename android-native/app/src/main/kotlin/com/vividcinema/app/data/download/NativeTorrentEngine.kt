@@ -706,9 +706,9 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         val info = runCatching { handle.torrentFile() }.getOrNull()
         if (info?.isValid != true) return
         runCatching {
-            val torrentBytes = info.entry().bencode()
-            check(TorrentInfo(torrentBytes).isValid) { "Torrent metadata snapshot is invalid." }
             val params = alert.params()
+            val torrentBytes = Vectors.byte_vector2bytes(libtorrent.write_torrent_file_buf_ex(params.swig()))
+            check(TorrentInfo(torrentBytes).isValid()) { "Torrent metadata snapshot is invalid." }
             val resumeBytes = AddTorrentParams.writeResumeDataBuf(params)
             writeEncrypted(File(record.directory, "metadata.torrent.enc"), torrentBytes)
             writeEncrypted(File(record.directory, "fast-resume.enc"), resumeBytes)
