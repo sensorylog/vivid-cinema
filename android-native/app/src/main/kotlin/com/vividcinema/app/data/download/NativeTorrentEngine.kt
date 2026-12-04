@@ -85,8 +85,8 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         val id: String,
         val profileId: String,
         val contentId: String,
-        val releaseId: String,
-        val title: String,
+        var releaseId: String,
+        var title: String,
         val magnetUri: String,
         val directory: File,
         var status: String = "queued",
@@ -206,7 +206,17 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         // reuses the existing transfer instead of creating an orphan record.
         val id = sha256(source.profileId + "|" + source.contentId + "|" + source.magnetUri).take(32)
         synchronized(lock) {
-            records[id]?.let { return id }
+            records[id]?.let { existing ->
+                require(existing.status != "cancelled") {
+                    "Delete the cancelled transfer before requesting it again."
+                }
+                // Identical magnet payloads share one libtorrent handle. Keep the
+                // visible release metadata aligned with the latest verified request.
+                existing.releaseId = source.releaseId
+                existing.title = source.displayTitle
+                persistIndexLocked()
+                return id
+            }
             val directory = File(root, id).canonicalFile
             require(directory.toPath().startsWith(root.toPath()) && directory != root) {
                 "Invalid download destination."
