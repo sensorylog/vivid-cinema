@@ -79,6 +79,28 @@ class TorrentReleaseMatcherTest {
     }
 
     @Test
+    fun exactImdbIdentityCanMatchAlternateProviderDisplayTitles() {
+        assertTrue(
+            matchesNativeTorrentRelease(
+                title = "The Odyssey",
+                mediaType = "movie",
+                resultTitle = "L Odyssee 2026 1080p WEB-DL",
+                expectedImdbId = "tt1234567",
+                resultImdbId = "tt1234567"
+            )
+        )
+        assertFalse(
+            matchesNativeTorrentRelease(
+                title = "The Odyssey",
+                mediaType = "movie",
+                resultTitle = "L Odyssee 2026 1080p WEB-DL",
+                expectedImdbId = "tt1234567",
+                resultImdbId = "tt7654321"
+            )
+        )
+    }
+
+    @Test
     fun unrelatedAndPromotionalResultsAreRejected() {
         assertFalse(
             matchesNativeTorrentRelease(
