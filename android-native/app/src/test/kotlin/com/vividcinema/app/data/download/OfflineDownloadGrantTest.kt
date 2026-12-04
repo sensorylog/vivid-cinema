@@ -84,6 +84,16 @@ class OfflineDownloadGrantTest {
     }
 
     @Test
+    fun seasonAndEpisodeDownloadsUseCanonicalProviderContentIds() {
+        assertTrue(offlineSeasonContentId(1399L, 1) == "tv:1399:s1")
+        assertTrue(offlineSeasonContentId(1399L, 0) == "tv:1399:s0")
+        assertTrue(offlineEpisodeContentId(1399L, 1, 2) == "tv:1399:s1:e2")
+        assertFalse(runCatching { offlineSeasonContentId(0L, 1) }.isSuccess)
+        assertFalse(runCatching { offlineSeasonContentId(1399L, 1000) }.isSuccess)
+        assertFalse(runCatching { offlineEpisodeContentId(1399L, 1, 0) }.isSuccess)
+    }
+
+    @Test
     fun nativeReleaseMatcherMirrorsWindowsTitleAndEpisodeIdentityRules() {
         assertTrue(matchesNativeTorrentRelease("The Odyssey", "movie", "YTS.MX.The.Odyssey.2026.1080p", "2026"))
         assertFalse(matchesNativeTorrentRelease("The Odyssey", "movie", "The Odyssey 1997 1080p", "2026"))
