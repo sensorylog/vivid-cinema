@@ -5,7 +5,7 @@ import { verifyAppCheckToken, verifyFirebaseIdToken } from "../lib/firebase-toke
 import { requireUnlockedProfile } from "../lib/profile-service.js";
 import { VIVID_CONFIG } from "../../../scripts/config.js";
 import { isAnimeMetadata } from "../../../scripts/anime-eligibility.js";
-import { parseOfflineContentIdentity } from "../lib/offline-content-identity.js";
+import { isValidOfflineMagnetUri, parseOfflineContentIdentity } from "../lib/offline-content-identity.js";
 
 const GRANT_TTL_MS = 10 * 60 * 1000;
 const MAX_BODY_BYTES = 8192;
@@ -93,8 +93,10 @@ function sourceFromRecord(record, contentId, now, releaseId = "") {
   const sourceExpiryValue = release.sourceExpiresAt ?? record.sourceExpiresAt;
   const sourceExpiry = sourceExpiryValue == null ? rightsExpiry : expiryMillis(sourceExpiryValue);
   if (!Number.isFinite(sourceExpiry) || sourceExpiry <= now) throw new AnimePremiumError(403, "offline-source-expired", "The provider's download source has expired.");
+  const requiresHostAllowlist = ["https", "hls", "dash"].includes(sourceType);
   if (!providerId || !["https", "magnet", "hls", "dash"].includes(sourceType) ||
-      !sourceUrl || allowedHosts.length === 0 || !Number.isFinite(rightsExpiry) || rightsExpiry <= now) {
+      !sourceUrl || (requiresHostAllowlist && allowedHosts.length === 0) ||
+      !Number.isFinite(rightsExpiry) || rightsExpiry <= now) {
     throw new AnimePremiumError(403, "offline-rights-invalid", "The provider's offline permission is incomplete or expired.");
   }
   if (sourceType === "https" || sourceType === "hls" || sourceType === "dash") {
@@ -106,8 +108,8 @@ function sourceFromRecord(record, contentId, now, releaseId = "") {
     if ((sourceType === "hls" || sourceType === "dash") && (parsed.search || parsed.hash)) {
       throw new AnimePremiumError(403, "offline-source-invalid", "Adaptive offline manifests must use stable URLs without embedded access tokens.");
     }
-  } else if (!sourceUrl.toLowerCase().startsWith("magnet:?")) {
-    throw new AnimePremiumError(403, "offline-source-invalid", "The provider's torrent source is invalid.");
+  } else if (!isValidOfflineMagnetUri(sourceUrl)) {
+    throw new AnimePremiumError(403, "offline-source-invalid", "The provider's torrent source must contain a valid BitTorrent info hash and safe tracker URLs.");
   }
   return {
     contentId,
