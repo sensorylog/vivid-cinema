@@ -98,12 +98,12 @@ class OfflineDownloadGrantTest {
     @Test
     fun nativeTorrentAddsWindowsFallbackTrackersWithoutDroppingMagnetTrackers() {
         val magnet = "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=Example&tr=udp%3A%2F%2Fexisting.example%3A80"
-        val enriched = addFallbackTrackers(magnet)
+        val enriched = NativeTorrentEngine.addFallbackTrackers(magnet)
         assertTrue(enriched.startsWith(magnet))
         assertTrue(enriched.contains("tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce"))
         assertTrue(enriched.contains("tr=http%3A%2F%2Ftracker2.dler.org%3A80%2Fannounce"))
-        assertTrue(addFallbackTrackers(enriched) == enriched)
-        assertFalse(runCatching { addFallbackTrackers("https://example.org/file.torrent") }.isSuccess)
+        assertTrue(NativeTorrentEngine.addFallbackTrackers(enriched) == enriched)
+        assertFalse(runCatching { NativeTorrentEngine.addFallbackTrackers("https://example.org/file.torrent") }.isSuccess)
     }
 
     @Test
