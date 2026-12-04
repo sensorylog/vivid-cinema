@@ -220,7 +220,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                 }
                 val torrentFile = decryptToTemporary(record, "metadata.torrent.enc", "metadata.torrent")
                 val resumeFile = decryptToTemporary(record, "fast-resume.enc", "fast-resume.dat")
-                val handle = try {
+                try {
                     if (torrentFile?.isFile == true && resumeFile?.isFile == true && resumeFile.length() > 0) {
                         session.download(TorrentInfo(torrentFile), record.directory, resumeFile, null, null, torrent_flags_t())
                     } else {
@@ -230,8 +230,9 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                     torrentFile?.delete()
                     resumeFile?.delete()
                 }
+                // SessionManager.download() queues an asynchronous add and returns Unit.
+                // The AddTorrentAlert callback owns handle attachment.
                 synchronized(lock) {
-                    record.handle = handle
                     record.status = "verifying"
                     record.error = null
                     persistIndexLocked()
@@ -296,10 +297,11 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         }
         start()
         try {
-            val handle = session.download(addFallbackTrackers(source.magnetUri), File(root, id), torrent_flags_t())
+            // SessionManager.download() posts an asynchronous add and returns Unit.
+            // The matching AddTorrentAlert attaches the real handle to this record.
+            session.download(addFallbackTrackers(source.magnetUri), File(root, id), torrent_flags_t())
             synchronized(lock) {
                 records[id]?.let { record ->
-                    record.handle = handle
                     if (record.status == "queued") record.status = "preparing"
                     persistIndexLocked()
                 }
