@@ -40,6 +40,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.vividcinema.app.data.catalog.CinemaTitle
 
 private enum class NativePlayerTab { PLAYER_ONE, PLAYER_TWO }
@@ -142,6 +145,7 @@ fun NativePlayerScreen(title: CinemaTitle, onBack: () -> Unit, initialSeason: In
 @Composable
 private fun NativeEmbedWebView(url: String, visible: Boolean, reloadKey: Int, onStatus: (String) -> Unit) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val container = remember(context) { FrameLayout(context) }
     val webView = remember(context) {
         WebView(context).apply {
@@ -196,8 +200,17 @@ private fun NativeEmbedWebView(url: String, visible: Boolean, reloadKey: Int, on
             container.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         }
     }
-    DisposableEffect(webView, container) {
+    DisposableEffect(webView, container, lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> if (visible) webView.onResume()
+                Lifecycle.Event.ON_PAUSE -> webView.onPause()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
             webView.stopLoading()
             webView.loadUrl("about:blank")
             webView.onPause()
@@ -209,7 +222,9 @@ private fun NativeEmbedWebView(url: String, visible: Boolean, reloadKey: Int, on
         root.visibility = if (visible) View.VISIBLE else View.GONE
         if (visible) webView.onResume() else webView.onPause()
         val requestKey = url + "#" + reloadKey
-        if (url.isNotBlank() && webView.tag != requestKey) {
+        // Do not start hidden providers. This avoids duplicate network/video work
+        // when switching between Vivid's two independent player systems.
+        if (visible && url.isNotBlank() && webView.tag != requestKey) {
             webView.tag = requestKey
             webView.loadUrl(url, mapOf("Referer" to "https://vivid-cinema.pages.dev/"))
         }
