@@ -15,7 +15,7 @@ private fun releaseWords(value: String): List<String> = java.text.Normalizer
     .lowercase()
     .replace(Regex("[^a-z0-9]+"), " ")
     .trim()
-    .split(Regex("\\s+"))
+    .split(Regex("\s+"))
     .filter { it.isNotBlank() }
 
 /** Mirrors the Windows release matcher: require an exact title/year or series/episode identity. */
@@ -51,7 +51,7 @@ internal fun matchesNativeTorrentRelease(
             Regex("""\b${season}x${e}\b""", RegexOption.IGNORE_CASE).containsMatchIn(text)
         // Anime releases commonly use "Series Title - 01" instead of S01E01.
         val animeEpisode = season == 1 && Regex(
-            """(?:^|[\\s._-])0?${episode}(?:[\\s._-]|\\(|$)""",
+            """(?:^|[\s._-])0?${episode}(?:[\s._-]|\(|$)""",
             RegexOption.IGNORE_CASE
         ).containsMatchIn(text)
         return standardEpisode || animeEpisode
