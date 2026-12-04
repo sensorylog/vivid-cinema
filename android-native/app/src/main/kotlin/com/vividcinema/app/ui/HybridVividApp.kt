@@ -196,7 +196,7 @@ fun HybridVividApp(
                                             } else {
                                                 scope.launch {
                                                     val response = runCatching {
-                                                        val searchResult = downloads.availableOfflineReleases(contentId, activeProfile, payload.optString("displayTitle"))
+                                                        val searchResult = downloads.availableOfflineReleases(contentId, activeProfile, payload.optString("displayTitle"), payload.optBoolean("isAnime", false))
                                                         JSONObject().put("type", "releaseOptions").put("requestId", requestId).put("ok", true)
                                                             .put("message", searchResult.message ?: JSONObject.NULL)
                                                             .put("providersChecked", searchResult.providersChecked)
@@ -556,7 +556,7 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
     search.addEventListener("click", function () {
       search.disabled = true; search.textContent = "Searching…";
       status.style.display = "none";
-      var requestId = request("listReleases", {contentId:detail.contentId, displayTitle:detail.searchTitle || detail.displayTitle});
+      var requestId = request("listReleases", {contentId:detail.contentId, displayTitle:detail.searchTitle || detail.displayTitle, isAnime:detail.isAnime === true});
       pending.set(requestId, detail);
       hint.textContent = "Searching available sources. This may take a moment…";
     });
@@ -579,7 +579,7 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
     var heading = document.querySelector("h1");
     var displayTitle = heading ? heading.textContent.trim() : document.title.replace(/\s*[·|—].*$/, "");
     try { sessionStorage.removeItem("vivid:pending-desktop-download"); } catch (_) {}
-    pendingTitleDownload = {contentId:type + ":" + id, displayTitle:displayTitle || "Vivid Cinema title", searchTitle:displayTitle || "Vivid Cinema title"};
+    pendingTitleDownload = {contentId:type + ":" + id, displayTitle:displayTitle || "Vivid Cinema title", searchTitle:displayTitle || "Vivid Cinema title", isAnime:params.get("anime") === "1"};
     window.__vividNativePendingDownload = pendingTitleDownload;
     openPendingTitleDownload();
   };
