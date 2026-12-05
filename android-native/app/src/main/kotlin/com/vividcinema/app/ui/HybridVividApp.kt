@@ -1,5 +1,7 @@
 package com.vividcinema.app.ui
 
+// Full Android device-test and APK verification trigger.
+
 import android.app.AlertDialog
 
 import android.content.ActivityNotFoundException
