@@ -18,6 +18,7 @@ const excludedDirectories = new Set([
   "api",
   "cloudflare",
   "android",
+  "android-native",
   "ios",
   "docs",
   "tests",
