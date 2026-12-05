@@ -34,61 +34,73 @@ class NativeTorrentTransferJobService : JobService() {
             setNotification(params, NOTIFICATION_ID, notification("Preparing your downloads"),
                 JobService.JOB_END_NOTIFICATION_POLICY_DETACH)
         }
-        handler?.post(object : Runnable {
-            override fun run() {
-                val engine = NativeTorrentEngineProvider.get(applicationContext)
-                // JobScheduler can restart this service in a fresh process, and it can
-                // reschedule the same job after onStopJob paused attached handles. Reconcile
-                // the persisted queue here so queued handles are resumed in either case.
-                // Preserve the app's crash guard: if the previous process died during native
-                // startup, do not immediately replay that same risky native operation.
-                val recovery = getSharedPreferences("native-download-recovery", Context.MODE_PRIVATE)
-                if (!engine.isStarted() && recovery.getBoolean("native_transfer_start_guard", false)) {
-                    recovery.edit().remove("native_transfer_start_guard").commit()
-                    android.util.Log.e("VividDownloads", "Skipped one automatic JobService native restore after an interrupted transfer start")
-                    activeJob = false
-                    jobFinished(params, false)
-                    stopWorker()
-                    return
-                }
-                recovery.edit().putBoolean("native_transfer_start_guard", true).commit()
-                try {
-                    engine.restore()
-                    // Clear only after a stability window. If libtorrent terminates the
-                    // process during restore, the persisted guard lets the next launch skip
-                    // one automatic replay rather than entering a crash loop.
-                    Handler(Looper.getMainLooper()).postDelayed({
-                        recovery.edit().remove("native_transfer_start_guard").apply()
-                    }, 30_000L)
-                } catch (error: Exception) {
-                    recovery.edit().remove("native_transfer_start_guard").commit()
-                    android.util.Log.e("VividDownloads", "JobService could not restore the native transfer queue", error)
-                    activeJob = false
-                    jobFinished(params, true)
-                    stopWorker()
-                    return
-                }
-                val active = runCatching { engine.snapshots().filter { it.status in ACTIVE_STATES } }
-                    .onFailure { android.util.Log.e("VividDownloads", "Transfer monitor could not read native torrent state; keeping the job alive", it) }
-                    .getOrElse {
-                        handler?.postDelayed(this, POLL_MS * 2)
+        handler?.post {
+            val engine = NativeTorrentEngineProvider.get(applicationContext)
+            // Do nothing if this job was left behind after the queue became empty.
+            if (!engine.hasActiveTransfers()) {
+                activeJob = false
+                jobFinished(params, false)
+                stopWorker()
+                return@post
+            }
+
+            // JobScheduler can restart this service in a fresh process, and it can
+            // reschedule the same job after onStopJob paused attached handles. Reconcile
+            // the persisted queue once at job start, not on every 1.5-second UI poll.
+            // Preserve the crash guard so a native crash cannot create a restart loop.
+            val recovery = getSharedPreferences("native-download-recovery", Context.MODE_PRIVATE)
+            if (!engine.isStarted() && recovery.getBoolean("native_transfer_start_guard", false)) {
+                recovery.edit().remove("native_transfer_start_guard").commit()
+                android.util.Log.e("VividDownloads", "Skipped one automatic JobService native restore after an interrupted transfer start")
+                activeJob = false
+                jobFinished(params, false)
+                stopWorker()
+                return@post
+            }
+
+            recovery.edit().putBoolean("native_transfer_start_guard", true).commit()
+            try {
+                engine.restore()
+                // Clear only after a stability window. If libtorrent terminates the
+                // process during restore, the persisted guard lets the next launch skip
+                // one automatic replay rather than entering a crash loop.
+                Handler(Looper.getMainLooper()).postDelayed({
+                    recovery.edit().remove("native_transfer_start_guard").apply()
+                }, 30_000L)
+            } catch (error: Exception) {
+                recovery.edit().remove("native_transfer_start_guard").commit()
+                android.util.Log.e("VividDownloads", "JobService could not restore the native transfer queue", error)
+                activeJob = false
+                jobFinished(params, true)
+                stopWorker()
+                return@post
+            }
+
+            val monitor = object : Runnable {
+                override fun run() {
+                    val active = runCatching { engine.snapshots().filter { it.status in ACTIVE_STATES } }
+                        .onFailure { android.util.Log.e("VividDownloads", "Transfer monitor could not read native torrent state; keeping the job alive", it) }
+                        .getOrElse {
+                            handler?.postDelayed(this, POLL_MS * 2)
+                            return
+                        }
+                    if (active.isEmpty()) {
+                        jobFinished(params, false)
+                        activeJob = false
+                        stopWorker()
                         return
                     }
-                if (active.isEmpty()) {
-                    jobFinished(params, false)
-                    activeJob = false
-                    stopWorker()
-                    return
+                    val current = active.first()
+                    if (Build.VERSION.SDK_INT >= 34) {
+                        setNotification(params, NOTIFICATION_ID,
+                            notification(if (active.size == 1) current.title + " · " + current.progress + "%" else active.size.toString() + " downloads in progress"),
+                            JobService.JOB_END_NOTIFICATION_POLICY_DETACH)
+                    }
+                    handler?.postDelayed(this, POLL_MS)
                 }
-                val current = active.first()
-                if (Build.VERSION.SDK_INT >= 34) {
-                    setNotification(params, NOTIFICATION_ID,
-                        notification(if (active.size == 1) current.title + " · " + current.progress + "%" else active.size.toString() + " downloads in progress"),
-                        JobService.JOB_END_NOTIFICATION_POLICY_DETACH)
-                }
-                handler?.postDelayed(this, POLL_MS)
             }
-        })
+            monitor.run()
+        }
         return true
     }
 
