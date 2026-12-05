@@ -1,6 +1,9 @@
 package com.vividcinema.app.data.download
 
+import android.app.ActivityManager
+import android.app.ApplicationExitInfo
 import android.content.Context
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import java.util.UUID
@@ -29,11 +32,39 @@ internal object NativeTransferCrashGuard {
         if (skipAutomaticRestoreForProcess) return true
         val prefs = preferences(context)
         val armed = prefs.getBoolean(KEY_ARMED, false)
-        if (armed) {
+        val previousCrashReason = recentCrashExitReason(context)
+        if (armed || previousCrashReason != null) {
             prefs.edit().remove(KEY_ARMED).remove(KEY_TOKEN).commit()
             skipAutomaticRestoreForProcess = true
+            android.util.Log.w(
+                "VividDownloads",
+                "Skipping automatic native restore after an interrupted start or previous process crash; exitReason=$previousCrashReason"
+            )
+            return true
         }
-        return armed
+        return false
+    }
+
+    /**
+     * The short-lived marker protects the immediate startup window. ApplicationExitInfo
+     * extends protection to native/Java crashes that happen later during a transfer,
+     * without treating ordinary low-memory process death as a crash.
+     */
+    private fun recentCrashExitReason(context: Context): Int? {
+        if (Build.VERSION.SDK_INT < 30) return null
+        return runCatching {
+            val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+                ?: return@runCatching null
+            val latestExit = manager.getHistoricalProcessExitReasons(context.packageName, 0, 1)
+                .firstOrNull() ?: return@runCatching null
+            latestExit.reason.takeIf {
+                it == ApplicationExitInfo.REASON_CRASH ||
+                    it == ApplicationExitInfo.REASON_CRASH_NATIVE ||
+                    it == ApplicationExitInfo.REASON_ANR
+            }
+        }.onFailure {
+            android.util.Log.w("VividDownloads", "Could not inspect the previous process exit reason", it)
+        }.getOrNull()
     }
 
     @Synchronized
