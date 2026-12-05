@@ -1,6 +1,7 @@
 package com.vividcinema.app.data.download
 
 import android.content.Context
+import android.util.Log
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import org.json.JSONArray
@@ -316,11 +317,23 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
 
     @Synchronized
     fun snapshots(profileId: String? = null): List<TransferSnapshot> {
-        val current = synchronized(lock) { records.values.filter { profileId == null || it.profileId == profileId }.toList() }
+        val current = synchronized(lock) {
+            records.values.filter { profileId == null || it.profileId == profileId }.toList()
+        }
         val now = System.currentTimeMillis()
-        current.forEach { record ->
-            val handle = record.handle
-            if (handle != null && handle.isValid) {
+        return current.map { record ->
+            // A handle can be invalidated by cancellation, restore, or a late libtorrent
+            // alert while the screen/service is refreshing. Keep every JNI access inside
+            // a failure boundary: an ordinary stale-handle exception must not kill the
+            // Android process from the transfer monitor's HandlerThread.
+            val rawHandle = synchronized(lock) { record.handle }
+            val handle = rawHandle?.let { candidate ->
+                runCatching { candidate.takeIf { it.isValid } }
+                    .onFailure { Log.w("VividTorrent", "Could not validate torrent handle for ${record.id}", it) }
+                    .getOrNull()
+            }
+
+            if (handle != null) {
                 runCatching {
                     val status = handle.status(true)
                     synchronized(lock) {
@@ -334,17 +347,18 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                                 else -> "downloading"
                             }
                         }
-                        if (now - record.lastResumeRequestAt >= RESUME_SAVE_INTERVAL_MS && record.status !in setOf("completed", "paused")) {
+                        if (now - record.lastResumeRequestAt >= RESUME_SAVE_INTERVAL_MS &&
+                            record.status !in setOf("completed", "paused")) {
                             record.lastResumeRequestAt = now
                             handle.saveResumeData(TorrentHandle.SAVE_INFO_DICT)
                         }
                         persistIndexLocked()
                     }
+                }.onFailure {
+                    Log.w("VividTorrent", "Could not read torrent status for ${record.id}; keeping the last saved state", it)
                 }
             }
-        }
-        return current.map { record ->
-            val handle = record.handle?.takeIf { it.isValid }
+
             val files = runCatching {
                 val info = handle?.torrentFile()
                 if (info == null || !info.isValid) emptyList()
@@ -354,7 +368,9 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                     (0 until storage.numFiles()).map { index ->
                         val relativePath = safeDisplayPath(storage.filePath(index))
                         val localFile = File(record.directory, storage.filePath(index)).canonicalFile
-                        val safeLocalFile = localFile.takeIf { it.toPath().startsWith(record.directory.canonicalFile.toPath()) }
+                        val safeLocalFile = localFile.takeIf {
+                            it.toPath().startsWith(record.directory.canonicalFile.toPath())
+                        }
                         FileSnapshot(
                             index = index,
                             name = relativePath,
@@ -366,21 +382,33 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                         )
                     }
                 }
+            }.onFailure {
+                Log.w("VividTorrent", "Could not read torrent file list for ${record.id}", it)
             }.getOrDefault(emptyList())
-            TransferSnapshot(
-                id = record.id,
-                profileId = record.profileId,
-                contentId = record.contentId,
-                releaseId = record.releaseId,
-                title = record.title,
-                sourceFingerprint = sha256(record.magnetUri),
-                status = record.status,
-                downloadedBytes = record.downloadedBytes,
-                totalBytes = record.totalBytes,
-                downloadBytesPerSecond = handle?.let { runCatching { it.status().downloadPayloadRate().toLong() }.getOrDefault(0L) } ?: 0L,
-                files = files,
-                error = record.error
-            )
+
+            val rate = handle?.let {
+                runCatching { it.status().downloadPayloadRate().toLong() }
+                    .onFailure { error -> Log.w("VividTorrent", "Could not read torrent rate for ${record.id}", error) }
+                    .getOrDefault(0L)
+            } ?: 0L
+
+            val saved = synchronized(lock) {
+                TransferSnapshot(
+                    id = record.id,
+                    profileId = record.profileId,
+                    contentId = record.contentId,
+                    releaseId = record.releaseId,
+                    title = record.title,
+                    sourceFingerprint = sha256(record.magnetUri),
+                    status = record.status,
+                    downloadedBytes = record.downloadedBytes,
+                    totalBytes = record.totalBytes,
+                    downloadBytesPerSecond = rate,
+                    files = files,
+                    error = record.error
+                )
+            }
+            saved
         }.sortedByDescending { it.id }
     }
 
