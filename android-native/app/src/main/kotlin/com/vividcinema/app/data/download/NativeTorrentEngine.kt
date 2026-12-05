@@ -488,7 +488,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                         handle.pause()
                         requestResumeSave(record, handle)
                     }
-                }.onFailure { Log.w("VividTorrent", "Could not pause transfer \${record.id} after background-start failure", it) }
+                }.onFailure { Log.w("VividTorrent", "Could not pause transfer " + record.id + " after background-start failure", it) }
             }
             persistIndexLocked()
         }
