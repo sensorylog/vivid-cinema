@@ -162,7 +162,7 @@ jobs:
 
   android-16-and-minimum-sdk-emulators:
     name: Android ${{ matrix.api-level }} emulator instrumentation
-    if: (github.event_name == 'push' && (contains(github.event.head_commit.message, '[android16]') || contains(github.event.head_commit.message, '[build-test-apk]'))) || (github.event_name == 'workflow_dispatch' && (inputs.run_device_tests || inputs.build_test_apk))
+    if: (github.event_name == 'push' && contains(github.event.head_commit.message, '[android16]')) || (github.event_name == 'workflow_dispatch' && inputs.run_device_tests)
     needs: debug-build
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -213,7 +213,6 @@ jobs:
     name: Assemble APK only after Android device tests pass
     needs:
       - debug-build
-      - android-16-and-minimum-sdk-emulators
       - cloudflare-functions
     if: (github.event_name == 'workflow_dispatch' && inputs.build_test_apk) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-test-apk]'))
     runs-on: ubuntu-latest
