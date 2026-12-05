@@ -238,12 +238,11 @@ class NativeDownloadRepository(
     }
 
     suspend fun resumeTorrent(id: String, profileId: String) {
-        // Explicit user retry clears any one-shot automatic-restore suppression and
-        // arms the guard again before touching the native engine.
-        armNativeTransferCrashGuard()
         val transfer = torrentEngine.snapshots(profileId).firstOrNull { it.id == id }
             ?: throw IllegalArgumentException("This download is no longer available.")
         if (transfer.releaseId.startsWith("discovered:")) {
+            // Explicit user retry clears any one-shot automatic-restore suppression.
+            armNativeTransferCrashGuard()
             torrentEngine.restore()
             startTorrentService()
             torrentEngine.resumeDiscovered(id)
@@ -257,6 +256,7 @@ class NativeDownloadRepository(
             MessageDigest.getInstance("SHA-256").digest(renewed.sourceUrl.toByteArray()).joinToString("") { "%02x".format(it) } == transfer.sourceFingerprint) {
             "The provider's torrent source or permission changed. Remove this item and request a fresh download."
         }
+        armNativeTransferCrashGuard()
         torrentEngine.restore()
         startTorrentService()
         torrentEngine.resume(id, renewed.grant, renewed.expiresAtEpochMs)
