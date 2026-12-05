@@ -53,6 +53,14 @@ test("native styling covers safe areas, touch targets, and accessible focus", ()
   assert.match(nativeCss, /\.vivid-player-overlay:not\(\.vivid-player-inline\) \.vivid-player-dialog/);
 });
 
+test("native Android uses the APK website snapshot instead of stale PWA worker caches", async () => {
+  const pwa = await readFile(new URL("../scripts/pwa.js", import.meta.url), "utf8");
+  assert.ok(pwa.includes("window.__VIVID_NATIVE_APP__ !== true"));
+  assert.ok(nativeHybrid.includes("vivid-native-worker-reset-v1"));
+  assert.ok(nativeHybrid.includes("getRegistrations()"));
+  assert.ok(nativeHybrid.includes("window.location.reload()"));
+});
+
 test("Android WebView preserves website-owned temporary window geometry", () => {
   assert.match(nativeHybrid, /classList\.add\("vivid-android-webview", "vivid-native-app"\)/);
   assert.match(nativeHybrid, /context\.assets\.open\("vivid-native-app\.css"\)/);
