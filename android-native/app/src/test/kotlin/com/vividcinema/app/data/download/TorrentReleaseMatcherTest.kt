@@ -114,6 +114,28 @@ class TorrentReleaseMatcherTest {
     }
 
     @Test
+    fun breakingBadEpisodeReleaseMatchesTheSelectedSeasonAndEpisode() {
+        assertTrue(
+            matchesNativeTorrentRelease(
+                title = "Breaking Bad",
+                mediaType = "tv",
+                resultTitle = "Breaking Bad S03E12 Half Measures HDTV XviD-FQM [eztv]",
+                season = 3,
+                episode = 12
+            )
+        )
+        assertFalse(
+            matchesNativeTorrentRelease(
+                title = "Breaking Bad",
+                mediaType = "tv",
+                resultTitle = "Breaking Bad S03E11 Mandala HDTV",
+                season = 3,
+                episode = 12
+            )
+        )
+    }
+
+    @Test
     fun unrelatedAndPromotionalResultsAreRejected() {
         assertFalse(
             matchesNativeTorrentRelease(

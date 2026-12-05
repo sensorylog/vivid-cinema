@@ -19,6 +19,10 @@ import org.libtorrent4j.alerts.AddTorrentAlert
 import org.libtorrent4j.alerts.Alert
 import org.libtorrent4j.alerts.AlertType
 import org.libtorrent4j.alerts.MetadataReceivedAlert
+import org.libtorrent4j.alerts.MetadataFailedAlert
+import org.libtorrent4j.alerts.TorrentErrorAlert
+import org.libtorrent4j.alerts.TrackerErrorAlert
+import org.libtorrent4j.alerts.FileErrorAlert
 import org.libtorrent4j.alerts.SaveResumeDataAlert
 import org.libtorrent4j.alerts.TorrentFinishedAlert
 import org.libtorrent4j.swig.torrent_flags_t
@@ -77,7 +81,9 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         val totalBytes: Long,
         val downloadBytesPerSecond: Long,
         val files: List<FileSnapshot>,
-        val error: String?
+        val error: String?,
+        val connectedPeers: Int = 0,
+        val seedCount: Int = 0
     ) {
         val progress: Int
             get() = if (totalBytes > 0) ((downloadedBytes * 100L) / totalBytes).toInt().coerceIn(0, 100) else 0
@@ -112,6 +118,10 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         override fun types(): IntArray = intArrayOf(
             AlertType.ADD_TORRENT.swig(),
             AlertType.METADATA_RECEIVED.swig(),
+            AlertType.METADATA_FAILED.swig(),
+            AlertType.TORRENT_ERROR.swig(),
+            AlertType.TRACKER_ERROR.swig(),
+            AlertType.FILE_ERROR.swig(),
             AlertType.TORRENT_FINISHED.swig(),
             AlertType.SAVE_RESUME_DATA.swig()
         )
@@ -124,6 +134,10 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                 when (alert) {
                     is AddTorrentAlert -> onTorrentAdded(alert)
                     is MetadataReceivedAlert -> onMetadataReceived(alert.handle())
+                    is MetadataFailedAlert -> onMetadataFailed(alert)
+                    is TorrentErrorAlert -> onTorrentError(alert)
+                    is TrackerErrorAlert -> onTrackerError(alert)
+                    is FileErrorAlert -> onFileError(alert)
                     is TorrentFinishedAlert -> onTorrentFinished(alert.handle())
                     is SaveResumeDataAlert -> onResumeDataSaved(alert)
                 }
@@ -132,6 +146,10 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                     when (alert) {
                         is AddTorrentAlert -> alert.handle()
                         is MetadataReceivedAlert -> alert.handle()
+                        is MetadataFailedAlert -> alert.handle()
+                        is TorrentErrorAlert -> alert.handle()
+                        is TrackerErrorAlert -> alert.handle()
+                        is FileErrorAlert -> alert.handle()
                         is TorrentFinishedAlert -> alert.handle()
                         is SaveResumeDataAlert -> alert.handle()
                         else -> null
@@ -376,7 +394,9 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                 totalBytes = record.totalBytes,
                 downloadBytesPerSecond = handle?.let { runCatching { it.status().downloadPayloadRate().toLong() }.getOrDefault(0L) } ?: 0L,
                 files = files,
-                error = record.error
+                error = record.error,
+                connectedPeers = handle?.let { runCatching { it.status().numPeers() }.getOrDefault(0) } ?: 0,
+                seedCount = handle?.let { runCatching { it.status().numSeeds() }.getOrDefault(0) } ?: 0
             )
         }.sortedByDescending { it.id }
     }
@@ -554,6 +574,54 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
     private fun onMetadataReceived(handle: TorrentHandle) {
         val record = findRecord(handle) ?: return
         selectVideoFiles(record, handle)
+    }
+
+    // A metadata hash mismatch is retried by libtorrent. Keep the transfer alive,
+    // but expose the cause instead of leaving the user with a silent spinner.
+    private fun onMetadataFailed(alert: MetadataFailedAlert) {
+        val record = findRecord(alert.handle()) ?: return
+        synchronized(lock) {
+            if (record.status in setOf("paused", "cancelled", "completed")) return
+            record.error = "The release metadata failed its integrity check. Vivid is retrying source metadata."
+            persistIndexLocked()
+        }
+    }
+
+    private fun onTorrentError(alert: TorrentErrorAlert) {
+        val record = findRecord(alert.handle()) ?: return
+        synchronized(lock) {
+            if (record.status in setOf("paused", "cancelled", "completed")) return
+            record.status = "failed"
+            record.error = alert.error().getMessage().takeIf { it.isNotBlank() }
+                ?: "The torrent engine reported a transfer error."
+            persistIndexLocked()
+        }
+    }
+
+    // A tracker may fail while DHT or another tracker still finds peers. Preserve
+    // the transfer and surface the latest diagnostic; don't fail on one tracker.
+    private fun onTrackerError(alert: TrackerErrorAlert) {
+        val record = findRecord(alert.handle()) ?: return
+        synchronized(lock) {
+            if (record.status in setOf("paused", "cancelled", "completed", "failed")) return
+            val reason = alert.errorMessage().takeIf { it.isNotBlank() }
+                ?: alert.error().getMessage().takeIf { it.isNotBlank() }
+                ?: "Tracker did not respond."
+            record.error = "Tracker connection issue: ${reason.take(160)}"
+            persistIndexLocked()
+        }
+    }
+
+    private fun onFileError(alert: FileErrorAlert) {
+        val record = findRecord(alert.handle()) ?: return
+        synchronized(lock) {
+            if (record.status in setOf("paused", "cancelled", "completed")) return
+            record.status = "failed"
+            val reason = alert.error().getMessage().takeIf { it.isNotBlank() }
+                ?: "The device could not write the downloaded file."
+            record.error = "Storage error: ${reason.take(160)}"
+            persistIndexLocked()
+        }
     }
 
     private fun selectVideoFiles(record: TransferRecord, handle: TorrentHandle) {

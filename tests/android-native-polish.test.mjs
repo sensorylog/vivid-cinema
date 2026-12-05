@@ -18,6 +18,7 @@ const [builder, nativeCss, shellCss, capacitorConfig, nativeConfigurator, appShe
   readFile(new URL("../scripts/app-shell.js", import.meta.url), "utf8"),
   readFile(new URL("../native/android/VividNavigationPlugin.java", import.meta.url), "utf8"),
   readFile(new URL("../native/android/VividWebChromeClient.java", import.meta.url), "utf8"),
+  readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/ui/HybridVividApp.kt", import.meta.url), "utf8"),
   readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/data/download/NativeTorrentEngine.kt", import.meta.url), "utf8"),
   readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/data/download/NativeTorrentTransferJobService.kt", import.meta.url), "utf8")
 ]);
@@ -44,7 +45,9 @@ test("native styling covers safe areas, touch targets, and accessible focus", ()
 });
 
 test("Android WebView preserves website-owned temporary window geometry", () => {
-  assert.match(nativeHybrid, /document\.documentElement\.classList\.add\("vivid-android-webview"\)/);
+  assert.match(nativeHybrid, /viewportFixes\.id = "vivid-native-viewport-fixes"/);
+  assert.match(nativeHybrid, /updateNativeViewport/);
+  assert.doesNotMatch(nativeHybrid, /document\.documentElement\.classList\.add\("vivid-android-webview"\)/);
   assert.match(nativeHybrid, /\.vivid-download-modal\{box-sizing:border-box/);
   assert.match(nativeHybrid, /\.vivid-download-dialog\{box-sizing:border-box/);
   assert.doesNotMatch(nativeHybrid, /html\.vivid-android-webview \[role=dialog\]/,
