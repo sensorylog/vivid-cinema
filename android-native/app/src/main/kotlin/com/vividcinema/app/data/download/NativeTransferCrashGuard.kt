@@ -19,7 +19,9 @@ internal object NativeTransferCrashGuard {
     private const val PREFERENCES = "native-download-recovery"
     private const val KEY_ARMED = "native_transfer_start_guard"
     private const val KEY_TOKEN = "native_transfer_start_guard_token"
+    private const val KEY_LAST_HANDLED_EXIT = "native_transfer_last_handled_exit"
     private const val STABILITY_WINDOW_MS = 30_000L
+    private data class PreviousCrash(val reason: Int, val timestamp: Long)
     @Volatile private var skipAutomaticRestoreForProcess = false
 
     /**
@@ -32,13 +34,15 @@ internal object NativeTransferCrashGuard {
         if (skipAutomaticRestoreForProcess) return true
         val prefs = preferences(context)
         val armed = prefs.getBoolean(KEY_ARMED, false)
-        val previousCrashReason = recentCrashExitReason(context)
-        if (armed || previousCrashReason != null) {
-            prefs.edit().remove(KEY_ARMED).remove(KEY_TOKEN).commit()
+        val previousCrash = recentCrashExit(context)
+        if (armed || previousCrash != null) {
+            val editor = prefs.edit().remove(KEY_ARMED).remove(KEY_TOKEN)
+            if (previousCrash != null) editor.putLong(KEY_LAST_HANDLED_EXIT, previousCrash.timestamp)
+            editor.commit()
             skipAutomaticRestoreForProcess = true
             android.util.Log.w(
                 "VividDownloads",
-                "Skipping automatic native restore after an interrupted start or previous process crash; exitReason=$previousCrashReason"
+                "Skipping automatic native restore after an interrupted start or previous process crash; exitReason=${previousCrash?.reason}"
             )
             return true
         }
@@ -50,18 +54,20 @@ internal object NativeTransferCrashGuard {
      * extends protection to native/Java crashes that happen later during a transfer,
      * without treating ordinary low-memory process death as a crash.
      */
-    private fun recentCrashExitReason(context: Context): Int? {
+    private fun recentCrashExit(context: Context): PreviousCrash? {
         if (Build.VERSION.SDK_INT < 30) return null
         return runCatching {
             val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
                 ?: return@runCatching null
             val latestExit = manager.getHistoricalProcessExitReasons(context.packageName, 0, 1)
                 .firstOrNull() ?: return@runCatching null
-            latestExit.reason.takeIf {
-                it == ApplicationExitInfo.REASON_CRASH ||
-                    it == ApplicationExitInfo.REASON_CRASH_NATIVE ||
-                    it == ApplicationExitInfo.REASON_ANR
-            }
+            val lastHandled = preferences(context).getLong(KEY_LAST_HANDLED_EXIT, 0L)
+            if (latestExit.timestamp <= lastHandled) return@runCatching null
+            if (latestExit.reason == ApplicationExitInfo.REASON_CRASH ||
+                latestExit.reason == ApplicationExitInfo.REASON_CRASH_NATIVE ||
+                latestExit.reason == ApplicationExitInfo.REASON_ANR) {
+                PreviousCrash(latestExit.reason, latestExit.timestamp)
+            } else null
         }.onFailure {
             android.util.Log.w("VividDownloads", "Could not inspect the previous process exit reason", it)
         }.getOrNull()
@@ -73,6 +79,9 @@ internal object NativeTransferCrashGuard {
         // this process's one-shot automatic-restore suppression.
         skipAutomaticRestoreForProcess = false
         val prefs = preferences(context)
+        recentCrashExit(context)?.let {
+            prefs.edit().putLong(KEY_LAST_HANDLED_EXIT, it.timestamp).commit()
+        }
         val token = UUID.randomUUID().toString()
         prefs.edit().putBoolean(KEY_ARMED, true).putString(KEY_TOKEN, token).commit()
         Handler(Looper.getMainLooper()).postDelayed({
