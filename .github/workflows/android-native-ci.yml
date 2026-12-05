@@ -1,3 +1,4 @@
+# Emulator jobs are pinned to Ubuntu 24.04 to avoid Ubuntu 26.04 AVD boot failures.
 name: Vivid Cinema Native Android CI
 # Build trigger: explicit test APK requests use the build-test-apk commit marker.
 # Android 16 regression run includes WebView viewport, handoff, and download lifecycle hardening.
