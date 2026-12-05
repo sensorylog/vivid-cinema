@@ -68,7 +68,15 @@ class NativeTorrentTransferService : Service() {
         // Android 15+ can stop a data-sync foreground service after its time budget.
         // Preserve the partial files and fast-resume state, then wait for the user
         // to reopen Vivid and explicitly continue.
-        if (::engine.isInitialized) engine.pauseAll()
+        if (::engine.isInitialized) {
+            // Keep this as a system interruption, not a user pause. Android 14+
+            // may still accept a user-initiated transfer job after the dataSync
+            // foreground-service budget expires.
+            engine.pauseAllForSystemStop()
+            if (Build.VERSION.SDK_INT >= 34) {
+                NativeTorrentTransferJobService.schedule(applicationContext)
+            }
+        }
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf(startId)
     }
