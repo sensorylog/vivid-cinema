@@ -5,6 +5,12 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+val nativeWebAssets = layout.buildDirectory.dir("generated/nativeWebAssets")
+val copyNativeWebStyles = tasks.register<Copy>("copyNativeWebStyles") {
+    from(rootProject.file("../styles/vivid-native-app.css"))
+    into(nativeWebAssets)
+}
+
 // Read the developer-supplied Firebase registration file when present. The file is
 // intentionally gitignored; CI can provide equivalent values through Gradle properties
 // or environment variables without committing project configuration to the repository.
@@ -60,6 +66,7 @@ val releaseKeyPassword = providers.gradleProperty("VIVID_RELEASE_KEY_PASSWORD")
     .orElse(providers.environmentVariable("VIVID_RELEASE_KEY_PASSWORD")).getOrElse("")
 
 android {
+    sourceSets.getByName("main").assets.srcDir(nativeWebAssets)
     namespace = "com.vividcinema.app"
     compileSdk = 36
 
@@ -115,6 +122,8 @@ android {
         resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" }
     }
 }
+
+tasks.named("preBuild").configure { dependsOn(copyNativeWebStyles) }
 
 kotlin {
     compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
