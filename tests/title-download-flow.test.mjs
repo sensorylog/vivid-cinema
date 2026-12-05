@@ -118,7 +118,7 @@ test("title download action opens the native Vivid Offline library", async () =>
   assert.match(hybrid, /className = "vivid-download-dialog"/);
   assert.match(hybrid, /--vivid-native-viewport-height/);
   assert.match(hybrid, /window\.visualViewport\.addEventListener\("resize"/);
-  assert.match(hybrid, /vivid-native-app\.css\?v=android-webview-overlays-1/);
+  assert.match(hybrid, /context\.assets\.open\("vivid-native-app\.css"\)/);
   assert.match(hybrid, /__VIVID_NATIVE_APP__ = true/);
   assert.match(pwa, /window\.__VIVID_NATIVE_APP__ === true/);
   assert.match(hybrid, /context\.assets\.open\("vivid-native-app\.css"\)/);
