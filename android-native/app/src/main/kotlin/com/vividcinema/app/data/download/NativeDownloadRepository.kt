@@ -97,7 +97,7 @@ class NativeDownloadRepository(
             ))
         }
         try {
-            startTorrentService()
+            startTorrentService(result.size)
         } catch (error: Exception) {
             withContext(Dispatchers.IO) {
                 torrentEngine.pauseWithError(
@@ -130,7 +130,7 @@ class NativeDownloadRepository(
             ))
         }
         try {
-            startTorrentService()
+            startTorrentService(current.sizeBytes)
         } catch (error: Exception) {
             withContext(Dispatchers.IO) {
                 torrentEngine.pauseWithError(
@@ -274,7 +274,7 @@ class NativeDownloadRepository(
             // Schedule only after the paused record has been made active again;
             // otherwise JobService can start first, see an empty active queue and exit.
             try {
-                startTorrentService()
+                startTorrentService(transfer.totalBytes.takeIf { it > 0L } ?: transfer.files.sumOf { it.sizeBytes })
             } catch (error: Exception) {
                 withContext(Dispatchers.IO) {
                     torrentEngine.pauseWithError(id, error.message ?: "Android could not restart background downloading.")
@@ -295,7 +295,7 @@ class NativeDownloadRepository(
         torrentEngine.restore()
         torrentEngine.resume(id, renewed.grant, renewed.expiresAtEpochMs)
         try {
-            startTorrentService()
+            startTorrentService(transfer.totalBytes.takeIf { it > 0L } ?: transfer.files.sumOf { it.sizeBytes })
         } catch (error: Exception) {
             withContext(Dispatchers.IO) {
                 torrentEngine.pauseWithError(id, error.message ?: "Android could not restart background downloading.")
@@ -313,9 +313,9 @@ class NativeDownloadRepository(
         torrentEngine.delete(id)
     }
 
-    private fun startTorrentService() {
+    private fun startTorrentService(estimatedBytes: Long = -1L) {
         if (Build.VERSION.SDK_INT >= 34) {
-            if (NativeTorrentTransferJobService.schedule(context)) {
+            if (NativeTorrentTransferJobService.schedule(context, estimatedBytes)) {
                 android.util.Log.i("VividDownloads", "Scheduled Android user-initiated torrent transfer job")
                 return
             }
