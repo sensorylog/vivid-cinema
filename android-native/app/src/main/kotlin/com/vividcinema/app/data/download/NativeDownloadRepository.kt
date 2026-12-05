@@ -217,8 +217,10 @@ class NativeDownloadRepository(
         // A previous process died while entering libtorrent. Consume the one-shot guard
         // rather than replaying the same native restore on every app/job restart.
         if (NativeTransferCrashGuard.shouldSkipAutomaticRestore(context)) {
-            torrentEngine.markInterruptedTransfersForManualRetry()
-            android.util.Log.e("VividDownloads", "Skipped one automatic native restore after an interrupted transfer start")
+            Thread({
+                torrentEngine.markInterruptedTransfersForManualRetry()
+                android.util.Log.e("VividDownloads", "Skipped one automatic native restore after an interrupted transfer start; queue marked resumable")
+            }, "vivid-download-crash-recovery").apply { isDaemon = true; start() }
             return
         }
         if (!runCatching { torrentEngine.hasActiveTransfers() }.getOrDefault(false)) return
