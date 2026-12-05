@@ -96,7 +96,16 @@ class NativeDownloadRepository(
                 locallyDiscovered = true
             ))
         }
-        startTorrentService()
+        try {
+            startTorrentService()
+        } catch (error: Exception) {
+            withContext(Dispatchers.IO) {
+                torrentEngine.pauseWithError(
+                    id,
+                    error.message ?: "Android could not start background downloading. Keep Vivid open and retry."
+                )
+            }
+        }
         return id
     }
 
@@ -120,7 +129,16 @@ class NativeDownloadRepository(
                 authorizationExpiresAtEpochMs = current.expiresAtEpochMs
             ))
         }
-        startTorrentService()
+        try {
+            startTorrentService()
+        } catch (error: Exception) {
+            withContext(Dispatchers.IO) {
+                torrentEngine.pauseWithError(
+                    id,
+                    error.message ?: "Android could not start background downloading. Keep Vivid open and retry."
+                )
+            }
+        }
         return id
     }
 
@@ -248,7 +266,14 @@ class NativeDownloadRepository(
             torrentEngine.resumeDiscovered(id)
             // Schedule only after the paused record has been made active again;
             // otherwise JobService can start first, see an empty active queue and exit.
-            startTorrentService()
+            try {
+                startTorrentService()
+            } catch (error: Exception) {
+                withContext(Dispatchers.IO) {
+                    torrentEngine.pauseWithError(id, error.message ?: "Android could not restart background downloading.")
+                }
+                throw error
+            }
             return
         }
         val renewed = (authorization ?: error("Secure offline downloads are unavailable."))
@@ -262,7 +287,14 @@ class NativeDownloadRepository(
         armNativeTransferCrashGuard()
         torrentEngine.restore()
         torrentEngine.resume(id, renewed.grant, renewed.expiresAtEpochMs)
-        startTorrentService()
+        try {
+            startTorrentService()
+        } catch (error: Exception) {
+            withContext(Dispatchers.IO) {
+                torrentEngine.pauseWithError(id, error.message ?: "Android could not restart background downloading.")
+            }
+            throw error
+        }
     }
 
     fun cancelTorrent(id: String, profileId: String) {
