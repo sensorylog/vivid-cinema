@@ -11,7 +11,7 @@ test("title download action opens the native Vivid Offline library", async () =>
   const offline = await readFile(new URL("../scripts/downloads/desktop-offline.js", import.meta.url), "utf8");
   const page = await readFile(new URL("../my-downloads.html", import.meta.url), "utf8");
   const shell = await readFile(new URL("../scripts/app-shell.js", import.meta.url), "utf8");
-  const pwa = await readFile(new URL("../scripts/pwa.js", import.meta.url), "utf8");
+  const pwa = await readFile(new URL("../scripts/pwa.js", import.meta.url), "utf8");\n  const nativeGradle = await readFile(new URL("../android-native/app/build.gradle.kts", import.meta.url), "utf8");
   const hybrid = await readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/ui/HybridVividApp.kt", import.meta.url), "utf8");
   const activity = await readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/MainActivity.kt", import.meta.url), "utf8");
   const homePage = await readFile(new URL("../home.html", import.meta.url), "utf8");
