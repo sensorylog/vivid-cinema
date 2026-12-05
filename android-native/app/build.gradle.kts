@@ -29,16 +29,26 @@ val firebaseConfig = if (firebaseConfigFile.isFile) {
     runCatching { JsonSlurper().parse(firebaseConfigFile) as? Map<*, *> }.getOrNull()
 } else null
 val firebaseProjectInfo = firebaseConfig?.get("project_info") as? Map<*, *>
-val firebaseClient = (firebaseConfig?.get("client") as? List<*>)
-    ?.mapNotNull { it as? Map<*, *> }
-    ?.firstOrNull { client ->
+val firebaseClients = (firebaseConfig?.get("client") as? List<*>)
+    ?.mapNotNull { it as? Map<*, *> }.orEmpty()
+val firebaseClientForPackage: (String) -> Map<*, *>? = { packageName ->
+    firebaseClients.firstOrNull { client ->
         val info = client["client_info"] as? Map<*, *>
         val androidInfo = info?.get("android_client_info") as? Map<*, *>
-        androidInfo?.get("package_name") == "com.vividcinema.app.dev"
+        androidInfo?.get("package_name") == packageName
     }
+}
+val firebaseClient = firebaseClientForPackage("com.vividcinema.app.dev")
+val firebaseReleaseClient = firebaseClientForPackage("com.vividcinema.app")
 val firebaseClientInfo = firebaseClient?.get("client_info") as? Map<*, *>
+val firebaseReleaseClientInfo = firebaseReleaseClient?.get("client_info") as? Map<*, *>
 val firebaseOauthClients = firebaseClient?.get("oauth_client") as? List<*>
+val firebaseReleaseOauthClients = firebaseReleaseClient?.get("oauth_client") as? List<*>
 val firebaseWebClientIdFromFile = firebaseOauthClients
+    ?.mapNotNull { it as? Map<*, *> }
+    ?.firstOrNull { (it["client_type"] as? Number)?.toInt() == 3 }
+    ?.get("client_id") as? String ?: ""
+val firebaseReleaseWebClientIdFromFile = firebaseReleaseOauthClients
     ?.mapNotNull { it as? Map<*, *> }
     ?.firstOrNull { (it["client_type"] as? Number)?.toInt() == 3 }
     ?.get("client_id") as? String ?: ""
@@ -56,9 +66,20 @@ val firebaseAppId = providers.gradleProperty("VIVID_FIREBASE_APP_ID")
 val firebaseDebugAppId = providers.gradleProperty("VIVID_FIREBASE_DEBUG_APP_ID")
     .orElse(providers.environmentVariable("VIVID_FIREBASE_DEBUG_APP_ID"))
     .getOrElse(firebaseAppId)
+val firebaseReleaseAppIdFromFile = firebaseReleaseClientInfo?.get("mobilesdk_app_id") as? String ?: ""
 val firebaseReleaseAppId = providers.gradleProperty("VIVID_FIREBASE_RELEASE_APP_ID")
     .orElse(providers.environmentVariable("VIVID_FIREBASE_RELEASE_APP_ID"))
-    .getOrElse("")
+    .getOrElse(firebaseReleaseAppIdFromFile)
+val firebaseReleaseGoogleWebClientId = providers.gradleProperty("VIVID_GOOGLE_WEB_CLIENT_ID")
+    .orElse(providers.environmentVariable("VIVID_GOOGLE_WEB_CLIENT_ID"))
+    .getOrElse(firebaseReleaseWebClientIdFromFile)
+val androidVersionCode = providers.gradleProperty("VIVID_ANDROID_VERSION_CODE")
+    .orElse(providers.environmentVariable("VIVID_ANDROID_VERSION_CODE"))
+    .map { it.toInt() }
+    .getOrElse(110050)
+val androidVersionName = providers.gradleProperty("VIVID_ANDROID_VERSION_NAME")
+    .orElse(providers.environmentVariable("VIVID_ANDROID_VERSION_NAME"))
+    .getOrElse("1.0.50")
 val firebaseProjectId = providers.gradleProperty("VIVID_FIREBASE_PROJECT_ID")
     .orElse(providers.environmentVariable("VIVID_FIREBASE_PROJECT_ID"))
     .getOrElse(firebaseProjectInfo?.get("project_id") as? String ?: "")
@@ -84,8 +105,8 @@ android {
         applicationId = "com.vividcinema.app"
         minSdk = 28
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = androidVersionCode
+        versionName = androidVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "TMDB_API_KEY", "\"$tmdbApiKey\"")
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
@@ -114,6 +135,7 @@ android {
         release {
             signingConfig = signingConfigs.getByName("release")
             buildConfigField("String", "FIREBASE_APP_ID", "\"$firebaseReleaseAppId\"")
+            buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$firebaseReleaseGoogleWebClientId\"")
         }
     }
 
