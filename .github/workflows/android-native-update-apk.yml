@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: vivid-android-release-${{ github.ref }}
+  group: vivid-android-release-${{ github.event.pull_request.head.sha || github.sha }}
   cancel-in-progress: false
 
 jobs:
