@@ -49,7 +49,7 @@ test("native styling covers safe areas, touch targets, and accessible focus", ()
   assert.match(nativeCss, /html\.vivid-native-app \.vivid-native-more-menu/);
   assert.match(nativeCss, /\.achievement-detail-dialog/);
   assert.match(nativeCss, /\.vivid-achievement-overlay/);
-  assert.match(nativeCss, /\.vivid-player-overlay\\.vivid-player-inline/);
+  assert.match(nativeCss, /\.vivid-player-overlay\.vivid-player-inline/, "inline player overlays must keep their dedicated native layout");
   assert.match(nativeCss, /\.vivid-player-overlay:not\(\.vivid-player-inline\) \.vivid-player-dialog/);
 });
 
