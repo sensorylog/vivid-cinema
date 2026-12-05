@@ -14,7 +14,7 @@ val buildNativeWebsite = tasks.register<Exec>("buildNativeWebsite") {
 val copyNativeWebSite = tasks.register<Copy>("copyNativeWebSite") {
     dependsOn(buildNativeWebsite)
     from(webRepositoryRoot.resolve("dist"))
-    into(nativeWebAssets.resolve("vivid-web"))
+    into(nativeWebAssets)
 }
 val copyNativeWebStyles = tasks.register<Copy>("copyNativeWebStyles") {
     from(rootProject.file("../styles/vivid-native-app.css"))
