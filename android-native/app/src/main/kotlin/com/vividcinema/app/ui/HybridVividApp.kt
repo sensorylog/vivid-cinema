@@ -58,6 +58,8 @@ private val NATIVE_EARLY_DOWNLOAD_GUARD = """
 (function () {
   if (window.__vividNativeEarlyDownloadGuard) return;
   window.__vividNativeEarlyDownloadGuard = true;
+  if (document.documentElement) document.documentElement.classList.add("vivid-android-webview", "vivid-native-app");
+  window.__VIVID_NATIVE_APP__ = true;
   // Skip the first-run taste picker in this app WebView only.
   try { localStorage.setItem("vivid:onboarding:shown:v1", "1"); } catch (_) {}
 })();
