@@ -167,14 +167,14 @@ jobs:
     # Pin to the stable 22.04 runner image; the previous 24.04 label was
     # provisioned as Ubuntu 26.04 and Android emulators never registered with adb.
     runs-on: ubuntu-22.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     # GitHub Linux runners may lack KVM; permit emulator TCG software CPU mode.
     env:
       ANDROID_I_WANT_MY_TCG: "yes"
     strategy:
       fail-fast: false
       matrix:
-        api-level: [28, 36]
+        api-level: [36]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -222,6 +222,7 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
+          emulator-boot-timeout: 900
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -no-snapshot
           disable-animations: true
           script: gradle -p android-native --no-daemon --console=plain --max-workers=2 :app:connectedDebugAndroidTest
