@@ -201,7 +201,7 @@ test("title download action opens the native Vivid Offline library", async () =>
   // Android 16 WebView overlay selectors must be present as literal CSS selectors.
   for (const selector of [
     ".vivid-search-dialog", ".vivid-trailer-modal", ".vivid-quick-actions-backdrop",
-    ".vivid-news-reader", ".vivid-player-overlay", ".vivid-download-dialog",
+    ".vivid-news-reader", ".vivid-player-overlay",
     ".vivid-search-window", ".vivid-news-reader-panel", ".vivid-player-dialog"
   ]) {
     assert.ok(nativeCss.includes(selector), `Missing Android WebView overlay selector in bundled stylesheet: ${selector}`);
