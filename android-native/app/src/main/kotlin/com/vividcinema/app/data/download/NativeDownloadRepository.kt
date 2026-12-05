@@ -315,7 +315,12 @@ class NativeDownloadRepository(
 
     private fun startTorrentService(estimatedBytes: Long = -1L) {
         if (Build.VERSION.SDK_INT >= 34) {
-            if (NativeTorrentTransferJobService.schedule(context, estimatedBytes)) {
+            val scheduled = runCatching {
+                NativeTorrentTransferJobService.schedule(context, estimatedBytes)
+            }.onFailure {
+                android.util.Log.w("VividDownloads", "Android threw while scheduling the user-initiated transfer job", it)
+            }.getOrDefault(false)
+            if (scheduled) {
                 android.util.Log.i("VividDownloads", "Scheduled Android user-initiated torrent transfer job")
                 return
             }
