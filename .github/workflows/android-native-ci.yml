@@ -164,7 +164,9 @@ jobs:
     name: Android ${{ matrix.api-level }} emulator instrumentation
     if: (github.event_name == 'push' && contains(github.event.head_commit.message, '[android16]')) || (github.event_name == 'pull_request' && contains(github.event.pull_request.title, '[android16]')) || (github.event_name == 'workflow_dispatch' && inputs.run_device_tests)
     needs: debug-build
-    runs-on: ubuntu-24.04
+    # Pin to the stable 22.04 runner image; the previous 24.04 label was
+    # provisioned as Ubuntu 26.04 and Android emulators never registered with adb.
+    runs-on: ubuntu-22.04
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -200,7 +202,7 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
-          emulator-options: -no-window -no-audio -no-boot-anim -camera-back none
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -no-snapshot
           disable-animations: true
           script: gradle -p android-native --no-daemon --console=plain --max-workers=2 :app:connectedDebugAndroidTest
 
