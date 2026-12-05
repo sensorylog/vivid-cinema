@@ -114,7 +114,7 @@ fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: Strin
         adaptiveJobs = snapshot.third
     }
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) { runCatching { repository.setDestination(uri) }; refresh++ }
+        if (uri != null) runDownloadAction { repository.setDestination(uri) }
     }
     // The transfer monitor polls independently; keep UI refreshes light on JNI and low-memory phones.
     LaunchedEffect(Unit) { while (true) { delay(2500); refresh++ } }
@@ -138,7 +138,7 @@ fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: Strin
             shape = RoundedCornerShape(16.dp)) {
             Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { folderPicker.launch(repository.destination()) }) { Text("Choose folder") }
-                OutlinedButton(onClick = { repository.usePrivateStorage(); refresh++ }) { Text("Device storage") }
+                OutlinedButton(onClick = { runDownloadAction { repository.usePrivateStorage() } }) { Text("Device storage") }
             }
         }
         Text("Saved to " + (repository.destination()?.lastPathSegment ?: "Vivid device storage"),
