@@ -328,7 +328,7 @@ fun HybridVividApp(
 
                             webViewClient = object : WebViewClient() {
                                 override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): android.webkit.WebResourceResponse? {
-                                    // Serve website files from this APK commit. Missing paths such as /api/* fall through to HTTPS.
+                                    // Serve root-level website files from this APK commit. Missing paths such as /api/* fall through to HTTPS.
                                     return nativeAssetLoader.shouldInterceptRequest(request.url)
                                 }
 
