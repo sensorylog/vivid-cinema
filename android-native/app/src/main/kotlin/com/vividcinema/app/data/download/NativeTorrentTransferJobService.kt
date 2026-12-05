@@ -45,7 +45,12 @@ class NativeTorrentTransferJobService : JobService() {
                     stopWorker()
                     return
                 }
-                val active = engine.snapshots().filter { it.status in ACTIVE_STATES }
+                val active = runCatching { engine.snapshots().filter { it.status in ACTIVE_STATES } }
+                    .onFailure { android.util.Log.e("VividDownloads", "Transfer monitor could not read native torrent state; keeping the job alive", it) }
+                    .getOrElse {
+                        handler?.postDelayed(this, POLL_MS * 2)
+                        return
+                    }
                 if (active.isEmpty()) {
                     jobFinished(params, false)
                     activeJob = false
