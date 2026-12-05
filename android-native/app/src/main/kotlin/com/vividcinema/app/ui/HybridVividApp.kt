@@ -141,10 +141,32 @@ fun HybridVividApp(
                 AndroidView(
                     modifier = Modifier.fillMaxSize(),
                     factory = { context ->
+                        var nativeInsetsScript = ""
                         WebView(context).apply {
                             webViewRef.value = this
-                            // Forward untouched insets to Chromium; Compose does not pad this WebView.
-                            ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets -> insets }
+                            // This WebView draws edge-to-edge behind transparent Android system bars.
+                            // Chromium on Android does not reliably expose those bars through env(safe-area-*),
+                            // so publish the real window insets as the CSS variables used by every Vivid surface.
+                            ViewCompat.setOnApplyWindowInsetsListener(this) { view, insets ->
+                                val safe = insets.getInsets(
+                                    WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+                                )
+                                nativeInsetsScript = """
+                                    (function(){var s=document.documentElement.style;
+                                    s.setProperty('--vivid-safe-top','${safe.top}px');
+                                    s.setProperty('--vivid-safe-right','${safe.right}px');
+                                    s.setProperty('--vivid-safe-bottom','${safe.bottom}px');
+                                    s.setProperty('--vivid-safe-left','${safe.left}px');
+                                    s.setProperty('--vivid-native-safe-top','${safe.top}px');
+                                    s.setProperty('--vivid-native-safe-right','${safe.right}px');
+                                    s.setProperty('--vivid-native-safe-bottom','${safe.bottom}px');
+                                    s.setProperty('--vivid-native-safe-left','${safe.left}px');})();
+                                """.trimIndent()
+                                if (view.url?.startsWith(VIVID_ORIGIN) == true) {
+                                    view.post { view.evaluateJavascript(nativeInsetsScript, null) }
+                                }
+                                insets
+                            }
                             ViewCompat.requestApplyInsets(this)
                             settings.apply {
                                 javaScriptEnabled = true
@@ -333,7 +355,10 @@ fun HybridVividApp(
 
                         override fun onPageFinished(view: WebView, url: String) {
                                     super.onPageFinished(view, url)
-                                    if (url.startsWith(VIVID_ORIGIN)) view.evaluateJavascript(NATIVE_WEB_BRIDGE_SCRIPT, null)
+                                    if (url.startsWith(VIVID_ORIGIN)) {
+                                        if (nativeInsetsScript.isNotBlank()) view.evaluateJavascript(nativeInsetsScript, null)
+                                        view.evaluateJavascript(NATIVE_WEB_BRIDGE_SCRIPT, null)
+                                    }
                                 }
 
                                 override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: android.net.http.SslError) {
@@ -515,7 +540,12 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
       ".vivid-quick-actions-backdrop{padding:max(12px,env(safe-area-inset-top,0px)) 16px max(12px,env(safe-area-inset-bottom,0px))!important;overflow:auto!important;}",
       ".vivid-quick-actions-panel,.vivid-news-reader-panel,.vivid-player-dialog{box-sizing:border-box!important;max-height:calc(var(--vivid-native-viewport-height,100dvh) - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;min-height:0!important;overflow:auto!important;}",
       ".vivid-news-reader{padding:max(12px,env(safe-area-inset-top,0px)) 12px max(12px,env(safe-area-inset-bottom,0px))!important;}",
-      ".vivid-player-overlay{padding:max(12px,env(safe-area-inset-top,0px)) 12px max(12px,env(safe-area-inset-bottom,0px))!important;overflow:auto!important;}"
+      ".vivid-player-overlay{padding:max(12px,var(--vivid-native-safe-top,0px)) 12px max(12px,var(--vivid-native-safe-bottom,0px))!important;overflow:auto!important;}",
+      // Android edge-to-edge WebViews report zero CSS env() insets on several devices.
+      // Use the native window insets for the notification popover and More menu as well.
+      "@media(max-width:640px){.vivid-release-popover{top:calc(var(--vivid-native-safe-top,0px) + 58px)!important;max-height:calc(var(--vivid-native-viewport-height,100dvh) - var(--vivid-native-safe-top,0px) - var(--vivid-native-safe-bottom,0px) - 82px)!important;display:flex!important;flex-direction:column!important;overflow:hidden!important}.vivid-release-alert-list{max-height:none!important;min-height:0!important;flex:1 1 auto!important;overflow-y:auto!important}.vivid-native-more-menu{top:auto!important;bottom:calc(72px + var(--vivid-native-safe-bottom,0px))!important;max-height:calc(var(--vivid-native-viewport-height,100dvh) - var(--vivid-native-safe-top,0px) - var(--vivid-native-safe-bottom,0px) - 100px)!important;overflow-y:auto!important}}",
+      ".vivid-search-dialog,.vivid-trailer-modal,.vivid-quick-actions-backdrop,.vivid-news-reader,.vivid-player-overlay{padding-top:max(12px,var(--vivid-native-safe-top,0px))!important;padding-bottom:max(12px,var(--vivid-native-safe-bottom,0px))!important;}",
+      "dialog[open],[role=dialog][aria-modal=true],.vivid-search-window,.vivid-trailer-dialog,.vivid-quick-actions-panel,.vivid-news-reader-panel,.vivid-player-dialog{max-height:calc(var(--vivid-native-viewport-height,100dvh) - var(--vivid-native-safe-top,0px) - var(--vivid-native-safe-bottom,0px) - 24px)!important;min-height:0!important;overflow-y:auto!important;}"
     ].join("\n");
     document.head.appendChild(viewportFixes);
   }
