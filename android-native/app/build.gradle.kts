@@ -6,6 +6,16 @@ plugins {
 }
 
 val nativeWebAssets = layout.buildDirectory.dir("generated/nativeWebAssets").get().asFile
+val webRepositoryRoot = rootProject.projectDir.parentFile
+val buildNativeWebsite = tasks.register<Exec>("buildNativeWebsite") {
+    workingDir(webRepositoryRoot)
+    commandLine("npm", "run", "build:static")
+}
+val copyNativeWebSite = tasks.register<Copy>("copyNativeWebSite") {
+    dependsOn(buildNativeWebsite)
+    from(webRepositoryRoot.resolve("dist"))
+    into(nativeWebAssets.resolve("vivid-web"))
+}
 val copyNativeWebStyles = tasks.register<Copy>("copyNativeWebStyles") {
     from(rootProject.file("../styles/vivid-native-app.css"))
     into(nativeWebAssets)
@@ -123,7 +133,7 @@ android {
     }
 }
 
-tasks.named("preBuild").configure { dependsOn(copyNativeWebStyles) }
+tasks.named("preBuild").configure { dependsOn(copyNativeWebStyles, copyNativeWebSite) }
 
 kotlin {
     compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
