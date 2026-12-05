@@ -45,7 +45,9 @@ test("native styling covers safe areas, touch targets, and accessible focus", ()
 });
 
 test("Android WebView preserves website-owned temporary window geometry", () => {
-  assert.match(nativeHybrid, /document\.documentElement\.classList\.add\("vivid-android-webview"\)/);
+  assert.match(nativeHybrid, /viewportFixes\.id = "vivid-native-viewport-fixes"/);
+  assert.match(nativeHybrid, /updateNativeViewport/);
+  assert.doesNotMatch(nativeHybrid, /document\.documentElement\.classList\.add\("vivid-android-webview"\)/);
   assert.match(nativeHybrid, /\.vivid-download-modal\{box-sizing:border-box/);
   assert.match(nativeHybrid, /\.vivid-download-dialog\{box-sizing:border-box/);
   assert.doesNotMatch(nativeHybrid, /html\.vivid-android-webview \[role=dialog\]/,
