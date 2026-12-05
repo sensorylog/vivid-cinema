@@ -21,6 +21,10 @@ jobs:
     name: Build and verify fresh Android release APK
     runs-on: ubuntu-22.04
     timeout-minutes: 60
+    # Hosted Linux runners may not expose KVM. Newer Android emulators require
+    # explicit opt-in before using the TCG software CPU fallback.
+    env:
+      ANDROID_I_WANT_MY_TCG: "yes"
     steps:
       - name: Checkout repair branch
         uses: actions/checkout@v4
