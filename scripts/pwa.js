@@ -266,7 +266,9 @@ function initPwa() {
     waitForShell();
   }
 
-  if (window.isSecureContext) void registerServiceWorker();
+  // The native Android WebView serves its version-matched site snapshot from the APK;
+  // a browser service worker could otherwise replace those files with an older cached deployment.
+  if (window.isSecureContext && window.__VIVID_NATIVE_APP__ !== true) void registerServiceWorker();
 }
 
 if (document.readyState === "loading") {
