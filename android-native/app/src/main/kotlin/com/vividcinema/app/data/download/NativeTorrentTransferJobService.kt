@@ -48,6 +48,7 @@ class NativeTorrentTransferJobService : JobService() {
             // the persisted queue once at job start, not on every 1.5-second UI poll.
             // Preserve the crash guard so a native crash cannot create a restart loop.
             if (!engine.isStarted() && NativeTransferCrashGuard.shouldSkipAutomaticRestore(applicationContext)) {
+                engine.markInterruptedTransfersForManualRetry()
                 android.util.Log.e("VividDownloads", "Skipped one automatic JobService native restore after an interrupted transfer start")
                 activeJob = false
                 jobFinished(params, false)
