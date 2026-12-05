@@ -337,6 +337,7 @@ function syncMoreNavigation(nav, page) {
     navLink("anime.html", "bi-stars", "Free Anime", page === "anime"),
     navLink("live.html", "bi-broadcast-pin", "Live", page === "live"),
     navLink("library.html", "bi-bookmark-fill", "Library", page === "library" || page === "downloads-library"),
+    navLink("my-downloads.html", "bi-download", "Downloads", page === "my-downloads" || page === "downloads-library"),
     africanStoriesNavLink(page === "african-stories"),
     navLink("account.html", "bi-person-circle", "Account", page === "account"),
     navLink("news.html", "bi-newspaper", "News", page === "news"),
@@ -349,7 +350,7 @@ function syncMoreNavigation(nav, page) {
 
   const more = nav.querySelector("[data-vivid-more-navigation]");
   if (!more) return;
-  const morePages = ["discover", "for-you", "anime", "live", "anime-premium", "library", "downloads-library", "african-stories", "account", "news", "search"];
+  const morePages = ["discover", "for-you", "anime", "live", "anime-premium", "library", "downloads-library", "my-downloads", "african-stories", "account", "news", "search"];
   more.setAttribute("aria-expanded", "false");
   more.setAttribute("aria-haspopup", "menu");
   more.setAttribute("aria-label", "More destinations");
