@@ -83,15 +83,19 @@ class NativeDownloadRepository(
         val magnet = result.magnetUrl?.takeIf { it.startsWith("magnet:?", ignoreCase = true) }
             ?: error("This search result does not contain a usable torrent link. Search again.")
         armNativeTransferCrashGuard()
-        val id = torrentEngine.enqueue(NativeTorrentEngine.AuthorizedTransferSource(
-            profileId = profileId,
-            contentId = contentId,
-            releaseId = releaseId,
-            displayTitle = (displayTitle.trim().ifBlank { result.title } + " · " + result.title).take(180),
-            magnetUri = magnet,
-            explicitlyAuthorizedForOffline = false,
-            locallyDiscovered = true
-        ))
+        // libtorrent JNI session creation and magnet submission must stay off the
+        // WebView/Compose main thread; slow native startup must never freeze the UI.
+        val id = withContext(Dispatchers.IO) {
+            torrentEngine.enqueue(NativeTorrentEngine.AuthorizedTransferSource(
+                profileId = profileId,
+                contentId = contentId,
+                releaseId = releaseId,
+                displayTitle = (displayTitle.trim().ifBlank { result.title } + " · " + result.title).take(180),
+                magnetUri = magnet,
+                explicitlyAuthorizedForOffline = false,
+                locallyDiscovered = true
+            ))
+        }
         startTorrentService()
         return id
     }
@@ -104,16 +108,18 @@ class NativeDownloadRepository(
         val current = (authorization ?: error("Secure offline downloads are unavailable.")).revalidate(grant)
         require(current.sourceType == "magnet") { "This provider source is not a torrent release." }
         armNativeTransferCrashGuard()
-        val id = torrentEngine.enqueue(NativeTorrentEngine.AuthorizedTransferSource(
-            profileId = current.profileId,
-            contentId = current.contentId,
-            releaseId = current.releaseId,
-            displayTitle = (displayTitle?.trim()?.takeIf { it.isNotEmpty() } ?: (current.title + " · " + current.quality)).take(180),
-            magnetUri = current.sourceUrl,
-            explicitlyAuthorizedForOffline = true,
-            authorizationGrant = current.grant,
-            authorizationExpiresAtEpochMs = current.expiresAtEpochMs
-        ))
+        val id = withContext(Dispatchers.IO) {
+            torrentEngine.enqueue(NativeTorrentEngine.AuthorizedTransferSource(
+                profileId = current.profileId,
+                contentId = current.contentId,
+                releaseId = current.releaseId,
+                displayTitle = (displayTitle?.trim()?.takeIf { it.isNotEmpty() } ?: (current.title + " · " + current.quality)).take(180),
+                magnetUri = current.sourceUrl,
+                explicitlyAuthorizedForOffline = true,
+                authorizationGrant = current.grant,
+                authorizationExpiresAtEpochMs = current.expiresAtEpochMs
+            ))
+        }
         startTorrentService()
         return id
     }
