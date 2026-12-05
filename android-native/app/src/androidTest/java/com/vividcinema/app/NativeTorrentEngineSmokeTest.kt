@@ -7,7 +7,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.util.UUID
 
 /**
  * Exercises the packaged libtorrent JNI library on-device.
@@ -31,7 +30,7 @@ class NativeTorrentEngineSmokeTest {
             // Exercise the same JNI path used after the user chooses a release:
             // submit a syntactically valid, intentionally unseeded magnet. No
             // copyrighted payload is requested and no successful transfer is assumed.
-            val infoHash = UUID.randomUUID().toString().replace("-", "").take(40)
+            val infoHash = "0123456789abcdef0123456789abcdef01234567"
             val id = engine.enqueue(
                 NativeTorrentEngine.AuthorizedTransferSource(
                     profileId = "ci-smoke",
