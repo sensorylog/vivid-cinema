@@ -162,7 +162,7 @@ jobs:
 
   android-16-and-minimum-sdk-emulators:
     name: Android ${{ matrix.api-level }} emulator instrumentation
-    if: (github.event_name == 'push' && contains(github.event.head_commit.message, '[android16]')) || (github.event_name == 'workflow_dispatch' && inputs.run_device_tests)
+    if: (github.event_name == 'push' && contains(github.event.head_commit.message, '[android16]')) || (github.event_name == 'pull_request' && contains(github.event.pull_request.title, '[android16]')) || (github.event_name == 'workflow_dispatch' && inputs.run_device_tests)
     needs: debug-build
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -204,10 +204,35 @@ jobs:
           disable-animations: true
           script: gradle -p android-native --no-daemon --console=plain --max-workers=2 :app:connectedDebugAndroidTest
 
-      - name: Verify 16 KB APK alignment on Android 16 build
+      - name: Install NDK tools for native ELF alignment checks
         if: matrix.api-level == 36
+        run: sdkmanager "ndk;29.0.14206865"
+
+      - name: Verify 16 KB APK and native ELF alignment on Android 16 build
+        if: matrix.api-level == 36
+        shell: bash
         run: |
-          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 -v 4 android-native/app/build/outputs/apk/debug/app-debug.apk
+          set -euo pipefail
+          APK="android-native/app/build/outputs/apk/debug/app-debug.apk"
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 -v 4 "$APK"
+          TMP_DIR="$(mktemp -d)"
+          unzip -q "$APK" -d "$TMP_DIR"
+          READELF="$(find "$ANDROID_HOME/ndk" -type f -name llvm-readelf | head -n 1)"
+          test -n "$READELF"
+          mapfile -t LIBS < <(find "$TMP_DIR/lib" -type f -name '*.so' | sort)
+          test "${#LIBS[@]}" -gt 0
+          for LIB in "${LIBS[@]}"; do
+            mapfile -t ALIGNMENTS < <("$READELF" -lW "$LIB" | awk '$1 == "LOAD" { print $NF }')
+            test "${#ALIGNMENTS[@]}" -gt 0
+            for ALIGNMENT in "${ALIGNMENTS[@]}"; do
+              VALUE=$((ALIGNMENT))
+              if [ "$VALUE" -lt 16384 ]; then
+                echo "::error::16 KB ELF alignment failure: $LIB LOAD alignment $ALIGNMENT"
+                exit 1
+              fi
+            done
+            echo "16 KB ELF aligned: $LIB"
+          done
 
   android-test-apk:
     name: Assemble APK only after Android device tests pass
