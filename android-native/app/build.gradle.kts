@@ -31,7 +31,7 @@ val firebaseConfig = if (firebaseConfigFile.isFile) {
 // The production web app's public Firebase config is committed as init.json and
 // is already used by the Vivid website. Use it for shared project-level values
 // when CI's Android google-services.json only contains the development client.
-val firebasePublicConfigFile = rootProject.file("../init.json")
+val firebasePublicConfigFile = webRepositoryRoot.resolve("init.json")
 val firebasePublicConfig = if (firebasePublicConfigFile.isFile) {
     runCatching { JsonSlurper().parse(firebasePublicConfigFile) as? Map<*, *> }.getOrNull()
 } else null
@@ -235,3 +235,24 @@ dependencies {
     // libtorrent4j is the native Android transfer engine. No Electron/Node runtime is embedded.
     implementation(libs.libtorrent4j.core)
     runtimeOnly(libs.libtorrent4j.android.arm64)
+    runtimeOnly(libs.libtorrent4j.android.arm)
+    runtimeOnly(libs.libtorrent4j.android.x8664)
+
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.firestore)
+    implementation(libs.firebase.appcheck)
+    implementation(libs.firebase.appcheck.playintegrity)
+    debugImplementation(libs.firebase.appcheck.debug)
+    implementation(libs.kotlinx.coroutines.play.services)
+
+    testImplementation("junit:junit:4.13.2")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation(platform(libs.androidx.compose.bom))
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
+    debugImplementation(libs.androidx.compose.ui.tooling)
+}
+
