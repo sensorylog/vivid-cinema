@@ -157,6 +157,8 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
 
     fun engineVersion(): String = LibTorrent.libtorrent4jVersion()
 
+    fun isStarted(): Boolean = started
+
     @Synchronized
     fun start() {
         if (started) return
