@@ -214,10 +214,12 @@ class NativeDownloadRepository(
     }
 
     fun restoreTorrentTransfers() {
-        // A previous process died while entering libtorrent. Consume the one-shot guard
-        // rather than replaying the same native restore on every app/job restart.
-        if (NativeTransferCrashGuard.shouldSkipAutomaticRestore(context)) {
-            Thread({
+        // ActivityManager exit-history inspection, queue persistence and all libtorrent
+        // recovery work run off the UI thread during app startup.
+        Thread({
+            // A previous process died while entering libtorrent. Consume the one-shot
+            // guard rather than replaying the same native restore on every app/job restart.
+            if (NativeTransferCrashGuard.shouldSkipAutomaticRestore(context)) {
                 runCatching { torrentEngine.markInterruptedTransfersForManualRetry() }
                     .onSuccess {
                         android.util.Log.e("VividDownloads", "Skipped one automatic native restore after an interrupted transfer start; queue marked resumable")
@@ -225,12 +227,10 @@ class NativeDownloadRepository(
                     .onFailure {
                         android.util.Log.e("VividDownloads", "Could not mark interrupted transfers for manual retry", it)
                     }
-            }, "vivid-download-crash-recovery").apply { isDaemon = true; start() }
-            return
-        }
-        if (!runCatching { torrentEngine.hasActiveTransfers() }.getOrDefault(false)) return
-        armNativeTransferCrashGuard()
-        Thread({
+                return@Thread
+            }
+            if (!runCatching { torrentEngine.hasActiveTransfers() }.getOrDefault(false)) return@Thread
+            armNativeTransferCrashGuard()
             // Kotlin exceptions are reported normally; a native process crash leaves the
             // tokenized guard persisted so the next launch skips restore once.
             val restored = runCatching { torrentEngine.restore() }.onFailure {
