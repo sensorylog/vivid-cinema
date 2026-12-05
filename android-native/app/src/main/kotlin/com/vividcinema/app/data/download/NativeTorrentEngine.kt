@@ -599,6 +599,10 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
             records.values
                 .filter { it.status in setOf("queued", "preparing", "verifying", "downloading") }
                 .forEach { record ->
+                    record.handle?.takeIf { it.isValid }?.let {
+                        it.pause()
+                        requestResumeSave(record, it)
+                    }
                     record.status = "paused"
                     record.error = "The previous transfer start was interrupted. Tap Resume to retry safely."
                 }
