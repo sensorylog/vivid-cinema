@@ -207,15 +207,18 @@ jobs:
           script: gradle -p android-native --no-daemon --console=plain --max-workers=2 :app:connectedDebugAndroidTest
 
       - name: Install NDK tools for native ELF alignment checks
-        if: matrix.api-level == 36
+        if: always() && matrix.api-level == 36
         run: sdkmanager "ndk;29.0.14206865"
 
       - name: Verify 16 KB APK and native ELF alignment on Android 16 build
-        if: matrix.api-level == 36
+        if: always() && matrix.api-level == 36
         shell: bash
         run: |
           set -euo pipefail
           APK="android-native/app/build/outputs/apk/debug/app-debug.apk"
+          if [ ! -f "$APK" ]; then
+            gradle -p android-native --no-daemon --console=plain --max-workers=2 :app:assembleDebug
+          fi
           "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 -v 4 "$APK"
           TMP_DIR="$(mktemp -d)"
           unzip -q "$APK" -d "$TMP_DIR"
