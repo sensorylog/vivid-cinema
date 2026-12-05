@@ -46,12 +46,15 @@ class NativeTorrentTransferService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         handler.removeCallbacks(refreshTask)
         handler.post {
-            // A sticky service may be recreated after process death without an Activity.
-            // Reattach persisted torrent metadata before monitoring the queue.
-            runCatching { engine.restore() }
+            // The repository has already attached the session before starting this
+            // monitor. Do not recreate libtorrent from a sticky service after a native
+            // crash; the app-level recovery guard leaves the queue available for retry.
             refreshTask.run()
         }
-        return START_STICKY
+        // A process restart must not silently replay a native transfer that may have
+        // caused the previous process to die. The saved queue is restored on next
+        // explicit app recovery instead.
+        return START_NOT_STICKY
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
