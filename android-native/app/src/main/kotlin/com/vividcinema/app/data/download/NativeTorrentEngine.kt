@@ -124,6 +124,11 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
             AlertType.TORRENT_ERROR.swig(),
             AlertType.FILE_ERROR.swig(),
             AlertType.TRACKER_ERROR.swig(),
+            AlertType.HASH_FAILED.swig(),
+            AlertType.LISTEN_FAILED.swig(),
+            AlertType.LISTEN_SUCCEEDED.swig(),
+            AlertType.DHT_ERROR.swig(),
+            AlertType.SESSION_ERROR.swig(),
             AlertType.STATE_CHANGED.swig(),
             AlertType.TORRENT_FINISHED.swig(),
             AlertType.SAVE_RESUME_DATA.swig()
@@ -576,12 +581,19 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
      * DHT/PEX and the remaining trackers may still find peers.
      */
     private fun onDiagnosticAlert(alert: Alert<*>) {
-        val torrentAlert = alert as? TorrentAlert<*> ?: return
-        val handle = runCatching { torrentAlert.handle() }.getOrNull() ?: return
-        val record = findRecord(handle) ?: return
         val detail = runCatching { alert.message() }.getOrNull()
             ?.takeIf { it.isNotBlank() }
             ?: "libtorrent reported ${alert.type()}."
+        when (alert.type()) {
+            AlertType.LISTEN_FAILED, AlertType.DHT_ERROR, AlertType.SESSION_ERROR ->
+                Log.w("VividTorrent", "Session network diagnostic ${alert.type()}: $detail")
+            AlertType.LISTEN_SUCCEEDED ->
+                Log.i("VividTorrent", "Libtorrent listening endpoint ready: $detail")
+            else -> Unit
+        }
+        val torrentAlert = alert as? TorrentAlert<*> ?: return
+        val handle = runCatching { torrentAlert.handle() }.getOrNull() ?: return
+        val record = findRecord(handle) ?: return
         when (alert.type()) {
             AlertType.TRACKER_ERROR -> {
                 synchronized(lock) {
@@ -592,11 +604,10 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                 }
                 Log.w("VividTorrent", "Tracker warning for ${record.id}: $detail")
             }
-            AlertType.METADATA_FAILED -> {
-                // libtorrent can retry metadata after a peer sends invalid metadata.
-                // This alert alone is not terminal; only a subsequent torrent_error
-                // should move the transfer to failed.
-                Log.w("VividTorrent", "A peer supplied invalid metadata for ${record.id}; libtorrent may retry: $detail")
+            AlertType.METADATA_FAILED, AlertType.HASH_FAILED -> {
+                // libtorrent can retry bad metadata or pieces after an integrity
+                // mismatch. These alerts are diagnostic, not terminal by themselves.
+                Log.w("VividTorrent", "Retryable integrity alert for ${record.id}: $detail")
             }
             AlertType.FILE_ERROR, AlertType.TORRENT_ERROR -> {
                 synchronized(lock) {
