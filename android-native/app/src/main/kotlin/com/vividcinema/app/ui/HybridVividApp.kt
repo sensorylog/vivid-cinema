@@ -47,7 +47,9 @@ import com.vividcinema.app.data.auth.GoogleSignInRepository
 import com.vividcinema.app.data.catalog.NativeCatalogRepository
 import com.vividcinema.app.data.download.NativeDownloadRepository
 import com.vividcinema.app.data.download.WebSessionState
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -229,13 +231,21 @@ fun HybridVividApp(
                                             if (payload.optString("profileId") != activeProfile) {
                                                 replyProxy.postMessage(JSONObject().put("type", "downloadStarted").put("requestId", requestId).put("ok", false).put("message", "The download session changed. Please try again.").toString())
                                             } else {
-                                                scope.launch {
+                                                // Torrent startup and JNI calls can block or fail independently of the UI.
+                                                // Keep the WebView/Compose main thread responsive while the native session is initialized.
+                                                scope.launch(Dispatchers.IO) {
                                                     val response = runCatching {
                                                         val jobId = downloads.enqueueDiscoveredTorrent(contentId, activeProfile, releaseId, displayTitle)
-                                                        showDownloads.value = true
                                                         JSONObject().put("type", "downloadStarted").put("requestId", requestId).put("ok", true).put("jobId", jobId)
-                                                    }.getOrElse { JSONObject().put("type", "downloadStarted").put("requestId", requestId).put("ok", false).put("message", it.message ?: "The download could not be started.") }
-                                                    replyProxy.postMessage(response.toString())
+                                                    }.getOrElse {
+                                                        Log.e("VividDownloads", "Native download enqueue failed", it)
+                                                        JSONObject().put("type", "downloadStarted").put("requestId", requestId).put("ok", false)
+                                                            .put("message", it.message ?: "The download could not be started.")
+                                                    }
+                                                    withContext(Dispatchers.Main.immediate) {
+                                                        if (response.optBoolean("ok")) showDownloads.value = true
+                                                        replyProxy.postMessage(response.toString())
+                                                    }
                                                 }
                                             }
                                         }
