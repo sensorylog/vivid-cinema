@@ -59,8 +59,8 @@ internal object NativeTransferCrashGuard {
         return runCatching {
             val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
                 ?: return@runCatching null
-            val latestExit = manager.getHistoricalProcessExitReasons(context.packageName, 0, 1)
-                .firstOrNull() ?: return@runCatching null
+            val latestExit = manager.getHistoricalProcessExitReasons(context.packageName, 0, 10)
+                .firstOrNull { it.processName == context.packageName } ?: return@runCatching null
             val lastHandled = preferences(context).getLong(KEY_LAST_HANDLED_EXIT, 0L)
             if (latestExit.timestamp <= lastHandled) return@runCatching null
             if (latestExit.reason == ApplicationExitInfo.REASON_CRASH ||
