@@ -507,9 +507,8 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
     nativeStyles.href = new URL("/styles/vivid-native-app.css?v=android-webview-overlays-1", location.origin).href;
     document.head.appendChild(nativeStyles);
   }
-  // Measure the WebView's visible viewport for the native download picker only.
-  // Website-owned dialogs, notifications, achievements and menus already have
-  // their own tested responsive CSS; do not globally rewrite their geometry.
+  // Measure the WebView's visible viewport for all native temporary surfaces
+  // and the native download picker. The shared native stylesheet consumes this value.
   var updateNativeViewport = function () {
     var layoutHeight = Math.max(window.innerHeight || 0, document.documentElement.clientHeight || 0);
     var visualHeight = window.visualViewport && window.visualViewport.height
