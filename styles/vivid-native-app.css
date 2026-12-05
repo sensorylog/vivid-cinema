@@ -369,7 +369,7 @@ html.vivid-native-app .vivid-search-window {
 /* Notification center: preserve its web styling while making the list the
    scrollable region and keeping the header/actions reachable. */
 @media (max-width: 768px) {
-  html.vivid-native-app .vivid-release-popover {
+  html.vivid-native-app .vivid-release-popover:not([hidden]) {
     top: calc(var(--vivid-native-safe-top, 0px) + 58px) !important;
     right: 12px !important;
     left: auto !important;
@@ -422,7 +422,6 @@ html.vivid-native-app .vivid-search-window {
     .vivid-search-panel,
     .vivid-filter-panel,
     .vivid-server-panel,
-    [role="menu"],
     [role="listbox"]
   ) {
     max-height: min(
