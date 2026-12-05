@@ -79,10 +79,10 @@ class NativeDownloadRepository(
 
     suspend fun enqueueDiscoveredTorrent(contentId: String, profileId: String, releaseId: String, displayTitle: String): String {
         require(profileId.isNotBlank()) { "The local download session is unavailable. Please try again." }
-        armNativeTransferCrashGuard()
         val result = torrentDiscovery.take(releaseId)
         val magnet = result.magnetUrl?.takeIf { it.startsWith("magnet:?", ignoreCase = true) }
             ?: error("This search result does not contain a usable torrent link. Search again.")
+        armNativeTransferCrashGuard()
         val id = torrentEngine.enqueue(NativeTorrentEngine.AuthorizedTransferSource(
             profileId = profileId,
             contentId = contentId,
