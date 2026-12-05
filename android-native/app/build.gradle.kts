@@ -157,6 +157,9 @@ dependencies {
     implementation("org.drewcarlson:torrentsearch-jvm:0.11.0")
     implementation("io.ktor:ktor-client-okhttp:3.4.0")
     implementation(libs.androidx.core.ktx)
+    // Compose can bring in graphics-path transitively. Pin the current stable
+    // AndroidX implementation to refresh the packaged native path library.
+    implementation("androidx.graphics:graphics-path:1.1.0")
     implementation("androidx.webkit:webkit:1.14.0")
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.androidx.media3.exoplayer)
