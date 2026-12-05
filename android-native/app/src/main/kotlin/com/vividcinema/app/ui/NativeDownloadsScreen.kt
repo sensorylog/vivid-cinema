@@ -109,7 +109,7 @@ fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: Strin
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) { runCatching { repository.setDestination(uri) }; refresh++ }
     }
-    LaunchedEffect(Unit) { while (true) { delay(1200); refresh++ } }
+    LaunchedEffect(Unit) { while (true) { delay(2500); refresh++ } }
     val completed = jobs.count { it.status == "completed" } + torrentJobs.count { it.status == "completed" } + adaptiveJobs.count { it.state == Download.STATE_COMPLETED }
     val active = jobs.count { it.status == "downloading" || it.status == "queued" } +
         torrentJobs.count { it.status in setOf("downloading", "queued", "preparing", "verifying") } + adaptiveJobs.count { it.state == Download.STATE_DOWNLOADING || it.state == Download.STATE_QUEUED || it.state == Download.STATE_RESTARTING }
@@ -137,14 +137,14 @@ fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: Strin
             color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
         exportMessage?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall) }
         if (jobs.isEmpty() && torrentJobs.isEmpty() && adaptiveJobs.isEmpty()) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Your next movie night starts here", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                     Text("Titles you save for offline viewing will appear here.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         } else {
-            LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            LazyColumn(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 items(jobs, key = { "direct-" + it.id }) { job ->
                     DownloadJobRow(job,
                         onPause = { repository.pause(job.id, profileId); refresh++ },
