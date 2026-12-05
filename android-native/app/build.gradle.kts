@@ -161,8 +161,8 @@ android {
 
 tasks.named("preBuild").configure { dependsOn(copyNativeWebStyles, copyNativeWebSite) }
 
-tasks.named("preReleaseBuild").configure {
-    doFirst {
+val validateReleaseConfiguration = tasks.register("validateReleaseConfiguration") {
+    doLast {
         require(firebaseReleaseAppId.isNotBlank()) {
             "A Firebase Android registration for com.vividcinema.app is required before building an installable release APK."
         }
@@ -174,6 +174,12 @@ tasks.named("preReleaseBuild").configure {
             "A valid existing Vivid Android signing identity is required for an update APK."
         }
     }
+}
+
+// AGP versions do not all expose a preReleaseBuild task. Attach validation to
+// the guaranteed release assembly lifecycle instead of eagerly looking up that task.
+tasks.matching { it.name == "assembleRelease" }.configureEach {
+    dependsOn(validateReleaseConfiguration)
 }
 
 kotlin {
@@ -234,4 +240,3 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-test-manifest")
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
-
