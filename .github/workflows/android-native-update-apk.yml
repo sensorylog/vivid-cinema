@@ -70,8 +70,11 @@ jobs:
           }
           const publicConfig = JSON.parse(fs.readFileSync('init.json', 'utf8'));
           if (!publicConfig.apiKey || !publicConfig.projectId) throw new Error('init.json is missing Firebase apiKey/projectId.');
-          if (process.env.FIREBASE_RELEASE_APP_ID) {\n  fs.appendFileSync(process.env.GITHUB_ENV, `VIVID_FIREBASE_RELEASE_APP_ID=${process.env.FIREBASE_RELEASE_APP_ID}\\n`);\n}\nfs.appendFileSync(process.env.GITHUB_ENV, `VIVID_FIREBASE_API_KEY=${publicConfig.apiKey}\\nVIVID_FIREBASE_PROJECT_ID=${publicConfig.projectId}\\n`);
-          console.log('Production Firebase registration and project configuration verified; key values withheld.');
+          if (process.env.FIREBASE_RELEASE_APP_ID) {
+  fs.appendFileSync(process.env.GITHUB_ENV, 'VIVID_FIREBASE_RELEASE_APP_ID=' + process.env.FIREBASE_RELEASE_APP_ID + '\n');
+}
+fs.appendFileSync(process.env.GITHUB_ENV, 'VIVID_FIREBASE_API_KEY=' + publicConfig.apiKey + '\nVIVID_FIREBASE_PROJECT_ID=' + publicConfig.projectId + '\n');
+console.log('Production Firebase registration and project configuration verified; key values withheld.');
           NODE
 
       - name: Retrieve existing Vivid signing identity
