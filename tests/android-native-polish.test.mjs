@@ -56,6 +56,8 @@ test("native styling covers safe areas, touch targets, and accessible focus", ()
 test("Android WebView preserves website-owned temporary window geometry", () => {
   assert.match(nativeHybrid, /classList\.add\("vivid-android-webview", "vivid-native-app"\)/);
   assert.match(nativeHybrid, /context\.assets\.open\("vivid-native-app\.css"\)/);
+  assert.match(nativeHybrid, /WebViewAssetLoader\.Builder\(\)/, "Android must serve the website snapshot bundled into this APK");
+  assert.match(nativeHybrid, /nativeAssetLoader\.shouldInterceptRequest\(request\.url\)/, "unbundled API paths must fall through to the HTTPS origin");
   assert.match(nativeHybrid, /nativeAppStylesScript/);
   assert.match(nativeHybrid, /NATIVE_EARLY_DOWNLOAD_GUARD/);
   assert.match(nativeHybrid, /__VIVID_NATIVE_APP__ = true/);
