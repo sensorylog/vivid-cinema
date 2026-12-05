@@ -1,6 +1,7 @@
 name: Vivid Cinema Native Android CI
 # Build trigger: explicit test APK requests use the build-test-apk commit marker.
 # Android 16 regression run includes WebView viewport, handoff, and download lifecycle hardening.
+# APK artifacts are assembled only after both API 28 and API 36 emulator suites pass.
 
 on:
   push:
