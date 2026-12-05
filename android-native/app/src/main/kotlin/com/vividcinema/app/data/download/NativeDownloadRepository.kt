@@ -218,8 +218,13 @@ class NativeDownloadRepository(
         // rather than replaying the same native restore on every app/job restart.
         if (NativeTransferCrashGuard.shouldSkipAutomaticRestore(context)) {
             Thread({
-                torrentEngine.markInterruptedTransfersForManualRetry()
-                android.util.Log.e("VividDownloads", "Skipped one automatic native restore after an interrupted transfer start; queue marked resumable")
+                runCatching { torrentEngine.markInterruptedTransfersForManualRetry() }
+                    .onSuccess {
+                        android.util.Log.e("VividDownloads", "Skipped one automatic native restore after an interrupted transfer start; queue marked resumable")
+                    }
+                    .onFailure {
+                        android.util.Log.e("VividDownloads", "Could not mark interrupted transfers for manual retry", it)
+                    }
             }, "vivid-download-crash-recovery").apply { isDaemon = true; start() }
             return
         }
