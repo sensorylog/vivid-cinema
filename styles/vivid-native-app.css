@@ -297,3 +297,142 @@ html.vivid-native-app body {
     grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
   }
 }
+
+
+/* Android WebView parity: keep website-owned temporary surfaces inside the
+   actual native viewport without replacing their individual visual designs. */
+html.vivid-native-app {
+  --vivid-native-viewport-height: 100dvh;
+}
+html.vivid-native-app body {
+  min-height: var(--vivid-native-viewport-height, 100dvh);
+}
+
+/* Full-screen backdrops remain centered, safe-area aware, and scroll as a
+   whole if their contents are taller than a small phone. */
+html.vivid-native-app :is(
+  .vivid-achievement-overlay,
+  .vivid-onboarding-modal,
+  .vivid-search-dialog,
+  .vivid-trailer-modal,
+  .vivid-quick-actions-backdrop,
+  .vivid-news-reader,
+  .vivid-player-overlay:not(.vivid-player-inline)
+) {
+  box-sizing: border-box !important;
+  width: 100vw !important;
+  height: var(--vivid-native-viewport-height, 100dvh) !important;
+  max-height: var(--vivid-native-viewport-height, 100dvh) !important;
+  min-height: 0 !important;
+  padding-top: max(12px, var(--vivid-native-safe-top, env(safe-area-inset-top, 0px))) !important;
+  padding-bottom: max(12px, var(--vivid-native-safe-bottom, env(safe-area-inset-bottom, 0px))) !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* The content panels own their scrolling, not the page behind them. */
+html.vivid-native-app :is(
+  .vivid-achievement-dialog,
+  .achievement-detail-dialog,
+  .vivid-onboarding-dialog,
+  .vivid-search-window,
+  .vivid-trailer-dialog,
+  .vivid-quick-actions-panel,
+  .vivid-news-reader-panel,
+  .vivid-player-dialog,
+  dialog[open]
+) {
+  box-sizing: border-box !important;
+  max-width: min(calc(100vw - 24px), 100%) !important;
+  max-height: calc(
+    var(--vivid-native-viewport-height, 100dvh) -
+    var(--vivid-native-safe-top, env(safe-area-inset-top, 0px)) -
+    var(--vivid-native-safe-bottom, env(safe-area-inset-bottom, 0px)) - 24px
+  ) !important;
+  min-height: 0 !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Keep the search workspace as a bounded flex surface with its own result list. */
+html.vivid-native-app .vivid-search-window {
+  width: min(100%, 1000px) !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+
+/* Notification center: preserve its web styling while making the list the
+   scrollable region and keeping the header/actions reachable. */
+@media (max-width: 768px) {
+  html.vivid-native-app .vivid-release-popover {
+    top: calc(var(--vivid-native-safe-top, 0px) + 58px) !important;
+    right: 12px !important;
+    left: auto !important;
+    bottom: auto !important;
+    width: min(430px, calc(100vw - 24px)) !important;
+    max-height: calc(
+      var(--vivid-native-viewport-height, 100dvh) -
+      var(--vivid-native-safe-top, 0px) -
+      var(--vivid-native-safe-bottom, 0px) - 82px
+    ) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+  }
+  html.vivid-native-app .vivid-release-popover-head,
+  html.vivid-native-app .vivid-release-toolbar,
+  html.vivid-native-app .vivid-release-settings,
+  html.vivid-native-app .vivid-release-footnote {
+    flex: 0 0 auto !important;
+  }
+  html.vivid-native-app .vivid-release-alert-list {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* More is a real scrollable menu above the bottom navigation. */
+  html.vivid-native-app .vivid-native-more-menu {
+    top: auto !important;
+    right: 12px !important;
+    bottom: calc(72px + var(--vivid-native-safe-bottom, 0px)) !important;
+    width: min(280px, calc(100vw - 24px)) !important;
+    max-height: calc(
+      var(--vivid-native-viewport-height, 100dvh) -
+      var(--vivid-native-safe-top, 0px) -
+      var(--vivid-native-safe-bottom, 0px) - 100px
+    ) !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Anchored pickers and secondary panels can scroll without expanding the page. */
+  html.vivid-native-app :is(
+    .vivid-search-panel,
+    .vivid-filter-panel,
+    .vivid-server-panel,
+    [role="menu"],
+    [role="listbox"]
+  ) {
+    max-height: min(
+      65dvh,
+      calc(var(--vivid-native-viewport-height, 100dvh) - 32px -
+      var(--vivid-native-safe-top, 0px) - var(--vivid-native-safe-bottom, 0px))
+    ) !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+}
