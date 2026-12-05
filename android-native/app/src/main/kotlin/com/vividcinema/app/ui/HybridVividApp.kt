@@ -162,8 +162,8 @@ fun HybridVividApp(
                                     s.setProperty('--vivid-native-safe-bottom','${safe.bottom}px');
                                     s.setProperty('--vivid-native-safe-left','${safe.left}px');})();
                                 """.trimIndent()
-                                if (view.url?.startsWith(VIVID_ORIGIN) == true) {
-                                    view.post { view.evaluateJavascript(nativeInsetsScript, null) }
+                                if (this.url?.startsWith(VIVID_ORIGIN) == true) {
+                                    this.post { this.evaluateJavascript(nativeInsetsScript, null) }
                                 }
                                 insets
                             }
