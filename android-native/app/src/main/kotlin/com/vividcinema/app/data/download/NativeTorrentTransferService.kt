@@ -22,7 +22,12 @@ class NativeTorrentTransferService : Service() {
     private val refreshTask = object : Runnable {
         override fun run() {
             if (!::engine.isInitialized) return
-            val jobs = engine.snapshots()
+            val jobs = runCatching { engine.snapshots() }
+                .onFailure { android.util.Log.e("VividDownloads", "Transfer monitor could not read native torrent state; keeping the service alive", it) }
+                .getOrElse {
+                    handler.postDelayed(this, REFRESH_INTERVAL_MS * 3)
+                    return
+                }
             val active = jobs.filter { it.status in ACTIVE_STATES }
             if (active.isEmpty()) {
                 stopForeground(STOP_FOREGROUND_REMOVE)
