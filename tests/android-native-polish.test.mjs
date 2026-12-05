@@ -42,6 +42,10 @@ test("native styling covers safe areas, touch targets, and accessible focus", ()
   assert.match(nativeCss, /vivid-player-fullscreen-fallback/);
   assert.match(nativeCss, /iframe:not\(\[hidden\]\)/);
   assert.match(nativeCss, /video:not\(\[hidden\]\)/);
+  assert.match(nativeCss, /html\.vivid-native-app \.vivid-release-popover:not\(\[hidden\]\)/);
+  assert.match(nativeCss, /html\.vivid-native-app \.vivid-native-more-menu/);
+  assert.match(nativeCss, /\.achievement-detail-dialog/);
+  assert.match(nativeCss, /\.vivid-achievement-overlay/);
 });
 
 test("Android WebView preserves website-owned temporary window geometry", () => {
