@@ -157,6 +157,21 @@ android {
 
 tasks.named("preBuild").configure { dependsOn(copyNativeWebStyles, copyNativeWebSite) }
 
+tasks.named("preReleaseBuild").configure {
+    doFirst {
+        require(firebaseReleaseAppId.isNotBlank()) {
+            "A Firebase Android registration for com.vividcinema.app is required before building an installable release APK."
+        }
+        require(firebaseApiKey.isNotBlank() && firebaseProjectId.isNotBlank()) {
+            "Firebase API key and project ID are required for the native release APK."
+        }
+        require(releaseStoreFile.isNotBlank() && file(releaseStoreFile).isFile &&
+            releaseStorePassword.isNotBlank() && releaseKeyAlias.isNotBlank() && releaseKeyPassword.isNotBlank()) {
+            "A valid existing Vivid Android signing identity is required for an update APK."
+        }
+    }
+}
+
 kotlin {
     compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
 }
