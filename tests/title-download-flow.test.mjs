@@ -126,6 +126,8 @@ test("title download action opens the native Vivid Offline library", async () =>
   assert.match(nativeGradle, /copyNativeWebStyles/);
   assert.match(nativeGradle, /vivid-native-app\.css/);
   assert.match(hybrid, /this\.post \{ this\.evaluateJavascript\(nativeInsetsScript, null\) \}/);
+  assert.match(hybrid, /resources\.displayMetrics\.density/);
+  assert.match(hybrid, /safe\.top \/ density\)\.roundToInt\(\)/);
   assert.match(hybrid, /var layoutHeight = Math\.max\(/);
   assert.match(hybrid, /visualHeight >= layoutHeight \* 0\.45/);
   assert.match(hybrid, /height:var\(--vivid-native-viewport-height,100dvh\)/);
