@@ -79,6 +79,7 @@ class NativeDownloadRepository(
 
     suspend fun enqueueDiscoveredTorrent(contentId: String, profileId: String, releaseId: String, displayTitle: String): String {
         require(profileId.isNotBlank()) { "The local download session is unavailable. Please try again." }
+        armNativeTransferCrashGuard()
         val result = torrentDiscovery.take(releaseId)
         val magnet = result.magnetUrl?.takeIf { it.startsWith("magnet:?", ignoreCase = true) }
             ?: error("This search result does not contain a usable torrent link. Search again.")
@@ -102,6 +103,7 @@ class NativeDownloadRepository(
     suspend fun enqueueAuthorizedTorrent(grant: OfflineDownloadGrant, displayTitle: String? = null): String {
         val current = (authorization ?: error("Secure offline downloads are unavailable.")).revalidate(grant)
         require(current.sourceType == "magnet") { "This provider source is not a torrent release." }
+        armNativeTransferCrashGuard()
         val id = torrentEngine.enqueue(NativeTorrentEngine.AuthorizedTransferSource(
             profileId = current.profileId,
             contentId = current.contentId,
@@ -188,11 +190,22 @@ class NativeDownloadRepository(
     }
 
     fun restoreTorrentTransfers() {
+        val recovery = context.getSharedPreferences("native-download-recovery", Context.MODE_PRIVATE)
+        // A previous process died while entering libtorrent. Do not replay the same
+        // native restore on every launch: that creates a permanent app-start crash loop.
+        // Keep the saved queue untouched so the user can inspect it and retry manually.
+        if (recovery.getBoolean("native_transfer_start_guard", false)) {
+            recovery.edit().remove("native_transfer_start_guard").commit()
+            android.util.Log.e("VividDownloads", "Skipped one automatic native restore after an interrupted transfer start")
+            return
+        }
+        if (!runCatching { torrentEngine.hasActiveTransfers() }.getOrDefault(false)) return
+        armNativeTransferCrashGuard()
         Thread({
-            // A damaged/unsupported native resume record must never take down the
-            // whole app during Activity startup. Keep Vivid launchable and log the
-            // failure for diagnosis; the queue remains available for user recovery.
+            // Kotlin exceptions are reported normally; a native process crash leaves the
+            // guard persisted so the next launch can bypass automatic restore once.
             val restored = runCatching { torrentEngine.restore() }.onFailure {
+                recovery.edit().remove("native_transfer_start_guard").commit()
                 android.util.Log.e("VividDownloads", "Background torrent restore failed; app startup remains available", it)
             }.isSuccess
             if (restored && runCatching { torrentEngine.hasActiveTransfers() }.getOrDefault(false)) {
@@ -203,6 +216,16 @@ class NativeDownloadRepository(
                 }
             }
         }, "vivid-download-restore").apply { isDaemon = true; start() }
+    }
+
+    private fun armNativeTransferCrashGuard() {
+        val recovery = context.getSharedPreferences("native-download-recovery", Context.MODE_PRIVATE)
+        recovery.edit().putBoolean("native_transfer_start_guard", true).commit()
+        // A successful native session start clears the guard after a stability window.
+        // If the process is killed by libtorrent before then, the next launch skips replay.
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            recovery.edit().remove("native_transfer_start_guard").apply()
+        }, 30_000L)
     }
 
     fun torrentJobs(profileId: String? = null): List<NativeTorrentEngine.TransferSnapshot> = torrentEngine.snapshots(profileId)
