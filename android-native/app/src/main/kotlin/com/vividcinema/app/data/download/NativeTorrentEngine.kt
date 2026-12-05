@@ -359,29 +359,29 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                     .getOrNull()
             }
 
-            if (handle != null) {
-                runCatching {
-                    val status = handle.status(true)
-                    synchronized(lock) {
-                        record.downloadedBytes = status.totalWantedDone()
-                        record.totalBytes = status.totalWanted()
-                        if (status.isFinished() || status.isSeeding()) record.status = "completed"
-                        else if (record.status !in setOf("paused", "failed", "cancelled")) {
-                            record.status = when (status.state()) {
-                                TorrentStatus.State.DOWNLOADING_METADATA -> "preparing"
-                                TorrentStatus.State.CHECKING_FILES, TorrentStatus.State.CHECKING_RESUME_DATA -> "verifying"
-                                else -> "downloading"
-                            }
+            val statusSnapshot = handle?.let {
+                runCatching { it.status(true) }
+                    .onFailure { error -> Log.w("VividTorrent", "Could not read torrent status for ${record.id}; keeping the last saved state", error) }
+                    .getOrNull()
+            }
+            if (handle != null && statusSnapshot != null) {
+                synchronized(lock) {
+                    record.downloadedBytes = statusSnapshot.totalWantedDone()
+                    record.totalBytes = statusSnapshot.totalWanted()
+                    if (statusSnapshot.isFinished() || statusSnapshot.isSeeding()) record.status = "completed"
+                    else if (record.status !in setOf("paused", "failed", "cancelled")) {
+                        record.status = when (statusSnapshot.state()) {
+                            TorrentStatus.State.DOWNLOADING_METADATA -> "preparing"
+                            TorrentStatus.State.CHECKING_FILES, TorrentStatus.State.CHECKING_RESUME_DATA -> "verifying"
+                            else -> "downloading"
                         }
-                        if (now - record.lastResumeRequestAt >= RESUME_SAVE_INTERVAL_MS &&
-                            record.status !in setOf("completed", "paused")) {
-                            record.lastResumeRequestAt = now
-                            handle.saveResumeData(TorrentHandle.SAVE_INFO_DICT)
-                        }
-                        persistIndexLocked()
                     }
-                }.onFailure {
-                    Log.w("VividTorrent", "Could not read torrent status for ${record.id}; keeping the last saved state", it)
+                    if (now - record.lastResumeRequestAt >= RESUME_SAVE_INTERVAL_MS &&
+                        record.status !in setOf("completed", "paused")) {
+                        record.lastResumeRequestAt = now
+                        handle.saveResumeData(TorrentHandle.SAVE_INFO_DICT)
+                    }
+                    persistIndexLocked()
                 }
             }
 
@@ -412,11 +412,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                 Log.w("VividTorrent", "Could not read torrent file list for ${record.id}", it)
             }.getOrDefault(emptyList())
 
-            val rate = handle?.let {
-                runCatching { it.status().downloadPayloadRate().toLong() }
-                    .onFailure { error -> Log.w("VividTorrent", "Could not read torrent rate for ${record.id}", error) }
-                    .getOrDefault(0L)
-            } ?: 0L
+            val rate = statusSnapshot?.downloadPayloadRate()?.toLong() ?: 0L
 
             val saved = synchronized(lock) {
                 TransferSnapshot(
@@ -432,8 +428,8 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                     downloadBytesPerSecond = rate,
                     files = files,
                     error = record.error,
-                    connectedPeers = handle?.let { runCatching { it.status().numPeers() }.getOrDefault(0) } ?: 0,
-                    seedCount = handle?.let { runCatching { it.status().numSeeds() }.getOrDefault(0) } ?: 0
+                    connectedPeers = statusSnapshot?.numPeers() ?: 0,
+                    seedCount = statusSnapshot?.numSeeds() ?: 0
                 )
             }
             saved
