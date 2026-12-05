@@ -681,10 +681,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                 when (record.status) {
                     "cancelled" -> session.remove(handle)
                     "paused" -> handle.pause()
-                    else -> {
-                        record.status = "preparing"
-                        handle.resume()
-                    }
+                    else -> record.status = "preparing"
                 }
                 record.error = null
                 persistIndexLocked()
@@ -692,7 +689,19 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
             }
         }
         if (alert.error().isError() || !shouldResume) return
-        if (handle.torrentFile()?.isValid == true) selectVideoFiles(record, handle)
+        val metadataReady = runCatching { handle.torrentFile()?.isValid == true }.getOrDefault(false)
+        if (metadataReady) {
+            // Set file priorities before resuming a torrent whose metadata arrived
+            // with the add alert. This prevents unwanted extras from starting first.
+            selectVideoFiles(record, handle)
+            val selectedForTransfer = synchronized(lock) {
+                records[record.id] === record && record.status == "downloading" && record.handle === handle
+            }
+            if (selectedForTransfer) handle.resume()
+        } else {
+            // A magnet without metadata must be resumed so DHT/trackers can discover it.
+            handle.resume()
+        }
     }
 
     private fun onMetadataReceived(handle: TorrentHandle) {
