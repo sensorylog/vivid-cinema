@@ -204,7 +204,7 @@ test("title download action opens the native Vivid Offline library", async () =>
     ".vivid-news-reader", ".vivid-player-overlay", ".vivid-download-dialog",
     ".vivid-search-window", ".vivid-news-reader-panel", ".vivid-player-dialog"
   ]) {
-    assert.ok(hybrid.includes(selector), `Missing Android WebView overlay selector: ${selector}`);
+    assert.ok(nativeCss.includes(selector), `Missing Android WebView overlay selector in bundled stylesheet: ${selector}`);
   }
 });
 
