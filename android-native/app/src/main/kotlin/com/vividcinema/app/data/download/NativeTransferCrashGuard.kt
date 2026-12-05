@@ -6,6 +6,7 @@ import android.content.Context
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.Process
 import java.util.UUID
 
 /**
@@ -19,6 +20,7 @@ internal object NativeTransferCrashGuard {
     private const val PREFERENCES = "native-download-recovery"
     private const val KEY_ARMED = "native_transfer_start_guard"
     private const val KEY_TOKEN = "native_transfer_start_guard_token"
+    private const val KEY_PROCESS_PID = "native_transfer_start_guard_pid"
     private const val KEY_LAST_HANDLED_EXIT = "native_transfer_last_handled_exit"
     private const val STABILITY_WINDOW_MS = 30_000L
     private data class PreviousCrash(val reason: Int, val timestamp: Long)
@@ -34,9 +36,11 @@ internal object NativeTransferCrashGuard {
         if (skipAutomaticRestoreForProcess) return true
         val prefs = preferences(context)
         val armed = prefs.getBoolean(KEY_ARMED, false)
+        val armedProcessId = prefs.getInt(KEY_PROCESS_PID, -1)
+        val interruptedStart = armed && armedProcessId != Process.myPid()
         val previousCrash = recentCrashExit(context)
-        if (armed || previousCrash != null) {
-            val editor = prefs.edit().remove(KEY_ARMED).remove(KEY_TOKEN)
+        if (interruptedStart || previousCrash != null) {
+            val editor = prefs.edit().remove(KEY_ARMED).remove(KEY_TOKEN).remove(KEY_PROCESS_PID)
             if (previousCrash != null) editor.putLong(KEY_LAST_HANDLED_EXIT, previousCrash.timestamp)
             editor.commit()
             skipAutomaticRestoreForProcess = true
@@ -83,12 +87,16 @@ internal object NativeTransferCrashGuard {
             prefs.edit().putLong(KEY_LAST_HANDLED_EXIT, it.timestamp).commit()
         }
         val token = UUID.randomUUID().toString()
-        prefs.edit().putBoolean(KEY_ARMED, true).putString(KEY_TOKEN, token).commit()
+        prefs.edit()
+            .putBoolean(KEY_ARMED, true)
+            .putString(KEY_TOKEN, token)
+            .putInt(KEY_PROCESS_PID, Process.myPid())
+            .commit()
         Handler(Looper.getMainLooper()).postDelayed({
             synchronized(this) {
                 val current = preferences(context).getString(KEY_TOKEN, null)
                 if (current == token) {
-                    preferences(context).edit().remove(KEY_ARMED).remove(KEY_TOKEN).apply()
+                    preferences(context).edit().remove(KEY_ARMED).remove(KEY_TOKEN).remove(KEY_PROCESS_PID).apply()
                 }
             }
         }, STABILITY_WINDOW_MS)
@@ -96,7 +104,7 @@ internal object NativeTransferCrashGuard {
 
     @Synchronized
     fun clear(context: Context) {
-        preferences(context).edit().remove(KEY_ARMED).remove(KEY_TOKEN).commit()
+        preferences(context).edit().remove(KEY_ARMED).remove(KEY_TOKEN).remove(KEY_PROCESS_PID).commit()
     }
 
     private fun preferences(context: Context) =
