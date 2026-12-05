@@ -115,6 +115,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
     private val lock = Any()
     private val records = linkedMapOf<String, TransferRecord>()
     @Volatile private var started = false
+    @Volatile private var closing = false
 
     private val lifecycleListener = object : AlertListener {
         override fun types(): IntArray = intArrayOf(
@@ -141,6 +142,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
             // the public @Synchronized engine methods, so two Vivid threads never
             // enter SWIG handles concurrently.
             synchronized(this@NativeTorrentEngine) {
+                if (closing) return
                 try {
                     when (alert) {
                         is AddTorrentAlert -> onTorrentAdded(alert)
@@ -177,7 +179,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
 
     @Synchronized
     fun start() {
-        if (started) return
+        if (closing || started) return
         Log.i("VividTorrent", "Starting libtorrent session")
         session.addListener(lifecycleListener)
         session.start()
@@ -197,6 +199,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
      */
     @Synchronized
     fun restore() {
+        if (closing) return
         // This method can be called by Activity startup and by the transfer job.
         // Reconcile on every call, but never add a second libtorrent handle for a
         // transfer that is already attached to this process.
@@ -261,6 +264,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
 
     @Synchronized
     internal fun enqueue(source: AuthorizedTransferSource): String {
+        check(!closing) { "The download engine is shutting down. Try again in a moment." }
         require(source.locallyDiscovered || (source.explicitlyAuthorizedForOffline && !source.authorizationGrant.isNullOrBlank() &&
             source.authorizationExpiresAtEpochMs > System.currentTimeMillis())) {
             "A current server-verified offline permission is required."
@@ -337,6 +341,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
 
     @Synchronized
     fun snapshots(profileId: String? = null): List<TransferSnapshot> {
+        if (closing) return emptyList()
         val current = synchronized(lock) {
             records.values.filter { profileId == null || it.profileId == profileId }.toList()
         }
@@ -436,6 +441,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
 
     @Synchronized
     fun selectFiles(id: String, selectedIndices: Set<Int>) {
+        check(!closing) { "The download engine is shutting down. Try again in a moment." }
         require(selectedIndices.isNotEmpty()) { "Choose at least one video file." }
         val record = synchronized(lock) { records[id] } ?: throw IllegalArgumentException("This download is no longer available.")
         val handle = record.handle?.takeIf { it.isValid }
@@ -457,6 +463,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
 
     @Synchronized
     fun pause(id: String) {
+        if (closing) return
         val record = synchronized(lock) { records[id] } ?: return
         synchronized(lock) {
             // Serialize the pause state transition with AddTorrentAlert handling.
@@ -475,6 +482,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
 
     @Synchronized
     fun resume(id: String, authorizationGrant: String, authorizationExpiresAtEpochMs: Long) {
+        check(!closing) { "The download engine is shutting down. Try again in a moment." }
         require((authorizationGrant == "vivid-local-discovery") || (authorizationGrant.isNotBlank() && authorizationExpiresAtEpochMs > System.currentTimeMillis())) {
             "A current server-verified offline permission is required to resume this download."
         }
@@ -514,6 +522,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
 
     @Synchronized
     fun cancel(id: String, deleteFiles: Boolean = true) {
+        if (closing) return
         val record = synchronized(lock) { records[id] } ?: return
         synchronized(lock) {
             // Mark cancelled before removing the handle so a late AddTorrentAlert
@@ -528,6 +537,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
 
     @Synchronized
     fun delete(id: String) {
+        if (closing) return
         val record = synchronized(lock) {
             val current = records[id] ?: return
             current.status = "cancelled"
@@ -545,6 +555,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
 
     @Synchronized
     fun pauseAll() {
+        if (closing) return
         val ids = synchronized(lock) {
             records.values
                 .filter { it.status in setOf("queued", "preparing", "verifying", "downloading") }
@@ -560,6 +571,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
      */
     @Synchronized
     fun pauseAllForSystemStop() {
+        if (closing) return
         synchronized(lock) {
             records.values
                 .filter { it.status in setOf("queued", "preparing", "verifying", "downloading") }
@@ -931,16 +943,28 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
     private fun sha256(value: String): String =
         MessageDigest.getInstance("SHA-256").digest(value.toByteArray()).joinToString("") { "%02x".format(it) }
 
-    @Synchronized
     override fun close() {
-        if (!started) return
+        synchronized(this) {
+            if (!started || closing) return
+        }
+        // Let alert callbacks acquire the engine monitor while resume data is saved.
         pauseAll()
-        // Resume-data alerts are asynchronous. This method is reserved for tests
-        // and explicit runtime teardown, never called by a Compose screen.
         try { Thread.sleep(1200) } catch (_: InterruptedException) { Thread.currentThread().interrupt() }
-        session.removeListener(lifecycleListener)
-        session.stop()
-        started = false
+        synchronized(this) {
+            if (!started || closing) return
+            // Block new engine operations and make any already-queued alert callback
+            // return immediately before SessionManager.stop() joins its alert thread.
+            closing = true
+            session.removeListener(lifecycleListener)
+            started = false
+        }
+        try {
+            // Never hold the engine monitor while stop() joins the libtorrent alert
+            // thread; an alert callback may already be waiting to enter that monitor.
+            session.stop()
+        } finally {
+            synchronized(this) { closing = false }
+        }
     }
 
     companion object {
