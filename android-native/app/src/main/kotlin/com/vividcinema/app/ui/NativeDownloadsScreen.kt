@@ -109,6 +109,7 @@ fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: Strin
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) { runCatching { repository.setDestination(uri) }; refresh++ }
     }
+    // The transfer monitor polls independently; keep UI refreshes light on JNI and low-memory phones.
     LaunchedEffect(Unit) { while (true) { delay(2500); refresh++ } }
     val completed = jobs.count { it.status == "completed" } + torrentJobs.count { it.status == "completed" } + adaptiveJobs.count { it.state == Download.STATE_COMPLETED }
     val active = jobs.count { it.status == "downloading" || it.status == "queued" } +
