@@ -37,7 +37,9 @@ function createInstallGuide() {
 
 
 function isStandalone() {
-  return window.matchMedia?.("(display-mode: standalone)")?.matches ||
+  return window.__VIVID_NATIVE_APP__ === true ||
+    document.documentElement?.classList.contains("vivid-native-app") ||
+    window.matchMedia?.("(display-mode: standalone)")?.matches ||
     window.navigator.standalone === true;
 }
 
