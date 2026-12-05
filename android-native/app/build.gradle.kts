@@ -47,19 +47,23 @@ val firebaseReleaseOauthClients = firebaseReleaseClient?.get("oauth_client") as?
 val firebaseWebClientIdFromFile = firebaseOauthClients
     ?.mapNotNull { it as? Map<*, *> }
     ?.firstOrNull { (it["client_type"] as? Number)?.toInt() == 3 }
-    ?.get("client_id") as? String ?: ""
+    ?.get("client_id") as? String
+    ?: firebaseReleaseOauthClients?.mapNotNull { it as? Map<*, *> }
+        ?.firstOrNull { (it["client_type"] as? Number)?.toInt() == 3 }
+        ?.get("client_id") as? String ?: ""
 val firebaseReleaseWebClientIdFromFile = firebaseReleaseOauthClients
     ?.mapNotNull { it as? Map<*, *> }
     ?.firstOrNull { (it["client_type"] as? Number)?.toInt() == 3 }
     ?.get("client_id") as? String ?: ""
-val firebaseApiKeyFromFile = (firebaseClient?.get("api_key") as? List<*>)
+val firebaseApiKeyFromFile = ((firebaseClient?.get("api_key") ?: firebaseReleaseClient?.get("api_key")) as? List<*>)
     ?.mapNotNull { it as? Map<*, *> }
     ?.firstOrNull()
     ?.get("current_key") as? String ?: ""
 val firebaseApiKey = providers.gradleProperty("VIVID_FIREBASE_API_KEY")
     .orElse(providers.environmentVariable("VIVID_FIREBASE_API_KEY"))
     .getOrElse(firebaseApiKeyFromFile)
-val firebaseAppIdFromFile = firebaseClientInfo?.get("mobilesdk_app_id") as? String ?: ""
+val firebaseAppIdFromFile = (firebaseClientInfo?.get("mobilesdk_app_id") as? String)
+    ?: (firebaseReleaseClientInfo?.get("mobilesdk_app_id") as? String) ?: ""
 val firebaseAppId = providers.gradleProperty("VIVID_FIREBASE_APP_ID")
     .orElse(providers.environmentVariable("VIVID_FIREBASE_APP_ID"))
     .getOrElse(firebaseAppIdFromFile)
