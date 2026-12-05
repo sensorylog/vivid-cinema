@@ -47,11 +47,11 @@ test("title download action opens the native Vivid Offline library", async () =>
   assert.match(nativeTransferService, /runCatching \{ engine\.snapshots\(\) \}/,
     "the foreground transfer monitor must survive native status polling failures");
   assert.match(nativeTransferJobService, /runCatching \{ engine\.snapshots\(\)\.filter/,
+    "the Android user-initiated transfer job must survive native status polling failures");
   for (const operation of ["alert", "selectFiles", "pause", "resume", "cancel", "delete", "pauseAll", "pauseAllForSystemStop"]) {
-    assert.match(nativeTorrentEngine, new RegExp("@Synchronized\\\\s+(?:override )?fun " + operation + "\\\\("),
+    assert.match(nativeTorrentEngine, new RegExp("@Synchronized\\s+(?:override )?fun " + operation + "\\("),
       "libtorrent operation " + operation + " must be serialized across alert, UI and monitor threads");
   }
-    "the Android user-initiated transfer job must survive native status polling failures");
   assert.match(nativeTorrentEngine, /Download is continuing; restart may need to recheck saved data/);
   assert.doesNotMatch(nativeTorrentEngine, /record\.status != "completed"\) record\.status = "failed"/);
   assert.match(hybrid, /getBoolean\("guest_entered", false\)/);
