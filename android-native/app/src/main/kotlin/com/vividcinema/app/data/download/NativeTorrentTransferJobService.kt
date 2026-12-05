@@ -12,6 +12,7 @@ import android.content.Context
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.Looper
 import androidx.core.app.NotificationCompat
 
 /**
@@ -36,12 +37,34 @@ class NativeTorrentTransferJobService : JobService() {
         handler?.post(object : Runnable {
             override fun run() {
                 val engine = NativeTorrentEngineProvider.get(applicationContext)
-                // A JobScheduler restart can happen in a fresh process after a native
-                // transfer crash. Never re-enter libtorrent from the service itself;
-                // the next explicit app launch owns guarded recovery.
-                if (!engine.isStarted()) {
+                // JobScheduler can restart this service in a fresh process, and it can
+                // reschedule the same job after onStopJob paused attached handles. Reconcile
+                // the persisted queue here so queued handles are resumed in either case.
+                // Preserve the app's crash guard: if the previous process died during native
+                // startup, do not immediately replay that same risky native operation.
+                val recovery = getSharedPreferences("native-download-recovery", Context.MODE_PRIVATE)
+                if (!engine.isStarted() && recovery.getBoolean("native_transfer_start_guard", false)) {
+                    recovery.edit().remove("native_transfer_start_guard").commit()
+                    android.util.Log.e("VividDownloads", "Skipped one automatic JobService native restore after an interrupted transfer start")
                     activeJob = false
                     jobFinished(params, false)
+                    stopWorker()
+                    return
+                }
+                recovery.edit().putBoolean("native_transfer_start_guard", true).commit()
+                try {
+                    engine.restore()
+                    // Clear only after a stability window. If libtorrent terminates the
+                    // process during restore, the persisted guard lets the next launch skip
+                    // one automatic replay rather than entering a crash loop.
+                    Handler(Looper.getMainLooper()).postDelayed({
+                        recovery.edit().remove("native_transfer_start_guard").apply()
+                    }, 30_000L)
+                } catch (error: Exception) {
+                    recovery.edit().remove("native_transfer_start_guard").commit()
+                    android.util.Log.e("VividDownloads", "JobService could not restore the native transfer queue", error)
+                    activeJob = false
+                    jobFinished(params, true)
                     stopWorker()
                     return
                 }
