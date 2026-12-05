@@ -183,3 +183,4 @@ jobs:
             release-output/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
+# Re-run the installable update build after production Firebase registration was supplied.
