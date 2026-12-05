@@ -168,6 +168,49 @@ class NativeTorrentEngineTest {
         }
     }
 
+    @Test(timeout = 20000)
+    fun systemStoppedTransferIsReattachedWhenTheUserInitiatedJobRestarts() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val engine = NativeTorrentEngine(context)
+        val contentId = "system-stop-" + UUID.randomUUID().toString()
+        var jobId: String? = null
+        try {
+            jobId = engine.enqueue(
+                NativeTorrentEngine.AuthorizedTransferSource(
+                    profileId = "profile-system-stop",
+                    contentId = contentId,
+                    releaseId = "system-stop-fixture",
+                    displayTitle = "System stop recovery fixture",
+                    magnetUri = "magnet:?xt=urn:btih:0123456789012345678901234567890123456789&dn=SystemStopFixture",
+                    explicitlyAuthorizedForOffline = true,
+                    authorizationGrant = "instrumentation-system-stop-grant",
+                    authorizationExpiresAtEpochMs = System.currentTimeMillis() + 60_000
+                )
+            )
+            val deadline = SystemClock.elapsedRealtime() + 5_000
+            while (SystemClock.elapsedRealtime() < deadline) {
+                val current = engine.snapshots("profile-system-stop").firstOrNull { it.id == jobId }
+                if (current?.status == "preparing" || current?.status == "downloading") break
+                SystemClock.sleep(50)
+            }
+
+            engine.pauseAllForSystemStop()
+            assertEquals("queued", engine.snapshots("profile-system-stop").first { it.id == jobId }.status)
+
+            // JobService calls restore() when JobScheduler starts the job again.
+            // It must resume an already-attached handle instead of leaving it paused.
+            engine.restore()
+            val resumed = engine.snapshots("profile-system-stop").first { it.id == jobId }
+            assertTrue(
+                "A system-rescheduled transfer must leave queued/paused state: ${resumed.status}",
+                resumed.status in setOf("preparing", "verifying", "downloading")
+            )
+        } finally {
+            jobId?.let { engine.delete(it) }
+            engine.close()
+        }
+    }
+
     @Test
     fun identicalMagnetReusesOneTransferAndRefreshesReleaseMetadata() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
