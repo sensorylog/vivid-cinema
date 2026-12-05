@@ -96,6 +96,12 @@ class NativeTorrentTransferJobService : JobService() {
         return true
     }
 
+    override fun onDestroy() {
+        activeJob = false
+        stopWorker()
+        super.onDestroy()
+    }
+
     override fun onStopJob(params: JobParameters): Boolean {
         val userStopped = Build.VERSION.SDK_INT >= 34 &&
             params.stopReason == JobParameters.STOP_REASON_USER
