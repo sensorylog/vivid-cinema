@@ -126,29 +126,32 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
             AlertType.SAVE_RESUME_DATA.swig()
         )
 
-        @Synchronized
         override fun alert(alert: Alert<*>) {
-            // libtorrent invokes this callback on its alert thread. Never allow an
-            // unexpected JNI/native exception to escape the callback and terminate
-            // the process; surface it on the affected download row instead.
-            try {
-                when (alert) {
-                    is AddTorrentAlert -> onTorrentAdded(alert)
-                    is MetadataReceivedAlert -> onMetadataReceived(alert.handle())
-                    is TorrentFinishedAlert -> onTorrentFinished(alert.handle())
-                    is SaveResumeDataAlert -> onResumeDataSaved(alert)
-                    else -> onDiagnosticAlert(alert)
-                }
-            } catch (error: Throwable) {
-                Log.e("VividTorrent", "Unhandled libtorrent alert callback failure: ${alert.javaClass.simpleName}", error)
-                val handle = runCatching { (alert as? TorrentAlert<*>)?.handle() }.getOrNull()
-                if (handle != null) {
-                    runCatching {
-                        val record = findRecord(handle) ?: return@runCatching
-                        synchronized(lock) {
-                            record.error = error.message ?: "The transfer engine encountered an unexpected error."
-                            if (record.status !in setOf("completed", "paused", "cancelled")) record.status = "failed"
-                            persistIndexLocked()
+            // libtorrent invokes this callback on its alert thread. The UI, JobService
+            // and transfer monitor also read/write TorrentHandle objects through JNI.
+            // Serialize callback work on the engine monitor, the same monitor used by
+            // the public @Synchronized engine methods, so two Vivid threads never
+            // enter SWIG handles concurrently.
+            synchronized(this@NativeTorrentEngine) {
+                try {
+                    when (alert) {
+                        is AddTorrentAlert -> onTorrentAdded(alert)
+                        is MetadataReceivedAlert -> onMetadataReceived(alert.handle())
+                        is TorrentFinishedAlert -> onTorrentFinished(alert.handle())
+                        is SaveResumeDataAlert -> onResumeDataSaved(alert)
+                        else -> onDiagnosticAlert(alert)
+                    }
+                } catch (error: Throwable) {
+                    Log.e("VividTorrent", "Unhandled libtorrent alert callback failure: ${alert.javaClass.simpleName}", error)
+                    val handle = runCatching { (alert as? TorrentAlert<*>)?.handle() }.getOrNull()
+                    if (handle != null) {
+                        runCatching {
+                            val record = findRecord(handle) ?: return@runCatching
+                            synchronized(lock) {
+                                record.error = error.message ?: "The transfer engine encountered an unexpected error."
+                                if (record.status !in setOf("completed", "paused", "cancelled")) record.status = "failed"
+                                persistIndexLocked()
+                            }
                         }
                     }
                 }
