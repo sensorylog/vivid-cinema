@@ -22,6 +22,7 @@ import org.libtorrent4j.alerts.AlertType
 import org.libtorrent4j.alerts.MetadataReceivedAlert
 import org.libtorrent4j.alerts.SaveResumeDataAlert
 import org.libtorrent4j.alerts.TorrentFinishedAlert
+import org.libtorrent4j.alerts.TorrentAlert
 import org.libtorrent4j.swig.torrent_flags_t
 import java.io.File
 import java.io.FileOutputStream
@@ -117,6 +118,10 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         override fun types(): IntArray = intArrayOf(
             AlertType.ADD_TORRENT.swig(),
             AlertType.METADATA_RECEIVED.swig(),
+            AlertType.METADATA_FAILED.swig(),
+            AlertType.TORRENT_ERROR.swig(),
+            AlertType.TRACKER_ERROR.swig(),
+            AlertType.STATE_CHANGED.swig(),
             AlertType.TORRENT_FINISHED.swig(),
             AlertType.SAVE_RESUME_DATA.swig()
         )
@@ -132,17 +137,11 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                     is MetadataReceivedAlert -> onMetadataReceived(alert.handle())
                     is TorrentFinishedAlert -> onTorrentFinished(alert.handle())
                     is SaveResumeDataAlert -> onResumeDataSaved(alert)
+                    else -> onDiagnosticAlert(alert)
                 }
-            } catch (error: Exception) {
-                val handle = runCatching {
-                    when (alert) {
-                        is AddTorrentAlert -> alert.handle()
-                        is MetadataReceivedAlert -> alert.handle()
-                        is TorrentFinishedAlert -> alert.handle()
-                        is SaveResumeDataAlert -> alert.handle()
-                        else -> null
-                    }
-                }.getOrNull()
+            } catch (error: Throwable) {
+                Log.e("VividTorrent", "Unhandled libtorrent alert callback failure: ${alert.javaClass.simpleName}", error)
+                val handle = runCatching { (alert as? TorrentAlert<*>)?.handle() }.getOrNull()
                 if (handle != null) {
                     runCatching {
                         val record = findRecord(handle) ?: return@runCatching
@@ -560,6 +559,45 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                     record.error = null
                 }
             persistIndexLocked()
+        }
+    }
+
+    /**
+     * Keep tracker and metadata failures visible instead of leaving a transfer
+     * labelled "preparing" forever. A tracker failure alone is not terminal:
+     * DHT/PEX and the remaining trackers may still find peers.
+     */
+    private fun onDiagnosticAlert(alert: Alert<*>) {
+        val torrentAlert = alert as? TorrentAlert<*> ?: return
+        val handle = runCatching { torrentAlert.handle() }.getOrNull() ?: return
+        val record = findRecord(handle) ?: return
+        val detail = runCatching { alert.message() }.getOrNull()
+            ?.takeIf { it.isNotBlank() }
+            ?: "libtorrent reported ${alert.type()}."
+        when (alert.type()) {
+            AlertType.TRACKER_ERROR -> {
+                synchronized(lock) {
+                    if (record.status !in setOf("completed", "paused", "cancelled", "failed")) {
+                        record.error = "A tracker could not be reached: $detail"
+                        persistIndexLocked()
+                    }
+                }
+                Log.w("VividTorrent", "Tracker warning for ${record.id}: $detail")
+            }
+            AlertType.METADATA_FAILED, AlertType.TORRENT_ERROR -> {
+                synchronized(lock) {
+                    if (record.status !in setOf("completed", "paused", "cancelled")) {
+                        record.status = "failed"
+                        record.error = when (alert.type()) {
+                            AlertType.METADATA_FAILED -> "The torrent source could not provide its file information. $detail"
+                            else -> "The torrent source reported an error. $detail"
+                        }
+                        persistIndexLocked()
+                    }
+                }
+                Log.e("VividTorrent", "Torrent preparation failed for ${record.id}: $detail")
+            }
+            else -> Log.d("VividTorrent", "Torrent state alert for ${record.id}: $detail")
         }
     }
 
