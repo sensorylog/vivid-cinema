@@ -170,7 +170,7 @@ fun HybridVividApp(
                         }.getOrNull()
                         val nativeAssetLoader = WebViewAssetLoader.Builder()
                             .setDomain("vivid-cinema.pages.dev")
-                            .addPathHandler("/", WebViewAssetLoader.AssetsPathHandler(context, "vivid-web"))
+                            .addPathHandler("/", WebViewAssetLoader.AssetsPathHandler(context))
                             .build()
                         WebView(context).apply {
                             webViewRef.value = this
