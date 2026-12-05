@@ -40,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import com.vividcinema.app.data.auth.FirebaseAuthRepository
@@ -149,6 +150,10 @@ fun HybridVividApp(
                             val css = context.assets.open("vivid-native-app.css").bufferedReader().use { it.readText() }
                             "(function(){if(document.getElementById('vivid-native-app-stylesheet'))return;var style=document.createElement('style');style.id='vivid-native-app-stylesheet';style.textContent=${JSONObject.quote(css)};document.head.appendChild(style);})();"
                         }.getOrNull()
+                        val nativeAssetLoader = WebViewAssetLoader.Builder()
+                            .setDomain("vivid-cinema.pages.dev")
+                            .addPathHandler("/", WebViewAssetLoader.AssetsPathHandler(context, "vivid-web"))
+                            .build()
                         WebView(context).apply {
                             webViewRef.value = this
                             // This WebView draws edge-to-edge behind transparent Android system bars.
@@ -304,6 +309,11 @@ fun HybridVividApp(
                             }
 
                             webViewClient = object : WebViewClient() {
+                                override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): android.webkit.WebResourceResponse? {
+                                    // Serve website files from this APK commit. Missing paths such as /api/* fall through to HTTPS.
+                                    return nativeAssetLoader.shouldInterceptRequest(request.url)
+                                }
+
                                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                                     if (!request.isForMainFrame) return false
                                     val uri = request.url
