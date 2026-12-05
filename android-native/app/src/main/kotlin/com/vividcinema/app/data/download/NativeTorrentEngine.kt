@@ -475,6 +475,21 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         }
     }
 
+    @Synchronized
+    fun pauseWithError(id: String, message: String) {
+        if (closing) return
+        val record = synchronized(lock) { records[id] } ?: return
+        synchronized(lock) {
+            record.status = "paused"
+            record.error = message
+            record.handle?.takeIf { it.isValid }?.let {
+                it.pause()
+                requestResumeSave(record, it)
+            }
+            persistIndexLocked()
+        }
+    }
+
     fun resumeDiscovered(id: String) = resume(id, "vivid-local-discovery", Long.MAX_VALUE)
 
     @Synchronized
