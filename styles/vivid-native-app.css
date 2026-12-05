@@ -313,6 +313,7 @@ html.vivid-native-app body {
 html.vivid-native-app :is(
   .vivid-achievement-overlay,
   .vivid-onboarding-modal,
+  .vivid-install-guide,
   .vivid-search-dialog,
   .vivid-trailer-modal,
   .vivid-quick-actions-backdrop,
@@ -337,6 +338,7 @@ html.vivid-native-app :is(
   .vivid-achievement-dialog,
   .achievement-detail-dialog,
   .vivid-onboarding-dialog,
+  .vivid-install-guide-card,
   .vivid-search-window,
   .vivid-trailer-dialog,
   .vivid-quick-actions-panel,
@@ -434,4 +436,40 @@ html.vivid-native-app .vivid-search-window {
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
   }
+}
+
+
+/* Catch temporary dialogs created at runtime as well as named page components.
+   Search/news roots are excluded because they are full-screen backdrops. */
+html.vivid-native-app :is(
+  [role="dialog"][aria-modal="true"]:not(.vivid-search-dialog):not(.vivid-news-reader),
+  [role="alertdialog"]
+) {
+  box-sizing: border-box !important;
+  max-width: min(calc(100vw - 24px), 100%) !important;
+  max-height: calc(
+    var(--vivid-native-viewport-height, 100dvh) -
+    var(--vivid-native-safe-top, env(safe-area-inset-top, 0px)) -
+    var(--vivid-native-safe-bottom, env(safe-area-inset-bottom, 0px)) - 24px
+  ) !important;
+  min-height: 0 !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+html.vivid-native-app :is(
+  [role="dialog"][aria-modal="true"]:not(.vivid-search-dialog):not(.vivid-news-reader),
+  [role="alertdialog"]
+) > section {
+  min-height: 0 !important;
+  max-height: calc(
+    var(--vivid-native-viewport-height, 100dvh) -
+    var(--vivid-native-safe-top, 0px) -
+    var(--vivid-native-safe-bottom, 0px) - 48px
+  ) !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
