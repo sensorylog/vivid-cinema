@@ -96,11 +96,11 @@ jobs:
         run: node --test tests/title-download-flow.test.mjs
 
       - name: Assemble Android test APK
-        if: (github.event_name == 'workflow_dispatch' && inputs.build_test_apk) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-test-apk]'))
+        if: (github.event_name == 'workflow_dispatch' && inputs.build_test_apk) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-test-apk]')) || (github.event_name == 'pull_request' && contains(github.event.pull_request.title, '[android16]'))
         run: gradle -p android-native --no-daemon --console=plain --max-workers=2 :app:assembleDebug
 
       - name: Upload Android test APK
-        if: (github.event_name == 'workflow_dispatch' && inputs.build_test_apk) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-test-apk]'))
+        if: (github.event_name == 'workflow_dispatch' && inputs.build_test_apk) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-test-apk]')) || (github.event_name == 'pull_request' && contains(github.event.pull_request.title, '[android16]'))
         uses: actions/upload-artifact@v4
         with:
           name: vivid-cinema-android-test-apk
