@@ -172,6 +172,12 @@ class NativeTorrentTransferJobService : JobService() {
                         estimatedDownloadBytes.takeIf { it > 0L } ?: JobInfo.NETWORK_BYTES_UNKNOWN.toLong(),
                         0L
                     )
+                    // Torrent pieces are resumable; a small chunk lets Android make
+                    // forward progress without treating the entire movie as all-or-nothing.
+                    .setMinimumNetworkChunkBytes(
+                        estimatedDownloadBytes.takeIf { it > 0L }?.coerceAtMost(1024L * 1024L)
+                            ?: 1024L * 1024L
+                    )
                     .build()
                 scheduler.schedule(job) == JobScheduler.RESULT_SUCCESS
             }.getOrDefault(false)
