@@ -124,12 +124,17 @@ jobs:
           LIB_COUNT=0
           while IFS= read -r LIB; do
             LIB_COUNT=$((LIB_COUNT + 1))
+            ELF_CLASS="$("$READELF" -h "$LIB" | awk -F: '/Class:/ {gsub(/^[[:space:]]+/, "", $2); print $2}')"
+            if [ "$ELF_CLASS" != "ELF64" ]; then
+              echo "Keeping 32-bit compatibility library without applying the 64-bit 16 KB LOAD rule: $LIB ($ELF_CLASS)"
+              continue
+            fi
             LOAD_COUNT=0
             while IFS= read -r ALIGN; do
               LOAD_COUNT=$((LOAD_COUNT + 1))
               VALUE=$((ALIGN))
               if [ "$VALUE" -lt 16384 ]; then
-                echo "::error::Native LOAD segment below 16 KB: $LIB ($ALIGN)"
+                echo "::error::64-bit native LOAD segment below 16 KB: $LIB ($ALIGN)"
                 exit 1
               fi
             done < <("$READELF" -lW "$LIB" | awk '$1 == "LOAD" {print $NF}')
@@ -137,6 +142,7 @@ jobs:
               echo "::error::No ELF LOAD segments found in $LIB"
               exit 1
             fi
+            echo "Verified 64-bit native library: $LIB"
           done < <(find "$TMP/lib" -type f -name '*.so' -print)
           if [ "$LIB_COUNT" -eq 0 ]; then
             echo "::error::APK contains no native libraries to verify"
