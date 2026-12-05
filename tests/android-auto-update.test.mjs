@@ -174,7 +174,7 @@ test("Android v1 update discovery is isolated from Windows desktop releases", ()
 test("fresh Android v1 direct-release workflow remains gated until final QA", () => {
   assert.ok(independentWorkflow.includes("name: Vivid Cinema Android Direct Release"));
   assert.ok(independentWorkflow.includes("if: false"));
-  assert.ok(independentWorkflow.includes("Enable the repository variable only after all six phases and final QA are complete"));
+  assert.ok(independentWorkflow.includes("if: false # Android APK builds and releases remain paused until Phase 3 acceptance."));
   assert.ok(independentWorkflow.includes("workflow_dispatch:"));
   assert.ok(independentWorkflow.includes("paths:"));
   assert.ok(independentWorkflow.includes(".github/workflows/android-direct-release.yml"));
