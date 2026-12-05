@@ -12,7 +12,6 @@ import android.content.Context
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
-import android.os.Looper
 import androidx.core.app.NotificationCompat
 
 /**
@@ -48,9 +47,7 @@ class NativeTorrentTransferJobService : JobService() {
             // reschedule the same job after onStopJob paused attached handles. Reconcile
             // the persisted queue once at job start, not on every 1.5-second UI poll.
             // Preserve the crash guard so a native crash cannot create a restart loop.
-            val recovery = getSharedPreferences("native-download-recovery", Context.MODE_PRIVATE)
-            if (!engine.isStarted() && recovery.getBoolean("native_transfer_start_guard", false)) {
-                recovery.edit().remove("native_transfer_start_guard").commit()
+            if (!engine.isStarted() && NativeTransferCrashGuard.consume(applicationContext)) {
                 android.util.Log.e("VividDownloads", "Skipped one automatic JobService native restore after an interrupted transfer start")
                 activeJob = false
                 jobFinished(params, false)
@@ -58,17 +55,11 @@ class NativeTorrentTransferJobService : JobService() {
                 return@post
             }
 
-            recovery.edit().putBoolean("native_transfer_start_guard", true).commit()
+            NativeTransferCrashGuard.arm(applicationContext)
             try {
                 engine.restore()
-                // Clear only after a stability window. If libtorrent terminates the
-                // process during restore, the persisted guard lets the next launch skip
-                // one automatic replay rather than entering a crash loop.
-                Handler(Looper.getMainLooper()).postDelayed({
-                    recovery.edit().remove("native_transfer_start_guard").apply()
-                }, 30_000L)
             } catch (error: Exception) {
-                recovery.edit().remove("native_transfer_start_guard").commit()
+                NativeTransferCrashGuard.clear(applicationContext)
                 android.util.Log.e("VividDownloads", "JobService could not restore the native transfer queue", error)
                 activeJob = false
                 jobFinished(params, true)
