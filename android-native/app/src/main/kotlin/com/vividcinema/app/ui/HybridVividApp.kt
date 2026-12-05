@@ -144,6 +144,10 @@ fun HybridVividApp(
                     modifier = Modifier.fillMaxSize(),
                     factory = { context ->
                         var nativeInsetsScript = ""
+                        val nativeAppStylesScript = runCatching {
+                            val css = context.assets.open("vivid-native-app.css").bufferedReader().use { it.readText() }
+                            "(function(){if(document.getElementById('vivid-native-app-stylesheet'))return;var style=document.createElement('style');style.id='vivid-native-app-stylesheet';style.textContent=${JSONObject.quote(css)};document.head.appendChild(style);})();"
+                        }.getOrNull()
                         WebView(context).apply {
                             webViewRef.value = this
                             // This WebView draws edge-to-edge behind transparent Android system bars.
@@ -359,6 +363,7 @@ fun HybridVividApp(
                                     super.onPageFinished(view, url)
                                     if (url.startsWith(VIVID_ORIGIN)) {
                                         if (nativeInsetsScript.isNotBlank()) view.evaluateJavascript(nativeInsetsScript, null)
+                                        nativeAppStylesScript?.let { view.evaluateJavascript(it, null) }
                                         view.evaluateJavascript(NATIVE_WEB_BRIDGE_SCRIPT, null)
                                     }
                                 }
@@ -498,17 +503,8 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
 (function () {
   if (window.__vividNativeBridgeInjected || !window.VividNative || typeof window.VividNative.postMessage !== "function") return;
   window.__vividNativeBridgeInjected = true;
-  // This app uses a custom Kotlin WebView rather than Capacitor. Explicitly
-  // activate the native stylesheet so every website-owned surface gets the
-  // same Android safe-area and viewport treatment as the browser app.
+  // Native styles are bundled in the APK assets and injected by WebViewClient.
   document.documentElement.classList.add("vivid-android-webview", "vivid-native-app");
-  if (!document.getElementById("vivid-native-app-stylesheet")) {
-    var nativeStyles = document.createElement("link");
-    nativeStyles.id = "vivid-native-app-stylesheet";
-    nativeStyles.rel = "stylesheet";
-    nativeStyles.href = new URL("/styles/vivid-native-app.css?v=android-webview-overlays-1", location.origin).href;
-    document.head.appendChild(nativeStyles);
-  }
   // Measure the WebView's visible viewport for all native temporary surfaces
   // and the native download picker. The shared native stylesheet consumes this value.
   var updateNativeViewport = function () {
