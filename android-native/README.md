@@ -81,7 +81,7 @@ The native app uses the shared Vivid Cinema mark for its adaptive launcher icon 
 
 ## Native Android implementation
 
-The Android client is a Kotlin/Jetpack Compose application. Its app shell, discovery, search, newsroom, profile, library, authentication and subscription surfaces are native UI; it does not load the Vivid website as its app shell. The playback engine and offline transfer work remain in their separately scoped implementation phases.
+The Android client uses a Kotlin/Jetpack Compose shell with a WebView-hosted Vivid website surface and native Android download handling. The APK build now generates the static website from the same Git commit and packages it under `assets/vivid-web`; `WebViewAssetLoader` serves those files on the Vivid HTTPS origin so website JavaScript, CSS, navigation and temporary-window fixes cannot silently come from an older production deployment. Missing paths such as `/api/*` still fall through to the live Cloudflare origin, so server-side Cloudflare Function changes require a separately verified preview/deployment before they are considered present at runtime. The playback engine and offline transfer work remain in their separately scoped implementation phases.
 
 ### Device and system UI behavior
 
