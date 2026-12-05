@@ -21,12 +21,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Let the website own the full-bleed viewport and its CSS safe-area insets.
-        // Compose must not shrink the WebView first: viewport-fit=cover pages already
-        // place fixed panels, bottom navigation and player controls around system bars.
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        window.statusBarColor = AndroidColor.TRANSPARENT
-        window.navigationBarColor = AndroidColor.TRANSPARENT
+        // Keep WebView and native screens inside Android's safe content area.
+        // Edge-to-edge transparent bars allowed fixed controls to sit underneath
+        // the status and gesture-navigation bars on real phones.
+        WindowCompat.setDecorFitsSystemWindows(window, true)
+        window.statusBarColor = AndroidColor.rgb(7, 13, 24)
+        window.navigationBarColor = AndroidColor.rgb(7, 13, 24)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.isStatusBarContrastEnforced = false
             window.isNavigationBarContrastEnforced = false
