@@ -50,6 +50,7 @@ import com.vividcinema.app.data.download.WebSessionState
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
+import kotlin.math.roundToInt
 
 private const val VIVID_ORIGIN = "https://vivid-cinema.pages.dev"
 private const val DEVICE_DOWNLOAD_OWNER = "device-local"
@@ -157,16 +158,24 @@ fun HybridVividApp(
                                 val safe = insets.getInsets(
                                     WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
                                 )
+                                // Android reports native insets in physical pixels; WebView CSS uses CSS pixels.
+                                // Convert to dp/CSS px before publishing values to avoid oversized overlays on high-density phones.
+                                val density = resources.displayMetrics.density.takeIf { it > 0f } ?: 1f
+                                val safeTopCss = (safe.top / density).roundToInt()
+                                val safeRightCss = (safe.right / density).roundToInt()
+                                val safeBottomCss = (safe.bottom / density).roundToInt()
+                                val safeLeftCss = (safe.left / density).roundToInt()
                                 nativeInsetsScript = """
-                                    (function(){var s=document.documentElement.style;
-                                    s.setProperty('--vivid-safe-top','${safe.top}px');
-                                    s.setProperty('--vivid-safe-right','${safe.right}px');
-                                    s.setProperty('--vivid-safe-bottom','${safe.bottom}px');
-                                    s.setProperty('--vivid-safe-left','${safe.left}px');
-                                    s.setProperty('--vivid-native-safe-top','${safe.top}px');
-                                    s.setProperty('--vivid-native-safe-right','${safe.right}px');
-                                    s.setProperty('--vivid-native-safe-bottom','${safe.bottom}px');
-                                    s.setProperty('--vivid-native-safe-left','${safe.left}px');})();
+                                    (function() { var s = document.documentElement.style;
+                                    s.setProperty('--vivid-safe-top', '${safeTopCss}px');
+                                    s.setProperty('--vivid-safe-right', '${safeRightCss}px');
+                                    s.setProperty('--vivid-safe-bottom', '${safeBottomCss}px');
+                                    s.setProperty('--vivid-safe-left', '${safeLeftCss}px');
+                                    s.setProperty('--vivid-native-safe-top', '${safeTopCss}px');
+                                    s.setProperty('--vivid-native-safe-right', '${safeRightCss}px');
+                                    s.setProperty('--vivid-native-safe-bottom', '${safeBottomCss}px');
+                                    s.setProperty('--vivid-native-safe-left', '${safeLeftCss}px');
+                                    })();
                                 """.trimIndent()
                                 if (this.url?.startsWith(VIVID_ORIGIN) == true) {
                                     this.post { this.evaluateJavascript(nativeInsetsScript, null) }
