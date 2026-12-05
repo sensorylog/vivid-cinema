@@ -31,7 +31,7 @@ class NativeTorrentTransferJobService : JobService() {
         handler = Handler(worker!!.looper)
         if (Build.VERSION.SDK_INT >= 34) {
             setNotification(params, NOTIFICATION_ID, notification("Preparing your downloads"),
-                JobService.JOB_END_NOTIFICATION_POLICY_DETACH)
+                JobService.JOB_END_NOTIFICATION_POLICY_REMOVE)
         }
         handler?.post {
             val engine = NativeTorrentEngineProvider.get(applicationContext)
@@ -86,7 +86,7 @@ class NativeTorrentTransferJobService : JobService() {
                     if (Build.VERSION.SDK_INT >= 34) {
                         setNotification(params, NOTIFICATION_ID,
                             notification(if (active.size == 1) current.title + " · " + current.progress + "%" else active.size.toString() + " downloads in progress"),
-                            JobService.JOB_END_NOTIFICATION_POLICY_DETACH)
+                            JobService.JOB_END_NOTIFICATION_POLICY_REMOVE)
                     }
                     handler?.postDelayed(this, POLL_MS)
                 }
