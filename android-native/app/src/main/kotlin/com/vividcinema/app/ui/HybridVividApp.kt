@@ -161,7 +161,11 @@ fun HybridVividApp(
             // at the full available content size so website fixed panels, dialogs and
             // players all share one viewport instead of receiving a second inset.
             Box(Modifier.fillMaxSize()) {
-                key(webViewGeneration.value) {
+                // The native downloads and offline-player surfaces do not need a WebView.
+                // Release Chromium while libtorrent/Media3 are active to reduce peak RAM
+                // pressure on Android devices, then recreate it when returning to the site.
+                if (!showDownloads.value && offline.value == null) {
+                    key(webViewGeneration.value) {
                 AndroidView(
                     modifier = Modifier.fillMaxSize(),
                     factory = { context ->
@@ -499,6 +503,14 @@ fun HybridVividApp(
                         }
                     },
                     onRelease = { view ->
+                        // Remember the actual WebView location before releasing it so
+                        // returning from Downloads restores the title/detail page, not
+                        // an old hard-coded route.
+                        runCatching {
+                            view.url?.takeIf { it.startsWith("$VIVID_ORIGIN/") }?.let { currentUrl ->
+                                route.value = currentUrl.removePrefix("$VIVID_ORIGIN/").ifBlank { "home.html" }
+                            }
+                        }
                         fullscreenExit.value?.invoke()
                         pendingFileSelection.value?.onReceiveValue(null)
                         pendingFileSelection.value = null
@@ -513,6 +525,7 @@ fun HybridVividApp(
                         profileId.value = webSession.profileId ?: DEVICE_DOWNLOAD_OWNER
                     }
                 )
+                    }
                 }
 
                 if (showDownloads.value && profileId.value != null) {
