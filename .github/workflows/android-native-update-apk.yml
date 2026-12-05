@@ -59,6 +59,7 @@ jobs:
           test -n "$FIREBASE_CONFIG_JSON" || { echo "::error::VIVID_GOOGLE_SERVICES_JSON is required."; exit 1; }
           printf '%s' "$FIREBASE_CONFIG_JSON" > android-native/app/google-services.json
           node --input-type=module -e 'import fs from "node:fs"; const j=JSON.parse(fs.readFileSync("android-native/app/google-services.json","utf8")); const c=(j.client||[]).find(x=>x.client_info?.android_client_info?.package_name==="com.vividcinema.app"); const appId=c?.client_info?.mobilesdk_app_id || process.env.FIREBASE_RELEASE_APP_ID; if(!appId) { console.error("Firebase needs an Android app registration for com.vividcinema.app or VIVID_FIREBASE_RELEASE_APP_ID."); process.exit(1); } console.log("Matching production-package Firebase app ID is configured.");'
+          node --input-type=module -e 'import fs from "node:fs"; const p=JSON.parse(fs.readFileSync("init.json","utf8")); if(!p.apiKey || !p.projectId) throw new Error("Repository init.json is missing Firebase apiKey/projectId"); fs.appendFileSync(process.env.GITHUB_ENV, "VIVID_FIREBASE_API_KEY="+p.apiKey+"\\nVIVID_FIREBASE_PROJECT_ID="+p.projectId+"\\n"); console.log("Firebase project config loaded for "+p.projectId+"; API key value is not printed.");'
 
       - name: Retrieve the existing Vivid Android signing identity
         env:
