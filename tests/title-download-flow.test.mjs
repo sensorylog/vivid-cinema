@@ -209,3 +209,5 @@ test("title download action opens the native Vivid Offline library", async () =>
 });
 
 // Android viewport regression checks run before every downloadable test build.
+
+// Build the downloadable Android test APK after regression checks pass.
