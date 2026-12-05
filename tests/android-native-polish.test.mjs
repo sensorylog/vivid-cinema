@@ -47,12 +47,13 @@ test("native styling covers safe areas, touch targets, and accessible focus", ()
   assert.match(nativeCss, /\.achievement-detail-dialog/);
   assert.match(nativeCss, /\.vivid-achievement-overlay/);
   assert.match(nativeCss, /\.vivid-player-overlay\\.vivid-player-inline/);
-  assert.match(nativeCss, /\.vivid-player-overlay:not\\(\\.vivid-player-inline\\) \.vivid-player-dialog/);
+  assert.match(nativeCss, /\.vivid-player-overlay:not\(\.vivid-player-inline\) \.vivid-player-dialog/);
 });
 
 test("Android WebView preserves website-owned temporary window geometry", () => {
   assert.match(nativeHybrid, /classList\.add\("vivid-android-webview", "vivid-native-app"\)/);
-  assert.match(nativeHybrid, /vivid-native-app\.css\?v=android-webview-overlays-1/);
+  assert.match(nativeHybrid, /context\.assets\.open\("vivid-native-app\.css"\)/);
+  assert.match(nativeHybrid, /nativeAppStylesScript/);
   assert.match(nativeHybrid, /NATIVE_EARLY_DOWNLOAD_GUARD/);
   assert.match(nativeHybrid, /__VIVID_NATIVE_APP__ = true/);
   assert.match(nativeCss, /vivid-install-guide-card/);
