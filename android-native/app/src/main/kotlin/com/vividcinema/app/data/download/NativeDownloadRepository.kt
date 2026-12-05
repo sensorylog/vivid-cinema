@@ -196,12 +196,9 @@ class NativeDownloadRepository(
     }
 
     fun restoreTorrentTransfers() {
-        val recovery = context.getSharedPreferences("native-download-recovery", Context.MODE_PRIVATE)
-        // A previous process died while entering libtorrent. Do not replay the same
-        // native restore on every launch: that creates a permanent app-start crash loop.
-        // Keep the saved queue untouched so the user can inspect it and retry manually.
-        if (recovery.getBoolean("native_transfer_start_guard", false)) {
-            recovery.edit().remove("native_transfer_start_guard").commit()
+        // A previous process died while entering libtorrent. Consume the one-shot guard
+        // rather than replaying the same native restore on every app/job restart.
+        if (NativeTransferCrashGuard.consume(context)) {
             android.util.Log.e("VividDownloads", "Skipped one automatic native restore after an interrupted transfer start")
             return
         }
@@ -209,9 +206,9 @@ class NativeDownloadRepository(
         armNativeTransferCrashGuard()
         Thread({
             // Kotlin exceptions are reported normally; a native process crash leaves the
-            // guard persisted so the next launch can bypass automatic restore once.
+            // tokenized guard persisted so the next launch skips restore once.
             val restored = runCatching { torrentEngine.restore() }.onFailure {
-                recovery.edit().remove("native_transfer_start_guard").commit()
+                NativeTransferCrashGuard.clear(context)
                 android.util.Log.e("VividDownloads", "Background torrent restore failed; app startup remains available", it)
             }.isSuccess
             if (restored && runCatching { torrentEngine.hasActiveTransfers() }.getOrDefault(false)) {
@@ -225,13 +222,7 @@ class NativeDownloadRepository(
     }
 
     private fun armNativeTransferCrashGuard() {
-        val recovery = context.getSharedPreferences("native-download-recovery", Context.MODE_PRIVATE)
-        recovery.edit().putBoolean("native_transfer_start_guard", true).commit()
-        // A successful native session start clears the guard after a stability window.
-        // If the process is killed by libtorrent before then, the next launch skips replay.
-        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-            recovery.edit().remove("native_transfer_start_guard").apply()
-        }, 30_000L)
+        NativeTransferCrashGuard.arm(context)
     }
 
     fun torrentJobs(profileId: String? = null): List<NativeTorrentEngine.TransferSnapshot> = torrentEngine.snapshots(profileId)
