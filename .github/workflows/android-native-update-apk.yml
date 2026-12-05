@@ -53,11 +53,12 @@ jobs:
       - name: Configure Firebase Android registration
         env:
           FIREBASE_CONFIG_JSON: ${{ secrets.VIVID_GOOGLE_SERVICES_JSON }}
+          FIREBASE_RELEASE_APP_ID: ${{ secrets.VIVID_FIREBASE_RELEASE_APP_ID }}
         run: |
           set -euo pipefail
           test -n "$FIREBASE_CONFIG_JSON" || { echo "::error::VIVID_GOOGLE_SERVICES_JSON is required."; exit 1; }
           printf '%s' "$FIREBASE_CONFIG_JSON" > android-native/app/google-services.json
-          node --input-type=module -e 'import fs from "node:fs"; const j=JSON.parse(fs.readFileSync("android-native/app/google-services.json","utf8")); const c=(j.client||[]).find(x=>x.client_info?.android_client_info?.package_name==="com.vividcinema.app"); if(!c?.client_info?.mobilesdk_app_id) { console.error("Firebase JSON has no Android app registration for com.vividcinema.app"); process.exit(1); } console.log("Matching production-package Firebase Android registration found.");'
+          node --input-type=module -e 'import fs from "node:fs"; const j=JSON.parse(fs.readFileSync("android-native/app/google-services.json","utf8")); const c=(j.client||[]).find(x=>x.client_info?.android_client_info?.package_name==="com.vividcinema.app"); const appId=c?.client_info?.mobilesdk_app_id || process.env.FIREBASE_RELEASE_APP_ID; if(!appId) { console.error("Firebase needs an Android app registration for com.vividcinema.app or VIVID_FIREBASE_RELEASE_APP_ID."); process.exit(1); } console.log("Matching production-package Firebase app ID is configured.");'
 
       - name: Retrieve the existing Vivid Android signing identity
         env:
@@ -87,6 +88,10 @@ jobs:
         env:
           VIVID_ANDROID_VERSION_CODE: "110050"
           VIVID_ANDROID_VERSION_NAME: ${{ env.VIVID_ANDROID_VERSION_NAME }}
+          VIVID_FIREBASE_RELEASE_APP_ID: ${{ secrets.VIVID_FIREBASE_RELEASE_APP_ID }}
+          VIVID_FIREBASE_API_KEY: ${{ secrets.VIVID_FIREBASE_API_KEY }}
+          VIVID_FIREBASE_PROJECT_ID: ${{ secrets.VIVID_FIREBASE_PROJECT_ID }}
+          VIVID_GOOGLE_WEB_CLIENT_ID: ${{ secrets.VIVID_GOOGLE_WEB_CLIENT_ID }}
         run: |
           set -euo pipefail
           gradle -p android-native --no-daemon --console=plain --max-workers=2 \
