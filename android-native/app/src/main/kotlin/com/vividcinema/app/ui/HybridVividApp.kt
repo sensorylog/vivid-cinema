@@ -62,6 +62,24 @@ private val NATIVE_EARLY_DOWNLOAD_GUARD = """
   window.__vividNativeEarlyDownloadGuard = true;
   if (document.documentElement) document.documentElement.classList.add("vivid-android-webview", "vivid-native-app");
   window.__VIVID_NATIVE_APP__ = true;
+  // Remove browser worker/cache state left by an earlier WebView build.
+  // The APK bundled website must remain the source of truth for this app version.
+  try {
+    const sw = navigator.serviceWorker;
+    if (sw) {
+      const resetKey = "vivid-native-worker-reset-v1";
+      const clearWorkerState = () => sw.getRegistrations()
+        .then(registrations => Promise.all(registrations.map(registration => registration.unregister())))
+        .then(() => window.caches ? caches.keys() : [])
+        .then(keys => Promise.all(keys.map(key => caches.delete(key))));
+      if (sw.controller && !sessionStorage.getItem(resetKey)) {
+        sessionStorage.setItem(resetKey, "1");
+        clearWorkerState().finally(() => window.location.reload());
+      } else {
+        clearWorkerState();
+      }
+    }
+  } catch (_) {}
   // Skip the first-run taste picker in this app WebView only.
   try { localStorage.setItem("vivid:onboarding:shown:v1", "1"); } catch (_) {}
 })();
