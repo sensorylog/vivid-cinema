@@ -50,7 +50,7 @@ test("title download action opens the native Vivid Offline library", async () =>
     "the foreground transfer monitor must survive native status polling failures");
   assert.match(nativeTransferJobService, /runCatching \{ engine\.snapshots\(\)\.filter/,
     "the Android user-initiated transfer job must survive native status polling failures");
-  assert.match(nativeTorrentEngine, /override fun alert\\([\\s\\S]*?synchronized\\(this@NativeTorrentEngine\\)/,
+  assert.match(nativeTorrentEngine, /override fun alert\([\s\S]*?synchronized\(this@NativeTorrentEngine\)/,
     "libtorrent alert callbacks must use the same engine monitor as UI and transfer-monitor JNI operations");
   for (const operation of ["selectFiles", "pause", "resume", "cancel", "delete", "pauseAll", "pauseAllForSystemStop"]) {
     assert.match(nativeTorrentEngine, new RegExp("@Synchronized\\s+fun " + operation + "\\("),
