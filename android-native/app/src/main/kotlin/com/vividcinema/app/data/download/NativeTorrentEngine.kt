@@ -83,7 +83,9 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         val totalBytes: Long,
         val downloadBytesPerSecond: Long,
         val files: List<FileSnapshot>,
-        val error: String?
+        val error: String?,
+        val connectedPeers: Int = 0,
+        val seedCount: Int = 0
     ) {
         val progress: Int
             get() = if (totalBytes > 0) ((downloadedBytes * 100L) / totalBytes).toInt().coerceIn(0, 100) else 0
@@ -418,7 +420,9 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                     totalBytes = record.totalBytes,
                     downloadBytesPerSecond = rate,
                     files = files,
-                    error = record.error
+                    error = record.error,
+                    connectedPeers = handle?.let { runCatching { it.status().numPeers() }.getOrDefault(0) } ?: 0,
+                    seedCount = handle?.let { runCatching { it.status().numSeeds() }.getOrDefault(0) } ?: 0
                 )
             }
             saved
