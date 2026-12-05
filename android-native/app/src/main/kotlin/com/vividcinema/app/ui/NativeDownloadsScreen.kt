@@ -76,8 +76,10 @@ import com.vividcinema.app.data.download.NativeDownloadJob
 import com.vividcinema.app.data.download.NativeDownloadRepository
 import com.vividcinema.app.data.download.NativeTorrentEngine
 import com.vividcinema.app.data.download.adaptiveCacheKey
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.security.MessageDigest
 import java.util.Locale
 
@@ -88,8 +90,19 @@ fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: Strin
     var exportMessage by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val jobs = remember(refresh, profileId) { repository.jobs(profileId) }
-    val torrentJobs = remember(refresh, profileId) { repository.torrentJobs(profileId) }
+    var torrentJobs by remember(profileId) { mutableStateOf<List<NativeTorrentEngine.TransferSnapshot>>(emptyList()) }
     val adaptiveJobs = remember(refresh, profileId) { repository.adaptiveJobs().filter { it.profileId == profileId } }
+    // libtorrent status/file-progress calls cross JNI. Never poll them on Compose's main thread.
+    LaunchedEffect(refresh, profileId) {
+        torrentJobs = withContext(Dispatchers.IO) { repository.torrentJobs(profileId) }
+    }
+    val runTorrentAction: (suspend () -> Unit) -> Unit = { action ->
+        scope.launch {
+            runCatching { withContext(Dispatchers.IO) { action() } }
+                .onFailure { exportMessage = it.message ?: "The download action could not be completed." }
+            refresh++
+        }
+    }
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) { runCatching { repository.setDestination(uri) }; refresh++ }
     }
@@ -153,16 +166,16 @@ fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: Strin
                 items(torrentJobs, key = { "release-" + it.id }) { job ->
                     TorrentDownloadRow(
                         job = job,
-                        onSelectFiles = { selected -> runCatching { repository.selectTorrentFiles(job.id, profileId, selected) }.onFailure { exportMessage = it.message }; refresh++ },
-                        onPause = { repository.pauseTorrent(job.id, profileId); refresh++ },
-                        onResume = { scope.launch { runCatching { repository.resumeTorrent(job.id, profileId) }.onFailure { exportMessage = it.message }; refresh++ } },
-                        onDelete = { repository.deleteTorrent(job.id, profileId); refresh++ },
+                        onSelectFiles = { selected -> runTorrentAction { repository.selectTorrentFiles(job.id, profileId, selected) } },
+                        onPause = { runTorrentAction { repository.pauseTorrent(job.id, profileId) } },
+                        onResume = { runTorrentAction { repository.resumeTorrent(job.id, profileId) } },
+                        onDelete = { runTorrentAction { repository.deleteTorrent(job.id, profileId) } },
                         onPlay = onPlay,
                         showExport = repository.destination() != null,
                         onExport = { fileIndex ->
                             scope.launch {
                                 exportMessage = null
-                                runCatching { repository.exportTorrentFile(profileId, job.id, fileIndex) }
+                                runCatching { withContext(Dispatchers.IO) { repository.exportTorrentFile(profileId, job.id, fileIndex) } }
                                     .onSuccess { exportMessage = "A verified copy was saved to your selected folder." }
                                     .onFailure { exportMessage = it.message ?: "The video could not be copied to your folder." }
                                 refresh++
