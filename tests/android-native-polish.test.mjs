@@ -18,6 +18,7 @@ const [builder, nativeCss, shellCss, capacitorConfig, nativeConfigurator, appShe
   readFile(new URL("../scripts/app-shell.js", import.meta.url), "utf8"),
   readFile(new URL("../native/android/VividNavigationPlugin.java", import.meta.url), "utf8"),
   readFile(new URL("../native/android/VividWebChromeClient.java", import.meta.url), "utf8"),
+  readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/ui/HybridVividApp.kt", import.meta.url), "utf8"),
   readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/data/download/NativeTorrentEngine.kt", import.meta.url), "utf8"),
   readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/data/download/NativeTorrentTransferJobService.kt", import.meta.url), "utf8")
 ]);
