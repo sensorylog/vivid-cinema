@@ -136,8 +136,9 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         )
 
         override fun alert(alert: Alert<*>) {
-            // libtorrent invokes this callback on its alert thread. The UI, JobService
-            // and transfer monitor also read/write TorrentHandle objects through JNI.
+            // libtorrent invokes this callback on its alert thread. Never allow an
+            // unexpected JNI/native exception to escape the callback and terminate the process.
+            // The UI, JobService and transfer monitor also read/write TorrentHandle objects through JNI.
             // Serialize callback work on the engine monitor, the same monitor used by
             // the public @Synchronized engine methods, so two Vivid threads never
             // enter SWIG handles concurrently.
