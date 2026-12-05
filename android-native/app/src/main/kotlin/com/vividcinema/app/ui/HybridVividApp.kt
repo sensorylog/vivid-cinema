@@ -139,7 +139,11 @@ fun HybridVividApp(
             // at the full available content size so website fixed panels, dialogs and
             // players all share one viewport instead of receiving a second inset.
             Box(Modifier.fillMaxSize()) {
-                key(webViewGeneration.value) {
+                // The native downloads/player surfaces do not need the website renderer.
+                // Releasing it here lowers simultaneous WebView + libtorrent memory pressure;
+                // AndroidView.onRelease destroys the old WebView and it is recreated on return.
+                if (!showDownloads.value && offline.value == null) {
+                    key(webViewGeneration.value) {
                 AndroidView(
                     modifier = Modifier.fillMaxSize(),
                     factory = { context ->
@@ -452,6 +456,7 @@ fun HybridVividApp(
                         profileId.value = webSession.profileId ?: DEVICE_DOWNLOAD_OWNER
                     }
                 )
+                    }
                 }
 
                 if (showDownloads.value && profileId.value != null) {
