@@ -105,7 +105,7 @@ test("title download action opens the native Vivid Offline library", async () =>
   assert.doesNotMatch(hybrid, /Sign in and choose a Vivid profile first/);
   assert.doesNotMatch(hybrid, /Sign in and choose a Vivid profile before downloading/);
   assert.doesNotMatch(hybrid, /WindowInsets\.safeContent|windowInsetsPadding/);
-  assert.match(activity, /setDecorFitsSystemWindows\(window, false\)/);
+  assert.match(activity, /setDecorFitsSystemWindows\(window, true\)/, "Android must reserve system-bar space instead of drawing the WebView underneath the phone navigation");
   for (const page of [homePage, titlePage, watchPage]) {
     assert.match(page, /name=["']viewport["'] content=["']width=device-width,initial-scale=1,viewport-fit=cover["']/);
   }
