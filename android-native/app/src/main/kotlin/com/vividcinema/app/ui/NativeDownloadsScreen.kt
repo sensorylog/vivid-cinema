@@ -73,6 +73,7 @@ import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.ui.PlayerView
 import androidx.media3.ui.TrackSelectionDialogBuilder
 import com.vividcinema.app.data.download.NativeDownloadJob
+import com.vividcinema.app.data.download.AdaptiveDownloadSnapshot
 import com.vividcinema.app.data.download.NativeDownloadRepository
 import com.vividcinema.app.data.download.NativeTorrentEngine
 import com.vividcinema.app.data.download.adaptiveCacheKey
@@ -89,12 +90,22 @@ fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: Strin
     var refresh by remember { mutableIntStateOf(0) }
     var exportMessage by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    val jobs = remember(refresh, profileId) { repository.jobs(profileId) }
+    var jobs by remember(profileId) { mutableStateOf<List<NativeDownloadJob>>(emptyList()) }
     var torrentJobs by remember(profileId) { mutableStateOf<List<NativeTorrentEngine.TransferSnapshot>>(emptyList()) }
-    val adaptiveJobs = remember(refresh, profileId) { repository.adaptiveJobs().filter { it.profileId == profileId } }
-    // libtorrent status/file-progress calls cross JNI. Never poll them on Compose's main thread.
+    var adaptiveJobs by remember(profileId) { mutableStateOf<List<AdaptiveDownloadSnapshot>>(emptyList()) }
+    // All three stores perform synchronous database/JNI reads. Keep every poll off
+    // Compose's main thread so slower phones do not stall or ANR while this screen is open.
     LaunchedEffect(refresh, profileId) {
-        torrentJobs = withContext(Dispatchers.IO) { repository.torrentJobs(profileId) }
+        val snapshots = withContext(Dispatchers.IO) {
+            Triple(
+                repository.jobs(profileId),
+                repository.torrentJobs(profileId),
+                repository.adaptiveJobs().filter { it.profileId == profileId }
+            )
+        }
+        jobs = snapshots.first
+        torrentJobs = snapshots.second
+        adaptiveJobs = snapshots.third
     }
     val runTorrentAction: (suspend () -> Unit) -> Unit = { action ->
         scope.launch {
