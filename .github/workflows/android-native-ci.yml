@@ -11,6 +11,7 @@ on:
       - "scripts/title.js"
       - "styles/vivid-native-app.css"
       - "tests/title-download-flow.test.mjs"
+      - "tests/android-native-polish.test.mjs"
       - "cloudflare/functions/**"
       - "tests/download-authorization.test.mjs"
       - "automation/build-cloudflare-functions.mjs"
