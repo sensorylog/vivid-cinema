@@ -68,6 +68,7 @@ class NativeTorrentTransferJobService : JobService() {
                 return@post
             }
 
+            var estimatedBytesUpdated = false
             val monitor = object : Runnable {
                 override fun run() {
                     val active = runCatching { engine.snapshots().filter { it.status in ACTIVE_STATES } }
@@ -76,6 +77,14 @@ class NativeTorrentTransferJobService : JobService() {
                             handler?.postDelayed(this, POLL_MS * 2)
                             return
                         }
+                    if (Build.VERSION.SDK_INT >= 34 && !estimatedBytesUpdated) {
+                        val estimate = active.sumOf { it.totalBytes }.coerceAtLeast(0L)
+                        if (estimate > 0L) {
+                            runCatching { updateEstimatedNetworkBytes(params, estimate, 0L) }
+                                .onFailure { android.util.Log.w("VividDownloads", "Could not update the user-initiated job's payload estimate", it) }
+                            estimatedBytesUpdated = true
+                        }
+                    }
                     if (active.isEmpty()) {
                         jobFinished(params, false)
                         activeJob = false
@@ -151,7 +160,7 @@ class NativeTorrentTransferJobService : JobService() {
         private val ACTIVE_STATES = setOf("queued", "preparing", "verifying", "downloading")
 
         @Synchronized
-        fun schedule(context: Context): Boolean {
+        fun schedule(context: Context, estimatedDownloadBytes: Long = JobInfo.NETWORK_BYTES_UNKNOWN): Boolean {
             if (Build.VERSION.SDK_INT < 34) return false
             if (activeJob) return true
             return runCatching {
@@ -159,6 +168,10 @@ class NativeTorrentTransferJobService : JobService() {
                 val job = JobInfo.Builder(JOB_ID, ComponentName(context, NativeTorrentTransferJobService::class.java))
                     .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
                     .setUserInitiated(true)
+                    .setEstimatedNetworkBytes(
+                        estimatedDownloadBytes.takeIf { it > 0L } ?: JobInfo.NETWORK_BYTES_UNKNOWN,
+                        0L
+                    )
                     .build()
                 scheduler.schedule(job) == JobScheduler.RESULT_SUCCESS
             }.getOrDefault(false)
