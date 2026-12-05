@@ -52,16 +52,16 @@ test("Premium pricing has a configurable GHS default and does not expose Paystac
   assert.equal(publicData.plans.GHS.mobileMoneyAvailable, true);
   assert.deepEqual(publicData.mobileMoneyCountries, ["GH", "KE"]);
   assert.equal(publicData.checkoutEnabled, false);
-  const hostedReady = publicPricing({ PAYSTACK_WEBHOOK_SECRET: "whsec_example", FIREBASE_SERVICE_ACCOUNT_JSON: "{}" });
-  assert.equal(hostedReady.checkoutEnabled, true);
-  const legacyHostedReady = publicPricing({ PAYSTACK_SECRET_KEY: "sk_live_legacy", FIREBASE_SERVICE_ACCOUNT_JSON: "{}" });
-  assert.equal(legacyHostedReady.checkoutEnabled, true);
-  const missingWebhookSecret = publicPricing({ FIREBASE_SERVICE_ACCOUNT_JSON: "{}" });
-  assert.equal(missingWebhookSecret.checkoutEnabled, false);
-  assert.match(missingWebhookSecret.checkoutMessage, /webhook verification/);
-  const webhookReady = publicPricing({ PAYSTACK_WEBHOOK_SECRET: "whsec_example", FIREBASE_SERVICE_ACCOUNT_JSON: "{}" });
-  assert.equal(webhookReady.checkoutEnabled, true);
-  assert.equal(webhookReady.checkoutMessage, "");
+  // A webhook-signing secret alone cannot initialise Paystack API requests.
+  const webhookOnly = publicPricing({ PAYSTACK_WEBHOOK_SECRET: "whsec_example", FIREBASE_SERVICE_ACCOUNT_JSON: "{}" });
+  assert.equal(webhookOnly.checkoutEnabled, false);
+  assert.match(webhookOnly.checkoutMessage, /Paystack API credentials/);
+  const apiReady = publicPricing({ PAYSTACK_SECRET_KEY: "sk_live_legacy", FIREBASE_SERVICE_ACCOUNT_JSON: "{}" });
+  assert.equal(apiReady.checkoutEnabled, true);
+  assert.equal(apiReady.checkoutMessage, "");
+  const missingApiSecret = publicPricing({ FIREBASE_SERVICE_ACCOUNT_JSON: "{}" });
+  assert.equal(missingApiSecret.checkoutEnabled, false);
+  assert.match(missingApiSecret.checkoutMessage, /Paystack API credentials/);
   assert.doesNotMatch(JSON.stringify(publicData), /PLN_PRIVATE_CODE/);
 });
 
