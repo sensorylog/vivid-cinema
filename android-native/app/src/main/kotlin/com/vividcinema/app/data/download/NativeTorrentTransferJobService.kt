@@ -36,7 +36,15 @@ class NativeTorrentTransferJobService : JobService() {
         handler?.post(object : Runnable {
             override fun run() {
                 val engine = NativeTorrentEngineProvider.get(applicationContext)
-                runCatching { engine.restore() }
+                // A JobScheduler restart can happen in a fresh process after a native
+                // transfer crash. Never re-enter libtorrent from the service itself;
+                // the next explicit app launch owns guarded recovery.
+                if (!engine.isStarted()) {
+                    activeJob = false
+                    jobFinished(params, false)
+                    stopWorker()
+                    return
+                }
                 val active = engine.snapshots().filter { it.status in ACTIVE_STATES }
                 if (active.isEmpty()) {
                     jobFinished(params, false)
