@@ -11,6 +11,7 @@ test("title download action opens the native Vivid Offline library", async () =>
   const offline = await readFile(new URL("../scripts/downloads/desktop-offline.js", import.meta.url), "utf8");
   const page = await readFile(new URL("../my-downloads.html", import.meta.url), "utf8");
   const shell = await readFile(new URL("../scripts/app-shell.js", import.meta.url), "utf8");
+  const pwa = await readFile(new URL("../scripts/pwa.js", import.meta.url), "utf8");
   const hybrid = await readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/ui/HybridVividApp.kt", import.meta.url), "utf8");
   const activity = await readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/MainActivity.kt", import.meta.url), "utf8");
   const homePage = await readFile(new URL("../home.html", import.meta.url), "utf8");
@@ -117,6 +118,8 @@ test("title download action opens the native Vivid Offline library", async () =>
   assert.match(hybrid, /--vivid-native-viewport-height/);
   assert.match(hybrid, /window\.visualViewport\.addEventListener\("resize"/);
   assert.match(hybrid, /vivid-native-app\.css\?v=android-webview-overlays-1/);
+  assert.match(hybrid, /__VIVID_NATIVE_APP__ = true/);
+  assert.match(pwa, /window\.__VIVID_NATIVE_APP__ === true/);
   assert.match(hybrid, /this\.post \{ this\.evaluateJavascript\(nativeInsetsScript, null\) \}/);
   assert.match(hybrid, /var layoutHeight = Math\.max\(/);
   assert.match(hybrid, /visualHeight >= layoutHeight \* 0\.45/);
