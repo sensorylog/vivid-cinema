@@ -28,6 +28,13 @@ val firebaseConfigFile = file("google-services.json")
 val firebaseConfig = if (firebaseConfigFile.isFile) {
     runCatching { JsonSlurper().parse(firebaseConfigFile) as? Map<*, *> }.getOrNull()
 } else null
+// The production web app's public Firebase config is committed as init.json and
+// is already used by the Vivid website. Use it for shared project-level values
+// when CI's Android google-services.json only contains the development client.
+val firebasePublicConfigFile = rootProject.file("../init.json")
+val firebasePublicConfig = if (firebasePublicConfigFile.isFile) {
+    runCatching { JsonSlurper().parse(firebasePublicConfigFile) as? Map<*, *> }.getOrNull()
+} else null
 val firebaseProjectInfo = firebaseConfig?.get("project_info") as? Map<*, *>
 val firebaseClients = (firebaseConfig?.get("client") as? List<*>)
     ?.mapNotNull { it as? Map<*, *> }.orEmpty()
@@ -61,7 +68,7 @@ val firebaseApiKeyFromFile = ((firebaseClient?.get("api_key") ?: firebaseRelease
     ?.get("current_key") as? String ?: ""
 val firebaseApiKey = providers.gradleProperty("VIVID_FIREBASE_API_KEY")
     .orElse(providers.environmentVariable("VIVID_FIREBASE_API_KEY"))
-    .getOrElse(firebaseApiKeyFromFile)
+    .getOrElse(firebaseApiKeyFromFile.ifBlank { firebasePublicConfig?.get("apiKey") as? String ?: "" })
 val firebaseAppIdFromFile = (firebaseClientInfo?.get("mobilesdk_app_id") as? String)
     ?: (firebaseReleaseClientInfo?.get("mobilesdk_app_id") as? String) ?: ""
 val firebaseAppId = providers.gradleProperty("VIVID_FIREBASE_APP_ID")
@@ -86,7 +93,8 @@ val androidVersionName = providers.gradleProperty("VIVID_ANDROID_VERSION_NAME")
     .getOrElse("1.0.50")
 val firebaseProjectId = providers.gradleProperty("VIVID_FIREBASE_PROJECT_ID")
     .orElse(providers.environmentVariable("VIVID_FIREBASE_PROJECT_ID"))
-    .getOrElse(firebaseProjectInfo?.get("project_id") as? String ?: "")
+    .getOrElse((firebaseProjectInfo?.get("project_id") as? String)
+        ?: (firebasePublicConfig?.get("projectId") as? String) ?: "")
 val tmdbApiKey = providers.gradleProperty("VIVID_TMDB_API_KEY").orElse(providers.environmentVariable("VIVID_TMDB_API_KEY")).getOrElse("6a46c44a2b36f3b6c206e5f19cafa558")
 val googleWebClientId = providers.gradleProperty("VIVID_GOOGLE_WEB_CLIENT_ID")
     .orElse(providers.environmentVariable("VIVID_GOOGLE_WEB_CLIENT_ID"))
