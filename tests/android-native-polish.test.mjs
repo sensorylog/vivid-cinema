@@ -9,7 +9,7 @@ import { resolveAndroidBackAction } from "../scripts/android-navigation.js";
 import { getCloudflareApiUrl } from "../scripts/cloudflare-api.js";
 import { applyPerformanceProfile, isLegacyPerformanceDevice } from "../scripts/performance-profile.js";
 
-const [builder, nativeCss, shellCss, capacitorConfig, nativeConfigurator, appShell, nativeNavigation, nativeWebChrome, nativeHybrid, torrentEngine, torrentJobService] = await Promise.all([
+const [builder, nativeCss, shellCss, capacitorConfig, nativeConfigurator, appShell, nativeNavigation, nativeWebChrome, nativeHybrid, torrentEngine, torrentJobService, mainActivity, downloadsScreen] = await Promise.all([
   readFile(new URL("../automation/build-static-dist.mjs", import.meta.url), "utf8"),
   readFile(new URL("../styles/vivid-native-app.css", import.meta.url), "utf8"),
   readFile(new URL("../styles/vivid-shell.css", import.meta.url), "utf8"),
@@ -20,7 +20,9 @@ const [builder, nativeCss, shellCss, capacitorConfig, nativeConfigurator, appShe
   readFile(new URL("../native/android/VividWebChromeClient.java", import.meta.url), "utf8"),
   readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/ui/HybridVividApp.kt", import.meta.url), "utf8"),
   readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/data/download/NativeTorrentEngine.kt", import.meta.url), "utf8"),
-  readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/data/download/NativeTorrentTransferJobService.kt", import.meta.url), "utf8")
+  readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/data/download/NativeTorrentTransferJobService.kt", import.meta.url), "utf8"),
+  readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/MainActivity.kt", import.meta.url), "utf8"),
+  readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/ui/NativeDownloadsScreen.kt", import.meta.url), "utf8")
 ]);
 
 test("native-only styling is injected into the generated bundle, not source HTML", () => {
@@ -38,6 +40,7 @@ test("native styling covers safe areas, touch targets, and accessible focus", ()
   assert.doesNotMatch(nativeCss, /touch-action:\s*pan-x\s+pan-y\s*;/, "native shell must not disable pinch-to-zoom");
   assert.match(nativeCss, /:focus-visible/);
   assert.match(nativeCss, /prefers-reduced-motion/);
+  assert.match(mainActivity, /setDecorFitsSystemWindows\(window, true\)/, "native screens must stay clear of Android system bars");
   assert.match(nativeCss, /\.vivid-player-dialog:fullscreen/);
   assert.match(nativeCss, /vivid-player-fullscreen-fallback/);
   assert.match(nativeCss, /iframe:not\(\[hidden\]\)/);
@@ -82,6 +85,8 @@ test("torrent recovery does not re-add live handles and system-stopped UIDT jobs
     "system interruptions must preserve a retryable queued state");
   assert.match(torrentJobService, /params\.stopReason == JobParameters\.STOP_REASON_USER/);
   assert.match(torrentJobService, /engine\.pauseAllForSystemStop\(\)/);
+  assert.match(torrentEngine, /@Synchronized\s+fun snapshots\(/, "native torrent snapshots must not run concurrently from the screen and transfer monitor");
+  assert.match(downloadsScreen, /delay\(2500\)/, "download manager should avoid aggressive native polling");
   assert.match(torrentJobService, /return !userStopped/,
     "user cancellation stays paused while system interruptions are retried");
 });
@@ -99,6 +104,7 @@ test("Android mobile navigation uses five accessible primary tabs and a secondar
   assert.match(appShell, /navLink\("discover\.html"/);
   assert.match(appShell, /navLink\("for-you\.html"/);
   assert.match(appShell, /navLink\("library\.html"/);
+  assert.match(appShell, /navLink\("my-downloads\.html", "bi-download", "Downloads"/, "More must expose the native Downloads manager");
   assert.doesNotMatch(appShell, /navLink\("watch-rooms\.html"/);
   assert.doesNotMatch(appShell, /navLink\("community\.html"/);
   assert.match(shellCss, /justify-content:\s*space-around/);
