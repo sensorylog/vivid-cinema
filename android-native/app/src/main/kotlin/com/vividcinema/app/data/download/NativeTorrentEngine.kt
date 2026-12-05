@@ -589,6 +589,24 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
     }
 
     /**
+     * A process that consumed the native-start crash guard must leave interrupted
+     * transfers visibly resumable. "Preparing" has only a Pause action in the UI;
+     * marking these rows paused gives the user an explicit, safe retry path.
+     */
+    @Synchronized
+    fun markInterruptedTransfersForManualRetry() {
+        synchronized(lock) {
+            records.values
+                .filter { it.status in setOf("queued", "preparing", "verifying", "downloading") }
+                .forEach { record ->
+                    record.status = "paused"
+                    record.error = "The previous transfer start was interrupted. Tap Resume to retry safely."
+                }
+            persistIndexLocked()
+        }
+    }
+
+    /**
      * Keep tracker and metadata failures visible instead of leaving a transfer
      * labelled "preparing" forever. A tracker failure alone is not terminal:
      * DHT/PEX and the remaining trackers may still find peers.
