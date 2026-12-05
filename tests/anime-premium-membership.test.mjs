@@ -148,7 +148,7 @@ test("membership return survives Vivid email verification and is cached offline"
   assert.match(service, /claims\.email_verified !== true/);
   assert.doesNotMatch(service, /sign_in_provider/);
   assert.match(service, /export function isValidEmailAddress/);
-  assert.match(service, /checkoutEnabled: Boolean\(env\.FIREBASE_SERVICE_ACCOUNT_JSON && \(env\.PAYSTACK_WEBHOOK_SECRET \|\| env\.PAYSTACK_SECRET_KEY\)\)/);
+  assert.match(service, /checkoutEnabled: Boolean\(env\.FIREBASE_SERVICE_ACCOUNT_JSON && env\.PAYSTACK_SECRET_KEY\)/);
   assert.match(service, /const webhookSecret = String\(env\.PAYSTACK_WEBHOOK_SECRET \|\| ""\)/);
   assert.match(service, /const secret = String\(env\.PAYSTACK_SECRET_KEY \|\| ""\)/);
 });
