@@ -163,6 +163,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
     @Synchronized
     fun start() {
         if (started) return
+        Log.i("VividTorrent", "Starting libtorrent session")
         session.addListener(lifecycleListener)
         session.start()
         // Conservative connection limits keep battery, RAM and radio usage bounded
@@ -171,6 +172,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         session.maxActiveDownloads(2)
         session.maxPeers(100)
         started = true
+        Log.i("VividTorrent", "Libtorrent session started")
     }
 
     /**
@@ -290,6 +292,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
             )
             persistIndexLocked()
         }
+        Log.i("VividTorrent", "Preparing transfer $id (${source.releaseId})")
         start()
         try {
             // Persist the state before the asynchronous add can emit AddTorrentAlert.
@@ -301,7 +304,9 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
             }
             // SessionManager.download() posts an asynchronous add and returns Unit.
             // The matching AddTorrentAlert attaches the real handle to this record.
+            Log.i("VividTorrent", "Submitting magnet to libtorrent for transfer $id")
             session.download(addFallbackTrackers(source.magnetUri), File(root, id), torrent_flags_t())
+            Log.i("VividTorrent", "Magnet accepted by libtorrent for transfer $id")
         } catch (error: Exception) {
             synchronized(lock) {
                 records[id]?.apply {
@@ -548,6 +553,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
 
     private fun onTorrentAdded(alert: AddTorrentAlert) {
         val handle = alert.handle()
+        Log.i("VividTorrent", "Received add-torrent alert: error=${alert.error().isError()}")
         val record = findRecord(handle)
         if (record == null) {
             // A queued add may complete after its row was deleted. Never leave an
@@ -584,6 +590,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
 
     private fun onMetadataReceived(handle: TorrentHandle) {
         val record = findRecord(handle) ?: return
+        Log.i("VividTorrent", "Metadata received for transfer ${record.id}")
         selectVideoFiles(record, handle)
     }
 
