@@ -171,8 +171,10 @@ test("Android v1 update discovery is isolated from Windows desktop releases", ()
   });
 });
 
-test("fresh Android v1 workflow builds and publishes an independent APK release", () => {
+test("fresh Android v1 direct-release workflow remains gated until final QA", () => {
   assert.ok(independentWorkflow.includes("name: Vivid Cinema Android Direct Release"));
+  assert.ok(independentWorkflow.includes("if: false"));
+  assert.ok(independentWorkflow.includes("Enable the repository variable only after all six phases and final QA are complete"));
   assert.ok(independentWorkflow.includes("workflow_dispatch:"));
   assert.ok(independentWorkflow.includes("paths:"));
   assert.ok(independentWorkflow.includes(".github/workflows/android-direct-release.yml"));
@@ -190,7 +192,7 @@ test("fresh Android v1 workflow builds and publishes an independent APK release"
   assert.ok(independentWorkflow.includes("gh release download v1.0.46"));
   assert.ok(independentWorkflow.includes("adb install -r"));
   assert.ok(independentWorkflow.includes("Vivid-Cinema-Android-$ANDROID_VERSION_INPUT-build-$VIVID_ANDROID_BUILD.apk"));
-  assert.ok(!independentWorkflow.includes("if: false"));
+
   assert.ok(configure.includes("process.env.VIVID_ANDROID_VERSION || packageJson.version"));
 });
 
