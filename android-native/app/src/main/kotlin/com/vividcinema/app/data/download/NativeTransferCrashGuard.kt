@@ -23,7 +23,7 @@ internal object NativeTransferCrashGuard {
     private const val KEY_PROCESS_PID = "native_transfer_start_guard_pid"
     private const val KEY_LAST_HANDLED_EXIT = "native_transfer_last_handled_exit"
     private const val STABILITY_WINDOW_MS = 30_000L
-    private data class PreviousCrash(val reason: Int, val timestamp: Long)
+    private data class PreviousCrash(val reason: Int, val timestamp: Long, val description: String?)
     @Volatile private var skipAutomaticRestoreForProcess = false
 
     /**
@@ -46,7 +46,7 @@ internal object NativeTransferCrashGuard {
             skipAutomaticRestoreForProcess = true
             android.util.Log.w(
                 "VividDownloads",
-                "Skipping automatic native restore after an interrupted start or previous process crash; exitReason=${previousCrash?.reason}"
+                "Skipping automatic native restore after an interrupted start or previous process crash; exitReason=${previousCrash?.reason}, description=${previousCrash?.description}"
             )
             return true
         }
@@ -70,7 +70,7 @@ internal object NativeTransferCrashGuard {
             if (latestExit.reason == ApplicationExitInfo.REASON_CRASH ||
                 latestExit.reason == ApplicationExitInfo.REASON_CRASH_NATIVE ||
                 latestExit.reason == ApplicationExitInfo.REASON_ANR) {
-                PreviousCrash(latestExit.reason, latestExit.timestamp)
+                PreviousCrash(latestExit.reason, latestExit.timestamp, latestExit.description)
             } else null
         }.onFailure {
             android.util.Log.w("VividDownloads", "Could not inspect the previous process exit reason", it)
