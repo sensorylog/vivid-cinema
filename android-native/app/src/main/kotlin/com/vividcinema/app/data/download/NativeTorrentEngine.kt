@@ -314,6 +314,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         return id
     }
 
+    @Synchronized
     fun snapshots(profileId: String? = null): List<TransferSnapshot> {
         val current = synchronized(lock) { records.values.filter { profileId == null || it.profileId == profileId }.toList() }
         val now = System.currentTimeMillis()
