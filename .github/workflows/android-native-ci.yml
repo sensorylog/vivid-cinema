@@ -16,6 +16,7 @@ on:
       - "cloudflare/functions/**"
       - "tests/download-authorization.test.mjs"
       - "automation/build-cloudflare-functions.mjs"
+      - "automation/build-static-dist.mjs"
       - "package.json"
       - "package-lock.json"
       - "cloudflare/package.json"
