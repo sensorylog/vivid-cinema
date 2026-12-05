@@ -239,8 +239,13 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 -v 4 "$APK"
           TMP_DIR="$(mktemp -d)"
           unzip -q "$APK" -d "$TMP_DIR"
-          READELF="$(find "$ANDROID_HOME/ndk" -type f -name llvm-readelf | head -n 1)"
-          test -n "$READELF"
+          READELF="$(find "$ANDROID_HOME/ndk" \( -type f -o -type l \) -name llvm-readelf -print -quit)"
+          if [ -z "$READELF" ]; then
+            echo "::error::NDK llvm-readelf was not found; cannot verify packaged native libraries."
+            find "$ANDROID_HOME/ndk" -maxdepth 6 -name "llvm-readelf" -print || true
+            exit 1
+          fi
+          echo "Using ELF inspection tool: $READELF"
           mapfile -t LIBS < <(find "$TMP_DIR/lib" -type f -name '*.so' | sort)
           test "${#LIBS[@]}" -gt 0
           for LIB in "${LIBS[@]}"; do
