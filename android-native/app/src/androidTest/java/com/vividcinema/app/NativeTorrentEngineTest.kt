@@ -35,11 +35,13 @@ class NativeTorrentEngineTest {
     fun interruptedNativeStartGuardSuppressesAllAutomaticRestoreEntrypointsUntilExplicitRetry() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val prefs = context.getSharedPreferences("native-download-recovery", android.content.Context.MODE_PRIVATE)
+        NativeTransferCrashGuard.arm(context)
         NativeTransferCrashGuard.clear(context)
         try {
             prefs.edit()
                 .putBoolean("native_transfer_start_guard", true)
                 .putString("native_transfer_start_guard_token", "instrumentation-crash-token")
+                .putInt("native_transfer_start_guard_pid", android.os.Process.myPid() + 1)
                 .commit()
 
             assertTrue("The first automatic restore must consume the interrupted-start marker",
