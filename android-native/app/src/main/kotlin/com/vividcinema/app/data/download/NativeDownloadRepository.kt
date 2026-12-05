@@ -198,7 +198,7 @@ class NativeDownloadRepository(
     fun restoreTorrentTransfers() {
         // A previous process died while entering libtorrent. Consume the one-shot guard
         // rather than replaying the same native restore on every app/job restart.
-        if (NativeTransferCrashGuard.consume(context)) {
+        if (NativeTransferCrashGuard.shouldSkipAutomaticRestore(context)) {
             android.util.Log.e("VividDownloads", "Skipped one automatic native restore after an interrupted transfer start")
             return
         }
@@ -238,6 +238,9 @@ class NativeDownloadRepository(
     }
 
     suspend fun resumeTorrent(id: String, profileId: String) {
+        // Explicit user retry clears any one-shot automatic-restore suppression and
+        // arms the guard again before touching the native engine.
+        armNativeTransferCrashGuard()
         val transfer = torrentEngine.snapshots(profileId).firstOrNull { it.id == id }
             ?: throw IllegalArgumentException("This download is no longer available.")
         if (transfer.releaseId.startsWith("discovered:")) {
