@@ -745,8 +745,16 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
             return
         }
         val selectedBytes = selected.sumOf { storage.fileSize(it) }
+        // On resume, already-downloaded pieces are already consuming app-private
+        // storage. Compare only the remaining bytes with current free space; comparing
+        // the full torrent size here incorrectly rejects partially completed downloads.
+        val fileProgress = runCatching { handle.fileProgress() }
+            .getOrElse { LongArray(storage.numFiles()) }
+        val remainingBytes = selected.sumOf { index ->
+            (storage.fileSize(index) - fileProgress.getOrElse(index) { 0L }).coerceAtLeast(0L)
+        }
         val storageReserveBytes = 128L * 1024L * 1024L
-        if (selectedBytes > (root.usableSpace - storageReserveBytes).coerceAtLeast(0L)) {
+        if (remainingBytes > (root.usableSpace - storageReserveBytes).coerceAtLeast(0L)) {
             synchronized(lock) {
                 record.status = "failed"
                 record.error = "There is not enough free space on this device for this download."
