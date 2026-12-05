@@ -343,7 +343,6 @@ html.vivid-native-app :is(
   .vivid-trailer-dialog,
   .vivid-quick-actions-panel,
   .vivid-news-reader-panel,
-  .vivid-player-dialog,
   dialog[open]
 ) {
   box-sizing: border-box !important;
@@ -358,6 +357,28 @@ html.vivid-native-app :is(
   overflow-y: auto !important;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
+}
+
+/* Only the full-screen player dialog is modal; the inline watch-room player
+   stays in normal document flow and must not inherit modal scrolling. */
+html.vivid-native-app .vivid-player-overlay:not(.vivid-player-inline) .vivid-player-dialog {
+  box-sizing: border-box !important;
+  max-height: calc(
+    var(--vivid-native-viewport-height, 100dvh) -
+    var(--vivid-native-safe-top, 0px) -
+    var(--vivid-native-safe-bottom, 0px) - 24px
+  ) !important;
+  min-height: 0 !important;
+  overflow: auto !important;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+html.vivid-native-app .vivid-player-overlay.vivid-player-inline,
+html.vivid-native-app .vivid-player-overlay.vivid-player-inline .vivid-player-dialog {
+  height: auto !important;
+  max-height: none !important;
+  padding: 0 !important;
+  overflow: visible !important;
 }
 
 /* Keep the search workspace as a bounded flex surface with its own result list. */
