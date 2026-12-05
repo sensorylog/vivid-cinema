@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import android.os.SystemClock
 import com.vividcinema.app.data.download.NativeTorrentEngine
+import com.vividcinema.app.data.download.NativeTransferCrashGuard
 import org.libtorrent4j.TorrentBuilder
 import org.libtorrent4j.TorrentInfo
 import org.junit.Assert.assertArrayEquals
@@ -30,6 +31,30 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 @RunWith(AndroidJUnit4::class)
 class NativeTorrentEngineTest {
+    @Test
+    fun interruptedNativeStartGuardSuppressesAllAutomaticRestoreEntrypointsUntilExplicitRetry() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val prefs = context.getSharedPreferences("native-download-recovery", android.content.Context.MODE_PRIVATE)
+        NativeTransferCrashGuard.clear(context)
+        try {
+            prefs.edit()
+                .putBoolean("native_transfer_start_guard", true)
+                .putString("native_transfer_start_guard_token", "instrumentation-crash-token")
+                .commit()
+
+            assertTrue("The first automatic restore must consume the interrupted-start marker",
+                NativeTransferCrashGuard.shouldSkipAutomaticRestore(context))
+            assertTrue("A second automatic entry point in the same process must also skip",
+                NativeTransferCrashGuard.shouldSkipAutomaticRestore(context))
+
+            NativeTransferCrashGuard.arm(context)
+            assertFalse("An explicit user retry must be allowed to start the native engine",
+                NativeTransferCrashGuard.shouldSkipAutomaticRestore(context))
+        } finally {
+            NativeTransferCrashGuard.clear(context)
+        }
+    }
+
     @Test
     fun nativeSessionStartsAndStopsOnDevice() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
