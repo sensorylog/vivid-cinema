@@ -94,7 +94,7 @@ test("title download action opens the native Vivid Offline library", async () =>
   assert.ok(shell.includes('search.href = "search.html"'));
   assert.ok(shell.includes("function syncMoreNavigation(nav, page)"));
   assert.match(hybrid, /Keep the WebView[\s\S]*?full available content size/);
-  assert.doesNotMatch(hybrid, /vivid-native-app\.css|classList\.add\("vivid-native-app"\)/);
+  assert.match(hybrid, /classList\.add\("vivid-android-webview", "vivid-native-app"\)/);
   assert.match(hybrid, /window\.vividProfileGateReady !== true/);
   assert.match(hybrid, /vivid:profile-gate-ready/);
   assert.match(hybrid, /sessionSyncSequence/);
@@ -116,18 +116,23 @@ test("title download action opens the native Vivid Offline library", async () =>
   assert.match(hybrid, /className = "vivid-download-dialog"/);
   assert.match(hybrid, /--vivid-native-viewport-height/);
   assert.match(hybrid, /window\.visualViewport\.addEventListener\("resize"/);
+  assert.match(hybrid, /vivid-native-app\.css\?v=android-webview-overlays-1/);
+  assert.match(hybrid, /this\.post \{ this\.evaluateJavascript\(nativeInsetsScript, null\) \}/);
   assert.match(hybrid, /var layoutHeight = Math\.max\(/);
   assert.match(hybrid, /visualHeight >= layoutHeight \* 0\.45/);
   assert.match(hybrid, /height:var\(--vivid-native-viewport-height,100dvh\)/);
   assert.match(hybrid, /min-height:0!important/);
-  assert.match(hybrid, /These rules belong only to the release picker created by this bridge/);
-  assert.match(hybrid, /\.vivid-search-dialog,\.vivid-trailer-modal,\.vivid-quick-actions-backdrop,\.vivid-news-reader,\.vivid-player-overlay/);
+  assert.match(hybrid, /Only the native release picker is styled here/);
+
   assert.match(hybrid, /\.vivid-download-dialog\{box-sizing:border-box!important;width:min\(520px,calc\(100vw - 32px\)\)!important/);
-  assert.match(hybrid, /\.vivid-search-window\{box-sizing:border-box!important;width:min\(100vw,1000px\)!important;height:100%/);
-  assert.match(hybrid, /\.vivid-news-reader-panel/);
-  assert.match(hybrid, /\.vivid-player-dialog/);
+  for (const selector of [".vivid-achievement-overlay", ".vivid-achievement-dialog", ".achievement-detail-dialog", ".vivid-onboarding-modal", ".vivid-search-dialog", ".vivid-trailer-modal", ".vivid-quick-actions-backdrop", ".vivid-news-reader", ".vivid-player-overlay", ".vivid-release-popover", ".vivid-release-alert-list", ".vivid-native-more-menu"]) {
+    assert.ok(nativeCss.includes(selector), "Missing native temporary-window rule: " + selector);
+  }
+
+
+
   assert.ok(hybrid.includes('].join("\\n");'));
-  assert.match(hybrid, /ViewCompat\.setOnApplyWindowInsetsListener\(this\) \{ _, insets -> insets \}/);
+  assert.match(hybrid, /ViewCompat\.setOnApplyWindowInsetsListener\(this\) \{ view, insets ->/);
   assert.match(hybrid, /rendererCrashCount\.value <= 1/);
   assert.match(hybrid, /view\.destroy\(\)/);
   assert.match(hybrid, /statusMessage/);
