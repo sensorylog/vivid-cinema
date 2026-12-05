@@ -35,7 +35,7 @@ test("title download action opens the native Vivid Offline library", async () =>
   assert.ok(script.indexOf("window.__vividNativeOpenCurrentTitleDownload()") < script.indexOf("if (!window.vividDownloads?.available)"));
   assert.match(hybrid, /window\.__vividNativeOpenCurrentTitleDownload = function/);
   assert.match(nativeGradle, /commandLine\("npm", "run", "build:static"\)/, "APK build must generate the website from the same commit");
-  assert.match(nativeGradle, /into\(nativeWebAssets\.resolve\("vivid-web"\)\)/, "generated site files must be packaged as Android assets");
+  assert.match(nativeGradle, /into\(nativeWebAssets\)/, "generated site files must be packaged as Android assets");
   assert.match(hybrid, /Search download links/);
   assert.match(hybrid, /getSharedPreferences\("vivid_native_entry"/);
   assert.match(hybrid, /onRenderProcessGone/);
