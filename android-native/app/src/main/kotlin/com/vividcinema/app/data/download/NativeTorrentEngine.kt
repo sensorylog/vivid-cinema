@@ -43,6 +43,10 @@ import javax.crypto.spec.GCMParameterSpec
  * access. SAF is an export destination handled after the selected media files finish.
  */
 class NativeTorrentEngine(context: Context) : AutoCloseable {
+    // Serialize every operation that touches a libtorrent handle on this engine's
+    // monitor. The alert listener, transfer monitor and Compose screen otherwise
+    // call SWIG/JNI handles from different threads while downloads are being added,
+    // paused, removed or refreshed.
     internal data class AuthorizedTransferSource(
         val profileId: String,
         val contentId: String,
@@ -117,6 +121,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
             AlertType.SAVE_RESUME_DATA.swig()
         )
 
+        @Synchronized
         override fun alert(alert: Alert<*>) {
             // libtorrent invokes this callback on its alert thread. Never allow an
             // unexpected JNI/native exception to escape the callback and terminate
@@ -417,6 +422,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         }.sortedByDescending { it.id }
     }
 
+    @Synchronized
     fun selectFiles(id: String, selectedIndices: Set<Int>) {
         require(selectedIndices.isNotEmpty()) { "Choose at least one video file." }
         val record = synchronized(lock) { records[id] } ?: throw IllegalArgumentException("This download is no longer available.")
@@ -437,6 +443,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         selectVideoFiles(record, handle)
     }
 
+    @Synchronized
     fun pause(id: String) {
         val record = synchronized(lock) { records[id] } ?: return
         synchronized(lock) {
@@ -454,6 +461,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
 
     fun resumeDiscovered(id: String) = resume(id, "vivid-local-discovery", Long.MAX_VALUE)
 
+    @Synchronized
     fun resume(id: String, authorizationGrant: String, authorizationExpiresAtEpochMs: Long) {
         require((authorizationGrant == "vivid-local-discovery") || (authorizationGrant.isNotBlank() && authorizationExpiresAtEpochMs > System.currentTimeMillis())) {
             "A current server-verified offline permission is required to resume this download."
@@ -492,6 +500,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         }
     }
 
+    @Synchronized
     fun cancel(id: String, deleteFiles: Boolean = true) {
         val record = synchronized(lock) { records[id] } ?: return
         synchronized(lock) {
@@ -505,6 +514,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         if (deleteFiles) record.directory.deleteRecursively()
     }
 
+    @Synchronized
     fun delete(id: String) {
         val record = synchronized(lock) {
             val current = records[id] ?: return
@@ -521,6 +531,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         records.values.any { it.status in setOf("queued", "preparing", "verifying", "downloading") }
     }
 
+    @Synchronized
     fun pauseAll() {
         val ids = synchronized(lock) {
             records.values
@@ -535,6 +546,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
      * system reason. Preserve the queue as resumable rather than converting it
      * into a user-paused state; the rescheduled job can then reattach the handle.
      */
+    @Synchronized
     fun pauseAllForSystemStop() {
         synchronized(lock) {
             records.values
