@@ -120,6 +120,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
             AlertType.METADATA_RECEIVED.swig(),
             AlertType.METADATA_FAILED.swig(),
             AlertType.TORRENT_ERROR.swig(),
+            AlertType.FILE_ERROR.swig(),
             AlertType.TRACKER_ERROR.swig(),
             AlertType.STATE_CHANGED.swig(),
             AlertType.TORRENT_FINISHED.swig(),
@@ -587,18 +588,25 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                 }
                 Log.w("VividTorrent", "Tracker warning for ${record.id}: $detail")
             }
-            AlertType.METADATA_FAILED, AlertType.TORRENT_ERROR -> {
+            AlertType.METADATA_FAILED -> {
+                // libtorrent can retry metadata after a peer sends invalid metadata.
+                // This alert alone is not terminal; only a subsequent torrent_error
+                // should move the transfer to failed.
+                Log.w("VividTorrent", "A peer supplied invalid metadata for ${record.id}; libtorrent may retry: $detail")
+            }
+            AlertType.FILE_ERROR, AlertType.TORRENT_ERROR -> {
                 synchronized(lock) {
                     if (record.status !in setOf("completed", "paused", "cancelled")) {
                         record.status = "failed"
-                        record.error = when (alert.type()) {
-                            AlertType.METADATA_FAILED -> "The torrent source could not provide its file information. $detail"
-                            else -> "The torrent source reported an error. $detail"
+                        record.error = if (alert.type() == AlertType.FILE_ERROR) {
+                            "Vivid could not read or write the download files. Check available storage and try again. $detail"
+                        } else {
+                            "The torrent source reported a terminal error. $detail"
                         }
                         persistIndexLocked()
                     }
                 }
-                Log.e("VividTorrent", "Torrent preparation failed for ${record.id}: $detail")
+                Log.e("VividTorrent", "Torrent transfer failed for ${record.id}: $detail")
             }
             else -> Log.d("VividTorrent", "Torrent state alert for ${record.id}: $detail")
         }
