@@ -5,7 +5,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-val nativeWebAssets = layout.buildDirectory.dir("generated/nativeWebAssets")
+val nativeWebAssets = layout.buildDirectory.dir("generated/nativeWebAssets").get().asFile
 val copyNativeWebStyles = tasks.register<Copy>("copyNativeWebStyles") {
     from(rootProject.file("../styles/vivid-native-app.css"))
     into(nativeWebAssets)
