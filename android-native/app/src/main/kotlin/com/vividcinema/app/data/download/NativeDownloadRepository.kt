@@ -245,8 +245,10 @@ class NativeDownloadRepository(
             // Explicit user retry clears any one-shot automatic-restore suppression.
             armNativeTransferCrashGuard()
             torrentEngine.restore()
-            startTorrentService()
             torrentEngine.resumeDiscovered(id)
+            // Schedule only after the paused record has been made active again;
+            // otherwise JobService can start first, see an empty active queue and exit.
+            startTorrentService()
             return
         }
         val renewed = (authorization ?: error("Secure offline downloads are unavailable."))
@@ -259,8 +261,8 @@ class NativeDownloadRepository(
         }
         armNativeTransferCrashGuard()
         torrentEngine.restore()
-        startTorrentService()
         torrentEngine.resume(id, renewed.grant, renewed.expiresAtEpochMs)
+        startTorrentService()
     }
 
     fun cancelTorrent(id: String, profileId: String) {
