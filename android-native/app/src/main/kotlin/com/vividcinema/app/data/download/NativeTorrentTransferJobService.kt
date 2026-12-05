@@ -160,7 +160,7 @@ class NativeTorrentTransferJobService : JobService() {
         private val ACTIVE_STATES = setOf("queued", "preparing", "verifying", "downloading")
 
         @Synchronized
-        fun schedule(context: Context, estimatedDownloadBytes: Long = JobInfo.NETWORK_BYTES_UNKNOWN): Boolean {
+        fun schedule(context: Context, estimatedDownloadBytes: Long = JobInfo.NETWORK_BYTES_UNKNOWN.toLong()): Boolean {
             if (Build.VERSION.SDK_INT < 34) return false
             if (activeJob) return true
             return runCatching {
@@ -169,7 +169,7 @@ class NativeTorrentTransferJobService : JobService() {
                     .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
                     .setUserInitiated(true)
                     .setEstimatedNetworkBytes(
-                        estimatedDownloadBytes.takeIf { it > 0L } ?: JobInfo.NETWORK_BYTES_UNKNOWN,
+                        estimatedDownloadBytes.takeIf { it > 0L } ?: JobInfo.NETWORK_BYTES_UNKNOWN.toLong(),
                         0L
                     )
                     .build()
