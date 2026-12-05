@@ -17,21 +17,30 @@ internal object NativeTransferCrashGuard {
     private const val KEY_ARMED = "native_transfer_start_guard"
     private const val KEY_TOKEN = "native_transfer_start_guard_token"
     private const val STABILITY_WINDOW_MS = 30_000L
+    @Volatile private var skipAutomaticRestoreForProcess = false
 
+    /**
+     * Every automatic restore entry point must consult this, not just the first one.
+     * If Activity startup consumes a crash marker, a JobService started moments later
+     * must not replay the same native restore in that same process.
+     */
     @Synchronized
-    fun isArmed(context: Context): Boolean =
-        preferences(context).getBoolean(KEY_ARMED, false)
-
-    @Synchronized
-    fun consume(context: Context): Boolean {
+    fun shouldSkipAutomaticRestore(context: Context): Boolean {
+        if (skipAutomaticRestoreForProcess) return true
         val prefs = preferences(context)
         val armed = prefs.getBoolean(KEY_ARMED, false)
-        if (armed) prefs.edit().remove(KEY_ARMED).remove(KEY_TOKEN).commit()
+        if (armed) {
+            prefs.edit().remove(KEY_ARMED).remove(KEY_TOKEN).commit()
+            skipAutomaticRestoreForProcess = true
+        }
         return armed
     }
 
     @Synchronized
     fun arm(context: Context) {
+        // A fresh user-initiated enqueue/resume is an explicit retry and may clear
+        // this process's one-shot automatic-restore suppression.
+        skipAutomaticRestoreForProcess = false
         val prefs = preferences(context)
         val token = UUID.randomUUID().toString()
         prefs.edit().putBoolean(KEY_ARMED, true).putString(KEY_TOKEN, token).commit()
