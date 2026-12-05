@@ -275,9 +275,23 @@ class NativeDownloadRepository(
     }
 
     private fun startTorrentService() {
-        if (Build.VERSION.SDK_INT >= 34 && NativeTorrentTransferJobService.schedule(context)) return
+        if (Build.VERSION.SDK_INT >= 34) {
+            if (NativeTorrentTransferJobService.schedule(context)) {
+                android.util.Log.i("VividDownloads", "Scheduled Android user-initiated torrent transfer job")
+                return
+            }
+            android.util.Log.w("VividDownloads", "Android rejected the user-initiated transfer job; trying the foreground-service fallback")
+        }
         val intent = Intent(context, NativeTorrentTransferService::class.java)
-        ContextCompat.startForegroundService(context, intent)
+        try {
+            ContextCompat.startForegroundService(context, intent)
+        } catch (error: Exception) {
+            android.util.Log.e("VividDownloads", "Android blocked the foreground-service fallback for a user-started transfer", error)
+            throw IllegalStateException(
+                "Android could not start background downloading. Keep Vivid open and retry the download.",
+                error
+            )
+        }
     }
 
     private suspend fun enqueue(source: AuthorizedDownloadSource): String {
