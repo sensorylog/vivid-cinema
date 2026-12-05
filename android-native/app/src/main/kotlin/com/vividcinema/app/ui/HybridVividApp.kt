@@ -249,6 +249,10 @@ fun HybridVividApp(
                                     }
                                     val payload = runCatching { JSONObject(message.data ?: "") }.getOrNull()
                                         ?: return@addWebMessageListener
+                                    fun replySafely(value: String) {
+                                        runCatching { replyProxy.postMessage(value) }
+                                            .onFailure { Log.w("VividWebView", "Skipped a reply because its WebView document is no longer active", it) }
+                                    }
                                     when (payload.optString("type")) {
                                         "session" -> {
                                             val token = payload.optString("idToken").takeIf { it.isNotBlank() }
@@ -266,7 +270,7 @@ fun HybridVividApp(
                                             val requestedProfile = payload.optString("profileId")
                                             val activeProfile = profileId.value ?: DEVICE_DOWNLOAD_OWNER
                                             if (requestedProfile != activeProfile) {
-                                                replyProxy.postMessage(JSONObject().put("type", "releaseOptions").put("requestId", requestId).put("ok", false).put("message", "The download session changed. Please search again.").toString())
+                                                replySafely(JSONObject().put("type", "releaseOptions").put("requestId", requestId).put("ok", false).put("message", "The download session changed. Please search again.").toString())
                                             } else {
                                                 scope.launch {
                                                     val response = runCatching {
@@ -282,7 +286,7 @@ fun HybridVividApp(
                                                                 }
                                                             })
                                                     }.getOrElse { JSONObject().put("type", "releaseOptions").put("requestId", requestId).put("ok", false).put("message", it.message ?: "No matching torrent releases were found.") }
-                                                    replyProxy.postMessage(response.toString())
+                                                    replySafely(response.toString())
                                                 }
                                             }
                                         }
@@ -293,7 +297,7 @@ fun HybridVividApp(
                                             val displayTitle = payload.optString("displayTitle").take(180)
                                             val activeProfile = profileId.value ?: DEVICE_DOWNLOAD_OWNER
                                             if (payload.optString("profileId") != activeProfile) {
-                                                replyProxy.postMessage(JSONObject().put("type", "downloadStarted").put("requestId", requestId).put("ok", false).put("message", "The download session changed. Please try again.").toString())
+                                                replySafely(JSONObject().put("type", "downloadStarted").put("requestId", requestId).put("ok", false).put("message", "The download session changed. Please try again.").toString())
                                             } else {
                                                 scope.launch {
                                                     val response = runCatching {
