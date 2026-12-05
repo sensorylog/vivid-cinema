@@ -76,7 +76,7 @@ val firebaseReleaseAppId = providers.gradleProperty("VIVID_FIREBASE_RELEASE_APP_
     .getOrElse(firebaseReleaseAppIdFromFile)
 val firebaseReleaseGoogleWebClientId = providers.gradleProperty("VIVID_GOOGLE_WEB_CLIENT_ID")
     .orElse(providers.environmentVariable("VIVID_GOOGLE_WEB_CLIENT_ID"))
-    .getOrElse(firebaseReleaseWebClientIdFromFile)
+    .getOrElse(firebaseReleaseWebClientIdFromFile.ifBlank { firebaseWebClientIdFromFile })
 val androidVersionCode = providers.gradleProperty("VIVID_ANDROID_VERSION_CODE")
     .orElse(providers.environmentVariable("VIVID_ANDROID_VERSION_CODE"))
     .map { it.toInt() }
