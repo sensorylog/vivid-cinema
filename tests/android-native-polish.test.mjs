@@ -46,6 +46,8 @@ test("native styling covers safe areas, touch targets, and accessible focus", ()
   assert.match(nativeCss, /html\.vivid-native-app \.vivid-native-more-menu/);
   assert.match(nativeCss, /\.achievement-detail-dialog/);
   assert.match(nativeCss, /\.vivid-achievement-overlay/);
+  assert.match(nativeCss, /\.vivid-player-overlay\\.vivid-player-inline/);
+  assert.match(nativeCss, /\.vivid-player-overlay:not\\(\\.vivid-player-inline\\) \.vivid-player-dialog/);
 });
 
 test("Android WebView preserves website-owned temporary window geometry", () => {
