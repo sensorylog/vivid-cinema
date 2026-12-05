@@ -86,6 +86,34 @@ class NativeTorrentEngineTest {
         }
     }
     @Test
+    fun interruptedNativeStartLeavesTransferWithAnExplicitResumeAction() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val engine = NativeTorrentEngine(context)
+        val contentId = "interrupted-" + UUID.randomUUID().toString()
+        var jobId: String? = null
+        try {
+            jobId = engine.enqueue(
+                NativeTorrentEngine.AuthorizedTransferSource(
+                    profileId = "profile-interrupted",
+                    contentId = contentId,
+                    releaseId = "discovered:interrupted-fixture",
+                    displayTitle = "Interrupted startup fixture",
+                    magnetUri = "magnet:?xt=urn:btih:0123456789012345678901234567890123456789&dn=InterruptedFixture",
+                    explicitlyAuthorizedForOffline = false,
+                    locallyDiscovered = true
+                )
+            )
+            engine.markInterruptedTransfersForManualRetry()
+            val snapshot = engine.snapshots("profile-interrupted").first { it.id == jobId }
+            assertEquals("paused", snapshot.status)
+            assertTrue(snapshot.error.orEmpty().contains("Tap Resume"))
+        } finally {
+            jobId?.let { engine.delete(it) }
+            engine.close()
+        }
+    }
+
+    @Test
     fun pausedTransferMetadataSurvivesEngineRecreation() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val contentId = "recovery-" + java.util.UUID.randomUUID().toString()
