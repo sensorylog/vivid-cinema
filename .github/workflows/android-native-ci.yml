@@ -168,6 +168,9 @@ jobs:
     # provisioned as Ubuntu 26.04 and Android emulators never registered with adb.
     runs-on: ubuntu-22.04
     timeout-minutes: 45
+    # GitHub Linux runners may lack KVM; permit emulator TCG software CPU mode.
+    env:
+      ANDROID_I_WANT_MY_TCG: "yes"
     strategy:
       fail-fast: false
       matrix:
