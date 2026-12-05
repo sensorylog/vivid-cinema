@@ -20,6 +20,8 @@ test("title download action opens the native Vivid Offline library", async () =>
   const watchPage = await readFile(new URL("../watch.html", import.meta.url), "utf8");
   const nativeCss = await readFile(new URL("../styles/vivid-native-app.css", import.meta.url), "utf8");
   const nativeTorrentEngine = await readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/data/download/NativeTorrentEngine.kt", import.meta.url), "utf8");
+  const nativeTransferService = await readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/data/download/NativeTorrentTransferService.kt", import.meta.url), "utf8");
+  const nativeTransferJobService = await readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/data/download/NativeTorrentTransferJobService.kt", import.meta.url), "utf8");
   const nativeDownloadRepository = await readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/data/download/NativeDownloadRepository.kt", import.meta.url), "utf8");
   const nativeDiscovery = await readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/data/download/NativeTorrentDiscoveryRepository.kt", import.meta.url), "utf8");
   const nativeMatcher = await readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/data/download/TorrentReleaseMatcher.kt", import.meta.url), "utf8");
@@ -40,6 +42,12 @@ test("title download action opens the native Vivid Offline library", async () =>
   assert.match(hybrid, /webViewGeneration\.value \+= 1/);
   assert.match(hybrid, /key\(webViewGeneration\.value\)/);
   assert.match(nativeTorrentEngine, /Never allow an[\s\S]*?unexpected JNI\/native exception to escape/);
+  assert.match(nativeTorrentEngine, /runCatching \{ candidate\.takeIf \{ it\.isValid \} \}/,
+    "a stale native torrent handle must not escape its JNI failure boundary");
+  assert.match(nativeTransferService, /runCatching \{ engine\.snapshots\(\) \}/,
+    "the foreground transfer monitor must survive native status polling failures");
+  assert.match(nativeTransferJobService, /runCatching \{ engine\.snapshots\(\)\.filter/,
+    "the Android user-initiated transfer job must survive native status polling failures");
   assert.match(nativeTorrentEngine, /Download is continuing; restart may need to recheck saved data/);
   assert.doesNotMatch(nativeTorrentEngine, /record\.status != "completed"\) record\.status = "failed"/);
   assert.match(hybrid, /getBoolean\("guest_entered", false\)/);
