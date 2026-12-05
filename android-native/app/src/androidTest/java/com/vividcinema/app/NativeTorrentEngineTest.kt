@@ -36,8 +36,10 @@ class NativeTorrentEngineTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val prefs = context.getSharedPreferences("native-download-recovery", android.content.Context.MODE_PRIVATE)
         NativeTransferCrashGuard.arm(context)
-        NativeTransferCrashGuard.clear(context)
         try {
+            assertFalse("A renderer/activity restart in the same app process must not trip the process-death guard",
+                NativeTransferCrashGuard.shouldSkipAutomaticRestore(context))
+            NativeTransferCrashGuard.clear(context)
             prefs.edit()
                 .putBoolean("native_transfer_start_guard", true)
                 .putString("native_transfer_start_guard_token", "instrumentation-crash-token")
