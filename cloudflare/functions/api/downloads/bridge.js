@@ -126,7 +126,7 @@ export async function onRequest({ request, env }) {
     if (durable) {
       try {
         const response = await fetch(new URL("/health", durable.base), { cache: "no-store" });
-        if (response.ok && (await response.json())?.ok === true) {
+        if (response.ok && (await response.json())?.apiReady === true) {
           return json(200, { available: true, capacity: 1, transport: "durabletorrent" });
         }
       } catch {}
