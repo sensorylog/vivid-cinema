@@ -9,7 +9,7 @@ import archiver from "archiver";
 const PORT = Number(process.env.PORT || 8787);
 const TOKEN = String(process.env.VIVID_DOWNLOAD_BRIDGE_TOKEN || "");
 const MAX_BODY = 20_000;
-const MAX_JOBS = Math.max(1, Math.min(8, Number(process.env.MAX_TORRENT_JOBS || 2)));
+const MAX_JOBS = Math.max(1, Math.min(8, Number(process.env.MAX_TORRENT_JOBS || 4)));
 const IDLE_TTL = 20 * 60_000;
 const VIDEO = /\.(?:mp4|m4v|mkv|webm|mov|ogv|avi|ts|m2ts|mpg|mpeg|flv|3gp)$/i;
 const TRUSTED_TRACKERS = [
