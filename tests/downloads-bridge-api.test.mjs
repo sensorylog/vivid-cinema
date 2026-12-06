@@ -68,6 +68,7 @@ test("bridge validates torrent identifiers and proxies streaming response header
     assert.equal(response.headers.get("Content-Disposition"), 'attachment; filename="movie.mkv"');
     assert.equal(sent.url, "https://bridge.example/v1/download");
     assert.equal(sent.init.headers.Authorization, "Bearer server-secret");
+    assert.equal(sent.init.headers["X-Vivid-Client-IP"], "unknown");
     assert.equal(JSON.parse(sent.init.body).magnet, magnet);
   } finally { globalThis.fetch = originalFetch; }
 });
