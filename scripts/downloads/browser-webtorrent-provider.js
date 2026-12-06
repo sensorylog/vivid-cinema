@@ -126,7 +126,8 @@ function selectBridgeFiles(files, media, release) {
   const videos = bridgeVideoFiles(files);
   const mode = media?.season != null && media?.episode == null ? "season" : media?.episode != null ? "episode" : "movie";
   if (mode === "season") return videos;
-  const index = Number(release?.fileIdx);
+  const hasFileIndex = release?.fileIdx !== null && release?.fileIdx !== undefined && release?.fileIdx !== "";
+  const index = hasFileIndex ? Number(release.fileIdx) : -1;
   if (Number.isInteger(index) && index >= 0) {
     const match = videos.find(file => Number(file.index) === index);
     if (match) return [match];
@@ -182,6 +183,12 @@ async function saveBridgeResponse(response, destination, media, selected, onProg
       const stored = await fileHandle.getFile();
       const named = new File([stored], filename, { type: selected.length > 1 ? "application/zip" : "application/octet-stream" });
       sendToBrowserDownloads(named);
+      setTimeout(async () => {
+        try {
+          const folder = await destination.handle.getDirectoryHandle("vivid-downloads");
+          await folder.removeEntry(fileHandle.name);
+        } catch {}
+      }, 60 * 60_000);
     } else {
       sendToBrowserDownloads(new File(blobParts, filename, { type: selected.length > 1 ? "application/zip" : "application/octet-stream" }));
       blobParts = [];
