@@ -16,7 +16,9 @@ test("title download picker stays on the title page and reuses the native Window
   const headers = await readFile(new URL("../_headers", import.meta.url), "utf8");
   assert.match(script, /browser-webtorrent-provider/);
   assert.match(script, /Finding available versions/);
-  assert.doesNotMatch(script, /reported seeds|reported peers|Waiting for WebRTC peers|browser-compatible peers/);
+  assert.doesNotMatch(script, /reported seeds|reported peers|Waiting for WebRTC peers|browser-compatible peers|standard BitTorrent peers|WebRTC peers|search multiple torrent sources/);
+  assert.match(script, /Choose a version to download/);
+  assert.match(script, /best available way to download/);
   assert.match(script, /sent to Downloads/);
   assert.match(script, /currentDetails\?\.external_ids\?\.imdb_id/);
   assert.match(browserProvider, /webtorrent@3\.0\.21/);
