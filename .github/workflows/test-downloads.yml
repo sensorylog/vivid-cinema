@@ -8,6 +8,7 @@ on:
     paths:
       - "scripts/downloads/**"
       - "cloudflare/functions/api/downloads/**"
+      - "services/download-bridge/**"
       - "scripts/downloads/browser-webtorrent-provider.js"
       - "styles/vivid-title-download.css"
       - "title.html"
@@ -66,6 +67,8 @@ jobs:
           node --check scripts/downloads/browser-direct-adapter.js
           node --check scripts/downloads/browser-webtorrent-provider.js
           node --check cloudflare/functions/api/downloads/search.js
+          node --check cloudflare/functions/api/downloads/bridge.js
+          node --check services/download-bridge/server.mjs
           node --check scripts/my-downloads.js
           node --check scripts/title.js
           node --check functions/index.js
