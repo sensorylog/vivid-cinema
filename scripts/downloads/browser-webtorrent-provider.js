@@ -398,7 +398,10 @@ function abortableDelay(ms, signal) {
   });
 }
 async function waitForDurableTask(taskId, totalBytes, onProgress, signal) {
-  const deadline = Date.now() + 6 * 60 * 60_000;
+  const startedAt = Date.now();
+  let lastProgressAt = startedAt;
+  let lastVerified = 0;
+  const deadline = startedAt + 6 * 60 * 60_000;
   while (Date.now() < deadline) {
     if (signal?.aborted) throw new DOMException("Download cancelled.", "AbortError");
     const response = await bridgeRequest("status", { taskId }, signal);
@@ -409,10 +412,21 @@ async function waitForDurableTask(taskId, totalBytes, onProgress, signal) {
     }
     const wanted = Number(task.wantedBytes || task.outputBytes || totalBytes || 0);
     const received = Number(task.verifiedBytes || task.downloadedBytes || 0);
+    const peers = Number(task.peerCount || 0);
+    if (received > lastVerified) {
+      lastVerified = received;
+      lastProgressAt = Date.now();
+    }
+    if (received === 0 && peers === 0 && Date.now() - startedAt > 120_000) {
+      throw new Error("No compatible torrent peers responded. Trying the alternate transfer route.");
+    }
+    if (Date.now() - lastProgressAt > 8 * 60_000) {
+      throw new Error("The torrent stopped delivering data. Trying the alternate transfer route.");
+    }
     onProgress({
       percent: wanted ? Math.min(99, received / wanted * 100) : 0,
       downloadedBytes: received, totalBytes: wanted || totalBytes,
-      peers: Number(task.peerCount || 0), speed: 0,
+      peers, speed: 0,
       status: task.status === "finalizing" ? "preparing" : "downloading"
     });
     await abortableDelay(5000, signal);
