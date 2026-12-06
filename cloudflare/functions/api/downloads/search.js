@@ -76,7 +76,7 @@ function normalizeTorrent(item, provider, titleOverride = "") {
     try {
       const url = new URL(String(value));
       if (url.protocol !== "https:" || url.username || url.password || !url.hostname ||
-          url.hostname === "localhost" || url.hostname.endsWith(".local") ||
+          url.hostname === "localhost" || url.hostname.endsWith(".local") || url.hostname.startsWith("[") ||
           /^(?:127\\.|10\\.|192\\.168\\.|169\\.254\\.)/.test(url.hostname) ||
           /^172\\.(?:1[6-9]|2\\d|3[01])\\./.test(url.hostname)) return "";
       return url.href;
