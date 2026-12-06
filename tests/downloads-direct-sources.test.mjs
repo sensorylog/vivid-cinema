@@ -149,3 +149,18 @@ test("Commons accepts redistributable CC BY-ND files and additional video contai
     globalThis.fetch = originalFetch;
   }
 });
+
+test("direct search does not emit suffix-only queries when no alternate title exists", async () => {
+  const queries = [];
+  globalThis.fetch = async input => {
+    queries.push(new URL(String(input)).searchParams.get("gsrsearch"));
+    return new Response(JSON.stringify({ query: { pages: {} } }), { status: 200 });
+  };
+  try {
+    await searchWikimediaCommons({ title: "Single Title", year: "2022", mediaType: "movie" });
+    assert.deepEqual(queries, ["Single Title 2022 filemime:video", "Single Title filemime:video", "Single Title film filemime:video"]);
+    assert.ok(queries.every(query => query && !/^\\d{4} filemime/.test(query)));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
