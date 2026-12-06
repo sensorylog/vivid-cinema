@@ -1,4 +1,4 @@
-const VIDEO_EXT = /\.(?:mp4|m4v|webm|ogv|mov)(?:$|[?#])/i;
+const VIDEO_EXT = /\.(?:mp4|m4v|webm|ogv|mov|mkv|avi|mpg|mpeg|m2ts)(?:$|[?#])/i;
 const MAX_RESULTS = 18;
 async function mapLimit(items,limit,mapper){const output=new Array(items.length);let cursor=0;await Promise.all(Array.from({length:Math.min(limit,items.length)},async()=>{while(cursor<items.length){const index=cursor++;output[index]=await mapper(items[index],index);}}));return output;}
 function clean(value,max=240){return String(value??"").replace(/<[^>]*>/g," ").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/\s+/g," ").trim().slice(0,max);}
@@ -32,7 +32,7 @@ function safeFileUrl(value,hosts){
     if(!VIDEO_EXT.test(url.pathname)||!["mp4","m4v","webm","ogv","mov","mkv","avi","mpg","mpeg","m2ts"].includes(ext))return null;return url;
   }catch{return null;}
 }
-function qualityFrom(value){const text=String(value||"");if(/\b(?:2160p|4k|uhd)\b/i.test(text))return"4K";if(/\b1080p\b/i.test(text))return"1080p";if(/\b720p\b/i.test(text))return"720p";if(/\b480p\b/i.test(text))return"480p";return"Unspecified";}
+function qualityFrom(value){const text=String(value||"");if(/\b(?:2160p|4k|uhd)\b/i.test(text))return"4K";if(/\b1440p\b/i.test(text))return"1440p";if(/\b1080p\b/i.test(text))return"1080p";if(/\b720p\b/i.test(text))return"720p";if(/\b480p\b/i.test(text))return"480p";if(/\b360p\b/i.test(text))return"360p";return"Unspecified";}
 function sizeLabel(bytes){let value=Math.max(0,Number(bytes)||0);if(!value)return"";const units=["B","KB","MB","GB","TB"];let unit=0;while(value>=1024&&unit<units.length-1){value/=1024;unit++;}return value.toFixed(1)+" "+units[unit];}
 function directResult({id,title,provider,downloadUrl,sourcePage,sizeBytes,mime,license,licenseUrl,attribution,filename}){
   const file=safeFileUrl(downloadUrl,new Set(["upload.wikimedia.org","images-assets.nasa.gov","tile.loc.gov","d34w7g4gy10iej.cloudfront.net"]));if(!file||!sourcePage||!license||!attribution)return null;
@@ -43,7 +43,7 @@ function directResult({id,title,provider,downloadUrl,sourcePage,sizeBytes,mime,l
 function commonsLicense(metadata={}){
   const short=clean(metadata.LicenseShortName?.value||metadata.License?.value||"");
   if(!short||/\bNC\b|non.?commercial/i.test(short))return null;
-  if(/^(?:CC0\b|Public domain\b|CC BY(?:-SA)?(?:\s|$))/i.test(short))return{name:short,url:clean(metadata.LicenseUrl?.value||metadata.LicenseURL?.value||"",500),attribution:clean(metadata.Artist?.value||metadata.Credit?.value||metadata.Attribution?.value||"Wikimedia Commons contributor",240)};
+  if(/^(?:CC0\b|Public domain\b|CC BY(?:-SA|-ND)?(?:\s|$))/i.test(short))return{name:short,url:clean(metadata.LicenseUrl?.value||metadata.LicenseURL?.value||"",500),attribution:clean(metadata.Artist?.value||metadata.Credit?.value||metadata.Attribution?.value||"Wikimedia Commons contributor",240)};
   return null;
 }
 export async function searchWikimediaCommons(request={}){
