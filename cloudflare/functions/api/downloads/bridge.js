@@ -88,6 +88,35 @@ async function durableResponse(config, path, init, ip) {
     return json(503, { error: "The Cloudflare-native transfer service is temporarily unavailable." });
   }
 }
+async function nodeBridgeResponse(config, action, body, signal, ip) {
+  const magnet = String(body?.magnet || "");
+  if (!validMagnet(magnet)) return json(400, { error: "The selected release is invalid." });
+  const payload = {
+    magnet,
+    fileIndexes: Array.isArray(body?.fileIndexes) ? body.fileIndexes.slice(0, 150) : [],
+    filename: String(body?.filename || "").slice(0, 180),
+    title: String(body?.title || "").slice(0, 180)
+  };
+  if (action === "download" && !payload.fileIndexes.length) {
+    return json(400, { error: "Choose a file to download." });
+  }
+  try {
+    const upstream = await forward(config, "/v1/" + action, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: action === "inspect" ? "application/json" : "*/*" },
+      body: JSON.stringify(payload),
+      signal
+    }, ip);
+    const headers = new Headers({ "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
+    for (const name of ["Content-Type", "Content-Length", "Content-Disposition"]) {
+      const value = upstream.headers.get(name);
+      if (value) headers.set(name, value);
+    }
+    return new Response(upstream.body, { status: upstream.status, headers });
+  } catch {
+    return json(503, { error: "The enhanced download service is temporarily unavailable." });
+  }
+}
 export async function onRequest({ request, env }) {
   if (!allowedOrigin(request)) return json(403, { error: "Cross-origin download requests are not allowed." });
   const durable = durableTorrentConfig(env);
@@ -130,6 +159,11 @@ export async function onRequest({ request, env }) {
     return json(400, { error: "Invalid download action." });
   }
   if (!takeLimit(ip, action)) return json(429, { error: "Too many download attempts. Please wait a moment." });
+  if (body?.forceNode === true) {
+    if (!node) return json(503, { error: "The fallback torrent service is not configured." });
+    if (!["inspect", "download"].includes(action)) return json(400, { error: "This fallback action is unavailable." });
+    return nodeBridgeResponse(node, action, body, request.signal, ip);
+  }
 
   if (durable) {
     if (["inspect", "download"].includes(action) && !validMagnet(String(body?.magnet || ""))) {
@@ -140,10 +174,11 @@ export async function onRequest({ request, env }) {
     }
     const signal = request.signal;
     if (action === "inspect") {
-      return durableResponse(durable, "/api/magnets/inspect", {
+      const response = await durableResponse(durable, "/api/magnets/inspect", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ magnet: body.magnet, trackers: httpTrackersFor(body.magnet) }), signal
       }, ip);
+      return response.ok || !node ? response : nodeBridgeResponse(node, "inspect", body, signal, ip);
     }
     if (action === "download") {
       const indexes = Array.isArray(body?.fileIndexes) ? [...new Set(body.fileIndexes.map(Number))] : [];
@@ -157,7 +192,7 @@ export async function onRequest({ request, env }) {
           autostart: true, freeOnly: true, retainHours: 1
         }), signal
       }, ip);
-      if (!upstream.ok) return upstream;
+      if (!upstream.ok) return node ? nodeBridgeResponse(node, "download", body, signal, ip) : upstream;
       let task;
       try { task = await upstream.json(); } catch { return json(502, { error: "The transfer service returned an invalid task." }); }
       if (!validTaskId(task?.id || task?.infoHash)) return json(502, { error: task?.error || "The transfer service did not create a valid task." });
@@ -177,29 +212,5 @@ export async function onRequest({ request, env }) {
 
   if (!node) return json(503, { error: "The enhanced download service is not configured yet." });
   if (!["inspect", "download"].includes(action)) return json(400, { error: "This transfer action is unavailable." });
-  const magnet = String(body?.magnet || "");
-  if (!validMagnet(magnet)) return json(400, { error: "The selected release is invalid." });
-  const payload = {
-    magnet,
-    fileIndexes: Array.isArray(body?.fileIndexes) ? body.fileIndexes.slice(0, 150) : [],
-    filename: String(body?.filename || "").slice(0, 180),
-    title: String(body?.title || "").slice(0, 180)
-  };
-  if (action === "download" && !payload.fileIndexes.length) return json(400, { error: "Choose a file to download." });
-  try {
-    const upstream = await forward(node, "/v1/" + action, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: action === "inspect" ? "application/json" : "*/*" },
-      body: JSON.stringify(payload),
-      signal: request.signal
-    }, ip);
-    const headers = new Headers({ "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
-    for (const name of ["Content-Type", "Content-Length", "Content-Disposition"]) {
-      const value = upstream.headers.get(name);
-      if (value) headers.set(name, value);
-    }
-    return new Response(upstream.body, { status: upstream.status, headers });
-  } catch {
-    return json(503, { error: "The enhanced download service is temporarily unavailable." });
-  }
+  return nodeBridgeResponse(node, action, body, request.signal, ip);
 }
