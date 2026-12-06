@@ -32,7 +32,7 @@ export function matchesTitleDownloadSelection(request, result) {
   if (!media || !result || typeof result.title !== "string") return false;
   if (media.media_type === "movie") {
     if (mode !== "title") return false;
-    if (!media.isAnime) return matchesSelectedRelease(media, result) || (media.originalTitle && matchesSelectedRelease({ ...media, title: media.originalTitle }, result));
+    if (!media.isAnime) return Boolean(matchesSelectedRelease(media, result) || (media.originalTitle && matchesSelectedRelease({ ...media, title: media.originalTitle }, result)));
     const releaseTitle = result.title.toLowerCase();
     const candidateWords = [media.title, media.originalTitle]
       .flatMap(value => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(/\s+/))
@@ -66,8 +66,8 @@ export function matchesTitleDownloadSelection(request, result) {
   }
   if (mode === "episode") {
     const selected = { ...media, season: Number(season), episode: Number(episode) };
-    return matchesSelectedRelease(selected, result) ||
-      (media.originalTitle && matchesSelectedRelease({ ...selected, title: media.originalTitle }, result));
+    return Boolean(matchesSelectedRelease(selected, result) ||
+      (media.originalTitle && matchesSelectedRelease({ ...selected, title: media.originalTitle }, result)));
   }
   if (mode !== "season") return false;
   const titleCandidates = [media.title, media.originalTitle]
