@@ -81,7 +81,7 @@ function collectLoCVideoFiles(value,inheritedRestricted=false,output=[]){
 }
 function locRights(record,detail){
   const item=detail?.item||{};
-  const values=[record?.rights,record?.rights_statement,record?.rights_advisory,item?.rights,item?.rights_statement,item?.rights_advisory,detail?.rights,detail?.rights_statement,detail?.rights_advisory].map(clean).filter(Boolean);
+  const values=[record?.rights,record?.rights_statement,record?.rights_advisory,item?.rights,item?.rights_statement,item?.rights_advisory,detail?.rights,detail?.rights_statement,detail?.rights_advisory].map(value => clean(value)).filter(Boolean);
   const text=values.join(" ").toLowerCase();
   if(!text||/permission required|copyright restricted|restricted access|rights restricted|unknown rights|copyright status unknown/.test(text))return"";
   if(/public domain|no known restrictions|no known copyright restrictions|no known restrictions on publication/.test(text))return clean(values.find(value=>/public domain|no known restrictions|no known copyright restrictions/i.test(value))||"No known restrictions on publication",180);
