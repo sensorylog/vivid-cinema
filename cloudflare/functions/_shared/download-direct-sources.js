@@ -29,7 +29,7 @@ async function fetchJson(url,timeoutMs=6500){
 function safeFileUrl(value,hosts){
   try{const url=new URL(String(value||"")),ext=url.pathname.match(/\.([a-z0-9]{2,5})$/i)?.[1]?.toLowerCase()||"";
     if(url.protocol!=="https:"||url.username||url.password||(url.port&&url.port!=="443")||!hosts.has(url.hostname.toLowerCase()))return null;
-    if(!VIDEO_EXT.test(url.pathname)||!["mp4","m4v","webm","ogv","mov"].includes(ext))return null;return url;
+    if(!VIDEO_EXT.test(url.pathname)||!["mp4","m4v","webm","ogv","mov","mkv","avi","mpg","mpeg","m2ts"].includes(ext))return null;return url;
   }catch{return null;}
 }
 function qualityFrom(value){const text=String(value||"");if(/\b(?:2160p|4k|uhd)\b/i.test(text))return"4K";if(/\b1080p\b/i.test(text))return"1080p";if(/\b720p\b/i.test(text))return"720p";if(/\b480p\b/i.test(text))return"480p";return"Unspecified";}
