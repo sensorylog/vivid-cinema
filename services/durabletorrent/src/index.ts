@@ -95,12 +95,9 @@ export default {
       return json(apiDescription(env));
     }
 
-    if (
-      url.pathname.startsWith("/api/") &&
-      !["GET", "HEAD", "OPTIONS"].includes(request.method)
-    ) {
+    if (url.pathname.startsWith("/api/")) {
       if (!env.API_TOKEN) {
-        return json({ error: "API_TOKEN must be configured before transfer mutations are enabled" }, 503);
+        return json({ error: "API_TOKEN must be configured before the API is enabled" }, 503);
       }
       if (!authorized(request, env)) return json({ error: "unauthorized" }, 401);
     }
