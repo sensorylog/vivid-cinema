@@ -21,8 +21,6 @@ jobs:
     name: Build and verify fresh Android release APK
     runs-on: ubuntu-22.04
     timeout-minutes: 60
-    # Hosted Linux runners may not expose KVM. Newer Android emulators require
-    # explicit opt-in before using the TCG software CPU fallback.
     env:
       ANDROID_I_WANT_MY_TCG: "yes"
     steps:
@@ -75,9 +73,9 @@ jobs:
           const publicConfig = JSON.parse(fs.readFileSync('init.json', 'utf8'));
           if (!publicConfig.apiKey || !publicConfig.projectId) throw new Error('init.json is missing Firebase apiKey/projectId.');
           if (process.env.FIREBASE_RELEASE_APP_ID) {
-            fs.appendFileSync(process.env.GITHUB_ENV, 'VIVID_FIREBASE_RELEASE_APP_ID=' + process.env.FIREBASE_RELEASE_APP_ID + '\n');
+            fs.appendFileSync(process.env.GITHUB_ENV, 'VIVID_FIREBASE_RELEASE_APP_ID=' + process.env.FIREBASE_RELEASE_APP_ID + '\\n');
           }
-          fs.appendFileSync(process.env.GITHUB_ENV, 'VIVID_FIREBASE_API_KEY=' + publicConfig.apiKey + '\nVIVID_FIREBASE_PROJECT_ID=' + publicConfig.projectId + '\n');
+          fs.appendFileSync(process.env.GITHUB_ENV, 'VIVID_FIREBASE_API_KEY=' + publicConfig.apiKey + '\\nVIVID_FIREBASE_PROJECT_ID=' + publicConfig.projectId + '\\n');
           console.log('Production Firebase registration and project configuration verified; key values withheld.');
           NODE
 
@@ -85,8 +83,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p android-native/keys
-          curl --fail --location --silent --show-error \
-            https://github.com/sensorylog/vivid-cinema/releases/download/v1.0.44/Vivid-Cinema-Debug.keystore \
+          curl --fail --location --silent --show-error \\
+            https://github.com/sensorylog/vivid-cinema/releases/download/v1.0.44/Vivid-Cinema-Debug.keystore \\
             -o android-native/keys/vivid-release.keystore
           test -s android-native/keys/vivid-release.keystore
           {
@@ -100,7 +98,7 @@ jobs:
 
       - name: Run native unit tests and compile instrumentation tests
         run: |
-          gradle -p android-native --no-daemon --console=plain --max-workers=2 \
+          gradle -p android-native --no-daemon --console=plain --max-workers=2 \\
             :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin
 
       - name: Build fresh signed release APK
@@ -118,7 +116,7 @@ jobs:
           "$BUILD_TOOLS/aapt" dump badging "$APK" | grep -F "package: name='com.vividcinema.app' versionCode='110050' versionName='1.0.50'"
           TMP="$(mktemp -d)"
           unzip -q "$APK" -d "$TMP"
-          READELF="$(find "$ANDROID_HOME/ndk/29.0.14206865" \( -type f -o -type l \) -name llvm-readelf -print -quit)"
+          READELF="$(find "$ANDROID_HOME/ndk/29.0.14206865" \\( -type f -o -type l \\) -name llvm-readelf -print -quit)"
           if [ -z "$READELF" ]; then
             echo "::error::NDK llvm-readelf was not found; cannot verify packaged native libraries."
             find "$ANDROID_HOME/ndk/29.0.14206865" -maxdepth 6 -name "llvm-readelf" -print || true
@@ -165,8 +163,7 @@ jobs:
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           disable-animations: true
           script: |
-            APK="android-native/app/build/outputs/apk/release/app-release.apk"
-            adb install "$APK"
+            adb install "$GITHUB_WORKSPACE/android-native/app/build/outputs/apk/release/app-release.apk"
             adb shell am force-stop com.vividcinema.app || true
             adb shell monkey -p com.vividcinema.app 1
             sleep 12
