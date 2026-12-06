@@ -30,6 +30,9 @@ test("title download picker stays on the title page and reuses the native Window
   assert.match(browserProvider, /bridgeRequest\("health"/);
   assert.match(browserProvider, /torrent\.addWebSeed/);
   assert.match(browserProvider, /safeWebSeed/);
+  assert.match(browserProvider, /saveSeasonPackZip/);
+  assert.match(browserProvider, /ZipPassThrough/);
+  assert.doesNotMatch(browserProvider, /showDirectoryPicker|showSaveFilePicker/);
   assert.match(browserProvider, /hybrid-bridge/);
   assert.match(browserProvider, /uploadLimit: 0/);
   assert.match(browserProvider, /navigator\.storage\.getDirectory/);
