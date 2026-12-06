@@ -9,7 +9,8 @@ import archiver from "archiver";
 const PORT = Number(process.env.PORT || 8787);
 const TOKEN = String(process.env.VIVID_DOWNLOAD_BRIDGE_TOKEN || "");
 const MAX_BODY = 20_000;
-const MAX_JOBS = Math.max(1, Math.min(8, Number(process.env.MAX_TORRENT_JOBS || 4)));
+const MAX_JOBS = Math.max(1, Math.min(8, Number(process.env.MAX_TORRENT_JOBS) || 4));
+const MAX_SELECTED_BYTES = Math.max(1, Number(process.env.MAX_SELECTED_BYTES) || 50 * 1024 * 1024 * 1024);
 const IDLE_TTL = 20 * 60_000;
 const VIDEO = /\.(?:mp4|m4v|mkv|webm|mov|ogv|avi|ts|m2ts|mpg|mpeg|flv|3gp)$/i;
 const TRUSTED_TRACKERS = [
@@ -60,6 +61,13 @@ async function readBody(req) {
   }
   return JSON.parse(raw || "{}");
 }
+function hasSafeTorrentPaths(torrent) {
+  return torrent.files.every(file => {
+    const value = String(file.path || file.name || "");
+    if (!value || value.startsWith("/") || value.startsWith("\\\\") || /^[a-z]:/i.test(value)) return false;
+    return value.split(/[\\\\/]+/).every(part => part && part !== "." && part !== ".." && !part.includes("\\0"));
+  });
+}
 function videoFiles(torrent) {
   return torrent.files.map((file, index) => ({
     index, name: safeName(file.name, "video-" + index),
@@ -90,6 +98,7 @@ async function getTorrent(magnet) {
   torrents.set(hash, entry);
   try {
     await entry.readyPromise;
+    if (!hasSafeTorrentPaths(torrent)) throw new Error("Torrent contains an unsafe file path.");
     return entry;
   } catch (error) {
     torrents.delete(hash);
@@ -160,6 +169,8 @@ async function handle(req, res) {
     if (!selected.length || selected.length !== indexes.length || selected.length > 150) {
       return send(res, 400, { error: "The selected media files are invalid." });
     }
+    const selectedBytes = selected.reduce((sum, file) => sum + file.length, 0);
+    if (selectedBytes > MAX_SELECTED_BYTES) return send(res, 413, { error: "The selected download exceeds the bridge size limit." });
     if (selected.length === 1) return streamOne(req, res, entry, entry.torrent.files[selected[0].index], body.filename || selected[0].name);
     return streamZip(req, res, entry, selected, body.filename || body.title || "Vivid-Cinema-season");
   } catch (error) {
