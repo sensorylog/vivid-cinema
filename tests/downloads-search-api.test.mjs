@@ -33,7 +33,8 @@ test("movie search aggregates Torrentio, YTS, The Pirate Bay and TorrentsCSV", a
       name: "Torrentio 1080p",
       title: "The Matrix 1999 1080p WEB-DL 👤 120 💾 2.1 GB",
       infoHash: hash("a"),
-      fileIdx: 0
+      fileIdx: 0,
+      webSeeds: ["https://seed.example/media/", "http://insecure.example/media/", "https://127.0.0.1/private"]
     }] });
     if (url.includes("yts.mx")) return response({ data: { movie: {
       title: "The Matrix", year: 1999,
@@ -51,7 +52,11 @@ test("movie search aggregates Torrentio, YTS, The Pirate Bay and TorrentsCSV", a
     assert.equal(result.status, 200);
     const payload = await result.json();
     assert.equal(payload.releases.length, 4);
-    assert.ok(payload.releases.every(item => item.transport === "webtorrent-webrtc"));
+    assert.ok(payload.releases.every(item => item.transport === "auto"));
+    assert.ok(payload.releases.find(item => item.provider === "Torrentio").transportCandidates.includes("http-web-seed"));
+    assert.deepEqual(payload.releases.find(item => item.provider === "Torrentio").webSeeds, ["https://seed.example/media/"]);
+    assert.equal(payload.releases.find(item => item.provider === "Torrentio").fileIdx, 0);
+    assert.equal(payload.releases.find(item => item.provider === "YTS").fileIdx, null);
     assert.ok(payload.releases.every(item => item.magnet.startsWith("magnet:?xt=urn:btih:")));
     assert.ok(payload.releases.every(item => item.magnet.includes("tracker.openwebtorrent.com")));
     assert.deepEqual(payload.providers.filter(item => item.ok).map(item => item.name).sort(), ["The Pirate Bay", "Torrentio", "TorrentsCSV", "YTS"]);
@@ -118,7 +123,8 @@ test("anime search resolves Nyaa torrent metadata into a browser magnet", async 
   const { createHash, webcrypto } = await import("node:crypto");
   if (!globalThis.crypto?.subtle) globalThis.crypto = webcrypto;
   const info = "d4:name4:test12:piece lengthi16384e6:pieces20:12345678901234567890e";
-  const torrentBytes = new TextEncoder().encode("d4:info" + info + "e");
+  const webSeed = "https://seed.example/anime/";
+  const torrentBytes = new TextEncoder().encode("d4:info" + info + "8:url-list" + webSeed.length + ":" + webSeed + "e");
   const expectedHash = createHash("sha1").update(info).digest("hex");
   globalThis.fetch = async input => {
     const url = String(input);
@@ -141,6 +147,7 @@ test("anime search resolves Nyaa torrent metadata into a browser magnet", async 
     assert.equal(payload.releases.length, 1);
     assert.equal(payload.releases[0].provider, "Nyaa");
     assert.ok(payload.releases[0].magnet.includes("btih:" + expectedHash));
+    assert.deepEqual(payload.releases[0].webSeeds, [webSeed]);
   } finally {
     globalThis.fetch = originalFetch;
   }

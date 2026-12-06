@@ -24,7 +24,7 @@ function hasSafeTorrentPaths(files) {
   return files.every(file => {
     const path = String(file.path || file.name || "");
     if (!path || path.startsWith("/") || path.startsWith("\\") || /^[a-z]:/i.test(path)) return false;
-    return path.split(/[\\\\/]+/).every(part => part && part !== "." && part !== ".." && !part.includes("\\0"));
+    return path.split(/[\\\\/]+/).every(part => part && part !== "." && part !== ".." && !part.includes("\0"));
   });
 }
 function isVideo(file) {
@@ -47,7 +47,7 @@ async function getWebTorrent() {
     clientPromise = import(WEBTORRENT_URL).then(module => {
       const WebTorrent = module.default || module.WebTorrent || module;
       if (typeof WebTorrent !== "function" || WebTorrent.WEBRTC_SUPPORT !== true) {
-        throw new Error("This browser does not support WebRTC torrent transfers. Try Vivid for Windows or Android.");
+        throw new Error("This browser can't start this download. Try a different browser.");
       }
       return WebTorrent;
     }).catch(error => {
@@ -70,32 +70,276 @@ async function getFsaChunkStore() {
   }
   return fsaStorePromise;
 }
-function requestDestination(media) {
-  const isSeason = media?.season != null && media?.episode == null;
-  // This call must happen synchronously from the release button's click handler
-  // so browsers can grant the native file-system permission.
-  if (isSeason) {
-    if (typeof window.showDirectoryPicker !== "function") {
-      throw new Error("This browser cannot choose a download folder. Use Chrome or Edge on a device with folder access, or download episodes individually.");
-    }
-    return window.showDirectoryPicker({ mode: "readwrite", id: "vivid-cinema-downloads" })
-      .then(handle => ({ kind: "directory", handle }));
+async function requestDestination() {
+  // Keep torrent data in the browser's private origin storage. The finished
+  // File is then handed to the browser download manager using its default
+  // Downloads destination; no folder picker or storage permission is needed.
+  if (typeof navigator.storage?.getDirectory === "function") {
+    try {
+      const handle = await navigator.storage.getDirectory();
+      try { await navigator.storage.persist?.(); } catch {}
+      return { kind: "opfs", handle };
+    } catch {}
   }
-  if (typeof window.showDirectoryPicker === "function") {
-    return window.showDirectoryPicker({ mode: "readwrite", id: "vivid-cinema-downloads" })
-      .then(handle => ({ kind: "directory", handle }));
-  }
-  if (typeof window.showSaveFilePicker === "function") {
-    const episodeLabel = media?.episode == null ? "" :
-      " S" + String(media.season).padStart(2, "0") + "E" + String(media.episode).padStart(2, "0");
-    return window.showSaveFilePicker({
-      suggestedName: safeFilename(String(media?.title || "Vivid Cinema") + episodeLabel),
-      types: [{ description: "Video file", accept: { "video/*": [".mkv", ".mp4", ".webm", ".mov"] } }]
-    }).then(handle => ({ kind: "file", handle }));
-  }
-  return Promise.resolve({ kind: "blob" });
+  return { kind: "blob" };
 }
-function waitForTorrent(client, magnet, options, signal, onProgress, media, destination, selectedFileIndex, releaseTitle) {
+async function getStoredFile(rootDir, storeName, relativePath) {
+  const parts = String(relativePath || "").split(/[\\/]+/).filter(Boolean);
+  if (!parts.length || parts.some(part => part === "." || part === "..")) {
+    throw new Error("The selected file could not be prepared.");
+  }
+  let directory = await rootDir.getDirectoryHandle(storeName);
+  for (const part of parts.slice(0, -1)) directory = await directory.getDirectoryHandle(part);
+  const handle = await directory.getFileHandle(parts.at(-1));
+  return handle.getFile();
+}
+function sendToBrowserDownloads(file) {
+  const url = URL.createObjectURL(file);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = safeFilename(file.name, file.name.match(/\.[a-z0-9]{2,5}$/i)?.[0] || ".mkv");
+  anchor.hidden = true;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60 * 60_000);
+}
+let fflatePromise;
+async function getFflate() {
+  if (!fflatePromise) fflatePromise = import("https://esm.sh/fflate@0.8.2?bundle");
+  return fflatePromise;
+}
+async function saveSeasonPackZip(destination, storeName, selectedFiles, media, totalBytes, onProgress, signal) {
+  if (destination.kind !== "opfs" && totalBytes > 512 * 1024 * 1024) {
+    throw new Error("This season pack is too large for this browser to save. Download episodes individually.");
+  }
+  const { Zip, ZipPassThrough } = await getFflate();
+  const filename = safeFilename(String(media?.title || "Vivid Cinema") + " Season " + media?.season, ".zip");
+  const folder = destination.kind === "opfs"
+    ? await destination.handle.getDirectoryHandle("vivid-downloads", { create: true })
+    : null;
+  const outputHandle = folder
+    ? await folder.getFileHandle(filename + "-" + Date.now(), { create: true })
+    : null;
+  const writable = outputHandle ? await outputHandle.createWritable() : null;
+  const chunks = [];
+  let writeChain = Promise.resolve();
+  let resolveFinished, rejectFinished;
+  const finished = new Promise((resolve, reject) => { resolveFinished = resolve; rejectFinished = reject; });
+  let written = 0;
+  const zip = new Zip((error, data, final) => {
+    if (error) { rejectFinished(error); return; }
+    if (!writable) chunks.push(data);
+    else {
+      writeChain = writeChain.then(() => writable.write(data)).then(() => {
+        written += data.byteLength;
+        onProgress({ percent: totalBytes ? Math.min(99, written / totalBytes * 100) : 0, downloadedBytes: written, totalBytes, status: "packing" });
+      }).catch(rejectFinished);
+    }
+    if (final) {
+      if (writable) writeChain.then(resolveFinished, rejectFinished);
+      else resolveFinished();
+    }
+  });
+  try {
+    for (let index = 0; index < selectedFiles.length; index++) {
+      if (signal?.aborted) throw new DOMException("Download cancelled.", "AbortError");
+      const item = selectedFiles[index];
+      const storedFile = destination.kind === "opfs"
+        ? await getStoredFile(destination.handle, storeName, item.path || item.name)
+        : await item.blob();
+      const entryName = String(index + 1).padStart(2, "0") + " - " + safeFilename(item.name, ".mkv");
+      const entry = new ZipPassThrough(entryName);
+      zip.add(entry);
+      const reader = storedFile.stream().getReader();
+      while (true) {
+        if (signal?.aborted) throw new DOMException("Download cancelled.", "AbortError");
+        const { done, value } = await reader.read();
+        if (done) break;
+        entry.push(value, false);
+      }
+      entry.push(new Uint8Array(0), true);
+    }
+    zip.end();
+    await finished;
+    await writeChain;
+    let zipFile;
+    if (outputHandle) {
+      await writable.close();
+      const storedZip = await outputHandle.getFile();
+      zipFile = new File([storedZip], filename, { type: "application/zip" });
+      setTimeout(async () => {
+        try { await folder.removeEntry(outputHandle.name); } catch {}
+      }, 60 * 60_000);
+    } else {
+      zipFile = new File(chunks, filename, { type: "application/zip" });
+    }
+    sendToBrowserDownloads(zipFile);
+    onProgress({ percent: 100, downloadedBytes: totalBytes, totalBytes, status: "complete" });
+    return { files: selectedFiles.length, bytes: totalBytes, transport: "webtorrent-season-zip" };
+  } catch (error) {
+    try { await writable?.abort(); } catch {}
+    if (folder && outputHandle) {
+      try { await folder.removeEntry(outputHandle.name); } catch {}
+    }
+    throw error;
+  }
+}
+async function bridgeRequest(action, payload, signal) {
+  let healthTimer = null;
+  let healthController = null;
+  let requestSignal = signal;
+  if (action === "health") {
+    healthController = new AbortController();
+    healthTimer = setTimeout(() => healthController.abort(), 4000);
+    if (signal?.aborted) healthController.abort();
+    else signal?.addEventListener("abort", () => healthController.abort(), { once: true });
+    requestSignal = healthController.signal;
+  }
+  let response;
+  try {
+    response = await fetch("/api/downloads/bridge", action === "health" ? {
+      method: "GET", cache: "no-store", signal: requestSignal
+    } : {
+      method: "POST", headers: { "Content-Type": "application/json", Accept: action === "inspect" ? "application/json" : "*/*" },
+      cache: "no-store", signal: requestSignal, body: JSON.stringify({ ...payload, action })
+    });
+  } finally {
+    if (healthTimer) clearTimeout(healthTimer);
+  }
+  if (action === "health") return response.ok ? response.json() : { available: false };
+  if (!response.ok) {
+    let message = "The enhanced download source is unavailable.";
+    try { message = (await response.json())?.error || message; } catch {}
+    throw new Error(message);
+  }
+  return response;
+}
+function bridgeVideoFiles(files) {
+  return (Array.isArray(files) ? files : []).filter(file => isVideo(file));
+}
+function selectBridgeFiles(files, media, release) {
+  const videos = bridgeVideoFiles(files);
+  const mode = media?.season != null && media?.episode == null ? "season" : media?.episode != null ? "episode" : "movie";
+  if (mode === "season") return videos;
+  const hasFileIndex = release?.fileIdx !== null && release?.fileIdx !== undefined && release?.fileIdx !== "";
+  const index = hasFileIndex ? Number(release.fileIdx) : -1;
+  if (Number.isInteger(index) && index >= 0) {
+    const match = videos.find(file => Number(file.index) === index);
+    if (match) return [match];
+  }
+  if (mode === "episode") {
+    const season = Number(media.season), episode = Number(media.episode);
+    const marker = new RegExp("(?:\\bS0?" + season + "E0?" + episode + "\\b|\\b" + season + "x0?" + episode + "\\b|\\bseason[ ._-]*0?" + season + "[ ._-]*episode[ ._-]*0?" + episode + "\\b)", "i");
+    const match = videos.find(file => marker.test(file.name) || marker.test(file.path));
+    if (match) return [match];
+    if (media?.isAnime && (season <= 1 || new RegExp("\\bS0?" + season + "\\b", "i").test(String(release?.title || "")))) {
+      const animeMarker = new RegExp("(?:^|[ ._-])0?" + episode + "(?:[ ._-]|$)|\\b(?:episode|ep)[ ._-]*0?" + episode + "\\b", "i");
+      const animeMatch = videos.find(file => animeMarker.test(file.name));
+      if (animeMatch) return [animeMatch];
+    }
+    return [];
+  }
+  const largest = [...videos].sort((a, b) => Number(b.length || 0) - Number(a.length || 0))[0];
+  return largest ? [largest] : [];
+}
+async function saveBridgeResponse(response, destination, media, selected, onProgress, signal) {
+  const total = Number(response.headers.get("Content-Length")) || selected.reduce((sum, file) => sum + Number(file.length || 0), 0);
+  const extension = selected.length > 1 ? ".zip" : (selected[0]?.name.match(/\.[a-z0-9]{2,5}$/i)?.[0] || ".mkv");
+  const base = selected.length > 1
+    ? String(media?.title || "Vivid Cinema") + " Season " + media.season
+    : String(media?.title || selected[0]?.name || "Vivid Cinema");
+  const filename = safeFilename(base, extension);
+  let fileHandle = null;
+  let writable = null;
+  let blobParts = [];
+  let received = 0;
+  try {
+    if (destination.kind === "opfs") {
+      const folder = await destination.handle.getDirectoryHandle("vivid-downloads", { create: true });
+      fileHandle = await folder.getFileHandle(filename.replace(/[^a-z0-9._ -]/gi, "_") + "-" + Date.now(), { create: true });
+      writable = await fileHandle.createWritable();
+    } else if (total > 512 * 1024 * 1024) {
+      throw new Error("This browser cannot safely save a download of this size.");
+    }
+    if (!response.body) throw new Error("The download stream could not be opened.");
+    const reader = response.body.getReader();
+    while (true) {
+      if (signal?.aborted) throw new DOMException("Download cancelled.", "AbortError");
+      const { done, value } = await reader.read();
+      if (done) break;
+      received += value.byteLength;
+      if (writable) await writable.write(value);
+      else blobParts.push(value);
+      onProgress({ percent: total ? Math.min(99, received / total * 100) : 0, downloadedBytes: received, totalBytes: total, speed: 0, status: "downloading" });
+    }
+    if (writable) {
+      await writable.close();
+      writable = null;
+      const stored = await fileHandle.getFile();
+      const named = new File([stored], filename, { type: selected.length > 1 ? "application/zip" : "application/octet-stream" });
+      sendToBrowserDownloads(named);
+      setTimeout(async () => {
+        try {
+          const folder = await destination.handle.getDirectoryHandle("vivid-downloads");
+          await folder.removeEntry(fileHandle.name);
+        } catch {}
+      }, 60 * 60_000);
+    } else {
+      sendToBrowserDownloads(new File(blobParts, filename, { type: selected.length > 1 ? "application/zip" : "application/octet-stream" }));
+      blobParts = [];
+    }
+    onProgress({ percent: 100, downloadedBytes: received, totalBytes: received, status: "complete" });
+    return { files: selected.length, bytes: received, transport: "hybrid-bridge" };
+  } catch (error) {
+    try { await writable?.abort(); } catch {}
+    if (fileHandle && destination.kind === "opfs") {
+      try {
+        const folder = await destination.handle.getDirectoryHandle("vivid-downloads");
+        await folder.removeEntry(fileHandle.name);
+      } catch {}
+    }
+    throw error;
+  }
+}
+async function downloadViaBridge(release, media, destination, onProgress, signal) {
+  const payload = { magnet: release?.magnet, title: release?.title || media?.title || "Vivid Cinema" };
+  const inspected = await bridgeRequest("inspect", payload, signal);
+  const details = await inspected.json();
+  const selected = selectBridgeFiles(details.files, media, release);
+  if (!selected.length) throw new Error("This release doesn't contain the selected video.");
+  const selectedBytes = selected.reduce((sum, file) => sum + Number(file.length || 0), 0);
+  if (destination.kind === "opfs") {
+    const estimate = await navigator.storage.estimate?.();
+    const free = Number(estimate?.quota || 0) - Number(estimate?.usage || 0);
+    if (free > 0 && selectedBytes > free * 0.9) throw new Error("There isn't enough free browser storage for this download. Choose a smaller release.");
+  }
+  onProgress({ percent: 0, downloadedBytes: 0, totalBytes: selectedBytes, status: "connecting" });
+  const response = await bridgeRequest("download", {
+    ...payload,
+    fileIndexes: selected.map(file => file.index),
+    filename: selected.length > 1 ? String(media?.title || "Vivid Cinema") + " Season " + media.season : selected[0].name
+  }, signal);
+  return saveBridgeResponse(response, destination, media, selected, onProgress, signal);
+}
+function safeWebSeed(value) {
+  try {
+    const url = new URL(String(value));
+    if (url.protocol !== "https:" || url.username || url.password || !url.hostname || url.hostname === "localhost" || url.hostname.endsWith(".local") || url.hostname.startsWith("[")) return "";
+    if (/^(?:127\.|10\.|192\.168\.|169\.254\.)/.test(url.hostname) || /^172\.(?:1[6-9]|2\d|3[01])\./.test(url.hostname)) return "";
+    return url.href;
+  } catch { return ""; }
+}
+function webSeedsFor(release) {
+  const values = Array.isArray(release?.webSeeds) ? [...release.webSeeds] : [];
+  let magnetSeeds = new Set();
+  try {
+    const magnet = new URLSearchParams(String(release?.magnet || "").split("?")[1] || "");
+    magnetSeeds = new Set(magnet.getAll("ws").map(safeWebSeed).filter(Boolean));
+  } catch {}
+  return [...new Set(values.map(safeWebSeed).filter(value => value && !magnetSeeds.has(value)))].slice(0, 8);
+}
+function waitForTorrent(client, magnet, options, signal, onProgress, media, destination, selectedFileIndex, releaseTitle, release) {
   return new Promise((resolve, reject) => {
     let settled = false;
     let torrent = null;
@@ -111,9 +355,12 @@ function waitForTorrent(client, magnet, options, signal, onProgress, media, dest
       clearInterval(peerTimer);
       signal?.removeEventListener("abort", onAbort);
       if (torrent) {
-        // Keep completed files only when they were written directly into the
-        // user-selected folder. Clean OPFS/partial stores after export or failure.
-        try { await torrent.destroy({ destroyStore: Boolean(error) || destination.kind !== "directory" }); } catch {}
+        // Preserve successful OPFS files long enough for the browser download
+        // manager to consume their object URLs. Failed transfers are discarded.
+        try { await torrent.destroy({ destroyStore: Boolean(error) }); } catch {}
+      }
+      if (!error && destination.kind === "opfs" && options.storeName) {
+        setTimeout(() => destination.handle.removeEntry(options.storeName, { recursive: true }).catch(() => {}), 60 * 60_000);
       }
       if (error) reject(error);
       else resolve(value);
@@ -133,6 +380,9 @@ function waitForTorrent(client, magnet, options, signal, onProgress, media, dest
         lastActivityAt = Date.now();
         lastDownloaded = Number(torrent.downloaded || 0);
         if (!hasSafeTorrentPaths(torrent.files)) return finish(new Error("This torrent contains an unsafe file path and cannot be saved."));
+        for (const webSeed of webSeedsFor(release)) {
+          try { torrent.addWebSeed(webSeed); } catch (error) { onProgress({ warning: "A web source could not be added." }); }
+        }
         const videos = torrent.files.filter(isVideo);
         if (!videos.length) return finish(new Error("This torrent does not contain a supported video file."));
         const mode = media?.season != null && media?.episode == null ? "season" : media?.episode != null ? "episode" : "movie";
@@ -166,8 +416,19 @@ function waitForTorrent(client, magnet, options, signal, onProgress, media, dest
           selectedFiles = selected ? [selected] : [];
         }
         if (!selectedFiles.length) return finish(new Error(mode === "episode" ? "This torrent does not identify the selected episode. Choose a release with matching episode filenames." : "The selected release has no matching video file."));
-        if (destination.kind === "blob" && selectedFiles.some(file => Number(file.length || file.size || 0) > 512 * 1024 * 1024)) {
-          return finish(new Error("This browser cannot save a file this large directly. Open Vivid in Chrome or Edge and choose a download folder."));
+        const selectedBytes = selectedFiles.reduce((sum, file) => sum + Number(file.length || file.size || 0), 0);
+        if (destination.kind === "blob" && selectedBytes > 512 * 1024 * 1024) {
+          return finish(new Error(mode === "season"
+            ? "This season pack is too large for this browser to save. Download episodes individually."
+            : "This download is too large for this browser to save safely. Try a smaller version."));
+        }
+        if (destination.kind === "opfs") {
+          const estimate = await navigator.storage.estimate?.();
+          const free = Number(estimate?.quota || 0) - Number(estimate?.usage || 0);
+          const selectedBytes = selectedFiles.reduce((sum, file) => sum + Number(file.length || file.size || 0), 0);
+          if (free > 0 && selectedBytes > free * 0.9) {
+            return finish(new Error("There isn't enough free browser storage for this download. Choose a smaller release."));
+          }
         }
         torrent.files.forEach(file => file.deselect());
         selectedFiles.forEach(file => file.select());
@@ -191,22 +452,17 @@ function waitForTorrent(client, magnet, options, signal, onProgress, media, dest
           completedFiles.add(file);
           if (completedFiles.size !== selectedFiles.length) return;
           try {
-            if (destination.kind === "file") {
-              const writable = await destination.handle.createWritable();
-              await file.stream().pipeTo(writable, signal ? { signal } : undefined);
-            } else if (destination.kind === "blob") {
-              for (const item of selectedFiles) {
-                const blob = await item.blob();
-                const url = URL.createObjectURL(blob);
-                const anchor = document.createElement("a");
-                anchor.href = url;
-                anchor.download = safeFilename(item.name, item.name.match(/\.[a-z0-9]{2,5}$/i)?.[0] || ".mkv");
-                anchor.hidden = true;
-                document.body.appendChild(anchor);
-                anchor.click();
-                anchor.remove();
-                setTimeout(() => URL.revokeObjectURL(url), 60_000);
+            if (destination.kind === "opfs") {
+              if (mode === "season" && selectedFiles.length > 1) {
+                await saveSeasonPackZip(destination, options.storeName, selectedFiles, media, totalBytes, onProgress, signal);
+              } else {
+                const storedFile = await getStoredFile(destination.handle, options.storeName, selectedFiles[0].path || selectedFiles[0].name);
+                sendToBrowserDownloads(storedFile);
               }
+            } else if (mode === "season" && selectedFiles.length > 1) {
+              await saveSeasonPackZip(destination, options.storeName, selectedFiles, media, totalBytes, onProgress, signal);
+            } else {
+              sendToBrowserDownloads(await selectedFiles[0].blob());
             }
             report();
             onProgress({ percent: 100, downloadedBytes: totalBytes, totalBytes, status: "complete" });
@@ -226,8 +482,8 @@ function waitForTorrent(client, magnet, options, signal, onProgress, media, dest
             lastDownloaded = downloaded;
             lastActivityAt = Date.now();
           }
-          if (Date.now() - lastActivityAt > 45_000) {
-            finish(new Error("No browser-compatible peers or web seeds delivered data. Try another release, or use Vivid for Windows or Android for wider BitTorrent peer support."));
+          if (Date.now() - lastActivityAt > 30_000) {
+            finish(new Error("This release isn't available to download right now. Please try another version."));
           }
         }, 2000);
         report();
@@ -270,10 +526,24 @@ export const browserWebTorrentProvider = Object.freeze({
     return Array.isArray(payload?.releases) ? payload.releases : [];
   },
   async start(release, media, { onProgress = () => {}, signal } = {}) {
-    const destination = await requestDestination(media);
+    const destination = await requestDestination();
+    try {
+      const bridge = await bridgeRequest("health", null, signal);
+      if (bridge?.available && Number(bridge.capacity) > 0) {
+        try {
+          return await downloadViaBridge(release, media, destination, onProgress, signal);
+        } catch (error) {
+          if (signal?.aborted) throw error;
+          console.warn("Vivid hybrid download fallback:", error);
+          onProgress({ percent: 0, downloadedBytes: 0, totalBytes: Number(release?.sizeBytes) || 0, status: "connecting" });
+        }
+      }
+    } catch (error) {
+      if (signal?.aborted) throw error;
+    }
     const [WebTorrent, FSAChunkStore] = await Promise.all([
       getWebTorrent(),
-      destination.kind === "directory" ? getFsaChunkStore() : Promise.resolve(null)
+      destination.kind === "opfs" ? getFsaChunkStore() : Promise.resolve(null)
     ]);
     const client = torrentClient || (torrentClient = new WebTorrent({
       maxConns: 35,
@@ -282,14 +552,15 @@ export const browserWebTorrentProvider = Object.freeze({
       lsd: false,
     }));
     const magnet = makeMagnetTrackers(release?.magnet);
-    const outputFolderName = safeFilename(release?.title || media?.title || "Vivid Cinema", "");
+    const outputFolderName = (safeFilename(release?.title || media?.title || "Vivid Cinema", "") + "-" + String(release?.infoHash || release?.infohash || Date.now()).slice(0, 10)).slice(0, 110);
     onProgress({ percent: 0, downloadedBytes: 0, totalBytes: Number(release?.sizeBytes) || 0, peers: 0, status: "connecting" });
     const options = {
       announce: TRACKERS,
       deselect: true,
       strategy: "sequential",
       destroyStoreOnDestroy: false,
-      ...(destination.kind === "directory" ? {
+      ...(destination.kind === "opfs" ? {
+        storeName: outputFolderName,
         store: (chunkLength, storeOpts) => FSAChunkStore(chunkLength, {
           ...storeOpts,
           name: outputFolderName,
@@ -297,7 +568,7 @@ export const browserWebTorrentProvider = Object.freeze({
         })
       } : {})
     };
-    return waitForTorrent(client, magnet, options, signal, onProgress, media, destination, release?.fileIdx, release?.title);
+    return waitForTorrent(client, magnet, options, signal, onProgress, media, destination, release?.fileIdx, release?.title, release);
   }
 });
 
