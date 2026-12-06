@@ -358,12 +358,12 @@ async function saveBridgeResponse(response, destination, media, selected, onProg
       else blobParts.push(value);
       onProgress({ percent: total ? Math.min(99, received / total * 100) : 0, downloadedBytes: received, totalBytes: total, speed: 0, status: "downloading" });
     }
-    if (total && received !== total) throw new Error("The download ended before the selected file was complete.");
+    if (total && !isZip && received !== total) throw new Error("The download ended before the selected file was complete.");
     if (writable) {
       await writable.close();
       writable = null;
       const stored = await fileHandle.getFile();
-      const named = new File([stored], filename, { type: "application/octet-stream" });
+      const named = new File([stored], filename, { type: isZip ? "application/zip" : "application/octet-stream" });
       sendToBrowserDownloads(named);
       setTimeout(async () => {
         try {
@@ -372,7 +372,7 @@ async function saveBridgeResponse(response, destination, media, selected, onProg
         } catch {}
       }, 60 * 60_000);
     } else {
-      sendToBrowserDownloads(new File(blobParts, filename, { type: "application/octet-stream" }));
+      sendToBrowserDownloads(new File(blobParts, filename, { type: isZip ? "application/zip" : "application/octet-stream" }));
       blobParts = [];
     }
     onProgress({ percent: 100, downloadedBytes: received, totalBytes: received, status: "complete" });
