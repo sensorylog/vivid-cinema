@@ -504,11 +504,7 @@ async function runTitleDownloadSearch(mode, season = null, episode = null) {
         : "No matching releases were found. Try another quality or search again later.";
       return;
     }
-    const sourceDiagnostics = getBrowserDownloadProvider()?.lastSearchDiagnostics || [];
-    const sourceHealth = sourceDiagnostics.length
-      ? " · " + sourceDiagnostics.filter(source => source.ok).length + "/" + sourceDiagnostics.length + " sources online"
-      : "";
-    status.textContent = releases.length + " releases found" + sourceHealth + ". Choose a quality.";
+    status.textContent = releases.length + " versions found. Choose a quality.";
     releases.forEach(release => {
       const card = document.createElement("article");
       card.className = "vivid-download-release";
@@ -526,10 +522,7 @@ async function runTitleDownloadSearch(mode, season = null, episode = null) {
       const quality = release.quality || parseReleaseQuality(release.title);
       meta.textContent = [
         quality,
-        release.provider || "Torrent source",
-        release.size || (release.sizeBytes ? formatDownloadBytes(release.sizeBytes) : ""),
-        Number.isFinite(Number(release.seeds)) ? Number(release.seeds) + " reported seeds" : "",
-        Number.isFinite(Number(release.peers)) ? Number(release.peers) + " reported peers" : ""
+        release.size || (release.sizeBytes ? formatDownloadBytes(release.sizeBytes) : "")
       ].filter(Boolean).join(" · ");
       card.append(heading, meta, progress, progressText);
       const nativeEngine = window.vividDownloads?.available && typeof window.vividDownloads.start === "function";
@@ -559,7 +552,7 @@ async function runTitleDownloadSearch(mode, season = null, episode = null) {
             if (nativeEngine) {
               const job = await window.vividDownloads.start(release, downloadMedia);
               if (job?.id) activeTitleDownloadIds.add(String(job.id));
-              status.textContent = "Download started using Vivid's native torrent engine.";
+              status.textContent = "Your download has started.";
               button.textContent = "Download started";
               button.disabled = true;
               return;
@@ -569,7 +562,7 @@ async function runTitleDownloadSearch(mode, season = null, episode = null) {
               titleDownloadAbortController?.abort();
               titleDownloadAbortController = new AbortController();
               const signal = titleDownloadAbortController.signal;
-              button.textContent = "Connecting to peers…";
+              button.textContent = "Starting download…";
               cancel.hidden = false;
               progress.hidden = false;
               progressText.hidden = false;
@@ -579,8 +572,8 @@ async function runTitleDownloadSearch(mode, season = null, episode = null) {
                   if (snapshot?.warning) return;
                   if (snapshot?.status === "connecting") {
                     progress.value = 0;
-                    progressText.textContent = "Waiting for WebRTC peers…";
-                    status.textContent = "Connecting to browser-compatible peers…";
+                    progressText.textContent = "Getting your download ready…";
+                    status.textContent = "Starting your download…";
                     return;
                   }
                   const percent = Math.round(Number(snapshot?.percent) || 0);
@@ -591,20 +584,20 @@ async function runTitleDownloadSearch(mode, season = null, episode = null) {
                     return;
                   }
                   const speed = Number(snapshot?.speed) > 0 ? " · " + formatDownloadBytes(snapshot.speed) + "/s" : "";
-                  const peers = Number(snapshot?.peers) || 0;
-                  progressText.textContent = percent + "% · " + peers + " peers" + speed;
+                  progressText.textContent = percent + "%" + speed;
                   status.textContent = "Downloading your release…";
                 }
               });
               cancel.hidden = true;
-              status.textContent = "Download saved to your selected device location.";
+              status.textContent = "Your download was sent to Downloads.";
             }
             button.textContent = "Download complete";
             cancel.hidden = true;
           } catch (error) {
+            console.warn("Vivid browser download failed:", error);
             status.textContent = error?.name === "AbortError"
               ? "Download cancelled."
-              : String(error?.message || "Could not start this download.");
+              : String(error?.message || "This version couldn't be downloaded. Please try another one.");
             button.disabled = false;
             button.textContent = "Try again";
             cancel.hidden = true;
