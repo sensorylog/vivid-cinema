@@ -81,7 +81,7 @@ test("DurableTorrent bridge creates a protected async task and proxies its lifec
   globalThis.fetch = async (url, init = {}) => {
     const parsed = new URL(url);
     calls.push({ url: parsed.href, method: init.method || "GET", headers: init.headers || {}, body: init.body });
-    if (parsed.pathname === "/health") return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    if (parsed.pathname === "/health") return new Response(JSON.stringify({ ok: true, apiReady: true }), { status: 200 });
     assert.equal(new Headers(init.headers).get("Authorization"), "Bearer durable-secret");
     if (parsed.pathname === "/api/magnets/inspect") {
       return new Response(JSON.stringify({ files: [{ index: 0, name: "movie.mp4", path: "movie.mp4", length: 11 }] }), { status: 200 });
