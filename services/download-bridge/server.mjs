@@ -180,9 +180,10 @@ function streamZip(req, res, entry, files, title) {
   });
   const zip = archiver("zip", { zlib: { level: 0 } });
   entry.activeStreams += 1;
+  activeStreams += 1;
   let idleTimer = setTimeout(() => zip.destroy(new Error("Torrent source stopped delivering data.")), 45_000);
   let released = false;
-  const release = () => { if (!released) { released = true; clearTimeout(idleTimer); entry.activeStreams = Math.max(0, entry.activeStreams - 1); entry.lastUsed = Date.now(); } };
+  const release = () => { if (!released) { released = true; clearTimeout(idleTimer); entry.activeStreams = Math.max(0, entry.activeStreams - 1); activeStreams = Math.max(0, activeStreams - 1); entry.lastUsed = Date.now(); } };
   const stop = () => { if (!zip.destroyed) zip.destroy(); release(); };
   zip.once("end", release);
   zip.once("close", release);
