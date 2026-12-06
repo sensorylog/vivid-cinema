@@ -144,6 +144,7 @@ test("anime search resolves Nyaa torrent metadata into a browser magnet", async 
     assert.equal(payload.releases.length, 1);
     assert.equal(payload.releases[0].provider, "Nyaa");
     assert.ok(payload.releases[0].magnet.includes("btih:" + expectedHash));
+    assert.deepEqual(payload.releases[0].webSeeds, [webSeed]);
   } finally {
     globalThis.fetch = originalFetch;
   }
