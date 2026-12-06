@@ -294,26 +294,38 @@ async function searchTorrentsCsv(query) {
     size: item.size_bytes || item.size
   }, "TorrentsCSV")).filter(Boolean);
 }
-function bencodeInfoBytes(bytes) {
+function bencodeTorrentMetadata(bytes) {
   let offset = 0;
-  const parse = () => {
+  const parse = (depth = 0) => {
+    if (depth > 64 || offset >= bytes.length) throw new Error("Invalid torrent metadata.");
     const start = offset;
     const token = bytes[offset++];
-    if (token === 100 || token === 108) {
-      const dictionary = token === 100;
+    if (token === 100) {
+      const value = {};
       let info = null;
       while (offset < bytes.length && bytes[offset] !== 101) {
-        const key = parse();
-        const value = parse();
-        if (dictionary && key?.value === "info") info = bytes.slice(value.start, value.end);
+        const key = parse(depth + 1);
+        if (typeof key.value !== "string") throw new Error("Invalid torrent dictionary key.");
+        const child = parse(depth + 1);
+        value[key.value] = child.value;
+        if (key.value === "info") info = bytes.slice(child.start, child.end);
       }
       if (bytes[offset++] !== 101) throw new Error("Invalid torrent metadata.");
-      return { value: dictionary ? "dictionary" : "list", start, end: offset, info };
+      return { value, start, end: offset, info };
+    }
+    if (token === 108) {
+      const value = [];
+      while (offset < bytes.length && bytes[offset] !== 101) value.push(parse(depth + 1).value);
+      if (bytes[offset++] !== 101) throw new Error("Invalid torrent metadata.");
+      return { value, start, end: offset };
     }
     if (token === 105) {
       const end = bytes.indexOf(101, offset);
       if (end < 0) throw new Error("Invalid torrent metadata.");
-      const value = Number(new TextDecoder().decode(bytes.slice(offset, end)));
+      const raw = new TextDecoder().decode(bytes.slice(offset, end));
+      if (!/^-?\\d+$/.test(raw)) throw new Error("Invalid torrent integer.");
+      const value = Number(raw);
+      if (!Number.isSafeInteger(value)) throw new Error("Invalid torrent integer.");
       offset = end + 1;
       return { value, start, end: offset };
     }
@@ -329,31 +341,33 @@ function bencodeInfoBytes(bytes) {
     throw new Error("Invalid torrent metadata.");
   };
   const root = parse();
-  if (!root.info?.length) throw new Error("Torrent metadata has no info dictionary.");
-  return root.info;
+  if (offset !== bytes.length || !root.info?.length) throw new Error("Torrent metadata has no valid info dictionary.");
+  const webSeeds = [root.value["url-list"], root.value.httpseeds]
+    .flatMap(value => Array.isArray(value) ? value : value ? [value] : [])
+    .filter(value => typeof value === "string");
+  return { info: root.info, webSeeds };
 }
 async function fetchNyaaMagnet(url, title) {
   const parsed = new URL(url, "https://nyaa.si");
-  if (parsed.origin !== "https://nyaa.si") return "";
+  if (parsed.origin !== "https://nyaa.si") return { magnet: "", webSeeds: [] };
   let torrentUrl = parsed.href;
   const viewId = parsed.pathname.match(/^\/view\/(\d+)\/?$/)?.[1];
   if (viewId) torrentUrl = parsed.origin + "/download/" + viewId + ".torrent";
-  if (!parsed.pathname.startsWith("/download/") && !viewId) return "";
+  if (!parsed.pathname.startsWith("/download/") && !viewId) return { magnet: "", webSeeds: [] };
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 7000);
   try {
     const response = await fetch(torrentUrl, { signal: controller.signal, headers: { "User-Agent": "VividCinema/1.0" } });
-    if (!response.ok) return "";
-    if (response.url && new URL(response.url).origin !== "https://nyaa.si") return "";
+    if (!response.ok) return { magnet: "", webSeeds: [] };
+    if (response.url && new URL(response.url).origin !== "https://nyaa.si") return { magnet: "", webSeeds: [] };
     const buffer = await response.arrayBuffer();
-    if (buffer.byteLength < 64 || buffer.byteLength > 2_500_000) return "";
-    const info = bencodeInfoBytes(new Uint8Array(buffer));
-    if (!info) return "";
-    const digest = await crypto.subtle.digest("SHA-1", info);
+    if (buffer.byteLength < 64 || buffer.byteLength > 2_500_000) return { magnet: "", webSeeds: [] };
+    const metadata = bencodeTorrentMetadata(new Uint8Array(buffer));
+    const digest = await crypto.subtle.digest("SHA-1", metadata.info);
     const hash = [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
-    return magnetFor(hash, title);
+    return { magnet: magnetFor(hash, title), webSeeds: metadata.webSeeds };
   } catch {
-    return "";
+    return { magnet: "", webSeeds: [] };
   } finally {
     clearTimeout(timer);
   }
@@ -389,8 +403,10 @@ async function searchNyaa(request, query) {
     const seeds = Number((/<nyaa:seeders>(\d+)<\/nyaa:seeders>/i.exec(item) || [])[1] || 0);
     const peers = Number((/<nyaa:leechers>(\d+)<\/nyaa:leechers>/i.exec(item) || [])[1] || 0);
     const infoHash = cleanText((/<nyaa:infoHash>([^<]+)<\/nyaa:infoHash>/i.exec(item) || [])[1], 64);
-    const magnet = validHash(infoHash) ? magnetFor(infoHash, title) : (link ? await fetchNyaaMagnet(link, title) : "");
-    return normalizeTorrent({ title, magnet, seeds, peers }, "Nyaa");
+    const metadata = validHash(infoHash)
+      ? { magnet: magnetFor(infoHash, title), webSeeds: [] }
+      : (link ? await fetchNyaaMagnet(link, title) : { magnet: "", webSeeds: [] });
+    return normalizeTorrent({ title, magnet: metadata.magnet, webSeeds: metadata.webSeeds, seeds, peers }, "Nyaa");
   }));
   return torrents.filter(Boolean);
 }
