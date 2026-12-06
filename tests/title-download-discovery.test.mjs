@@ -31,9 +31,10 @@ test("quality is parsed from the release title", () => {
   assert.equal(parseReleaseQuality("Example.Series.S01E02.1080p"), "1080p");
   assert.equal(parseReleaseQuality("Example release"), "Unspecified");
 });
-test("browser compatibility requires a magnet and the WebTorrent WebRTC transport", () => {
+test("browser compatibility accepts automatic and legacy WebRTC transport labels", () => {
   const source = { transport: "webtorrent-webrtc", magnet: "magnet:?xt=urn:btih:abc" };
   assert.equal(isBrowserCompatibleTorrent(source), true);
+  assert.equal(isBrowserCompatibleTorrent({ ...source, transport: "auto" }), true);
   assert.equal(isBrowserCompatibleTorrent({ ...source, transport: "tcp-udp" }), false);
   assert.equal(isBrowserCompatibleTorrent({ ...source, magnet: "https://example.test/file" }), false);
   assert.equal(isBrowserCompatibleTorrent({ transport: "webtorrent-webrtc", magnet: "" }), false);
@@ -43,7 +44,7 @@ test("missing browser engine fails clearly", async () => {
 });
 test("provider results are normalized and mismatched releases are filtered", async () => {
   const provider = { search: async () => [
-    { id: "ok", title: "The Matrix 1999 1080p", transport: "webtorrent-webrtc", magnet: "magnet:?xt=urn:btih:abc", seeds: 4, sizeBytes: 1000 },
+    { id: "ok", title: "The Matrix 1999 1080p", transport: "auto", magnet: "magnet:?xt=urn:btih:abc", seeds: 4, sizeBytes: 1000 },
     { id: "wrong-title", title: "The Matrix Reloaded 2003 4K", transport: "webtorrent-webrtc", magnet: "magnet:?xt=urn:btih:def" },
     { id: "unsupported", title: "The Matrix 1999 4K", transport: "tcp-udp", magnet: "magnet:?xt=urn:btih:ghi" }
   ] };

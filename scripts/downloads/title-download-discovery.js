@@ -89,10 +89,10 @@ export function parseReleaseQuality(value) {
   return QUALITY_PATTERNS.find(([, pattern]) => pattern.test(title))?.[0] || "Unspecified";
 }
 
-/** Browser BitTorrent runs over WebRTC; no preflight peer-count claim is possible. */
+/** Accept the API's automatic transport label as well as its legacy browser label. */
 export function isBrowserCompatibleTorrent(source) {
   return Boolean(source &&
-    source.transport === "webtorrent-webrtc" &&
+    ["auto", "webtorrent-webrtc"].includes(source.transport) &&
     typeof source.magnet === "string" &&
     /^magnet:\?/i.test(source.magnet));
 }
