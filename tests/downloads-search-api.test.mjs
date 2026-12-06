@@ -121,7 +121,8 @@ test("anime search resolves Nyaa torrent metadata into a browser magnet", async 
   const { createHash, webcrypto } = await import("node:crypto");
   if (!globalThis.crypto?.subtle) globalThis.crypto = webcrypto;
   const info = "d4:name4:test12:piece lengthi16384e6:pieces20:12345678901234567890e";
-  const torrentBytes = new TextEncoder().encode("d4:info" + info + "e");
+  const webSeed = "https://seed.example/anime/";
+  const torrentBytes = new TextEncoder().encode("d8:url-list" + webSeed.length + ":" + webSeed + "4:info" + info + "e");
   const expectedHash = createHash("sha1").update(info).digest("hex");
   globalThis.fetch = async input => {
     const url = String(input);
