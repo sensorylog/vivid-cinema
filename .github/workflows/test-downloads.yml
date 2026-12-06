@@ -9,6 +9,7 @@ on:
       - "scripts/downloads/**"
       - "cloudflare/functions/api/downloads/**"
       - "services/download-bridge/**"
+      - "services/durabletorrent/**"
       - "scripts/downloads/browser-webtorrent-provider.js"
       - "styles/vivid-title-download.css"
       - "title.html"
@@ -31,6 +32,7 @@ on:
     paths:
       - "scripts/downloads/**"
       - "cloudflare/functions/api/downloads/**"
+      - "services/durabletorrent/**"
       - "scripts/title.js"
       - "scripts/my-downloads.js"
       - "my-downloads.html"
@@ -75,6 +77,12 @@ jobs:
 
       - name: Build hybrid torrent bridge container
         run: docker build --tag vivid-download-bridge:ci services/download-bridge
+
+      - name: Typecheck Cloudflare-native torrent worker
+        working-directory: services/durabletorrent
+        run: |
+          npm install --no-audit --no-fund
+          npm run typecheck
 
       - name: Run focused download regression tests
         run: |
