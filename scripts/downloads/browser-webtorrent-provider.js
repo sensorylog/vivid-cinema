@@ -47,7 +47,7 @@ async function getWebTorrent() {
     clientPromise = import(WEBTORRENT_URL).then(module => {
       const WebTorrent = module.default || module.WebTorrent || module;
       if (typeof WebTorrent !== "function" || WebTorrent.WEBRTC_SUPPORT !== true) {
-        throw new Error("This browser does not support WebRTC torrent transfers. Try Vivid for Windows or Android.");
+        throw new Error("This browser can't start this download. Try a different browser.");
       }
       return WebTorrent;
     }).catch(error => {
@@ -223,7 +223,7 @@ async function downloadViaBridge(release, media, destination, onProgress, signal
 function safeWebSeed(value) {
   try {
     const url = new URL(String(value));
-    if (url.protocol !== "https:" || url.username || url.password || !url.hostname || url.hostname === "localhost" || url.hostname.endsWith(".local")) return "";
+    if (url.protocol !== "https:" || url.username || url.password || !url.hostname || url.hostname === "localhost" || url.hostname.endsWith(".local") || url.hostname.startsWith("[")) return "";
     if (/^(?:127\.|10\.|192\.168\.|169\.254\.)/.test(url.hostname) || /^172\.(?:1[6-9]|2\d|3[01])\./.test(url.hostname)) return "";
     return url.href;
   } catch { return ""; }
