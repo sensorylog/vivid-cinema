@@ -77,8 +77,8 @@ function normalizeTorrent(item, provider, titleOverride = "") {
       const url = new URL(String(value));
       if (url.protocol !== "https:" || url.username || url.password || !url.hostname ||
           url.hostname === "localhost" || url.hostname.endsWith(".local") || url.hostname.startsWith("[") ||
-          /^(?:127\\.|10\\.|192\\.168\\.|169\\.254\\.)/.test(url.hostname) ||
-          /^172\\.(?:1[6-9]|2\\d|3[01])\\./.test(url.hostname)) return "";
+          /^(?:127\.|10\.|192\.168\.|169\.254\.)/.test(url.hostname) ||
+          /^172\.(?:1[6-9]|2\\d|3[01])\./.test(url.hostname)) return "";
       return url.href;
     } catch { return ""; }
   }).filter(Boolean))].slice(0, 8);
@@ -323,7 +323,7 @@ function bencodeTorrentMetadata(bytes) {
       const end = bytes.indexOf(101, offset);
       if (end < 0) throw new Error("Invalid torrent metadata.");
       const raw = new TextDecoder().decode(bytes.slice(offset, end));
-      if (!/^-?\\d+$/.test(raw)) throw new Error("Invalid torrent integer.");
+      if (!/^-?\d+$/.test(raw)) throw new Error("Invalid torrent integer.");
       const value = Number(raw);
       if (!Number.isSafeInteger(value)) throw new Error("Invalid torrent integer.");
       offset = end + 1;
