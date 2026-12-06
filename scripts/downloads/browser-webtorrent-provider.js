@@ -251,11 +251,12 @@ function safeWebSeed(value) {
 }
 function webSeedsFor(release) {
   const values = Array.isArray(release?.webSeeds) ? [...release.webSeeds] : [];
+  let magnetSeeds = new Set();
   try {
     const magnet = new URLSearchParams(String(release?.magnet || "").split("?")[1] || "");
-    values.push(...magnet.getAll("ws"));
+    magnetSeeds = new Set(magnet.getAll("ws").map(safeWebSeed).filter(Boolean));
   } catch {}
-  return [...new Set(values.map(safeWebSeed).filter(Boolean))].slice(0, 8);
+  return [...new Set(values.map(safeWebSeed).filter(value => value && !magnetSeeds.has(value)))].slice(0, 8);
 }
 function waitForTorrent(client, magnet, options, signal, onProgress, media, destination, selectedFileIndex, releaseTitle, release) {
   return new Promise((resolve, reject) => {
