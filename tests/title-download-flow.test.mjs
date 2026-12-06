@@ -15,7 +15,7 @@ test("title download picker stays on the title page and reuses the native Window
   const discoveryApi = await readFile(new URL("../cloudflare/functions/api/downloads/search.js", import.meta.url), "utf8");
   const headers = await readFile(new URL("../_headers", import.meta.url), "utf8");
   assert.match(script, /browser-webtorrent-provider/);
-  assert.match(script, /multiple torrent sources/);
+  assert.match(script, /Finding available versions/);
   assert.doesNotMatch(script, /reported seeds|reported peers|Waiting for WebRTC peers|browser-compatible peers/);
   assert.match(script, /sent to Downloads/);
   assert.match(script, /currentDetails\?\.external_ids\?\.imdb_id/);
