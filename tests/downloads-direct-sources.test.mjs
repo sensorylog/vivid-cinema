@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { searchWikimediaCommons, searchLibraryOfCongress, searchNasaMedia } from "../cloudflare/functions/api/downloads/direct-sources.js";
+import { searchWikimediaCommons, searchLibraryOfCongress, searchNasaMedia } from "../cloudflare/functions/_shared/download-direct-sources.js";
 const originalFetch=globalThis.fetch;
 test("Wikimedia Commons returns direct files only with explicit reusable licence metadata",async()=>{
   globalThis.fetch=async input=>{

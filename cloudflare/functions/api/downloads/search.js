@@ -1,4 +1,4 @@
-import { searchWikimediaCommons, searchLibraryOfCongress, searchNasaMedia } from "./direct-sources.js";
+import { searchWikimediaCommons, searchLibraryOfCongress, searchNasaMedia } from "../../_shared/download-direct-sources.js";
 const JSON_HEADERS = {
   "Content-Type": "application/json; charset=utf-8",
   "Cache-Control": "public, max-age=45, stale-while-revalidate=90",

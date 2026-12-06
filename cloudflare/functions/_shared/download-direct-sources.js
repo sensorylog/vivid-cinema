@@ -75,7 +75,7 @@ export async function searchLibraryOfCongress(request={}){
     }).slice(0,8);
     const detailed=await Promise.all(records.map(async record=>{
       try{
-        const itemUrl=new URL(String(record.id||record.url||""));if(itemUrl.protocol!=="https:"||itemUrl.hostname!=="www.loc.gov")return[];
+        const itemUrl=new URL(String(record.id||record.url||"").replace(/^http:\/\//i,"https://"));if(itemUrl.protocol!=="https:"||itemUrl.hostname!=="www.loc.gov")return[];
         itemUrl.searchParams.set("fo","json");
         const detail=await fetchJson(itemUrl.href),rights=locRights(record,detail);if(!rights)return[];
         const itemTitle=detail?.item?.title||record.title||"",urls=[...new Set(collectVideoUrls(detail?.resources||detail?.resource||detail))];

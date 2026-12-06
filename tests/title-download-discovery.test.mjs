@@ -146,3 +146,20 @@ test("direct download validation rejects unknown hosts and unverified rights", (
   assert.equal(isDirectDownload({ ...valid, rightsVerified: false }), false);
   assert.equal(isDirectDownload({ ...valid, downloadUrl: "http://upload.wikimedia.org/video.mp4" }), false);
 });
+
+
+test("verified direct files may omit the year but cannot contradict the catalogue year", async () => {
+  const provider = { search: async () => [
+    { id: "commons:yearless", title: "Open Film 1080p.mp4", provider: "Wikimedia Commons", sourceType: "direct", transport: "direct-http",
+      downloadUrl: "https://upload.wikimedia.org/wikipedia/commons/a/a0/Open_Film.mp4",
+      sourcePage: "https://commons.wikimedia.org/wiki/File:Open_Film.mp4", filename: "Open Film.mp4",
+      license: "CC BY 4.0", attribution: "Creator", rightsVerified: true },
+    { id: "commons:wrong-year", title: "Open Film 2021 1080p.mp4", provider: "Wikimedia Commons", sourceType: "direct", transport: "direct-http",
+      downloadUrl: "https://upload.wikimedia.org/wikipedia/commons/a/a0/Open_Film_2021.mp4",
+      sourcePage: "https://commons.wikimedia.org/wiki/File:Open_Film_2021.mp4", filename: "Open Film 2021.mp4",
+      license: "CC BY 4.0", attribution: "Creator", rightsVerified: true }
+  ] };
+  const results = await searchTitleDownloadReleases(provider, { media: { ...movie, title: "Open Film", year: "2020" } });
+  assert.equal(results.length, 1);
+  assert.equal(results[0].id, "commons:yearless");
+});
