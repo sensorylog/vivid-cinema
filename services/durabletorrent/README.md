@@ -7,7 +7,7 @@ This is an isolated Cloudflare Worker transfer engine vendored from [DurableTorr
 - This is a proof-of-concept transfer engine, not a production-proven replacement for the existing Node bridge.
 - It discovers peers through HTTP(S) trackers only. It does not implement DHT, UDP trackers, uTP, PEX, IPv6 compact peers, MSE/PE encryption or web seeds. Magnets without a reachable HTTP(S) tracker will fail.
 - The upstream project reports a successful SHA-256-verified 8.4 MB Debian test-swarm transfer. That does not establish reliable large-file or anime-swarm performance.
-- Free Workers have a 10 ms CPU limit per invocation. Cloudflare Workers Paid is recommended for realistic transfers. R2 storage and request operations may incur charges beyond account allowances.
+- Free Workers have a 10 ms CPU limit per invocation. Cloudflare Workers Paid is recommended for realistic transfers. R2 currently includes 10 GB-month storage, 1 million Class A operations and 10 million Class B operations per month; usage beyond included allowances may incur charges, although R2 egress is free. Configure a Workers spending limit before enabling public traffic so new invocations can be rejected after the chosen budget is reached.
 - The engine stores the completed file in R2 until its retention expiry. Configure conservative retention and monitor account usage.
 - Only download material you have permission to access. This service does not seed or upload pieces.
 
