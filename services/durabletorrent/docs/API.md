@@ -207,101 +207,44 @@ per-task caps; doing so requires the admin token.
 
 ---
 
-## Setup with `cf`
+## Setup with Wrangler
 
-Requirements: **Node.js 22.23+, 24.22+, or 26.12+** (the `cf` CLI engine range), a Cloudflare account, Workers Paid (recommended; the free plan's 10 ms CPU limit is too small for torrent parsing).
-
-```bash
-brew install node       # macOS; or use nvm/fnm/mise
-cd durabletorrent
-npm install            # or pnpm / yarn / bun install
-npx cf --version       # cf is a devDependency
-```
-
-Create the R2 bucket (the bucket name must match `cloudflare.config.ts`):
+Requirements: Node.js 22 or newer and a Cloudflare account. Workers Paid is recommended for realistic torrent parsing and piece verification; the Free plan's 10 ms CPU limit may be too restrictive.
 
 ```bash
-npx cf auth login
-npx cf r2 buckets create --name durabletorrent-blobs
-```
-
-Edit `cloudflare.config.ts` if you change the Worker or bucket name.
-
-### Local development
-
-```bash
-npx cf dev
-```
-
-Open the local URL. Local Durable Objects and R2 are simulated. The UI is at `/`.
-
-### Deploy
-
-```bash
-npx cf auth login
-npx cf deploy
-```
-
-The Worker, Durable Object and R2 bucket are named `durabletorrent`,
-`TorrentSession`, and `durabletorrent-blobs` in `cloudflare.config.ts`.
-
-### Deploy from GitHub
-
-`.github/workflows/deploy.yml` deploys on every push to `main`:
-
-1. `npm ci`
-2. `npm run typecheck`
-3. `npx cf deploy`
-
-It expects the repository secrets `CLOUDFLARE_API_TOKEN` and
-`CLOUDFLARE_ACCOUNT_ID`. The token only needs Workers Scripts Write, Workers R2
-Storage Write and Workers CI Write on the account. The repository is private.
-
-### Type generation / typecheck
-
-```bash
-npx cf workers types
+cd services/durabletorrent
+npm install
+npx wrangler login
 npm run typecheck
 ```
 
-### Admin token
+Create the R2 bucket configured in `wrangler.toml`:
 
 ```bash
-npx cf workers secrets update API_TOKEN --text '<your-token>' --worker durabletorrent
+npx wrangler r2 bucket create vivid-durabletorrent-blobs
 ```
 
-This is the Worker's admin token, not the `CLOUDFLARE_API_TOKEN` used by
-GitHub Actions. Setting it makes the deployment read-only for everyone without
-the token.
+Set the API secret before deploying. Every `/api/*` endpoint requires this token; only `/health` is public.
 
-`cf` command names can change during the 1.0 RC; run `npx cf cli search "..."` or `npx cf --help` if a command differs.
+```bash
+npx wrangler secret put API_TOKEN
+npx wrangler dev
+npx wrangler deploy
+```
+
+The deployed Worker is named `vivid-durabletorrent`, its Durable Object class is `TorrentSession`, and its R2 binding is `BLOBS`. The Worker does not deploy automatically from this repository.
+
+After deployment, configure the Vivid Cinema Cloudflare Pages project with these server-side secrets:
+
+- `VIVID_DURABLE_TORRENT_URL`: the HTTPS Worker origin
+- `VIVID_DURABLE_TORRENT_TOKEN`: the same value entered for `API_TOKEN`
+
+Optional full-engine fallback: configure `VIVID_DOWNLOAD_BRIDGE_URL` and `VIVID_DOWNLOAD_BRIDGE_TOKEN` for the existing Node WebTorrent bridge. The browser never receives either service token.
+
+Do not expose these tokens in frontend variables or source code. Review Cloudflare plan limits, R2 usage, retention and egress costs before enabling public downloads.
 
 ---
 
-## Self-test
+## Upstream validation note
 
-Pure modules can be tested without workerd:
-
-```bash
-bun run scripts/selftest.ts
-```
-
-It covers bencode, torrent parsing, info hash, file/range selection, bitfield order, tracker compact peers, announce URL encoding, handshake/message framing, BEP 10 bit, piece queue, SHA-1, output-range trimming, and the cost helper.
-
-Current result: **122 assertions passed**.
-
-### Real download check
-
-The deployed instance downloaded the first **8,388,607 bytes** of the official
-Debian 13.8.0 amd64 netinst ISO via its torrent (32 of 3,032 pieces, 8 MiB
-selection). The SHA-256 of the R2 output matched the same range fetched from
-`cdimage.debian.org`. It completed in three scheduler waves. Staging was then
-deleted automatically, leaving the torrent, 8 MiB output and manifest:
-about **8.06 MiB** of R2 storage and a list-price estimate of roughly
-**$0.00054**. The specific test task was later removed by the `DELETE /api/all`
-check; the measurements above are from that run.
-
-No copyrighted content was downloaded for testing; the Debian ISO is a
-freely redistributable image.
-
----
+The upstream DurableTorrent project reports a SHA-256-verified real-swarm test using an 8,388,607-byte subset of a Debian installer ISO. That test was performed by the upstream author, not by Vivid Cinema. Vivid still requires its own end-to-end test after the Worker and Pages secrets are provisioned.
