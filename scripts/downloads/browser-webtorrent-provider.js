@@ -148,7 +148,8 @@ async function saveSeasonPackZip(destination, storeName, selectedFiles, media, t
       const storedFile = destination.kind === "opfs"
         ? await getStoredFile(destination.handle, storeName, item.path || item.name)
         : await item.blob();
-      const entryName = String(index + 1).padStart(2, "0") + " - " + safeFilename(item.name, ".mkv");
+      const extension = String(item.name || "").match(/\.[a-z0-9]{2,5}$/i)?.[0] || ".mkv";
+      const entryName = String(index + 1).padStart(2, "0") + " - " + safeFilename(item.name, extension);
       const entry = new ZipPassThrough(entryName);
       zip.add(entry);
       const reader = storedFile.stream().getReader();
