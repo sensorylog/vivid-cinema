@@ -64,6 +64,9 @@ test("title download picker stays on the title page and reuses the native Window
   assert.match(bridgeService, /TRUSTED_TRACKERS/);
   assert.match(bridgeService, /timingSafeEqual/);
   assert.match(bridgeService, /archiver\("zip"/);
+  assert.match(bridgeService, /uploadLimit: 0/);
+  assert.match(bridgeService, /MAX_JOBS/);
+  assert.match(bridgeService, /sanitizeMagnet/);
   assert.match(headers, /https:\/\/esm\.sh/);
   assert.match(headers, /wss:\/\/tracker\.openwebtorrent\.com/);
   assert.match(headers, /wss:\/\/tracker\.webtorrent\.dev/);
