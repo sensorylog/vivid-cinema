@@ -4,8 +4,8 @@ The website download search supports two result types: torrent releases and dire
 
 ## Direct sources
 
-- Wikimedia Commons: only video files with machine-readable CC0, Public Domain, CC BY, CC BY-SA, or CC BY-ND licences are shown. Non-commercial and unknown licences are excluded. Creator credit and licence are retained.
-- Library of Congress: only video resources with explicit public-domain or no-known-restrictions wording are eligible.
+- Wikimedia Commons: only video files with machine-readable CC0, Public Domain, CC BY, or CC BY-SA licences are shown. Non-commercial, no-derivatives, and unknown licences are excluded. Creator credit and licence are retained.
+- Library of Congress: only video resources with explicit public-domain or no-known-restrictions wording are eligible. Records and individual files marked access-restricted, download-restricted, or rights-restricted are excluded.
 - NASA Image and Video Library: only MP4 assets with no third-party copyright marker in the catalogue record are eligible. NASA media usage guidance and attribution are retained.
 
 The Internet Archive is intentionally not integrated. General web search results are not treated as downloadable files: a web page is not proof that a file is available or that redistribution is authorized.

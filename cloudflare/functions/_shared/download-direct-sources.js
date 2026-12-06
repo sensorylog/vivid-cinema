@@ -31,7 +31,7 @@ function directResult({id,title,provider,downloadUrl,sourcePage,sizeBytes,mime,l
 function commonsLicense(metadata={}){
   const short=clean(metadata.LicenseShortName?.value||metadata.License?.value||"");
   if(!short||/\bNC\b|non.?commercial/i.test(short))return null;
-  if(/^(?:CC0\b|Public domain\b|CC BY(?:-SA|-ND)?(?:\s|$))/i.test(short))return{name:short,url:clean(metadata.LicenseUrl?.value||metadata.LicenseURL?.value||"",500),attribution:clean(metadata.Artist?.value||metadata.Credit?.value||metadata.Attribution?.value||"Wikimedia Commons contributor",240)};
+  if(/^(?:CC0\b|Public domain\b|CC BY(?:-SA)?(?:\s|$))/i.test(short))return{name:short,url:clean(metadata.LicenseUrl?.value||metadata.LicenseURL?.value||"",500),attribution:clean(metadata.Artist?.value||metadata.Credit?.value||metadata.Attribution?.value||"Wikimedia Commons contributor",240)};
   return null;
 }
 export async function searchWikimediaCommons(request={}){
@@ -50,10 +50,20 @@ export async function searchWikimediaCommons(request={}){
   }
   return [...new Map(results.map(item=>[item.downloadUrl,item])).values()].slice(0,MAX_RESULTS);
 }
-function collectVideoUrls(value,key="",output=[]){
-  if(typeof value==="string"){if(/(?:url|href|file|download|stream)/i.test(key)&&VIDEO_EXT.test(value))output.push(value);return output;}
-  if(Array.isArray(value)){for(const item of value)collectVideoUrls(item,key,output);return output;}
-  if(value&&typeof value==="object")for(const [childKey,childValue]of Object.entries(value))collectVideoUrls(childValue,childKey,output);
+function collectLoCVideoFiles(value,inheritedRestricted=false,output=[]){
+  if(Array.isArray(value)){for(const item of value)collectLoCVideoFiles(item,inheritedRestricted,output);return output;}
+  if(!value||typeof value!=="object")return output;
+  const restricted=inheritedRestricted||value.rights_restricted===true||value.download_restricted===true||value.access_restricted===true;
+  if(restricted)return output;
+  const mime=String(value.mimetype||value.mime_type||"").toLowerCase();
+  for(const key of ["download","video","video_stream","filename","url"]){
+    const candidate=value[key];
+    if(typeof candidate==="string"&&VIDEO_EXT.test(candidate)&&(!mime||mime.startsWith("video/")))output.push(candidate);
+  }
+  for(const [childKey,childValue]of Object.entries(value)){
+    if(["download","video","video_stream","filename","url"].includes(childKey))continue;
+    collectLoCVideoFiles(childValue,restricted,output);
+  }
   return output;
 }
 function locRights(record,detail){
@@ -68,7 +78,7 @@ export async function searchLibraryOfCongress(request={}){
   const results=[];
   for(const query of queryVariants(request)){
     const params=new URLSearchParams({q:query,fo:"json",c:"20",at:"results"});
-    const data=await fetchJson("https://www.loc.gov/search/?"+params.toString()).catch(()=>null);
+    const data=await fetchJson("https://www.loc.gov/film-and-videos/?"+params.toString()).catch(()=>null);
     const records=(Array.isArray(data?.results)?data.results:[]).filter(record=>{
       const formats=Array.isArray(record?.online_format)?record.online_format.join(" "):String(record?.online_format||"");
       return /\bvideo\b/i.test(formats)||/\bvideo\b/i.test(String(record?.item_type||""));
@@ -77,8 +87,11 @@ export async function searchLibraryOfCongress(request={}){
       try{
         const itemUrl=new URL(String(record.id||record.url||"").replace(/^http:\/\//i,"https://"));if(itemUrl.protocol!=="https:"||itemUrl.hostname!=="www.loc.gov")return[];
         itemUrl.searchParams.set("fo","json");
-        const detail=await fetchJson(itemUrl.href),rights=locRights(record,detail);if(!rights)return[];
-        const itemTitle=detail?.item?.title||record.title||"",urls=[...new Set(collectVideoUrls(detail?.resources||detail?.resource||detail))];
+        const detail=await fetchJson(itemUrl.href),rights=locRights(record,detail);
+        const item=detail?.item||{};
+        if(!rights||item.access_restricted===true||item.download_restricted===true)return[];
+        const itemTitle=item.title||record.title||"";
+        const urls=[...new Set(collectLoCVideoFiles(detail?.resources||detail?.resource||item?.resources||[]))];
         return urls.map(fileUrl=>directResult({id:"loc:"+String(record.id||record.url||itemTitle),title:itemTitle,provider:"Library of Congress",downloadUrl:fileUrl,sourcePage:itemUrl.origin+itemUrl.pathname,sizeBytes:0,mime:"video/"+(fileUrl.split(".").pop()?.split(/[?#]/)[0]||"mp4"),license:rights,licenseUrl:"",attribution:"Library of Congress",filename:fileUrl.split("/").pop()})).filter(Boolean);
       }catch{return[];}
     }));
