@@ -5,10 +5,13 @@ import { onRequest } from "../cloudflare/functions/api/downloads/bridge.js";
 const originalFetch = globalThis.fetch;
 const magnet = "magnet:?xt=urn:btih:" + "a".repeat(40);
 
+let requestSequence = 1;
 function request(method = "GET", body = null, origin = "https://vivid-cinema.pages.dev") {
+  const testIp = "198.51.100." + (requestSequence++ % 250 + 1);
   return new Request("https://vivid-cinema.pages.dev/api/downloads/bridge", {
     method,
     headers: {
+      "CF-Connecting-IP": testIp,
       ...(origin ? { Origin: origin } : {}),
       ...(body ? { "Content-Type": "application/json" } : {})
     },
