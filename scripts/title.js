@@ -652,8 +652,8 @@ function openTitleDownload() {
     (media.media_type === "tv"
       ? '<div class="vivid-title-download-controls"><label>Season<select id="title-download-season">' + seasonOptions + '</select></label><label>Episode<select id="title-download-episode"><option value="">Loading episodes…</option></select></label></div><div class="vivid-title-download-actions"><button class="vivid-button vivid-button--primary" type="button" id="title-download-episode-search">Search this episode</button><button class="vivid-button vivid-button--secondary" type="button" id="title-download-season-search">Search complete season</button></div>'
       : '<p class="vivid-title-download-description">Search for this movie, then choose an available release and quality.</p><button class="vivid-button vivid-button--primary" type="button" id="title-download-movie-search">Search movie releases</button>') +
-    '<p id="title-download-status" class="vivid-title-download-status" role="status">Ready to search multiple torrent sources.</p><div id="title-download-results" class="vivid-title-download-results"></div>' +
-    '<p class="vivid-title-download-note">Browser transfers use WebRTC peers and may have a smaller swarm. Vivid for Windows and Android can connect to a wider range of standard BitTorrent peers.</p></section>';
+    '<p id="title-download-status" class="vivid-title-download-status" role="status">Choose a version to download.</p><div id="title-download-results" class="vivid-title-download-results"></div>' +
+    '<p class="vivid-title-download-note">Vivid automatically chooses the best available way to download your selection.</p></section>';
   document.body.appendChild(modal);
   document.body.classList.add("vivid-modal-open");
   if (window.vividDownloads?.available) {
