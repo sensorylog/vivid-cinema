@@ -146,3 +146,11 @@ test("title download picker stays on the title page and reuses the native Window
   assert.match(page, /offline-player/);
   assert.doesNotMatch(script, /Internet Archive|archive\.org|Wikimedia|wikimedia\.org/i);
 });
+
+
+test("direct-download result cards preserve the original source and rights link", async () => {
+  const source = await readFile(new URL("../scripts/title.js", import.meta.url), "utf8");
+  assert.match(source, /sourceLink\.href\s*=\s*release\.sourcePage/);
+  assert.match(source, /sourceLink\.textContent\s*=\s*"View source and rights"/);
+  assert.match(source, /sourceLink\.rel\s*=\s*"noopener noreferrer"/);
+});

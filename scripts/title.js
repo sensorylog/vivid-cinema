@@ -525,7 +525,17 @@ async function runTitleDownloadSearch(mode, season = null, episode = null) {
         release.provider || "",
         release.license || ""
       ].filter(Boolean).join(" · ");
-      card.append(heading, meta, progress, progressText);
+      if (isDirectDownload(release)) {
+        const sourceLink = document.createElement("a");
+        sourceLink.href = release.sourcePage;
+        sourceLink.target = "_blank";
+        sourceLink.rel = "noopener noreferrer";
+        sourceLink.textContent = "View source and rights";
+        sourceLink.className = "vivid-download-source-link";
+        card.append(heading, meta, sourceLink, progress, progressText);
+      } else {
+        card.append(heading, meta, progress, progressText);
+      }
       const nativeEngine = window.vividDownloads?.available && typeof window.vividDownloads.start === "function";
       const browserProvider = getBrowserDownloadProvider();
       if (nativeEngine || browserProvider) {
