@@ -22,6 +22,7 @@ import org.libtorrent4j.alerts.AlertType
 import org.libtorrent4j.alerts.MetadataReceivedAlert
 import org.libtorrent4j.alerts.SaveResumeDataAlert
 import org.libtorrent4j.alerts.TorrentFinishedAlert
+import org.libtorrent4j.alerts.TorrentAlert
 import org.libtorrent4j.swig.torrent_flags_t
 import java.io.File
 import java.io.FileOutputStream
@@ -82,7 +83,9 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         val totalBytes: Long,
         val downloadBytesPerSecond: Long,
         val files: List<FileSnapshot>,
-        val error: String?
+        val error: String?,
+        val connectedPeers: Int = 0,
+        val seedCount: Int = 0
     ) {
         val progress: Int
             get() = if (totalBytes > 0) ((downloadedBytes * 100L) / totalBytes).toInt().coerceIn(0, 100) else 0
@@ -112,44 +115,54 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
     private val lock = Any()
     private val records = linkedMapOf<String, TransferRecord>()
     @Volatile private var started = false
+    @Volatile private var closing = false
 
     private val lifecycleListener = object : AlertListener {
         override fun types(): IntArray = intArrayOf(
             AlertType.ADD_TORRENT.swig(),
             AlertType.METADATA_RECEIVED.swig(),
+            AlertType.METADATA_FAILED.swig(),
+            AlertType.TORRENT_ERROR.swig(),
+            AlertType.FILE_ERROR.swig(),
+            AlertType.TRACKER_ERROR.swig(),
+            AlertType.HASH_FAILED.swig(),
+            AlertType.LISTEN_FAILED.swig(),
+            AlertType.LISTEN_SUCCEEDED.swig(),
+            AlertType.DHT_ERROR.swig(),
+            AlertType.SESSION_ERROR.swig(),
+            AlertType.STATE_CHANGED.swig(),
             AlertType.TORRENT_FINISHED.swig(),
             AlertType.SAVE_RESUME_DATA.swig()
         )
 
-        @Synchronized
         override fun alert(alert: Alert<*>) {
             // libtorrent invokes this callback on its alert thread. Never allow an
-            // unexpected JNI/native exception to escape the callback and terminate
-            // the process; surface it on the affected download row instead.
-            try {
-                when (alert) {
-                    is AddTorrentAlert -> onTorrentAdded(alert)
-                    is MetadataReceivedAlert -> onMetadataReceived(alert.handle())
-                    is TorrentFinishedAlert -> onTorrentFinished(alert.handle())
-                    is SaveResumeDataAlert -> onResumeDataSaved(alert)
-                }
-            } catch (error: Exception) {
-                val handle = runCatching {
+            // unexpected JNI/native exception to escape the callback and terminate the process.
+            // The UI, JobService and transfer monitor also read/write TorrentHandle objects through JNI.
+            // Serialize callback work on the engine monitor, the same monitor used by
+            // the public @Synchronized engine methods, so two Vivid threads never
+            // enter SWIG handles concurrently.
+            synchronized(this@NativeTorrentEngine) {
+                if (closing) return
+                try {
                     when (alert) {
-                        is AddTorrentAlert -> alert.handle()
-                        is MetadataReceivedAlert -> alert.handle()
-                        is TorrentFinishedAlert -> alert.handle()
-                        is SaveResumeDataAlert -> alert.handle()
-                        else -> null
+                        is AddTorrentAlert -> onTorrentAdded(alert)
+                        is MetadataReceivedAlert -> onMetadataReceived(alert.handle())
+                        is TorrentFinishedAlert -> onTorrentFinished(alert.handle())
+                        is SaveResumeDataAlert -> onResumeDataSaved(alert)
+                        else -> onDiagnosticAlert(alert)
                     }
-                }.getOrNull()
-                if (handle != null) {
-                    runCatching {
-                        val record = findRecord(handle) ?: return@runCatching
-                        synchronized(lock) {
-                            record.error = error.message ?: "The transfer engine encountered an unexpected error."
-                            if (record.status !in setOf("completed", "paused", "cancelled")) record.status = "failed"
-                            persistIndexLocked()
+                } catch (error: Throwable) {
+                    Log.e("VividTorrent", "Unhandled libtorrent alert callback failure: ${alert.javaClass.simpleName}", error)
+                    val handle = runCatching { (alert as? TorrentAlert<*>)?.handle() }.getOrNull()
+                    if (handle != null) {
+                        runCatching {
+                            val record = findRecord(handle) ?: return@runCatching
+                            synchronized(lock) {
+                                record.error = error.message ?: "The transfer engine encountered an unexpected error."
+                                if (record.status !in setOf("completed", "paused", "cancelled")) record.status = "failed"
+                                persistIndexLocked()
+                            }
                         }
                     }
                 }
@@ -167,7 +180,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
 
     @Synchronized
     fun start() {
-        if (started) return
+        if (closing || started) return
         Log.i("VividTorrent", "Starting libtorrent session")
         session.addListener(lifecycleListener)
         session.start()
@@ -187,6 +200,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
      */
     @Synchronized
     fun restore() {
+        if (closing) return
         // This method can be called by Activity startup and by the transfer job.
         // Reconcile on every call, but never add a second libtorrent handle for a
         // transfer that is already attached to this process.
@@ -251,6 +265,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
 
     @Synchronized
     internal fun enqueue(source: AuthorizedTransferSource): String {
+        check(!closing) { "The download engine is shutting down. Try again in a moment." }
         require(source.locallyDiscovered || (source.explicitlyAuthorizedForOffline && !source.authorizationGrant.isNullOrBlank() &&
             source.authorizationExpiresAtEpochMs > System.currentTimeMillis())) {
             "A current server-verified offline permission is required."
@@ -327,6 +342,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
 
     @Synchronized
     fun snapshots(profileId: String? = null): List<TransferSnapshot> {
+        if (closing) return emptyList()
         val current = synchronized(lock) {
             records.values.filter { profileId == null || it.profileId == profileId }.toList()
         }
@@ -343,29 +359,29 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                     .getOrNull()
             }
 
-            if (handle != null) {
-                runCatching {
-                    val status = handle.status(true)
-                    synchronized(lock) {
-                        record.downloadedBytes = status.totalWantedDone()
-                        record.totalBytes = status.totalWanted()
-                        if (status.isFinished() || status.isSeeding()) record.status = "completed"
-                        else if (record.status !in setOf("paused", "failed", "cancelled")) {
-                            record.status = when (status.state()) {
-                                TorrentStatus.State.DOWNLOADING_METADATA -> "preparing"
-                                TorrentStatus.State.CHECKING_FILES, TorrentStatus.State.CHECKING_RESUME_DATA -> "verifying"
-                                else -> "downloading"
-                            }
+            val statusSnapshot = handle?.let {
+                runCatching { it.status(true) }
+                    .onFailure { error -> Log.w("VividTorrent", "Could not read torrent status for ${record.id}; keeping the last saved state", error) }
+                    .getOrNull()
+            }
+            if (handle != null && statusSnapshot != null) {
+                synchronized(lock) {
+                    record.downloadedBytes = statusSnapshot.totalWantedDone()
+                    record.totalBytes = statusSnapshot.totalWanted()
+                    if (statusSnapshot.isFinished() || statusSnapshot.isSeeding()) record.status = "completed"
+                    else if (record.status !in setOf("paused", "failed", "cancelled")) {
+                        record.status = when (statusSnapshot.state()) {
+                            TorrentStatus.State.DOWNLOADING_METADATA -> "preparing"
+                            TorrentStatus.State.CHECKING_FILES, TorrentStatus.State.CHECKING_RESUME_DATA -> "verifying"
+                            else -> "downloading"
                         }
-                        if (now - record.lastResumeRequestAt >= RESUME_SAVE_INTERVAL_MS &&
-                            record.status !in setOf("completed", "paused")) {
-                            record.lastResumeRequestAt = now
-                            handle.saveResumeData(TorrentHandle.SAVE_INFO_DICT)
-                        }
-                        persistIndexLocked()
                     }
-                }.onFailure {
-                    Log.w("VividTorrent", "Could not read torrent status for ${record.id}; keeping the last saved state", it)
+                    if (now - record.lastResumeRequestAt >= RESUME_SAVE_INTERVAL_MS &&
+                        record.status !in setOf("completed", "paused")) {
+                        record.lastResumeRequestAt = now
+                        handle.saveResumeData(TorrentHandle.SAVE_INFO_DICT)
+                    }
+                    persistIndexLocked()
                 }
             }
 
@@ -396,11 +412,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                 Log.w("VividTorrent", "Could not read torrent file list for ${record.id}", it)
             }.getOrDefault(emptyList())
 
-            val rate = handle?.let {
-                runCatching { it.status().downloadPayloadRate().toLong() }
-                    .onFailure { error -> Log.w("VividTorrent", "Could not read torrent rate for ${record.id}", error) }
-                    .getOrDefault(0L)
-            } ?: 0L
+            val rate = statusSnapshot?.downloadPayloadRate()?.toLong() ?: 0L
 
             val saved = synchronized(lock) {
                 TransferSnapshot(
@@ -415,7 +427,9 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                     totalBytes = record.totalBytes,
                     downloadBytesPerSecond = rate,
                     files = files,
-                    error = record.error
+                    error = record.error,
+                    connectedPeers = statusSnapshot?.numPeers() ?: 0,
+                    seedCount = statusSnapshot?.numSeeds() ?: 0
                 )
             }
             saved
@@ -424,6 +438,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
 
     @Synchronized
     fun selectFiles(id: String, selectedIndices: Set<Int>) {
+        check(!closing) { "The download engine is shutting down. Try again in a moment." }
         require(selectedIndices.isNotEmpty()) { "Choose at least one video file." }
         val record = synchronized(lock) { records[id] } ?: throw IllegalArgumentException("This download is no longer available.")
         val handle = record.handle?.takeIf { it.isValid }
@@ -445,6 +460,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
 
     @Synchronized
     fun pause(id: String) {
+        if (closing) return
         val record = synchronized(lock) { records[id] } ?: return
         synchronized(lock) {
             // Serialize the pause state transition with AddTorrentAlert handling.
@@ -459,10 +475,30 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         }
     }
 
+    @Synchronized
+    fun pauseWithError(id: String, message: String) {
+        if (closing) return
+        val record = synchronized(lock) { records[id] } ?: return
+        synchronized(lock) {
+            record.status = "paused"
+            record.error = message
+            record.handle?.let { handle ->
+                runCatching {
+                    if (handle.isValid) {
+                        handle.pause()
+                        requestResumeSave(record, handle)
+                    }
+                }.onFailure { Log.w("VividTorrent", "Could not pause transfer " + record.id + " after background-start failure", it) }
+            }
+            persistIndexLocked()
+        }
+    }
+
     fun resumeDiscovered(id: String) = resume(id, "vivid-local-discovery", Long.MAX_VALUE)
 
     @Synchronized
     fun resume(id: String, authorizationGrant: String, authorizationExpiresAtEpochMs: Long) {
+        check(!closing) { "The download engine is shutting down. Try again in a moment." }
         require((authorizationGrant == "vivid-local-discovery") || (authorizationGrant.isNotBlank() && authorizationExpiresAtEpochMs > System.currentTimeMillis())) {
             "A current server-verified offline permission is required to resume this download."
         }
@@ -502,6 +538,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
 
     @Synchronized
     fun cancel(id: String, deleteFiles: Boolean = true) {
+        if (closing) return
         val record = synchronized(lock) { records[id] } ?: return
         synchronized(lock) {
             // Mark cancelled before removing the handle so a late AddTorrentAlert
@@ -516,6 +553,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
 
     @Synchronized
     fun delete(id: String) {
+        if (closing) return
         val record = synchronized(lock) {
             val current = records[id] ?: return
             current.status = "cancelled"
@@ -533,6 +571,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
 
     @Synchronized
     fun pauseAll() {
+        if (closing) return
         val ids = synchronized(lock) {
             records.values
                 .filter { it.status in setOf("queued", "preparing", "verifying", "downloading") }
@@ -548,6 +587,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
      */
     @Synchronized
     fun pauseAllForSystemStop() {
+        if (closing) return
         synchronized(lock) {
             records.values
                 .filter { it.status in setOf("queued", "preparing", "verifying", "downloading") }
@@ -560,6 +600,86 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                     record.error = null
                 }
             persistIndexLocked()
+        }
+    }
+
+    /**
+     * A process that consumed the native-start crash guard must leave interrupted
+     * transfers visibly resumable. "Preparing" has only a Pause action in the UI;
+     * marking these rows paused gives the user an explicit, safe retry path.
+     */
+    @Synchronized
+    fun markInterruptedTransfersForManualRetry() {
+        synchronized(lock) {
+            records.values
+                .filter { it.status in setOf("queued", "preparing", "verifying", "downloading") }
+                .forEach { record ->
+                    record.handle?.let { handle ->
+                        runCatching {
+                            if (handle.isValid) {
+                                handle.pause()
+                                requestResumeSave(record, handle)
+                            }
+                        }.onFailure {
+                            Log.w("VividTorrent", "Could not pause interrupted transfer " + record.id, it)
+                        }
+                    }
+                    record.status = "paused"
+                    record.error = "The previous transfer start was interrupted. Tap Resume to retry safely."
+                }
+            persistIndexLocked()
+        }
+    }
+
+    /**
+     * Keep tracker and metadata failures visible instead of leaving a transfer
+     * labelled "preparing" forever. A tracker failure alone is not terminal:
+     * DHT/PEX and the remaining trackers may still find peers.
+     */
+    private fun onDiagnosticAlert(alert: Alert<*>) {
+        val detail = runCatching { alert.message() }.getOrNull()
+            ?.takeIf { it.isNotBlank() }
+            ?: "libtorrent reported ${alert.type()}."
+        when (alert.type()) {
+            AlertType.LISTEN_FAILED, AlertType.DHT_ERROR, AlertType.SESSION_ERROR ->
+                Log.w("VividTorrent", "Session network diagnostic ${alert.type()}: $detail")
+            AlertType.LISTEN_SUCCEEDED ->
+                Log.i("VividTorrent", "Libtorrent listening endpoint ready: $detail")
+            else -> Unit
+        }
+        val torrentAlert = alert as? TorrentAlert<*> ?: return
+        val handle = runCatching { torrentAlert.handle() }.getOrNull() ?: return
+        val record = findRecord(handle) ?: return
+        when (alert.type()) {
+            AlertType.TRACKER_ERROR -> {
+                synchronized(lock) {
+                    if (record.status !in setOf("completed", "paused", "cancelled", "failed")) {
+                        record.error = "A tracker could not be reached: $detail"
+                        persistIndexLocked()
+                    }
+                }
+                Log.w("VividTorrent", "Tracker warning for ${record.id}: $detail")
+            }
+            AlertType.METADATA_FAILED, AlertType.HASH_FAILED -> {
+                // libtorrent can retry bad metadata or pieces after an integrity
+                // mismatch. These alerts are diagnostic, not terminal by themselves.
+                Log.w("VividTorrent", "Retryable integrity alert for ${record.id}: $detail")
+            }
+            AlertType.FILE_ERROR, AlertType.TORRENT_ERROR -> {
+                synchronized(lock) {
+                    if (record.status !in setOf("completed", "paused", "cancelled")) {
+                        record.status = "failed"
+                        record.error = if (alert.type() == AlertType.FILE_ERROR) {
+                            "Vivid could not read or write the download files. Check available storage and try again. $detail"
+                        } else {
+                            "The torrent source reported a terminal error. $detail"
+                        }
+                        persistIndexLocked()
+                    }
+                }
+                Log.e("VividTorrent", "Torrent transfer failed for ${record.id}: $detail")
+            }
+            else -> Log.d("VividTorrent", "Torrent state alert for ${record.id}: $detail")
         }
     }
 
@@ -586,10 +706,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                 when (record.status) {
                     "cancelled" -> session.remove(handle)
                     "paused" -> handle.pause()
-                    else -> {
-                        record.status = "preparing"
-                        handle.resume()
-                    }
+                    else -> record.status = "preparing"
                 }
                 record.error = null
                 persistIndexLocked()
@@ -597,7 +714,19 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
             }
         }
         if (alert.error().isError() || !shouldResume) return
-        if (handle.torrentFile()?.isValid == true) selectVideoFiles(record, handle)
+        val metadataReady = runCatching { handle.torrentFile()?.isValid == true }.getOrDefault(false)
+        if (metadataReady) {
+            // Set file priorities before resuming a torrent whose metadata arrived
+            // with the add alert. This prevents unwanted extras from starting first.
+            selectVideoFiles(record, handle)
+            val selectedForTransfer = synchronized(lock) {
+                records[record.id] === record && record.status == "downloading" && record.handle === handle
+            }
+            if (selectedForTransfer) handle.resume()
+        } else {
+            // A magnet without metadata must be resumed so DHT/trackers can discover it.
+            handle.resume()
+        }
     }
 
     private fun onMetadataReceived(handle: TorrentHandle) {
@@ -668,8 +797,16 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
             return
         }
         val selectedBytes = selected.sumOf { storage.fileSize(it) }
+        // On resume, already-downloaded pieces are already consuming app-private
+        // storage. Compare only the remaining bytes with current free space; comparing
+        // the full torrent size here incorrectly rejects partially completed downloads.
+        val fileProgress = runCatching { handle.fileProgress() }
+            .getOrElse { LongArray(storage.numFiles()) }
+        val remainingBytes = selected.sumOf { index ->
+            (storage.fileSize(index) - fileProgress.getOrElse(index) { 0L }).coerceAtLeast(0L)
+        }
         val storageReserveBytes = 128L * 1024L * 1024L
-        if (selectedBytes > (root.usableSpace - storageReserveBytes).coerceAtLeast(0L)) {
+        if (remainingBytes > (root.usableSpace - storageReserveBytes).coerceAtLeast(0L)) {
             synchronized(lock) {
                 record.status = "failed"
                 record.error = "There is not enough free space on this device for this download."
@@ -867,16 +1004,28 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
     private fun sha256(value: String): String =
         MessageDigest.getInstance("SHA-256").digest(value.toByteArray()).joinToString("") { "%02x".format(it) }
 
-    @Synchronized
     override fun close() {
-        if (!started) return
+        synchronized(this) {
+            if (!started || closing) return
+        }
+        // Let alert callbacks acquire the engine monitor while resume data is saved.
         pauseAll()
-        // Resume-data alerts are asynchronous. This method is reserved for tests
-        // and explicit runtime teardown, never called by a Compose screen.
         try { Thread.sleep(1200) } catch (_: InterruptedException) { Thread.currentThread().interrupt() }
-        session.removeListener(lifecycleListener)
-        session.stop()
-        started = false
+        synchronized(this) {
+            if (!started || closing) return
+            // Block new engine operations and make any already-queued alert callback
+            // return immediately before SessionManager.stop() joins its alert thread.
+            closing = true
+            session.removeListener(lifecycleListener)
+            started = false
+        }
+        try {
+            // Never hold the engine monitor while stop() joins the libtorrent alert
+            // thread; an alert callback may already be waiting to enter that monitor.
+            session.stop()
+        } finally {
+            synchronized(this) { closing = false }
+        }
     }
 
     companion object {

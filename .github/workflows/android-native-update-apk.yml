@@ -1,0 +1,179 @@
+name: Vivid Cinema Android 16 Release APK
+
+on:
+  pull_request:
+    branches:
+      - rebuild/android-native-v1
+    paths:
+      - "android-native/**"
+      - ".github/workflows/android-native-update-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vivid-android-release-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  build-release-apk:
+    name: Build and verify fresh Android release APK
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    env:
+      ANDROID_I_WANT_MY_TCG: "yes"
+    steps:
+      - name: Checkout repair branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install website dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android 16 SDK and NDK
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.14206865"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.5.0"
+
+      - name: Configure Firebase registration and public project values
+        env:
+          FIREBASE_CONFIG_JSON: ${{ secrets.VIVID_GOOGLE_SERVICES_JSON }}
+          FIREBASE_RELEASE_APP_ID: ${{ secrets.VIVID_FIREBASE_RELEASE_APP_ID }}
+        run: |
+          set -euo pipefail
+          test -n "$FIREBASE_CONFIG_JSON" || { echo "::error::VIVID_GOOGLE_SERVICES_JSON is required."; exit 1; }
+          printf '%s' "$FIREBASE_CONFIG_JSON" > android-native/app/google-services.json
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const config = JSON.parse(fs.readFileSync('android-native/app/google-services.json', 'utf8'));
+          const client = (config.client || []).find(x => x.client_info?.android_client_info?.package_name === 'com.vividcinema.app');
+          if (!(client?.client_info?.mobilesdk_app_id || process.env.FIREBASE_RELEASE_APP_ID)) {
+            throw new Error('Firebase Android registration for com.vividcinema.app or VIVID_FIREBASE_RELEASE_APP_ID is required.');
+          }
+          const publicConfig = JSON.parse(fs.readFileSync('init.json', 'utf8'));
+          if (!publicConfig.apiKey || !publicConfig.projectId) throw new Error('init.json is missing Firebase apiKey/projectId.');
+          if (process.env.FIREBASE_RELEASE_APP_ID) {
+            fs.appendFileSync(process.env.GITHUB_ENV, 'VIVID_FIREBASE_RELEASE_APP_ID=' + process.env.FIREBASE_RELEASE_APP_ID + '\n');
+          }
+          fs.appendFileSync(process.env.GITHUB_ENV, 'VIVID_FIREBASE_API_KEY=' + publicConfig.apiKey + '\nVIVID_FIREBASE_PROJECT_ID=' + publicConfig.projectId + '\n');
+          console.log('Production Firebase registration and project configuration verified; key values withheld.');
+          NODE
+
+      - name: Retrieve existing Vivid signing identity
+        run: |
+          set -euo pipefail
+          mkdir -p android-native/keys
+          curl --fail --location --silent --show-error --output android-native/keys/vivid-release.keystore https://github.com/sensorylog/vivid-cinema/releases/download/v1.0.44/Vivid-Cinema-Debug.keystore
+          test -s android-native/keys/vivid-release.keystore
+          {
+            echo "VIVID_RELEASE_STORE_FILE=$GITHUB_WORKSPACE/android-native/keys/vivid-release.keystore"
+            echo "VIVID_RELEASE_STORE_PASSWORD=android"
+            echo "VIVID_RELEASE_KEY_ALIAS=androiddebugkey"
+            echo "VIVID_RELEASE_KEY_PASSWORD=android"
+            echo "VIVID_ANDROID_VERSION_CODE=110050"
+            echo "VIVID_ANDROID_VERSION_NAME=1.0.50"
+          } >> "$GITHUB_ENV"
+
+      - name: Run native unit tests and compile instrumentation tests
+        run: |
+          gradle -p android-native --no-daemon --console=plain --max-workers=2 :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin
+
+      - name: Build fresh signed release APK
+        run: gradle -p android-native --no-daemon --console=plain --max-workers=2 :app:assembleRelease
+
+      - name: Verify package, signature, alignment and native libraries
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="android-native/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/36.0.0"
+          "$BUILD_TOOLS/zipalign" -c -P 16 -v 4 "$APK"
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK"
+          "$BUILD_TOOLS/aapt" dump badging "$APK" | grep -F "package: name='com.vividcinema.app' versionCode='110050' versionName='1.0.50'"
+          TMP="$(mktemp -d)"
+          unzip -q "$APK" -d "$TMP"
+          READELF="$(find "$ANDROID_HOME/ndk/29.0.14206865" -name llvm-readelf -print -quit)"
+          if [ -z "$READELF" ]; then
+            echo "::error::NDK llvm-readelf was not found; cannot verify packaged native libraries."
+            find "$ANDROID_HOME/ndk/29.0.14206865" -maxdepth 6 -name "llvm-readelf" -print || true
+            exit 1
+          fi
+          echo "Using ELF inspection tool: $READELF"
+          LIB_COUNT=0
+          while IFS= read -r LIB; do
+            LIB_COUNT=$((LIB_COUNT + 1))
+            ELF_CLASS="$("$READELF" -h "$LIB" | awk -F: '/Class:/ {gsub(/^[[:space:]]+/, "", $2); print $2}')"
+            if [ "$ELF_CLASS" != "ELF64" ]; then
+              echo "Keeping 32-bit compatibility library without applying the 64-bit 16 KB LOAD rule: $LIB ($ELF_CLASS)"
+              continue
+            fi
+            LOAD_COUNT=0
+            while IFS= read -r ALIGN; do
+              LOAD_COUNT=$((LOAD_COUNT + 1))
+              VALUE=$((ALIGN))
+              if [ "$VALUE" -lt 16384 ]; then
+                echo "::error::64-bit native LOAD segment below 16 KB: $LIB ($ALIGN)"
+                exit 1
+              fi
+            done < <("$READELF" -lW "$LIB" | awk '$1 == "LOAD" {print $NF}')
+            if [ "$LOAD_COUNT" -eq 0 ]; then
+              echo "::error::No ELF LOAD segments found in $LIB"
+              exit 1
+            fi
+            echo "Verified 64-bit native library: $LIB"
+          done < <(find "$TMP/lib" -type f -name '*.so' -print)
+          if [ "$LIB_COUNT" -eq 0 ]; then
+            echo "::error::APK contains no native libraries to verify"
+            exit 1
+          fi
+          echo "APK package, signature, ZIP alignment and all $LIB_COUNT native ELF LOAD alignments verified."
+
+      - name: Upload freshly built signed APK (Android 16 test result reported separately)
+        if: always() && !cancelled() && hashFiles('android-native/app/build/outputs/apk/release/app-release.apk') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: vivid-cinema-android16-update-apk
+          path: android-native/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Android 16 install and launch smoke test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -memory 3072
+          disable-animations: true
+          script: |
+            adb wait-for-device
+            sleep 90
+            adb install --no-streaming "$GITHUB_WORKSPACE/android-native/app/build/outputs/apk/release/app-release.apk" || { echo "::warning::Install failed; capturing Android diagnostics and retrying after one emulator reboot."; adb logcat -d -b all -t 2500 | tail -n 250 || true; adb reboot; adb wait-for-device; sleep 120; adb shell getprop sys.boot_completed; adb install --no-streaming "$GITHUB_WORKSPACE/android-native/app/build/outputs/apk/release/app-release.apk"; }
+            adb shell am force-stop com.vividcinema.app || true
+            adb shell monkey -p com.vividcinema.app 1
+            sleep 15
+            adb shell pidof com.vividcinema.app
+

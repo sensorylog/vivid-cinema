@@ -89,6 +89,13 @@ fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: Strin
     var refresh by remember { mutableIntStateOf(0) }
     var exportMessage by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val runDownloadAction: (suspend () -> Unit) -> Unit = { action ->
+        scope.launch {
+            runCatching { withContext(Dispatchers.IO) { action() } }
+                .onFailure { exportMessage = it.message ?: "The download action could not be completed." }
+            refresh++
+        }
+    }
     var jobs by remember { mutableStateOf(emptyList<NativeDownloadJob>()) }
     var torrentJobs by remember { mutableStateOf(emptyList<NativeTorrentEngine.TransferSnapshot>()) }
     var adaptiveJobs by remember { mutableStateOf(emptyList<com.vividcinema.app.data.download.AdaptiveDownloadSnapshot>()) }
@@ -107,7 +114,7 @@ fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: Strin
         adaptiveJobs = snapshot.third
     }
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) { runCatching { repository.setDestination(uri) }; refresh++ }
+        if (uri != null) runDownloadAction { repository.setDestination(uri) }
     }
     // The transfer monitor polls independently; keep UI refreshes light on JNI and low-memory phones.
     LaunchedEffect(Unit) { while (true) { delay(2500); refresh++ } }
@@ -131,7 +138,7 @@ fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: Strin
             shape = RoundedCornerShape(16.dp)) {
             Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { folderPicker.launch(repository.destination()) }) { Text("Choose folder") }
-                OutlinedButton(onClick = { repository.usePrivateStorage(); refresh++ }) { Text("Device storage") }
+                OutlinedButton(onClick = { runDownloadAction { repository.usePrivateStorage() } }) { Text("Device storage") }
             }
         }
         Text("Saved to " + (repository.destination()?.lastPathSegment ?: "Vivid device storage"),
@@ -148,9 +155,9 @@ fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: Strin
             LazyColumn(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 items(jobs, key = { "direct-" + it.id }) { job ->
                     DownloadJobRow(job,
-                        onPause = { repository.pause(job.id, profileId); refresh++ },
-                        onResume = { scope.launch { runCatching { repository.resume(job.id, profileId) }.onFailure { exportMessage = it.message }; refresh++ } },
-                        onDelete = { repository.delete(job.id, profileId); refresh++ },
+                        onPause = { runDownloadAction { repository.pause(job.id, profileId) } },
+                        onResume = { runDownloadAction { repository.resume(job.id, profileId) } },
+                        onDelete = { runDownloadAction { repository.delete(job.id, profileId) } },
                         onPlay = { job.localUri?.let { onPlay(it, job.title) } })
                 }
                 items(adaptiveJobs, key = { "adaptive-" + it.id }) { job ->
@@ -158,9 +165,9 @@ fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: Strin
                         title = job.title,
                         state = job.state,
                         percent = job.percent,
-                        onPause = { repository.pauseAdaptive(job.id, profileId); refresh++ },
-                        onResume = { scope.launch { runCatching { repository.resumeAdaptive(job.id, profileId) }.onFailure { exportMessage = it.message }; refresh++ } },
-                        onDelete = { repository.deleteAdaptive(job.id, profileId); refresh++ },
+                        onPause = { runDownloadAction { repository.pauseAdaptive(job.id, profileId) } },
+                        onResume = { runDownloadAction { repository.resumeAdaptive(job.id, profileId) } },
+                        onDelete = { runDownloadAction { repository.deleteAdaptive(job.id, profileId) } },
                         onPlay = {
                             val prefix = if (job.mimeType.contains("dash", true)) "adaptive-dash:" else "adaptive-hls:"
                             onPlay(prefix + job.id + "|" + job.uri.toString(), job.title)
@@ -170,16 +177,16 @@ fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: Strin
                 items(torrentJobs, key = { "release-" + it.id }) { job ->
                     TorrentDownloadRow(
                         job = job,
-                        onSelectFiles = { selected -> runCatching { repository.selectTorrentFiles(job.id, profileId, selected) }.onFailure { exportMessage = it.message }; refresh++ },
-                        onPause = { repository.pauseTorrent(job.id, profileId); refresh++ },
-                        onResume = { scope.launch { runCatching { repository.resumeTorrent(job.id, profileId) }.onFailure { exportMessage = it.message }; refresh++ } },
-                        onDelete = { repository.deleteTorrent(job.id, profileId); refresh++ },
+                        onSelectFiles = { selected -> runDownloadAction { repository.selectTorrentFiles(job.id, profileId, selected) } },
+                        onPause = { runDownloadAction { repository.pauseTorrent(job.id, profileId) } },
+                        onResume = { runDownloadAction { repository.resumeTorrent(job.id, profileId) } },
+                        onDelete = { runDownloadAction { repository.deleteTorrent(job.id, profileId) } },
                         onPlay = onPlay,
                         showExport = repository.destination() != null,
                         onExport = { fileIndex ->
                             scope.launch {
                                 exportMessage = null
-                                runCatching { repository.exportTorrentFile(profileId, job.id, fileIndex) }
+                                runCatching { withContext(Dispatchers.IO) { repository.exportTorrentFile(profileId, job.id, fileIndex) } }
                                     .onSuccess { exportMessage = "A verified copy was saved to your selected folder." }
                                     .onFailure { exportMessage = it.message ?: "The video could not be copied to your folder." }
                                 refresh++
@@ -223,6 +230,10 @@ private fun TorrentDownloadRow(
                         style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (job.downloadBytesPerSecond > 0L) Text(formatBytes(job.downloadBytesPerSecond) + "/s",
                         style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (job.status in setOf("preparing", "verifying", "downloading")) {
+                        Text("${job.connectedPeers} peers · ${job.seedCount} seeders",
+                            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
                 if (job.status in setOf("downloading", "completed")) {
                     Text("${job.progress}%", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)

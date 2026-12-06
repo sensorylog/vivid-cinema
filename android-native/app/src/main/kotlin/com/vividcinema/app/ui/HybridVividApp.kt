@@ -161,7 +161,11 @@ fun HybridVividApp(
             // at the full available content size so website fixed panels, dialogs and
             // players all share one viewport instead of receiving a second inset.
             Box(Modifier.fillMaxSize()) {
-                key(webViewGeneration.value) {
+                // The native downloads and offline-player surfaces do not need a WebView.
+                // Release Chromium while libtorrent/Media3 are active to reduce peak RAM
+                // pressure on Android devices, then recreate it when returning to the site.
+                if (!showDownloads.value && offline.value == null) {
+                    key(webViewGeneration.value) {
                 AndroidView(
                     modifier = Modifier.fillMaxSize(),
                     factory = { context ->
@@ -245,6 +249,10 @@ fun HybridVividApp(
                                     }
                                     val payload = runCatching { JSONObject(message.data ?: "") }.getOrNull()
                                         ?: return@addWebMessageListener
+                                    fun replySafely(value: String) {
+                                        runCatching { replyProxy.postMessage(value) }
+                                            .onFailure { Log.w("VividWebView", "Skipped a reply because its WebView document is no longer active", it) }
+                                    }
                                     when (payload.optString("type")) {
                                         "session" -> {
                                             val token = payload.optString("idToken").takeIf { it.isNotBlank() }
@@ -262,7 +270,7 @@ fun HybridVividApp(
                                             val requestedProfile = payload.optString("profileId")
                                             val activeProfile = profileId.value ?: DEVICE_DOWNLOAD_OWNER
                                             if (requestedProfile != activeProfile) {
-                                                replyProxy.postMessage(JSONObject().put("type", "releaseOptions").put("requestId", requestId).put("ok", false).put("message", "The download session changed. Please search again.").toString())
+                                                replySafely(JSONObject().put("type", "releaseOptions").put("requestId", requestId).put("ok", false).put("message", "The download session changed. Please search again.").toString())
                                             } else {
                                                 scope.launch {
                                                     val response = runCatching {
@@ -278,7 +286,7 @@ fun HybridVividApp(
                                                                 }
                                                             })
                                                     }.getOrElse { JSONObject().put("type", "releaseOptions").put("requestId", requestId).put("ok", false).put("message", it.message ?: "No matching torrent releases were found.") }
-                                                    replyProxy.postMessage(response.toString())
+                                                    replySafely(response.toString())
                                                 }
                                             }
                                         }
@@ -289,7 +297,7 @@ fun HybridVividApp(
                                             val displayTitle = payload.optString("displayTitle").take(180)
                                             val activeProfile = profileId.value ?: DEVICE_DOWNLOAD_OWNER
                                             if (payload.optString("profileId") != activeProfile) {
-                                                replyProxy.postMessage(JSONObject().put("type", "downloadStarted").put("requestId", requestId).put("ok", false).put("message", "The download session changed. Please try again.").toString())
+                                                replySafely(JSONObject().put("type", "downloadStarted").put("requestId", requestId).put("ok", false).put("message", "The download session changed. Please try again.").toString())
                                             } else {
                                                 scope.launch {
                                                     val response = runCatching {
@@ -297,7 +305,7 @@ fun HybridVividApp(
                                                         showDownloads.value = true
                                                         JSONObject().put("type", "downloadStarted").put("requestId", requestId).put("ok", true).put("jobId", jobId)
                                                     }.getOrElse { JSONObject().put("type", "downloadStarted").put("requestId", requestId).put("ok", false).put("message", it.message ?: "The download could not be started.") }
-                                                    replyProxy.postMessage(response.toString())
+                                                    replySafely(response.toString())
                                                 }
                                             }
                                         }
@@ -499,6 +507,14 @@ fun HybridVividApp(
                         }
                     },
                     onRelease = { view ->
+                        // Remember the actual WebView location before releasing it so
+                        // returning from Downloads restores the title/detail page, not
+                        // an old hard-coded route.
+                        runCatching {
+                            view.url?.takeIf { it.startsWith("$VIVID_ORIGIN/") }?.let { currentUrl ->
+                                route.value = currentUrl.removePrefix("$VIVID_ORIGIN/").ifBlank { "home.html" }
+                            }
+                        }
                         fullscreenExit.value?.invoke()
                         pendingFileSelection.value?.onReceiveValue(null)
                         pendingFileSelection.value = null
@@ -513,6 +529,7 @@ fun HybridVividApp(
                         profileId.value = webSession.profileId ?: DEVICE_DOWNLOAD_OWNER
                     }
                 )
+                    }
                 }
 
                 if (showDownloads.value && profileId.value != null) {

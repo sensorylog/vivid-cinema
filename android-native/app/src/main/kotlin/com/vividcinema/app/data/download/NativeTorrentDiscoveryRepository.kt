@@ -81,7 +81,8 @@ internal class NativeTorrentDiscoveryRepository {
         // Nyaa is disabled by default, so explicitly include it for anime.
         enableProvider(name = "nyaa", apiKey = null)
     }
-    private val selected = ConcurrentHashMap<String, TorrentDescription>()
+    private data class SelectedRelease(val torrent: TorrentDescription, val createdAtEpochMs: Long)
+    private val selected = ConcurrentHashMap<String, SelectedRelease>()
     private val imdbIdCache = ConcurrentHashMap<String, String>()
 
     suspend fun find(
@@ -155,10 +156,13 @@ internal class NativeTorrentDiscoveryRepository {
                 .thenByDescending { qualityRank(it.title) }
         ).take(30)
 
-        selected.clear()
+        // Do not clear other in-flight result IDs: a second search in another
+        // title sheet must not invalidate the first sheet's selected quality.
+        val selectionTime = System.currentTimeMillis()
+        selected.entries.removeIf { selectionTime - it.value.createdAtEpochMs > SELECTED_RELEASE_TTL_MS }
         val options = matched.map { torrent ->
             val id = UUID.randomUUID().toString()
-            selected[id] = torrent
+            selected[id] = SelectedRelease(torrent, selectionTime)
             OfflineReleaseOption(
                 id = "discovered:$id",
                 quality = qualityLabel(torrent.title),
@@ -209,8 +213,12 @@ internal class NativeTorrentDiscoveryRepository {
 
     fun take(releaseId: String): TorrentDescription {
         require(releaseId.startsWith("discovered:")) { "Choose one of the search results first." }
-        return selected.remove(releaseId.removePrefix("discovered:"))
+        val selectedRelease = selected.remove(releaseId.removePrefix("discovered:"))
             ?: throw IllegalStateException("That search result has expired. Search again and choose a release.")
+        require(System.currentTimeMillis() - selectedRelease.createdAtEpochMs <= SELECTED_RELEASE_TTL_MS) {
+            "That search result has expired. Search again and choose a release."
+        }
+        return selectedRelease.torrent
     }
 
     private suspend fun lookupImdbId(mediaType: String, tmdbId: Int): String? {
@@ -247,5 +255,9 @@ internal class NativeTorrentDiscoveryRepository {
     fun close() {
         search.dispose()
         http.close()
+    }
+
+    private companion object {
+        const val SELECTED_RELEASE_TTL_MS = 15 * 60 * 1000L
     }
 }

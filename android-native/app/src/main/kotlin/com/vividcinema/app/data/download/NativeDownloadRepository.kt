@@ -96,7 +96,16 @@ class NativeDownloadRepository(
                 locallyDiscovered = true
             ))
         }
-        startTorrentService()
+        try {
+            startTorrentService(result.size)
+        } catch (error: Exception) {
+            withContext(Dispatchers.IO) {
+                torrentEngine.pauseWithError(
+                    id,
+                    error.message ?: "Android could not start background downloading. Keep Vivid open and retry."
+                )
+            }
+        }
         return id
     }
 
@@ -120,7 +129,16 @@ class NativeDownloadRepository(
                 authorizationExpiresAtEpochMs = current.expiresAtEpochMs
             ))
         }
-        startTorrentService()
+        try {
+            startTorrentService(current.sizeBytes)
+        } catch (error: Exception) {
+            withContext(Dispatchers.IO) {
+                torrentEngine.pauseWithError(
+                    id,
+                    error.message ?: "Android could not start background downloading. Keep Vivid open and retry."
+                )
+            }
+        }
         return id
     }
 
@@ -196,22 +214,27 @@ class NativeDownloadRepository(
     }
 
     fun restoreTorrentTransfers() {
-        val recovery = context.getSharedPreferences("native-download-recovery", Context.MODE_PRIVATE)
-        // A previous process died while entering libtorrent. Do not replay the same
-        // native restore on every launch: that creates a permanent app-start crash loop.
-        // Keep the saved queue untouched so the user can inspect it and retry manually.
-        if (recovery.getBoolean("native_transfer_start_guard", false)) {
-            recovery.edit().remove("native_transfer_start_guard").commit()
-            android.util.Log.e("VividDownloads", "Skipped one automatic native restore after an interrupted transfer start")
-            return
-        }
-        if (!runCatching { torrentEngine.hasActiveTransfers() }.getOrDefault(false)) return
-        armNativeTransferCrashGuard()
+        // ActivityManager exit-history inspection, queue persistence and all libtorrent
+        // recovery work run off the UI thread during app startup.
         Thread({
+            // A previous process died while entering libtorrent. Consume the one-shot
+            // guard rather than replaying the same native restore on every app/job restart.
+            if (NativeTransferCrashGuard.shouldSkipAutomaticRestore(context)) {
+                runCatching { torrentEngine.markInterruptedTransfersForManualRetry() }
+                    .onSuccess {
+                        android.util.Log.e("VividDownloads", "Skipped one automatic native restore after an interrupted transfer start; queue marked resumable")
+                    }
+                    .onFailure {
+                        android.util.Log.e("VividDownloads", "Could not mark interrupted transfers for manual retry", it)
+                    }
+                return@Thread
+            }
+            if (!runCatching { torrentEngine.hasActiveTransfers() }.getOrDefault(false)) return@Thread
+            armNativeTransferCrashGuard()
             // Kotlin exceptions are reported normally; a native process crash leaves the
-            // guard persisted so the next launch can bypass automatic restore once.
+            // tokenized guard persisted so the next launch skips restore once.
             val restored = runCatching { torrentEngine.restore() }.onFailure {
-                recovery.edit().remove("native_transfer_start_guard").commit()
+                NativeTransferCrashGuard.clear(context)
                 android.util.Log.e("VividDownloads", "Background torrent restore failed; app startup remains available", it)
             }.isSuccess
             if (restored && runCatching { torrentEngine.hasActiveTransfers() }.getOrDefault(false)) {
@@ -225,13 +248,7 @@ class NativeDownloadRepository(
     }
 
     private fun armNativeTransferCrashGuard() {
-        val recovery = context.getSharedPreferences("native-download-recovery", Context.MODE_PRIVATE)
-        recovery.edit().putBoolean("native_transfer_start_guard", true).commit()
-        // A successful native session start clears the guard after a stability window.
-        // If the process is killed by libtorrent before then, the next launch skips replay.
-        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-            recovery.edit().remove("native_transfer_start_guard").apply()
-        }, 30_000L)
+        NativeTransferCrashGuard.arm(context)
     }
 
     fun torrentJobs(profileId: String? = null): List<NativeTorrentEngine.TransferSnapshot> = torrentEngine.snapshots(profileId)
@@ -250,9 +267,20 @@ class NativeDownloadRepository(
         val transfer = torrentEngine.snapshots(profileId).firstOrNull { it.id == id }
             ?: throw IllegalArgumentException("This download is no longer available.")
         if (transfer.releaseId.startsWith("discovered:")) {
+            // Explicit user retry clears any one-shot automatic-restore suppression.
+            armNativeTransferCrashGuard()
             torrentEngine.restore()
-            startTorrentService()
             torrentEngine.resumeDiscovered(id)
+            // Schedule only after the paused record has been made active again;
+            // otherwise JobService can start first, see an empty active queue and exit.
+            try {
+                startTorrentService(transfer.totalBytes.takeIf { it > 0L } ?: transfer.files.sumOf { it.sizeBytes })
+            } catch (error: Exception) {
+                withContext(Dispatchers.IO) {
+                    torrentEngine.pauseWithError(id, error.message ?: "Android could not restart background downloading.")
+                }
+                throw error
+            }
             return
         }
         val renewed = (authorization ?: error("Secure offline downloads are unavailable."))
@@ -263,9 +291,17 @@ class NativeDownloadRepository(
             MessageDigest.getInstance("SHA-256").digest(renewed.sourceUrl.toByteArray()).joinToString("") { "%02x".format(it) } == transfer.sourceFingerprint) {
             "The provider's torrent source or permission changed. Remove this item and request a fresh download."
         }
+        armNativeTransferCrashGuard()
         torrentEngine.restore()
-        startTorrentService()
         torrentEngine.resume(id, renewed.grant, renewed.expiresAtEpochMs)
+        try {
+            startTorrentService(transfer.totalBytes.takeIf { it > 0L } ?: transfer.files.sumOf { it.sizeBytes })
+        } catch (error: Exception) {
+            withContext(Dispatchers.IO) {
+                torrentEngine.pauseWithError(id, error.message ?: "Android could not restart background downloading.")
+            }
+            throw error
+        }
     }
 
     fun cancelTorrent(id: String, profileId: String) {
@@ -277,10 +313,29 @@ class NativeDownloadRepository(
         torrentEngine.delete(id)
     }
 
-    private fun startTorrentService() {
-        if (Build.VERSION.SDK_INT >= 34 && NativeTorrentTransferJobService.schedule(context)) return
+    private fun startTorrentService(estimatedBytes: Long = -1L) {
+        if (Build.VERSION.SDK_INT >= 34) {
+            val scheduled = runCatching {
+                NativeTorrentTransferJobService.schedule(context, estimatedBytes)
+            }.onFailure {
+                android.util.Log.w("VividDownloads", "Android threw while scheduling the user-initiated transfer job", it)
+            }.getOrDefault(false)
+            if (scheduled) {
+                android.util.Log.i("VividDownloads", "Scheduled Android user-initiated torrent transfer job")
+                return
+            }
+            android.util.Log.w("VividDownloads", "Android rejected the user-initiated transfer job; trying the foreground-service fallback")
+        }
         val intent = Intent(context, NativeTorrentTransferService::class.java)
-        ContextCompat.startForegroundService(context, intent)
+        try {
+            ContextCompat.startForegroundService(context, intent)
+        } catch (error: Exception) {
+            android.util.Log.e("VividDownloads", "Android blocked the foreground-service fallback for a user-started transfer", error)
+            throw IllegalStateException(
+                "Android could not start background downloading. Keep Vivid open and retry the download.",
+                error
+            )
+        }
     }
 
     private suspend fun enqueue(source: AuthorizedDownloadSource): String {

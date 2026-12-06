@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import android.os.SystemClock
 import com.vividcinema.app.data.download.NativeTorrentEngine
+import com.vividcinema.app.data.download.NativeTransferCrashGuard
 import org.libtorrent4j.TorrentBuilder
 import org.libtorrent4j.TorrentInfo
 import org.junit.Assert.assertArrayEquals
@@ -30,6 +31,34 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 @RunWith(AndroidJUnit4::class)
 class NativeTorrentEngineTest {
+    @Test
+    fun interruptedNativeStartGuardSuppressesAllAutomaticRestoreEntrypointsUntilExplicitRetry() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val prefs = context.getSharedPreferences("native-download-recovery", android.content.Context.MODE_PRIVATE)
+        NativeTransferCrashGuard.arm(context)
+        try {
+            assertFalse("A renderer/activity restart in the same app process must not trip the process-death guard",
+                NativeTransferCrashGuard.shouldSkipAutomaticRestore(context))
+            NativeTransferCrashGuard.clear(context)
+            prefs.edit()
+                .putBoolean("native_transfer_start_guard", true)
+                .putString("native_transfer_start_guard_token", "instrumentation-crash-token")
+                .putInt("native_transfer_start_guard_pid", android.os.Process.myPid() + 1)
+                .commit()
+
+            assertTrue("The first automatic restore must consume the interrupted-start marker",
+                NativeTransferCrashGuard.shouldSkipAutomaticRestore(context))
+            assertTrue("A second automatic entry point in the same process must also skip",
+                NativeTransferCrashGuard.shouldSkipAutomaticRestore(context))
+
+            NativeTransferCrashGuard.arm(context)
+            assertFalse("An explicit user retry must be allowed to start the native engine",
+                NativeTransferCrashGuard.shouldSkipAutomaticRestore(context))
+        } finally {
+            NativeTransferCrashGuard.clear(context)
+        }
+    }
+
     @Test
     fun nativeSessionStartsAndStopsOnDevice() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -60,6 +89,34 @@ class NativeTorrentEngineTest {
             engine.close()
         }
     }
+    @Test
+    fun interruptedNativeStartLeavesTransferWithAnExplicitResumeAction() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val engine = NativeTorrentEngine(context)
+        val contentId = "interrupted-" + UUID.randomUUID().toString()
+        var jobId: String? = null
+        try {
+            jobId = engine.enqueue(
+                NativeTorrentEngine.AuthorizedTransferSource(
+                    profileId = "profile-interrupted",
+                    contentId = contentId,
+                    releaseId = "discovered:interrupted-fixture",
+                    displayTitle = "Interrupted startup fixture",
+                    magnetUri = "magnet:?xt=urn:btih:0123456789012345678901234567890123456789&dn=InterruptedFixture",
+                    explicitlyAuthorizedForOffline = false,
+                    locallyDiscovered = true
+                )
+            )
+            engine.markInterruptedTransfersForManualRetry()
+            val snapshot = engine.snapshots("profile-interrupted").first { it.id == jobId }
+            assertEquals("paused", snapshot.status)
+            assertTrue(snapshot.error.orEmpty().contains("Tap Resume"))
+        } finally {
+            jobId?.let { engine.delete(it) }
+            engine.close()
+        }
+    }
+
     @Test
     fun pausedTransferMetadataSurvivesEngineRecreation() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -165,6 +222,49 @@ class NativeTorrentEngineTest {
             engine.close()
             server.close()
             fixtureDirectory.deleteRecursively()
+        }
+    }
+
+    @Test(timeout = 20000)
+    fun systemStoppedTransferIsReattachedWhenTheUserInitiatedJobRestarts() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val engine = NativeTorrentEngine(context)
+        val contentId = "system-stop-" + UUID.randomUUID().toString()
+        var jobId: String? = null
+        try {
+            jobId = engine.enqueue(
+                NativeTorrentEngine.AuthorizedTransferSource(
+                    profileId = "profile-system-stop",
+                    contentId = contentId,
+                    releaseId = "system-stop-fixture",
+                    displayTitle = "System stop recovery fixture",
+                    magnetUri = "magnet:?xt=urn:btih:0123456789012345678901234567890123456789&dn=SystemStopFixture",
+                    explicitlyAuthorizedForOffline = true,
+                    authorizationGrant = "instrumentation-system-stop-grant",
+                    authorizationExpiresAtEpochMs = System.currentTimeMillis() + 60_000
+                )
+            )
+            val deadline = SystemClock.elapsedRealtime() + 5_000
+            while (SystemClock.elapsedRealtime() < deadline) {
+                val current = engine.snapshots("profile-system-stop").firstOrNull { it.id == jobId }
+                if (current?.status == "preparing" || current?.status == "downloading") break
+                SystemClock.sleep(50)
+            }
+
+            engine.pauseAllForSystemStop()
+            assertEquals("queued", engine.snapshots("profile-system-stop").first { it.id == jobId }.status)
+
+            // JobService calls restore() when JobScheduler starts the job again.
+            // It must resume an already-attached handle instead of leaving it paused.
+            engine.restore()
+            val resumed = engine.snapshots("profile-system-stop").first { it.id == jobId }
+            assertTrue(
+                "A system-rescheduled transfer must leave queued/paused state: ${resumed.status}",
+                resumed.status in setOf("preparing", "verifying", "downloading")
+            )
+        } finally {
+            jobId?.let { engine.delete(it) }
+            engine.close()
         }
     }
 
