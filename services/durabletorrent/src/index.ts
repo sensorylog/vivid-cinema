@@ -88,7 +88,7 @@ export default {
     }
 
     if (url.pathname === "/health") {
-      return json({ ok: true });
+      return json({ ok: true, apiReady: Boolean(env.API_TOKEN) });
     }
 
     if (url.pathname === "/api" || url.pathname === "/api/") {
