@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   buildTitleDownloadQuery,
   isBrowserCompatibleTorrent,
+  isDirectDownload,
   parseReleaseQuality,
   searchTitleDownloadReleases,
   registerBrowserDownloadProvider,
@@ -119,4 +120,29 @@ test("release matching accepts the original title when localized names differ", 
   const localized = { ...series, originalTitle: "Original Series Name" };
   assert.equal(matchesTitleDownloadSelection({ media: localized, mode: "episode", season: 2, episode: 7 }, { title: "Original Series Name S02E07 1080p" }), true);
   assert.equal(matchesTitleDownloadSelection({ media: localized, mode: "season", season: 1 }, { title: "Original Series Name Season 1 Complete 1080p" }), true);
+});
+
+
+test("direct licensed HTTPS video results are accepted without a magnet", async () => {
+  const provider = { search: async () => [{
+    id: "commons:1", title: "Big Buck Bunny 2008 1080p.webm", provider: "Wikimedia Commons",
+    sourceType: "direct", transport: "direct-http",
+    downloadUrl: "https://upload.wikimedia.org/wikipedia/commons/a/a0/Big_Buck_Bunny.webm",
+    sourcePage: "https://commons.wikimedia.org/wiki/File:Big_Buck_Bunny.webm",
+    filename: "Big Buck Bunny 1080p.webm", sizeBytes: 123456, format: "video/webm",
+    license: "CC BY 3.0", attribution: "Blender Foundation", rightsVerified: true
+  }] };
+  const results = await searchTitleDownloadReleases(provider, { media: { ...movie, title: "Big Buck Bunny", year: "2008" } });
+  assert.equal(results.length, 1);
+  assert.equal(results[0].sourceType, "direct");
+  assert.equal(results[0].magnet, "");
+  assert.equal(isDirectDownload(results[0]), true);
+});
+
+test("direct download validation rejects unknown hosts and unverified rights", () => {
+  const valid = { sourceType: "direct", transport: "direct-http", rightsVerified: true, license: "CC BY 4.0", attribution: "Creator", downloadUrl: "https://upload.wikimedia.org/wikipedia/commons/a/a0/video.mp4", sourcePage: "https://commons.wikimedia.org/wiki/File:video.mp4" };
+  assert.equal(isDirectDownload(valid), true);
+  assert.equal(isDirectDownload({ ...valid, downloadUrl: "https://unknown.example/video.mp4" }), false);
+  assert.equal(isDirectDownload({ ...valid, rightsVerified: false }), false);
+  assert.equal(isDirectDownload({ ...valid, downloadUrl: "http://upload.wikimedia.org/video.mp4" }), false);
 });

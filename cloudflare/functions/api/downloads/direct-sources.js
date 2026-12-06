@@ -1,0 +1,110 @@
+const VIDEO_EXT = /\.(?:mp4|m4v|webm|ogv|mov)(?:$|[?#])/i;
+const MAX_RESULTS = 18;
+function clean(value,max=240){return String(value??"").replace(/<[^>]*>/g," ").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/\s+/g," ").trim().slice(0,max);}
+function queryVariants(request={}) {
+  const title=clean(request.title,140), original=clean(request.originalTitle,140);
+  const suffix=request.mediaType==="tv"?(request.mode==="season"?" Season "+Number(request.season):" S"+String(Number(request.season)).padStart(2,"0")+"E"+String(Number(request.episode)).padStart(2,"0")):" "+(/^\d{4}$/.test(String(request.year||""))?request.year:"");
+  return [...new Set([title+suffix,original+suffix,title,original].map(v=>v.trim()).filter(Boolean))].slice(0,2);
+}
+async function fetchJson(url,timeoutMs=6500){
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
+  try{
+    const response=await fetch(url,{signal:controller.signal,headers:{Accept:"application/json","User-Agent":"VividCinema/1.0 (+https://vivid-cinema.pages.dev; authorized public-media discovery)"},redirect:"follow"});
+    if(!response.ok)throw new Error("Media catalogue returned HTTP "+response.status);
+    const raw=await response.text();if(raw.length>1500000)throw new Error("Media catalogue response was too large.");return JSON.parse(raw);
+  }finally{clearTimeout(timer);}
+}
+function safeFileUrl(value,hosts){
+  try{const url=new URL(String(value||"")),ext=url.pathname.match(/\.([a-z0-9]{2,5})$/i)?.[1]?.toLowerCase()||"";
+    if(url.protocol!=="https:"||url.username||url.password||(url.port&&url.port!=="443")||!hosts.has(url.hostname.toLowerCase()))return null;
+    if(!VIDEO_EXT.test(url.pathname)||!["mp4","m4v","webm","ogv","mov"].includes(ext))return null;return url;
+  }catch{return null;}
+}
+function qualityFrom(value){const text=String(value||"");if(/\b(?:2160p|4k|uhd)\b/i.test(text))return"4K";if(/\b1080p\b/i.test(text))return"1080p";if(/\b720p\b/i.test(text))return"720p";if(/\b480p\b/i.test(text))return"480p";return"Unspecified";}
+function sizeLabel(bytes){let value=Math.max(0,Number(bytes)||0);if(!value)return"";const units=["B","KB","MB","GB","TB"];let unit=0;while(value>=1024&&unit<units.length-1){value/=1024;unit++;}return value.toFixed(1)+" "+units[unit];}
+function directResult({id,title,provider,downloadUrl,sourcePage,sizeBytes,mime,license,licenseUrl,attribution,filename}){
+  const file=safeFileUrl(downloadUrl,new Set(["upload.wikimedia.org","images-assets.nasa.gov","tile.loc.gov"]));if(!file||!sourcePage||!license||!attribution)return null;
+  let page;try{page=new URL(sourcePage);if(page.protocol!=="https:"||!["commons.wikimedia.org","images.nasa.gov","www.loc.gov"].includes(page.hostname))return null;}catch{return null;}
+  const name=clean(filename||file.pathname.split("/").pop(),180),bytes=Math.max(0,Number(sizeBytes)||0);
+  return{id:String(id||file.href).slice(0,180),title:clean(title||name,300),provider,sourceType:"direct",transport:"direct-http",downloadUrl:file.href,sourcePage:page.href,filename:name,sizeBytes:bytes,size:sizeLabel(bytes),quality:qualityFrom(title+" "+name),format:String(mime||("video/"+(file.pathname.split(".").pop()||"mp4"))).slice(0,80),license:clean(license,120),licenseUrl:/^https:\/\//i.test(String(licenseUrl||""))?String(licenseUrl).slice(0,500):"",attribution:clean(attribution,240),rightsVerified:true};
+}
+function commonsLicense(metadata={}){
+  const short=clean(metadata.LicenseShortName?.value||metadata.License?.value||"");
+  if(!short||/\bNC\b|non.?commercial/i.test(short))return null;
+  if(/^(?:CC0\b|Public domain\b|CC BY(?:-SA|-ND)?(?:\s|$))/i.test(short))return{name:short,url:clean(metadata.LicenseUrl?.value||metadata.LicenseURL?.value||"",500),attribution:clean(metadata.Artist?.value||metadata.Credit?.value||metadata.Attribution?.value||"Wikimedia Commons contributor",240)};
+  return null;
+}
+export async function searchWikimediaCommons(request={}){
+  const results=[];
+  for(const query of queryVariants(request)){
+    const params=new URLSearchParams({action:"query",format:"json",origin:"*",generator:"search",gsrnamespace:"6",gsrlimit:"20",gsrsearch:query+" filemime:video",prop:"imageinfo",iiprop:"url|size|mime|mediatype|extmetadata"});
+    const data=await fetchJson("https://commons.wikimedia.org/w/api.php?"+params.toString()).catch(()=>null);
+    for(const page of Object.values(data?.query?.pages||{})){
+      const info=page?.imageinfo?.[0];if(!info||(info.mediatype&&info.mediatype!=="VIDEO")||!String(info.mime||"").startsWith("video/"))continue;
+      const rights=commonsLicense(info.extmetadata||{});if(!rights)continue;
+      const filename=String(page.title||"").replace(/^File:/i,"");
+      const sourcePage=info.descriptionurl||("https://commons.wikimedia.org/wiki/"+encodeURIComponent(String(page.title||"").replace(/ /g,"_")));
+      const result=directResult({id:"commons:"+page.pageid,title:filename,provider:"Wikimedia Commons",downloadUrl:info.url,sourcePage,sizeBytes:info.size,mime:info.mime,license:rights.name,licenseUrl:rights.url,attribution:rights.attribution,filename});
+      if(result)results.push(result);
+    }
+  }
+  return [...new Map(results.map(item=>[item.downloadUrl,item])).values()].slice(0,MAX_RESULTS);
+}
+function collectVideoUrls(value,key="",output=[]){
+  if(typeof value==="string"){if(/(?:url|href|file|download|stream)/i.test(key)&&VIDEO_EXT.test(value))output.push(value);return output;}
+  if(Array.isArray(value)){for(const item of value)collectVideoUrls(item,key,output);return output;}
+  if(value&&typeof value==="object")for(const [childKey,childValue]of Object.entries(value))collectVideoUrls(childValue,childKey,output);
+  return output;
+}
+function locRights(record,detail){
+  const item=detail?.item||{};
+  const values=[record?.rights,record?.rights_statement,record?.rights_advisory,item?.rights,item?.rights_statement,item?.rights_advisory,detail?.rights,detail?.rights_statement,detail?.rights_advisory].map(clean).filter(Boolean);
+  const text=values.join(" ").toLowerCase();
+  if(!text||/permission required|copyright restricted|restricted access|rights restricted|unknown rights|copyright status unknown/.test(text))return"";
+  if(/public domain|no known restrictions|no known copyright restrictions|no known restrictions on publication/.test(text))return clean(values.find(value=>/public domain|no known restrictions|no known copyright restrictions/i.test(value))||"No known restrictions on publication",180);
+  return"";
+}
+export async function searchLibraryOfCongress(request={}){
+  const results=[];
+  for(const query of queryVariants(request)){
+    const params=new URLSearchParams({q:query,fo:"json",c:"20",at:"results"});
+    const data=await fetchJson("https://www.loc.gov/search/?"+params.toString()).catch(()=>null);
+    const records=(Array.isArray(data?.results)?data.results:[]).filter(record=>{
+      const formats=Array.isArray(record?.online_format)?record.online_format.join(" "):String(record?.online_format||"");
+      return /\bvideo\b/i.test(formats)||/\bvideo\b/i.test(String(record?.item_type||""));
+    }).slice(0,8);
+    const detailed=await Promise.all(records.map(async record=>{
+      try{
+        const itemUrl=new URL(String(record.id||record.url||""));if(itemUrl.protocol!=="https:"||itemUrl.hostname!=="www.loc.gov")return[];
+        itemUrl.searchParams.set("fo","json");
+        const detail=await fetchJson(itemUrl.href),rights=locRights(record,detail);if(!rights)return[];
+        const itemTitle=detail?.item?.title||record.title||"",urls=[...new Set(collectVideoUrls(detail?.resources||detail?.resource||detail))];
+        return urls.map(fileUrl=>directResult({id:"loc:"+String(record.id||record.url||itemTitle),title:itemTitle,provider:"Library of Congress",downloadUrl:fileUrl,sourcePage:itemUrl.origin+itemUrl.pathname,sizeBytes:0,mime:"video/"+(fileUrl.split(".").pop()?.split(/[?#]/)[0]||"mp4"),license:rights,licenseUrl:"",attribution:"Library of Congress",filename:fileUrl.split("/").pop()})).filter(Boolean);
+      }catch{return[];}
+    }));
+    results.push(...detailed.flat());
+  }
+  return [...new Map(results.map(item=>[item.downloadUrl,item])).values()].slice(0,MAX_RESULTS);
+}
+export async function searchNasaMedia(request={}){
+  const results=[];
+  for(const query of queryVariants(request)){
+    const params=new URLSearchParams({q:query,media_type:"video",page_size:"15"});
+    const data=await fetchJson("https://images-api.nasa.gov/search?"+params.toString()).catch(()=>null);
+    const items=Array.isArray(data?.collection?.items)?data.collection.items.slice(0,7):[];
+    const files=await Promise.all(items.map(async item=>{
+      const metadata=item?.data?.[0]||{};
+      if(!metadata.nasa_id||metadata.copyright||/copyright(?:ed| holder)|third.party copyright/i.test(String(metadata.description||"")))return[];
+      try{
+        const manifest=await fetchJson("https://images-api.nasa.gov/asset/"+encodeURIComponent(metadata.nasa_id));
+        const entries=Array.isArray(manifest?.collection?.items)?manifest.collection.items:[];
+        const fileUrl=entries.find(value=>typeof value==="string"&&safeFileUrl(value,new Set(["images-assets.nasa.gov"])));
+        if(!fileUrl)return[];
+        const result=directResult({id:"nasa:"+metadata.nasa_id,title:metadata.title||metadata.nasa_id,provider:"NASA Image and Video Library",downloadUrl:fileUrl,sourcePage:"https://images.nasa.gov/details/"+encodeURIComponent(metadata.nasa_id),sizeBytes:0,mime:"video/mp4",license:"NASA Media Usage Guidelines (no third-party copyright notice in catalogue record)",licenseUrl:"https://www.nasa.gov/nasa-brand-center/images-and-media/",attribution:"NASA",filename:fileUrl.split("/").pop()});
+        return result?[result]:[];
+      }catch{return[];}
+    }));
+    results.push(...files.flat());
+  }
+  return [...new Map(results.map(item=>[item.downloadUrl,item])).values()].slice(0,MAX_RESULTS);
+}

@@ -9,7 +9,7 @@ import { getLatestPlaybackProgress } from "./recommendations.js";
 import { recordBehavior } from "./intelligence.js";
 import { setPageSeo } from "./seo.js";
 import { isTitleAllowed, filterAllowedTitles, renderParentalBlock } from "./parental-controls.js";
-import { buildTitleDownloadQuery, getBrowserDownloadProvider, isBrowserCompatibleTorrent, matchesTitleDownloadSelection, parseReleaseQuality, searchTitleDownloadReleases } from "./downloads/title-download-discovery.js";
+import { buildTitleDownloadQuery, getBrowserDownloadProvider, isBrowserCompatibleTorrent, isDirectDownload, matchesTitleDownloadSelection, parseReleaseQuality, searchTitleDownloadReleases } from "./downloads/title-download-discovery.js";
 import "./downloads/browser-webtorrent-provider.js";
 
 const $ = (id) => document.getElementById(id);
@@ -520,7 +520,10 @@ async function runTitleDownloadSearch(mode, season = null, episode = null) {
       const quality = release.quality || parseReleaseQuality(release.title);
       meta.textContent = [
         quality,
-        release.size || (release.sizeBytes ? formatDownloadBytes(release.sizeBytes) : "")
+        release.size || (release.sizeBytes ? formatDownloadBytes(release.sizeBytes) : ""),
+        release.format ? String(release.format).replace(/^video\//i, "").toUpperCase() : "",
+        release.provider || "",
+        release.license || ""
       ].filter(Boolean).join(" · ");
       card.append(heading, meta, progress, progressText);
       const nativeEngine = window.vividDownloads?.available && typeof window.vividDownloads.start === "function";
@@ -547,6 +550,22 @@ async function runTitleDownloadSearch(mode, season = null, episode = null) {
             ...(mode === "episode" ? { episode: Number(episode), episodeTitle } : {})
           };
           try {
+            if (isDirectDownload(release)) {
+              const directUrl = new URL("/api/downloads/direct", window.location.origin);
+              directUrl.searchParams.set("url", release.downloadUrl);
+              directUrl.searchParams.set("filename", release.filename || release.title || mediaInfo.title || "Vivid-Cinema-download");
+              const link = document.createElement("a");
+              link.href = directUrl.href;
+              link.rel = "noopener noreferrer";
+              link.hidden = true;
+              document.body.appendChild(link);
+              link.click();
+              link.remove();
+              button.textContent = "Download opened";
+              button.disabled = true;
+              status.textContent = "Your browser is opening the direct file from " + (release.provider || "the source") + ".";
+              return;
+            }
             if (nativeEngine) {
               const job = await window.vividDownloads.start(release, downloadMedia);
               if (job?.id) activeTitleDownloadIds.add(String(job.id));

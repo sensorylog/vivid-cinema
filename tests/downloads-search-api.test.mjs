@@ -219,3 +219,35 @@ test("Nyaa RSS info hashes skip the extra torrent-file request", async () => {
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("movie search includes verified direct video files alongside torrent providers", async () => {
+  globalThis.fetch = async input => {
+    const url = String(input);
+    if (url.includes("commons.wikimedia.org/w/api.php")) return response({ query: { pages: {
+      91: { pageid: 91, title: "File:Big Buck Bunny 2008 1080p.webm", imageinfo: [{
+        url: "https://upload.wikimedia.org/wikipedia/commons/a/a0/Big_Buck_Bunny_1080p.webm",
+        descriptionurl: "https://commons.wikimedia.org/wiki/File:Big_Buck_Bunny_1080p.webm",
+        mime: "video/webm", mediatype: "VIDEO", size: 123456,
+        extmetadata: { LicenseShortName: { value: "CC BY 3.0" }, LicenseUrl: { value: "https://creativecommons.org/licenses/by/3.0/" }, Artist: { value: "Blender Foundation" } }
+      }] }
+    } } });
+    if (url.includes("www.loc.gov/search/")) return response({ results: [] });
+    if (url.includes("images-api.nasa.gov/search")) return response({ collection: { items: [] } });
+    if (url.includes("yts.mx")) return response({ data: { movies: [] } });
+    if (url.includes("apibay.org") || url.includes("torrents-csv.com")) return response([]);
+    throw new Error("Unexpected source " + url);
+  };
+  try {
+    const result = await onRequest({ request: makeRequest({ mediaType: "movie", mode: "title", title: "Big Buck Bunny", year: "2008" }, "198.51.100.30") });
+    assert.equal(result.status, 200);
+    const payload = await result.json();
+    assert.equal(payload.releases.length, 1);
+    assert.equal(payload.releases[0].sourceType, "direct");
+    assert.equal(payload.releases[0].transport, "direct-http");
+    assert.equal(payload.releases[0].provider, "Wikimedia Commons");
+    assert.equal(payload.releases[0].rightsVerified, true);
+    assert.ok(payload.releases[0].downloadUrl.endsWith(".webm"));
+    assert.equal(payload.releases[0].magnet, undefined);
+  } finally { globalThis.fetch = originalFetch; }
+});

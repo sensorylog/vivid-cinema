@@ -97,6 +97,24 @@ export function isBrowserCompatibleTorrent(source) {
     /^magnet:\?/i.test(source.magnet));
 }
 
+const DIRECT_DOWNLOAD_HOSTS = new Set(["upload.wikimedia.org", "images-assets.nasa.gov", "tile.loc.gov"]);
+const DIRECT_SOURCE_PAGE_HOSTS = new Set(["commons.wikimedia.org", "images.nasa.gov", "www.loc.gov"]);
+
+export function isDirectDownload(source) {
+  if (!source || source.sourceType !== "direct" || source.transport !== "direct-http" ||
+      source.rightsVerified !== true || !String(source.license || "").trim() ||
+      !String(source.attribution || "").trim()) return false;
+  try {
+    const file = new URL(source.downloadUrl);
+    const page = new URL(source.sourcePage);
+    return file.protocol === "https:" && !file.username && !file.password && !file.port &&
+      DIRECT_DOWNLOAD_HOSTS.has(file.hostname) && /\.(?:mp4|m4v|webm|ogv|mov)$/i.test(file.pathname) &&
+      page.protocol === "https:" && DIRECT_SOURCE_PAGE_HOSTS.has(page.hostname);
+  } catch {
+    return false;
+  }
+}
+
 export async function searchTitleDownloadReleases(provider, request) {
   if (!provider || typeof provider.search !== "function") {
     const error = new Error("The browser torrent engine is unavailable in this browser.");
@@ -115,8 +133,10 @@ export async function searchTitleDownloadReleases(provider, request) {
     signal: request.signal
   });
   return (Array.isArray(results) ? results : [])
-    .filter(source => isBrowserCompatibleTorrent(source) && matchesTitleDownloadSelection(request, source))
-    .map((source, index) => ({
+    .filter(source => (isBrowserCompatibleTorrent(source) || isDirectDownload(source)) && matchesTitleDownloadSelection(request, source))
+    .map((source, index) => {
+      const direct = isDirectDownload(source);
+      return ({
       id: String(source.id || "release-" + index).slice(0, 128),
       title: String(source.title || "").slice(0, 300),
       provider: String(source.provider || "Torrent source").slice(0, 80),
@@ -128,9 +148,8 @@ export async function searchTitleDownloadReleases(provider, request) {
       transport: source.transport,
       fileIdx: source.fileIdx !== null && source.fileIdx !== undefined && source.fileIdx !== "" && Number.isInteger(Number(source.fileIdx)) ? Number(source.fileIdx) : null,
       infoHash: String(source.infoHash || "").slice(0, 64),
-      magnet: source.magnet,
-      // Preserve transfer metadata returned by the search API. Dropping these
-      // URLs here made browser WebTorrent unable to use valid HTTPS web seeds.
+      magnet: direct ? "" : source.magnet,
+      // Preserve torrent transport metadata as well as direct-file metadata.
       webSeeds: [...new Set((Array.isArray(source.webSeeds) ? source.webSeeds : []).filter(value => {
         try {
           const url = new URL(String(value));
@@ -140,8 +159,18 @@ export async function searchTitleDownloadReleases(provider, request) {
       }))].slice(0, 8),
       transportCandidates: Array.isArray(source.transportCandidates)
         ? source.transportCandidates.filter(value => ["hybrid-bridge", "http-web-seed", "webtorrent-webrtc"].includes(value)).slice(0, 3)
-        : ["hybrid-bridge", "webtorrent-webrtc"]
-    }))
+        : ["hybrid-bridge", "webtorrent-webrtc"],
+      sourceType: direct ? "direct" : "torrent",
+      downloadUrl: direct ? source.downloadUrl : "",
+      sourcePage: direct ? source.sourcePage : "",
+      filename: direct ? String(source.filename || source.title || "").slice(0, 180) : "",
+      format: direct ? String(source.format || "").slice(0, 80) : "",
+      license: direct ? String(source.license || "").slice(0, 120) : "",
+      licenseUrl: direct ? String(source.licenseUrl || "").slice(0, 500) : "",
+      attribution: direct ? String(source.attribution || "").slice(0, 240) : "",
+      rightsVerified: direct
+    });
+    })
     .filter(result => result.title);
 }
 

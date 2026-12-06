@@ -1,3 +1,4 @@
+import { searchWikimediaCommons, searchLibraryOfCongress, searchNasaMedia } from "./direct-sources.js";
 const JSON_HEADERS = {
   "Content-Type": "application/json; charset=utf-8",
   "Cache-Control": "public, max-age=45, stale-while-revalidate=90",
@@ -101,7 +102,8 @@ function normalizeTorrent(item, provider, titleOverride = "") {
       : ["hybrid-bridge", "webtorrent-webrtc"],
     webSeeds,
     fileIdx,
-    infoHash: hash || ""
+    infoHash: hash || "",
+    sourceType: "torrent"
   };
 }
 function formatSize(bytes) {
@@ -453,6 +455,13 @@ export async function onRequest({ request }) {
   tasks.push(["The Pirate Bay", () => searchApibay(query)]);
   tasks.push(["TorrentsCSV", () => searchTorrentsCsv(query)]);
   if (body?.isAnime === true) tasks.push(["Nyaa", () => searchNyaa({ isAnime: true }, [originalTitle || title, mode === "episode" ? episode : mode === "season" ? "batch" : ""].filter(Boolean).join(" "))]);
+
+  // Search authorised direct-file catalogues alongside the existing torrent indexers.
+  const directRequest = { title, originalTitle, year: body?.year, mediaType, mode, season, episode, isAnime: body?.isAnime === true };
+  tasks.push(["Wikimedia Commons", () => searchWikimediaCommons(directRequest)]);
+  tasks.push(["Library of Congress", () => searchLibraryOfCongress(directRequest)]);
+  tasks.push(["NASA Media Library", () => searchNasaMedia(directRequest)]);
+
   const settled = await Promise.allSettled(tasks.map(([, run]) => run()));
   const results = [];
   const providers = [];
@@ -464,16 +473,19 @@ export async function onRequest({ request }) {
   const unique = new Map();
   for (const item of results) {
     if (!matchesSelection(item, { mediaType, mode, title, originalTitle, year: body?.year, season, episode, isAnime: body?.isAnime === true })) continue;
-    const key = item.infoHash || item.magnet.match(/btih:([^&]+)/i)?.[1] || item.id;
-    if (!unique.has(key)) unique.set(key, item);
+    const key = item.sourceType === "direct"
+      ? "url:" + item.downloadUrl
+      : item.infoHash || item.magnet?.match(/btih:([^&]+)/i)?.[1] || item.id;
+    if (key && !unique.has(key)) unique.set(key, item);
   }
   const releases = [...unique.values()]
-    .sort((a, b) => b.seeds - a.seeds || qualityRank(b.quality) - qualityRank(a.quality))
+    .sort((a, b) => Number(b.sourceType === "direct") - Number(a.sourceType === "direct") ||
+      b.seeds - a.seeds || qualityRank(b.quality) - qualityRank(a.quality))
     .slice(0, MAX_RESULTS);
   return json(200, {
     releases,
     providers,
-    message: releases.length ? null : "No matching torrents were returned. Try another quality or episode."
+    message: releases.length ? null : "No matching authorised direct files or torrent releases were returned. Try another title spelling or episode."
   });
 }
 function qualityRank(value) {
