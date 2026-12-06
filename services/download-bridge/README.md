@@ -4,7 +4,7 @@ This optional service gives the Vivid website a server-side BitTorrent transport
 
 ## Deploy
 
-Run this container on a small Linux VPS or another Docker host with outbound TCP/UDP connectivity. Put it behind an HTTPS reverse proxy; do not expose port 8787 directly to the public internet.
+Run this container on a Linux VPS or another Docker host with outbound TCP/UDP connectivity. Open/forward the peer port (TCP and UDP 6881 by default) so ordinary BitTorrent peers can reach the bridge. Put the HTTPS API behind a reverse proxy; do not expose port 8787 directly to the public internet.
 
 ```sh
 docker build -t vivid-download-bridge ./services/download-bridge
