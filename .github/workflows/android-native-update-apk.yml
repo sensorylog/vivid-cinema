@@ -160,10 +160,9 @@ jobs:
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -memory 3072
           disable-animations: true
           script: |
-            APK="$GITHUB_WORKSPACE/android-native/app/build/outputs/apk/release/app-release.apk"
             adb wait-for-device
-            sleep 30
-            adb install --no-streaming "$APK" || { echo "::warning::Install failed; capturing Android diagnostics and retrying after one emulator reboot."; adb logcat -d -b all -t 2500 | tail -n 250 || true; adb reboot; adb wait-for-device; sleep 90; adb shell getprop sys.boot_completed; adb install --no-streaming "$APK"; }
+            sleep 90
+            adb install --no-streaming "$GITHUB_WORKSPACE/android-native/app/build/outputs/apk/release/app-release.apk" || { echo "::warning::Install failed; capturing Android diagnostics and retrying after one emulator reboot."; adb logcat -d -b all -t 2500 | tail -n 250 || true; adb reboot; adb wait-for-device; sleep 120; adb shell getprop sys.boot_completed; adb install --no-streaming "$GITHUB_WORKSPACE/android-native/app/build/outputs/apk/release/app-release.apk"; }
             adb shell am force-stop com.vividcinema.app || true
             adb shell monkey -p com.vividcinema.app 1
             sleep 15
