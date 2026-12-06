@@ -73,6 +73,9 @@ jobs:
           node --check scripts/title.js
           node --check functions/index.js
 
+      - name: Build hybrid torrent bridge container
+        run: docker build --tag vivid-download-bridge:ci services/download-bridge
+
       - name: Run focused download regression tests
         run: |
           node --test \
