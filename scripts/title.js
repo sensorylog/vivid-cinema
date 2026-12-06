@@ -471,7 +471,7 @@ async function runTitleDownloadSearch(mode, season = null, episode = null) {
   titleDownloadAbortController?.abort();
   titleDownloadAbortController = new AbortController();
   const searchSignal = titleDownloadAbortController.signal;
-  status.textContent = "Searching multiple torrent sources…";
+  status.textContent = "Finding available versions…";
   results.replaceChildren();
   try {
     const mediaInfo = titleDownloadMedia();
@@ -494,14 +494,7 @@ async function runTitleDownloadSearch(mode, season = null, episode = null) {
       releases = await searchTitleDownloadReleases(getBrowserDownloadProvider(), request);
     }
     if (!releases.length) {
-      const diagnostics = getBrowserDownloadProvider()?.lastSearchDiagnostics || [];
-      const responding = diagnostics.filter(source => source.ok).length;
-      const total = diagnostics.length;
-      status.textContent = total
-        ? (responding
-          ? "No matching releases were found. " + responding + " of " + total + " search sources responded."
-          : "The search sources could not be reached. Check your connection and try again.")
-        : "No matching releases were found. Try another quality or search again later.";
+      status.textContent = "No versions found. Try another quality or come back later.";
       return;
     }
     status.textContent = releases.length + " versions found. Choose a quality.";
@@ -509,7 +502,12 @@ async function runTitleDownloadSearch(mode, season = null, episode = null) {
       const card = document.createElement("article");
       card.className = "vivid-download-release";
       const heading = document.createElement("strong");
-      heading.textContent = String(release.title || "Untitled release");
+      const titleLabel = mode === "episode"
+        ? String(mediaInfo.title || "Series") + " · S" + String(season).padStart(2, "0") + "E" + String(episode).padStart(2, "0")
+        : mode === "season"
+          ? String(mediaInfo.title || "Series") + " · Season " + season
+          : String(mediaInfo.title || "Movie");
+      heading.textContent = titleLabel;
       const meta = document.createElement("p");
       const progress = document.createElement("progress");
       progress.className = "vivid-download-progress";
@@ -537,7 +535,7 @@ async function runTitleDownloadSearch(mode, season = null, episode = null) {
         cancel.addEventListener("click", () => titleDownloadAbortController?.abort());
         button.type = "button";
         button.className = "vivid-button vivid-button--primary";
-        button.textContent = "Download this release";
+        button.textContent = "Download";
         button.addEventListener("click", async () => {
           button.disabled = true;
           button.textContent = "Preparing…";
