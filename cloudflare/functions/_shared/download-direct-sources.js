@@ -181,7 +181,7 @@ export async function searchDvidsMedia(request = {}, env = {}) {
     const search = await fetchDvidsJson("https://api.dvidshub.net/search?" + params.toString(), origin).catch(() => null);
     const records = (Array.isArray(search?.results) ? search.results : [])
       .filter(item => item?.type === "video" && /^video:\d+$/i.test(String(item.id || "")))
-      .slice(0, 5);
+      .slice(0, 2);
     const assets = await mapLimit(records,2,async record => {
       try {
         const assetParams = new URLSearchParams({ id: record.id, api_key: apiKey });
