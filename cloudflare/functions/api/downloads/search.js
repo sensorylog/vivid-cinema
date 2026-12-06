@@ -1,4 +1,4 @@
-import { searchWikimediaCommons, searchLibraryOfCongress, searchNasaMedia } from "../../_shared/download-direct-sources.js";
+import { searchWikimediaCommons, searchLibraryOfCongress, searchNasaMedia, searchDvidsMedia } from "../../_shared/download-direct-sources.js";
 const JSON_HEADERS = {
   "Content-Type": "application/json; charset=utf-8",
   "Cache-Control": "public, max-age=45, stale-while-revalidate=90",
@@ -415,7 +415,7 @@ async function searchNyaa(request, query) {
   }));
   return torrents.filter(Boolean);
 }
-export async function onRequest({ request }) {
+export async function onRequest({ request, env = {} }) {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...JSON_HEADERS, "Access-Control-Allow-Origin": request.headers.get("Origin") || "*", "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type" } });
   if (request.method !== "POST") return json(405, { error: "Method not allowed." }, { Allow: "POST, OPTIONS" });
   const origin = request.headers.get("Origin");
@@ -461,6 +461,10 @@ export async function onRequest({ request }) {
   tasks.push(["Wikimedia Commons", () => searchWikimediaCommons(directRequest)]);
   tasks.push(["Library of Congress", () => searchLibraryOfCongress(directRequest)]);
   tasks.push(["NASA Media Library", () => searchNasaMedia(directRequest)]);
+  // DVIDS requires a registered key; keep it disabled until the Pages secret is set.
+  if (String(env.DVIDS_API_KEY || "").trim()) {
+    tasks.push(["DVIDS", () => searchDvidsMedia(directRequest, env)]);
+  }
 
   const settled = await Promise.allSettled(tasks.map(([, run]) => run()));
   const results = [];

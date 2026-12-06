@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { searchWikimediaCommons, searchLibraryOfCongress, searchNasaMedia } from "../cloudflare/functions/_shared/download-direct-sources.js";
+import { searchWikimediaCommons, searchLibraryOfCongress, searchNasaMedia, searchDvidsMedia } from "../cloudflare/functions/_shared/download-direct-sources.js";
 const originalFetch=globalThis.fetch;
 test("Wikimedia Commons returns direct files only with explicit reusable licence metadata",async()=>{
   globalThis.fetch=async input=>{
@@ -40,4 +40,55 @@ test("NASA search skips catalogue records marked with third-party copyright",asy
   globalThis.fetch=async input=>{const url=String(input);if(!url.includes("images-api.nasa.gov/search"))throw new Error("Unexpected URL "+url);return new Response(JSON.stringify({collection:{items:[{data:[{nasa_id:"NASA-123",title:"Example Film",copyright:"Third party"}]}]}}),{status:200});};
   try{assert.deepEqual(await searchNasaMedia({title:"Example Film",mediaType:"movie"}),[]);}
   finally{globalThis.fetch=originalFetch;}
+});
+
+
+test("DVIDS returns real MP4 quality variants with source attribution and commercial-use notice", async () => {
+  const seen = [];
+  globalThis.fetch = async (input, options) => {
+    const url = new URL(String(input));
+    seen.push({ url, options });
+    if (url.pathname === "/search") return new Response(JSON.stringify({ results: [
+      { id: "video:284392", type: "video", title: "Public Media Feature", url: "https://www.dvidshub.net/video/284392/public-media-feature" }
+    ] }), { status: 200 });
+    if (url.pathname === "/asset") return new Response(JSON.stringify({ results: {
+      id: "video:284392", type: "video", title: "Public Media Feature",
+      url: "https://www.dvidshub.net/video/284392/public-media-feature",
+      credit: [{ rank: "Sgt.", name: "Example Creator" }],
+      files: [
+        { src: "https://d34w7g4gy10iej.cloudfront.net/video/2026/example-480x270.mp4", type: "video/mp4", height: 270, size: 1000, bitrate: 300 },
+        { src: "https://d34w7g4gy10iej.cloudfront.net/video/2026/example-1280x720.mp4", type: "video/mp4", height: 720, size: 2000, bitrate: 1500 },
+        { src: "https://unauthorized.example/video.mp4", type: "video/mp4", height: 1080, size: 3000, bitrate: 3000 }
+      ]
+    } }), { status: 200 });
+    throw new Error("Unexpected DVIDS endpoint " + url.href);
+  };
+  try {
+    const results = await searchDvidsMedia({ title: "Public Media Feature", mediaType: "movie" }, {
+      DVIDS_API_KEY: "test-key",
+      DVIDS_API_ORIGIN: "https://vivid-cinema.pages.dev"
+    });
+    assert.equal(results.length, 2);
+    assert.equal(results[0].sourceType, "direct");
+    assert.equal(results[0].provider, "DVIDS");
+    assert.equal(results[0].licenseUrl, "https://api.dvidshub.net/docs/copyright");
+    assert.match(results[0].attribution, /Example Creator/);
+    assert.equal(results[1].quality, "720p");
+    assert.ok(seen.every(item => item.options.headers.Origin === "https://vivid-cinema.pages.dev"));
+    assert.ok(seen.some(item => item.url.searchParams.get("api_key") === "test-key"));
+    assert.ok(results.every(item => !JSON.stringify(item).includes("test-key")));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("DVIDS stays disabled until a server-side API key is configured", async () => {
+  let called = false;
+  globalThis.fetch = async () => { called = true; throw new Error("Should not call DVIDS without its key"); };
+  try {
+    assert.deepEqual(await searchDvidsMedia({ title: "anything" }, {}), []);
+    assert.equal(called, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });

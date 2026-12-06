@@ -1,4 +1,4 @@
-const ALLOWED_HOSTS=new Set(["upload.wikimedia.org","images-assets.nasa.gov","tile.loc.gov"]);
+const ALLOWED_HOSTS=new Set(["upload.wikimedia.org","images-assets.nasa.gov","tile.loc.gov","d34w7g4gy10iej.cloudfront.net"]);
 const VIDEO_EXT=/\.(?:mp4|m4v|webm|ogv|mov)$/i;
 function safeMediaUrl(value){
   try{const url=new URL(String(value||""));if(url.protocol!=="https:"||url.username||url.password||(url.port&&url.port!=="443")||!ALLOWED_HOSTS.has(url.hostname.toLowerCase())||!VIDEO_EXT.test(url.pathname))return null;return url;}catch{return null;}

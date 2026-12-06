@@ -97,8 +97,8 @@ export function isBrowserCompatibleTorrent(source) {
     /^magnet:\?/i.test(source.magnet));
 }
 
-const DIRECT_DOWNLOAD_HOSTS = new Set(["upload.wikimedia.org", "images-assets.nasa.gov", "tile.loc.gov"]);
-const DIRECT_SOURCE_PAGE_HOSTS = new Set(["commons.wikimedia.org", "images.nasa.gov", "www.loc.gov"]);
+const DIRECT_DOWNLOAD_HOSTS = new Set(["upload.wikimedia.org", "images-assets.nasa.gov", "tile.loc.gov", "d34w7g4gy10iej.cloudfront.net"]);
+const DIRECT_SOURCE_PAGE_HOSTS = new Set(["commons.wikimedia.org", "images.nasa.gov", "www.loc.gov", "www.dvidshub.net"]);
 
 export function isDirectDownload(source) {
   if (!source || source.sourceType !== "direct" || source.transport !== "direct-http" ||

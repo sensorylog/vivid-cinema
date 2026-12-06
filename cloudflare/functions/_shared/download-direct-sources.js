@@ -121,3 +121,93 @@ export async function searchNasaMedia(request={}){
   }
   return [...new Map(results.map(item=>[item.downloadUrl,item])).values()].slice(0,MAX_RESULTS);
 }
+
+
+async function fetchDvidsJson(url, origin, timeoutMs = 6500) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(url, {
+      signal: controller.signal,
+      headers: {
+        Accept: "application/json",
+        Origin: origin,
+        Referer: origin + "/",
+        "User-Agent": "VividCinema/1.0 (+https://vivid-cinema.pages.dev; DVIDS API client)"
+      },
+      redirect: "follow"
+    });
+    if (!response.ok) throw new Error("DVIDS returned HTTP " + response.status);
+    const raw = await response.text();
+    if (raw.length > 1_500_000) throw new Error("DVIDS response was too large.");
+    return JSON.parse(raw);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function searchDvidsMedia(request = {}, env = {}) {
+  const apiKey = String(env.DVIDS_API_KEY || "").trim();
+  if (!apiKey) return [];
+  let origin = "https://vivid-cinema.pages.dev";
+  try {
+    const configured = new URL(String(env.DVIDS_API_ORIGIN || origin));
+    if (configured.protocol !== "https:" || configured.username || configured.password) return [];
+    origin = configured.origin;
+  } catch {
+    return [];
+  }
+
+  const results = [];
+  for (const query of queryVariants(request)) {
+    const params = new URLSearchParams({
+      q: query,
+      type: "video",
+      max_results: "8",
+      api_key: apiKey
+    });
+    const search = await fetchDvidsJson("https://api.dvidshub.net/search?" + params.toString(), origin).catch(() => null);
+    const records = (Array.isArray(search?.results) ? search.results : [])
+      .filter(item => item?.type === "video" && /^video:\d+$/i.test(String(item.id || "")))
+      .slice(0, 5);
+    const assets = await Promise.all(records.map(async record => {
+      try {
+        const assetParams = new URLSearchParams({ id: record.id, api_key: apiKey });
+        const detail = await fetchDvidsJson("https://api.dvidshub.net/asset?" + assetParams.toString(), origin);
+        const asset = detail?.results;
+        if (!asset || asset.type !== "video") return [];
+        const explicitRights = clean(asset.copyright || asset.copyright_status || asset.rights || "");
+        if (explicitRights && !/public domain|free for commercial use/i.test(explicitRights)) return [];
+        const sourcePage = asset.url || record.url || "";
+        const credit = Array.isArray(asset.credit)
+          ? asset.credit.map(person => [person?.rank, person?.name].filter(Boolean).join(" ")).filter(Boolean).join(", ")
+          : clean(asset.credit || "DVIDS public media", 240);
+        const files = (Array.isArray(asset.files) ? asset.files : [])
+          .filter(file => file && /^video\/mp4$/i.test(String(file.type || "")) &&
+            safeFileUrl(file.src, new Set(["d34w7g4gy10iej.cloudfront.net"])));
+        return files.map(file => {
+          const height = Math.max(0, Number(file.height) || 0);
+          const quality = height >= 2000 ? "4K" : height ? height + "p" : "";
+          const title = [asset.title || record.title, quality].filter(Boolean).join(" ");
+          return directResult({
+            id: "dvids:" + record.id + ":" + height + ":" + Number(file.bitrate || 0),
+            title,
+            provider: "DVIDS",
+            downloadUrl: file.src,
+            sourcePage,
+            sizeBytes: file.size,
+            mime: file.type,
+            license: "DVIDS public media; free for commercial use unless another copyright status is indicated",
+            licenseUrl: "https://api.dvidshub.net/docs/copyright",
+            attribution: credit || "DVIDS",
+            filename: String(file.src).split("/").pop()
+          });
+        }).filter(Boolean);
+      } catch {
+        return [];
+      }
+    }));
+    results.push(...assets.flat());
+  }
+  return [...new Map(results.filter(Boolean).map(item => [item.downloadUrl, item])).values()].slice(0, MAX_RESULTS);
+}
