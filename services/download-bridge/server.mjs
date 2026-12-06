@@ -64,8 +64,8 @@ async function readBody(req) {
 function hasSafeTorrentPaths(torrent) {
   return torrent.files.every(file => {
     const value = String(file.path || file.name || "");
-    if (!value || value.startsWith("/") || value.startsWith("\\\\") || /^[a-z]:/i.test(value)) return false;
-    return value.split(/[\\\\/]+/).every(part => part && part !== "." && part !== ".." && !part.includes("\\0"));
+    if (!value || value.charAt(0) === "/" || value.charAt(0) === "\\" || /^[a-z]:/i.test(value)) return false;
+    return value.split(/[\\\\/]+/).every(part => part && part !== "." && part !== ".." && !part.includes("\0"));
   });
 }
 function videoFiles(torrent) {
