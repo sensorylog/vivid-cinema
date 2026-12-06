@@ -33,7 +33,8 @@ test("movie search aggregates Torrentio, YTS, The Pirate Bay and TorrentsCSV", a
       name: "Torrentio 1080p",
       title: "The Matrix 1999 1080p WEB-DL 👤 120 💾 2.1 GB",
       infoHash: hash("a"),
-      fileIdx: 0
+      fileIdx: 0,
+      webSeeds: ["https://seed.example/media/"]
     }] });
     if (url.includes("yts.mx")) return response({ data: { movie: {
       title: "The Matrix", year: 1999,
@@ -51,7 +52,9 @@ test("movie search aggregates Torrentio, YTS, The Pirate Bay and TorrentsCSV", a
     assert.equal(result.status, 200);
     const payload = await result.json();
     assert.equal(payload.releases.length, 4);
-    assert.ok(payload.releases.every(item => item.transport === "webtorrent-webrtc"));
+    assert.ok(payload.releases.every(item => item.transport === "auto"));
+    assert.ok(payload.releases.find(item => item.provider === "Torrentio").transportCandidates.includes("http-web-seed"));
+    assert.deepEqual(payload.releases.find(item => item.provider === "Torrentio").webSeeds, ["https://seed.example/media/"]);
     assert.ok(payload.releases.every(item => item.magnet.startsWith("magnet:?xt=urn:btih:")));
     assert.ok(payload.releases.every(item => item.magnet.includes("tracker.openwebtorrent.com")));
     assert.deepEqual(payload.providers.filter(item => item.ok).map(item => item.name).sort(), ["The Pirate Bay", "Torrentio", "TorrentsCSV", "YTS"]);
