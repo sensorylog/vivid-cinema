@@ -92,3 +92,38 @@ test("DVIDS stays disabled until a server-side API key is configured", async () 
     globalThis.fetch = originalFetch;
   }
 });
+
+test("direct catalogue search expands movie queries across year, localized title and broad title variants", async () => {
+  const queries = [];
+  globalThis.fetch = async input => {
+    queries.push(new URL(String(input)).searchParams.get("gsrsearch"));
+    return new Response(JSON.stringify({ query: { pages: {} } }), { status: 200 });
+  };
+  try {
+    await searchWikimediaCommons({ title: "Example Film", originalTitle: "Original Film", year: "2024", mediaType: "movie" });
+    assert.deepEqual(queries, ["Example Film 2024 filemime:video", "Original Film 2024 filemime:video", "Example Film filemime:video", "Original Film filemime:video", "Example Film film filemime:video", "Original Film film filemime:video"]);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("direct catalogue search expands TV episode and season queries without dropping alternate titles", async () => {
+  const queries = [];
+  globalThis.fetch = async input => {
+    queries.push(new URL(String(input)).searchParams.get("gsrsearch"));
+    return new Response(JSON.stringify({ query: { pages: {} } }), { status: 200 });
+  };
+  try {
+    await searchWikimediaCommons({ title: "Example Series", originalTitle: "Original Series", mediaType: "tv", mode: "episode", season: 2, episode: 7 });
+    assert.deepEqual(queries, [
+      "Example Series S02E07 filemime:video",
+      "Original Series S02E07 filemime:video",
+      "Example Series Season 2 Episode 7 filemime:video",
+      "Original Series Season 2 Episode 7 filemime:video",
+      "Example Series 7 filemime:video",
+      "Original Series 7 filemime:video"
+    ]);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
