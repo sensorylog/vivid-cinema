@@ -27,6 +27,8 @@ const files = [
   "api/watch-rooms.js",
   "cloudflare/functions/api/watch-rooms.js",
   "cloudflare/functions/api/ai.js",
+  "cloudflare/functions/api/downloads/bridge.js",
+  "services/download-bridge/server.mjs",
   "automation/build-cloudflare-functions.mjs",
   "scripts/watch-room-api.js",
   "scripts/watch-rooms.js",
