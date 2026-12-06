@@ -1,5 +1,6 @@
 const VIDEO_EXT = /\.(?:mp4|m4v|webm|ogv|mov)(?:$|[?#])/i;
 const MAX_RESULTS = 18;
+async function mapLimit(items,limit,mapper){const output=new Array(items.length);let cursor=0;await Promise.all(Array.from({length:Math.min(limit,items.length)},async()=>{while(cursor<items.length){const index=cursor++;output[index]=await mapper(items[index],index);}}));return output;}
 function clean(value,max=240){return String(value??"").replace(/<[^>]*>/g," ").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/\s+/g," ").trim().slice(0,max);}
 function queryVariants(request={}) {
   const title=clean(request.title,140), original=clean(request.originalTitle,140);
@@ -15,7 +16,7 @@ function queryVariants(request={}) {
   }else{
     candidates=[title+" "+year,original+" "+year,title,original,title+" film",original+" film"];
   }
-  return [...new Set(candidates.map(value=>value.trim()).filter(Boolean))].slice(0,6);
+  return [...new Set(candidates.map(value=>value.trim()).filter(Boolean))].slice(0,4);
 }
 async function fetchJson(url,timeoutMs=6500){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
@@ -93,8 +94,8 @@ export async function searchLibraryOfCongress(request={}){
     const records=(Array.isArray(data?.results)?data.results:[]).filter(record=>{
       const formats=Array.isArray(record?.online_format)?record.online_format.join(" "):String(record?.online_format||"");
       return /\bvideo\b/i.test(formats)||/\bvideo\b/i.test(String(record?.item_type||""));
-    }).slice(0,8);
-    const detailed=await Promise.all(records.map(async record=>{
+    }).slice(0,2);
+    const detailed=await mapLimit(records,2,async record=>{
       try{
         const itemUrl=new URL(String(record.id||record.url||"").replace(/^http:\/\//i,"https://"));if(itemUrl.protocol!=="https:"||itemUrl.hostname!=="www.loc.gov")return[];
         itemUrl.searchParams.set("fo","json");
@@ -105,7 +106,7 @@ export async function searchLibraryOfCongress(request={}){
         const urls=[...new Set(collectLoCVideoFiles(detail?.resources||detail?.resource||item?.resources||[]))];
         return urls.map(fileUrl=>directResult({id:"loc:"+String(record.id||record.url||itemTitle),title:itemTitle,provider:"Library of Congress",downloadUrl:fileUrl,sourcePage:itemUrl.origin+itemUrl.pathname,sizeBytes:0,mime:"video/"+(fileUrl.split(".").pop()?.split(/[?#]/)[0]||"mp4"),license:rights,licenseUrl:"",attribution:"Library of Congress",filename:fileUrl.split("/").pop()})).filter(Boolean);
       }catch{return[];}
-    }));
+    });
     results.push(...detailed.flat());
   }
   return [...new Map(results.map(item=>[item.downloadUrl,item])).values()].slice(0,MAX_RESULTS);
@@ -115,8 +116,8 @@ export async function searchNasaMedia(request={}){
   for(const query of queryVariants(request)){
     const params=new URLSearchParams({q:query,media_type:"video",page_size:"15"});
     const data=await fetchJson("https://images-api.nasa.gov/search?"+params.toString()).catch(()=>null);
-    const items=Array.isArray(data?.collection?.items)?data.collection.items.slice(0,7):[];
-    const files=await Promise.all(items.map(async item=>{
+    const items=Array.isArray(data?.collection?.items)?data.collection.items.slice(0,2):[];
+    const files=await mapLimit(items,2,async item=>{
       const metadata=item?.data?.[0]||{};
       if(!metadata.nasa_id||metadata.copyright||/copyright(?:ed| holder)|third.party copyright/i.test(String(metadata.description||"")))return[];
       try{
@@ -127,7 +128,7 @@ export async function searchNasaMedia(request={}){
         const result=directResult({id:"nasa:"+metadata.nasa_id,title:metadata.title||metadata.nasa_id,provider:"NASA Image and Video Library",downloadUrl:fileUrl,sourcePage:"https://images.nasa.gov/details/"+encodeURIComponent(metadata.nasa_id),sizeBytes:0,mime:"video/mp4",license:"NASA Media Usage Guidelines (no third-party copyright notice in catalogue record)",licenseUrl:"https://www.nasa.gov/nasa-brand-center/images-and-media/",attribution:"NASA",filename:fileUrl.split("/").pop()});
         return result?[result]:[];
       }catch{return[];}
-    }));
+    });
     results.push(...files.flat());
   }
   return [...new Map(results.map(item=>[item.downloadUrl,item])).values()].slice(0,MAX_RESULTS);
@@ -181,7 +182,7 @@ export async function searchDvidsMedia(request = {}, env = {}) {
     const records = (Array.isArray(search?.results) ? search.results : [])
       .filter(item => item?.type === "video" && /^video:\d+$/i.test(String(item.id || "")))
       .slice(0, 5);
-    const assets = await Promise.all(records.map(async record => {
+    const assets = await mapLimit(records,2,async record => {
       try {
         const assetParams = new URLSearchParams({ id: record.id, api_key: apiKey });
         const detail = await fetchDvidsJson("https://api.dvidshub.net/asset?" + assetParams.toString(), origin);
@@ -217,7 +218,7 @@ export async function searchDvidsMedia(request = {}, env = {}) {
       } catch {
         return [];
       }
-    }));
+    });
     results.push(...assets.flat());
   }
   return [...new Map(results.filter(Boolean).map(item => [item.downloadUrl, item])).values()].slice(0, MAX_RESULTS);
