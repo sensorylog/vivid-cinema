@@ -17,9 +17,13 @@ The Electron Windows app ships as an NSIS installer and a portable executable. S
 
 ## Movie and episode downloads
 
-The website's movie-download action is currently disabled because no authorized direct-download provider is connected. The title page explains this and points users to the legitimate streaming, rental and purchase options listed under **Where to Watch**.
+The title page now provides an in-place movie, TV episode and complete-season download flow. It searches multiple public torrent indexes through a same-origin Cloudflare Pages endpoint and presents matching release quality, source, size and reported swarm counts.
 
-Vivid does not ask users to enter resolver URLs or API keys. The IndexedDB/OPFS download-library foundation remains for a future provider that explicitly authorizes offline storage. No commercial streaming playback URL is treated as permission to download a movie or episode.
+- **Windows desktop:** reuses Vivid's existing native torrent-search and WebTorrent engine.
+- **Browser/PWA:** uses pinned WebTorrent with WebRTC peer transport, user-selected save locations where supported, progress reporting and cancellation. Browser clients cannot connect to ordinary TCP/UDP-only torrent peers; the browser path therefore depends on WebRTC peers or supported web seeds.
+- **Android native:** Vivid's isolated Android-native branch contains the libtorrent4j engine and WebView bridge. That branch remains separate pending device acceptance and reconciliation with the mainline release.
+
+The download flow stays on the title page; it does not redirect users to a separate download-manager dashboard. Indexer availability and swarm health vary, and real browser/device transfer acceptance is still pending.
 
 ## Phase D4 — PWA foundation and offline shell
 Vivid Cinema now has the first production-oriented PWA layer:
