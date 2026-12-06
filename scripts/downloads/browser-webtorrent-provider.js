@@ -442,7 +442,24 @@ async function downloadViaBridge(release, media, destination, onProgress, signal
         throw new Error(job?.error || "The transfer service did not start the download.");
       }
       taskId = job.taskId;
-      await waitForDurableTask(taskId, selectedBytes, onProgress, signal);
+      try {
+        await waitForDurableTask(taskId, selectedBytes, onProgress, signal);
+      } catch (transferError) {
+        await bridgeRequest("delete", { taskId }).catch(() => {});
+        taskId = "";
+        if (!signal?.aborted) {
+          try {
+            const fallback = await bridgeRequest("download", {
+              ...payload,
+              fileIndexes: selected.map(file => file.index),
+              filename: selected.length > 1 ? String(media?.title || "Vivid Cinema") + " Season " + media.season : selected[0].name,
+              forceNode: true
+            }, signal);
+            return saveBridgeResponse(fallback, destination, media, selected, onProgress, signal);
+          } catch {}
+        }
+        throw transferError;
+      }
       response = await bridgeRequest("fetch", { taskId }, signal);
       const result = await saveBridgeResponse(response, destination, media, selected, onProgress, signal);
       await bridgeRequest("delete", { taskId }).catch(() => {});
