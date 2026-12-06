@@ -4,17 +4,18 @@ async function mapLimit(items,limit,mapper){const output=new Array(items.length)
 function clean(value,max=240){return String(value??"").replace(/<[^>]*>/g," ").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/\s+/g," ").trim().slice(0,max);}
 function queryVariants(request={}) {
   const title=clean(request.title,140), original=clean(request.originalTitle,140);
+  const names=[...new Set([title,original].filter(Boolean))];
   const year=/^\d{4}$/.test(String(request.year||""))?String(request.year):"";
   const season=Number(request.season), episode=Number(request.episode);
   let candidates;
   if(request.mediaType==="tv"&&request.mode==="episode"){
     const coordinates=" S"+String(season).padStart(2,"0")+"E"+String(episode).padStart(2,"0");
     const natural=" Season "+season+" Episode "+episode;
-    candidates=[title+coordinates,original+coordinates,title+natural,original+natural,title+" "+episode,original+" "+episode,title,original];
+    candidates=[...names.map(name=>name+coordinates),...names.map(name=>name+natural),...names.map(name=>name+" "+episode),...names];
   }else if(request.mediaType==="tv"&&request.mode==="season"){
-    candidates=[title+" Season "+season+" Complete",original+" Season "+season+" Complete",title+" Season "+season,original+" Season "+season,title+" S"+String(season).padStart(2,"0"),original+" S"+String(season).padStart(2,"0"),title,original];
+    candidates=[...names.map(name=>name+" Season "+season+" Complete"),...names.map(name=>name+" Season "+season),...names.map(name=>name+" S"+String(season).padStart(2,"0")),...names];
   }else{
-    candidates=[title+" "+year,original+" "+year,title,original,title+" film",original+" film"];
+    candidates=[...names.map(name=>name+(year?" "+year:"")),...names,...names.map(name=>name+" film")];
   }
   return [...new Set(candidates.map(value=>value.trim()).filter(Boolean))].slice(0,4);
 }
