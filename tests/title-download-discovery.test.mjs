@@ -56,6 +56,21 @@ test("provider results are normalized and mismatched releases are filtered", asy
   assert.equal(results[0].fileIdx, null);
   assert.equal(isBrowserCompatibleTorrent(results[0]), true);
 });
+test("release normalization preserves safe HTTPS web seeds and supported transport candidates", async () => {
+  const provider = { search: async () => [{
+    id: "seeded", title: "The Matrix 1999 1080p", transport: "auto",
+    magnet: "magnet:?xt=urn:btih:abc", webSeeds: [
+      "https://cdn.example.test/movie.mp4",
+      "http://insecure.example.test/movie.mp4",
+      "https://user:pass@example.test/movie.mp4"
+    ],
+    transportCandidates: ["hybrid-bridge", "http-web-seed", "webtorrent-webrtc", "unknown"]
+  }] };
+  const [release] = await searchTitleDownloadReleases(provider, { media: movie });
+  assert.deepEqual(release.webSeeds, ["https://cdn.example.test/movie.mp4"]);
+  assert.deepEqual(release.transportCandidates, ["hybrid-bridge", "http-web-seed", "webtorrent-webrtc"]);
+});
+
 test("browser search passes season, episode and IMDb identity to the multi-source engine", async () => {
   let received;
   const provider = { search: async input => { received = input; return []; } };
