@@ -67,7 +67,10 @@ function normalizeTorrent(item, provider, titleOverride = "") {
   const seeds = Math.max(0, Number(item?.seeds ?? item?.seeders ?? item?.seed ?? 0) || 0);
   const peers = Math.max(0, Number(item?.peers ?? item?.leechers ?? 0) || 0);
   const sizeBytes = parseSize(item?.sizeBytes ?? item?.size_bytes ?? item?.size);
-  const fileIdx = Number.isInteger(Number(item?.fileIdx ?? item?.file_idx)) ? Number(item?.fileIdx ?? item?.file_idx) : null;
+  const rawFileIdx = item?.fileIdx ?? item?.file_idx;
+  const fileIdx = rawFileIdx !== null && rawFileIdx !== undefined && rawFileIdx !== "" && Number.isInteger(Number(rawFileIdx))
+    ? Number(rawFileIdx)
+    : null;
   const suppliedWebSeeds = [
     ...(Array.isArray(item?.webSeeds) ? item.webSeeds : Array.isArray(item?.urlList) ? item.urlList : []),
     ...(() => { try { return new URLSearchParams(String(magnet).split("?")[1] || "").getAll("ws"); } catch { return []; } })()
