@@ -29,7 +29,7 @@ test("title download picker stays on the title page and reuses the native Window
   assert.match(browserProvider, /getStoredFile/);
   assert.match(browserProvider, /sendToBrowserDownloads/);
   assert.doesNotMatch(browserProvider, /showDirectoryPicker|showSaveFilePicker/);
-  assert.match(browserProvider, /file\.stream\(\)\.pipeTo/);
+  assert.match(browserProvider, /URL\.createObjectURL\(file\)/);
   assert.match(browserProvider, /animeEpisodeMarker/);
   assert.match(browserProvider, /This release isn't available to download right now/);
   assert.match(browserProvider, /torrent\.downloaded/);
