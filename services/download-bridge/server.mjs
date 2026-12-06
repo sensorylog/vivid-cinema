@@ -1,0 +1,171 @@
+import http from "node:http";
+import os from "node:os";
+import path from "node:path";
+import { mkdtemp, rm } from "node:fs/promises";
+import { timingSafeEqual } from "node:crypto";
+import { pipeline } from "node:stream";
+import WebTorrent from "webtorrent";
+import archiver from "archiver";
+
+const PORT = Number(process.env.PORT || 8787);
+const TOKEN = String(process.env.VIVID_DOWNLOAD_BRIDGE_TOKEN || "");
+const MAX_BODY = 20_000;
+const MAX_JOBS = Math.max(1, Math.min(8, Number(process.env.MAX_TORRENT_JOBS || 2)));
+const IDLE_TTL = 20 * 60_000;
+const VIDEO = /\.(?:mp4|m4v|mkv|webm|mov|ogv|avi|ts|m2ts|mpg|mpeg|flv|3gp)$/i;
+const torrents = new Map();
+const client = new WebTorrent({ maxConns: 60, uploadLimit: 0, dht: true, lsd: true });
+
+function send(res, status, body) {
+  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
+  res.end(JSON.stringify(body));
+}
+function safeName(value, fallback = "Vivid-Cinema-download") {
+  const name = String(value || fallback).replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 150);
+  return name || fallback;
+}
+function infoHash(magnet) {
+  if (typeof magnet !== "string" || !/^magnet:\?/i.test(magnet)) return "";
+  const match = /(?:^|[&?])xt=urn:btih:([a-f0-9]{40}|[a-z2-7]{32})(?:&|$)/i.exec(magnet.slice(magnet.indexOf("?")));
+  return match?.[1]?.toLowerCase() || "";
+}
+function authorized(req) {
+  if (!TOKEN) return false;
+  const supplied = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
+  const a = Buffer.from(supplied), b = Buffer.from(TOKEN);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+async function readBody(req) {
+  let raw = "";
+  for await (const chunk of req) {
+    raw += chunk.toString("utf8");
+    if (raw.length > MAX_BODY) throw new Error("Request too large.");
+  }
+  return JSON.parse(raw || "{}");
+}
+function videoFiles(torrent) {
+  return torrent.files.map((file, index) => ({
+    index, name: safeName(file.name, "video-" + index),
+    path: safeName(file.path, "video-" + index),
+    length: Number(file.length) || 0
+  })).filter(file => VIDEO.test(file.name));
+}
+function waitReady(torrent, timeout = 120_000) {
+  return new Promise((resolve, reject) => {
+    if (torrent.ready) return resolve(torrent);
+    const timer = setTimeout(() => reject(new Error("Torrent metadata timed out.")), timeout);
+    const cleanup = () => { clearTimeout(timer); torrent.removeListener("ready", ready); torrent.removeListener("error", error); };
+    const ready = () => { cleanup(); resolve(torrent); };
+    const error = err => { cleanup(); reject(err); };
+    torrent.once("ready", ready);
+    torrent.once("error", error);
+  });
+}
+async function getTorrent(magnet) {
+  const hash = infoHash(magnet);
+  if (!hash) throw new Error("Invalid torrent identifier.");
+  const existing = torrents.get(hash);
+  if (existing) { existing.lastUsed = Date.now(); return existing; }
+  if (torrents.size >= MAX_JOBS) throw new Error("Download service is busy. Try again shortly.");
+  const directory = await mkdtemp(path.join(os.tmpdir(), "vivid-torrent-"));
+  const torrent = client.add(magnet, { path: directory, deselect: true });
+  const entry = { torrent, directory, lastUsed: Date.now() };
+  torrents.set(hash, entry);
+  try {
+    await waitReady(torrent);
+    return entry;
+  } catch (error) {
+    torrents.delete(hash);
+    try { await torrent.destroy({ destroyStore: true }); } catch {}
+    await rm(directory, { recursive: true, force: true }).catch(() => {});
+    throw error;
+  }
+}
+function streamOne(req, res, torrent, file, name) {
+  const filename = safeName(name || file.name, "Vivid-Cinema-download");
+  res.writeHead(200, {
+    "Content-Type": "application/octet-stream",
+    "Content-Length": String(file.length),
+    "Content-Disposition": 'attachment; filename="' + filename.replace(/["\\]/g, "_") + '"',
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+  });
+  file.select();
+  const stream = file.createReadStream();
+  const stop = () => { if (!stream.destroyed) stream.destroy(); };
+  req.on("aborted", stop);
+  res.on("close", stop);
+  stream.on("error", error => { if (!res.headersSent) send(res, 502, { error: error.message }); else res.destroy(error); });
+  stream.pipe(res);
+}
+function streamZip(req, res, torrent, files, title) {
+  const filename = safeName(title, "Vivid-Cinema-season") + ".zip";
+  res.writeHead(200, {
+    "Content-Type": "application/zip",
+    "Content-Disposition": 'attachment; filename="' + filename.replace(/["\\]/g, "_") + '"',
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+  });
+  const zip = archiver("zip", { zlib: { level: 0 } });
+  const stop = () => { if (!zip.destroyed) zip.destroy(); };
+  req.on("aborted", stop);
+  res.on("close", stop);
+  zip.on("error", error => res.destroy(error));
+  zip.pipe(res);
+  for (const file of files) {
+    torrent.files[file.index].select();
+    zip.append(torrent.files[file.index].createReadStream(), { name: safeName(file.name, "episode-" + file.index) });
+  }
+  zip.finalize();
+}
+async function handle(req, res) {
+  if (req.url === "/health" && req.method === "GET") {
+    return send(res, 200, { ok: true, service: "vivid-download-bridge", capacity: MAX_JOBS - torrents.size });
+  }
+  if (!authorized(req)) return send(res, 401, { error: "Unauthorized." });
+  if (req.method !== "POST" || !["/v1/inspect", "/v1/download"].includes(req.url)) {
+    return send(res, 404, { error: "Not found." });
+  }
+  let body;
+  try { body = await readBody(req); } catch { return send(res, 400, { error: "Invalid request." }); }
+  try {
+    const entry = await getTorrent(body.magnet);
+    entry.lastUsed = Date.now();
+    const available = videoFiles(entry.torrent);
+    if (req.url === "/v1/inspect") {
+      return send(res, 200, { files: available, totalBytes: available.reduce((sum, file) => sum + file.length, 0) });
+    }
+    const indexes = Array.isArray(body.fileIndexes) ? [...new Set(body.fileIndexes.map(Number))] : [];
+    const selected = indexes.map(index => available.find(file => file.index === index)).filter(Boolean);
+    if (!selected.length || selected.length !== indexes.length || selected.length > 150) {
+      return send(res, 400, { error: "The selected media files are invalid." });
+    }
+    if (selected.length === 1) return streamOne(req, res, entry.torrent, entry.torrent.files[selected[0].index], body.filename || selected[0].name);
+    return streamZip(req, res, entry.torrent, selected, body.filename || body.title || "Vivid-Cinema-season");
+  } catch (error) {
+    return send(res, 503, { error: safeName(error?.message, "Download source unavailable.") });
+  }
+}
+const server = http.createServer((req, res) => {
+  handle(req, res).catch(() => { if (!res.headersSent) send(res, 500, { error: "Download bridge error." }); else res.destroy(); });
+});
+server.listen(PORT, "0.0.0.0", () => {
+  if (!TOKEN) process.stderr.write("VIVID_DOWNLOAD_BRIDGE_TOKEN is required; API requests will be rejected.\n");
+  process.stdout.write("Vivid download bridge listening on " + PORT + "\n");
+});
+const cleanup = setInterval(async () => {
+  const now = Date.now();
+  for (const [hash, entry] of torrents) {
+    if (now - entry.lastUsed < IDLE_TTL) continue;
+    torrents.delete(hash);
+    try { await entry.torrent.destroy({ destroyStore: true }); } catch {}
+    await rm(entry.directory, { recursive: true, force: true }).catch(() => {});
+  }
+}, 60_000);
+cleanup.unref();
+process.on("SIGTERM", async () => {
+  clearInterval(cleanup);
+  server.close();
+  try { await client.destroy(); } catch {}
+  process.exit(0);
+});
