@@ -91,14 +91,24 @@ async function getTorrent(magnet) {
   if (!hash) throw new Error("Invalid torrent identifier.");
   const existing = torrents.get(hash);
   if (existing) { existing.lastUsed = Date.now(); await existing.readyPromise; return existing; }
-  if (torrents.size >= MAX_JOBS) throw new Error("Download service is busy. Try again shortly.");
+  if (torrents.size >= MAX_JOBS) {
+    const evictable = [...torrents.entries()]
+      .filter(([, item]) => !item.initializing && item.activeStreams === 0)
+      .sort((a, b) => a[1].lastUsed - b[1].lastUsed)[0];
+    if (!evictable) throw new Error("Download service is busy. Try again shortly.");
+    const [oldHash, oldEntry] = evictable;
+    torrents.delete(oldHash);
+    try { await oldEntry.torrent.destroy({ destroyStore: true }); } catch {}
+    await rm(oldEntry.directory, { recursive: true, force: true }).catch(() => {});
+  }
   const directory = await mkdtemp(path.join(os.tmpdir(), "vivid-torrent-"));
   const torrent = client.add(sanitizeMagnet(magnet), { path: directory, deselect: true });
-  const entry = { torrent, directory, lastUsed: Date.now(), readyPromise: waitReady(torrent) };
+  const entry = { torrent, directory, lastUsed: Date.now(), activeStreams: 0, initializing: true, readyPromise: waitReady(torrent) };
   torrents.set(hash, entry);
   try {
     await entry.readyPromise;
     if (!hasSafeTorrentPaths(torrent)) throw new Error("Torrent contains an unsafe file path.");
+    entry.initializing = false;
     return entry;
   } catch (error) {
     torrents.delete(hash);
@@ -118,10 +128,16 @@ function streamOne(req, res, entry, file, name) {
   });
   file.select();
   const stream = file.createReadStream();
+  entry.activeStreams += 1;
   stream.on("data", () => { entry.lastUsed = Date.now(); });
-  const stop = () => { if (!stream.destroyed) stream.destroy(); };
+  let released = false;
+  const release = () => { if (!released) { released = true; entry.activeStreams = Math.max(0, entry.activeStreams - 1); entry.lastUsed = Date.now(); } };
+  const stop = () => { if (!stream.destroyed) stream.destroy(); release(); };
+  stream.once("end", release);
+  stream.once("close", release);
   req.on("aborted", stop);
   res.on("close", stop);
+  res.on("finish", release);
   stream.on("error", error => { if (!res.headersSent) send(res, 502, { error: error.message }); else res.destroy(error); });
   stream.pipe(res);
 }
@@ -134,9 +150,15 @@ function streamZip(req, res, entry, files, title) {
     "X-Content-Type-Options": "nosniff"
   });
   const zip = archiver("zip", { zlib: { level: 0 } });
-  const stop = () => { if (!zip.destroyed) zip.destroy(); };
+  entry.activeStreams += 1;
+  let released = false;
+  const release = () => { if (!released) { released = true; entry.activeStreams = Math.max(0, entry.activeStreams - 1); entry.lastUsed = Date.now(); } };
+  const stop = () => { if (!zip.destroyed) zip.destroy(); release(); };
+  zip.once("end", release);
+  zip.once("close", release);
   req.on("aborted", stop);
   res.on("close", stop);
+  res.on("finish", release);
   zip.on("error", error => res.destroy(error));
   zip.pipe(res);
   for (const file of files) {
@@ -187,7 +209,7 @@ server.listen(PORT, "0.0.0.0", () => {
 const cleanup = setInterval(async () => {
   const now = Date.now();
   for (const [hash, entry] of torrents) {
-    if (now - entry.lastUsed < IDLE_TTL) continue;
+    if (entry.initializing || entry.activeStreams > 0 || now - entry.lastUsed < IDLE_TTL) continue;
     torrents.delete(hash);
     try { await entry.torrent.destroy({ destroyStore: true }); } catch {}
     await rm(entry.directory, { recursive: true, force: true }).catch(() => {});
