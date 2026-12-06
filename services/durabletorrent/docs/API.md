@@ -243,6 +243,8 @@ Optional full-engine fallback: configure `VIVID_DOWNLOAD_BRIDGE_URL` and `VIVID_
 
 Do not expose these tokens in frontend variables or source code. Review Cloudflare plan limits, R2 usage, retention and egress costs before enabling public downloads.
 
+For deployment without a local command line, use the manual GitHub Actions workflow **Deploy Vivid DurableTorrent Worker** after the PR is merged. Add repository secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and `VIVID_DURABLE_TORRENT_API_TOKEN`, then dispatch the workflow with its explicit confirmation enabled. It creates the R2 bucket if needed and deploys the Worker. It does not run automatically on push or merge. Pages secrets still need to be added in the Cloudflare Pages dashboard.
+
 ---
 
 ## Upstream validation note
