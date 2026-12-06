@@ -34,7 +34,7 @@ test("movie search aggregates Torrentio, YTS, The Pirate Bay and TorrentsCSV", a
       title: "The Matrix 1999 1080p WEB-DL 👤 120 💾 2.1 GB",
       infoHash: hash("a"),
       fileIdx: 0,
-      webSeeds: ["https://seed.example/media/"]
+      webSeeds: ["https://seed.example/media/", "http://insecure.example/media/", "https://127.0.0.1/private"]
     }] });
     if (url.includes("yts.mx")) return response({ data: { movie: {
       title: "The Matrix", year: 1999,
