@@ -23,8 +23,8 @@ function safeFileUrl(value,hosts){
 function qualityFrom(value){const text=String(value||"");if(/\b(?:2160p|4k|uhd)\b/i.test(text))return"4K";if(/\b1080p\b/i.test(text))return"1080p";if(/\b720p\b/i.test(text))return"720p";if(/\b480p\b/i.test(text))return"480p";return"Unspecified";}
 function sizeLabel(bytes){let value=Math.max(0,Number(bytes)||0);if(!value)return"";const units=["B","KB","MB","GB","TB"];let unit=0;while(value>=1024&&unit<units.length-1){value/=1024;unit++;}return value.toFixed(1)+" "+units[unit];}
 function directResult({id,title,provider,downloadUrl,sourcePage,sizeBytes,mime,license,licenseUrl,attribution,filename}){
-  const file=safeFileUrl(downloadUrl,new Set(["upload.wikimedia.org","images-assets.nasa.gov","tile.loc.gov"]));if(!file||!sourcePage||!license||!attribution)return null;
-  let page;try{page=new URL(sourcePage);if(page.protocol!=="https:"||!["commons.wikimedia.org","images.nasa.gov","www.loc.gov"].includes(page.hostname))return null;}catch{return null;}
+  const file=safeFileUrl(downloadUrl,new Set(["upload.wikimedia.org","images-assets.nasa.gov","tile.loc.gov","d34w7g4gy10iej.cloudfront.net"]));if(!file||!sourcePage||!license||!attribution)return null;
+  let page;try{page=new URL(sourcePage);if(page.protocol!=="https:"||!["commons.wikimedia.org","images.nasa.gov","www.loc.gov","www.dvidshub.net"].includes(page.hostname))return null;}catch{return null;}
   const name=clean(filename||file.pathname.split("/").pop(),180),bytes=Math.max(0,Number(sizeBytes)||0);
   return{id:String(id||file.href).slice(0,180),title:clean(title||name,300),provider,sourceType:"direct",transport:"direct-http",downloadUrl:file.href,sourcePage:page.href,filename:name,sizeBytes:bytes,size:sizeLabel(bytes),quality:qualityFrom(title+" "+name),format:String(mime||("video/"+(file.pathname.split(".").pop()||"mp4"))).slice(0,80),license:clean(license,120),licenseUrl:/^https:\/\//i.test(String(licenseUrl||""))?String(licenseUrl).slice(0,500):"",attribution:clean(attribution,240),rightsVerified:true};
 }
