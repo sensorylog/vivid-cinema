@@ -163,3 +163,15 @@ test("verified direct files may omit the year but cannot contradict the catalogu
   assert.equal(results.length, 1);
   assert.equal(results[0].id, "commons:yearless");
 });
+
+test("direct downloads recognize MKV and lower/higher common quality labels", () => {
+  const source = {
+    sourceType: "direct", transport: "direct-http", rightsVerified: true,
+    license: "CC BY-ND 4.0", attribution: "Creator",
+    downloadUrl: "https://upload.wikimedia.org/wikipedia/commons/a/a0/Open_Film_360p.mkv",
+    sourcePage: "https://commons.wikimedia.org/wiki/File:Open_Film_360p.mkv"
+  };
+  assert.equal(isDirectDownload(source), true);
+  assert.equal(parseReleaseQuality("Open Film 360p.mkv"), "360p");
+  assert.equal(parseReleaseQuality("Open Film 1440p.mp4"), "1440p");
+});
