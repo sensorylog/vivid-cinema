@@ -325,12 +325,15 @@ async function saveBridgeSeasonResponse(response, destination, media, selected, 
   }
 }
 async function saveBridgeResponse(response, destination, media, selected, onProgress, signal) {
-  if (selected.length > 1) {
+  const isZip = (response.headers.get("Content-Type") || "").toLowerCase().includes("application/zip");
+  if (selected.length > 1 && !isZip) {
     return saveBridgeSeasonResponse(response, destination, media, selected, onProgress, signal);
   }
   const total = Number(response.headers.get("Content-Length")) || selected.reduce((sum, file) => sum + Number(file.length || 0), 0);
-  const extension = selected[0]?.name.match(/\.[a-z0-9]{2,5}$/i)?.[0] || ".mkv";
-  const base = String(media?.title || selected[0]?.name || "Vivid Cinema");
+  const extension = isZip ? ".zip" : (selected[0]?.name.match(/\.[a-z0-9]{2,5}$/i)?.[0] || ".mkv");
+  const base = selected.length > 1
+    ? String(media?.title || "Vivid Cinema") + " Season " + media?.season
+    : String(media?.title || selected[0]?.name || "Vivid Cinema");
   const filename = safeFilename(base, extension);
   let fileHandle = null;
   let writable = null;
@@ -373,7 +376,7 @@ async function saveBridgeResponse(response, destination, media, selected, onProg
       blobParts = [];
     }
     onProgress({ percent: 100, downloadedBytes: received, totalBytes: received, status: "complete" });
-    return { files: 1, bytes: received, transport: "hybrid-bridge" };
+    return { files: selected.length, bytes: received, transport: "hybrid-bridge" };
   } catch (error) {
     try { await writable?.abort(); } catch {}
     if (fileHandle && destination.kind === "opfs") {
