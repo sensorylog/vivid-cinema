@@ -24,7 +24,7 @@ function hasSafeTorrentPaths(files) {
   return files.every(file => {
     const path = String(file.path || file.name || "");
     if (!path || path.startsWith("/") || path.startsWith("\\") || /^[a-z]:/i.test(path)) return false;
-    return path.split(/[\\\\/]+/).every(part => part && part !== "." && part !== ".." && !part.includes("\\0"));
+    return path.split(/[\\\\/]+/).every(part => part && part !== "." && part !== ".." && !part.includes("\0"));
   });
 }
 function isVideo(file) {
