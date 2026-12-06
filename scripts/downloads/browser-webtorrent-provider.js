@@ -181,7 +181,8 @@ function waitForTorrent(client, magnet, options, signal, onProgress, media, dest
         if (destination.kind === "opfs") {
           const estimate = await navigator.storage.estimate?.();
           const free = Number(estimate?.quota || 0) - Number(estimate?.usage || 0);
-          if (free > 0 && totalBytes > free * 0.9) {
+          const selectedBytes = selectedFiles.reduce((sum, file) => sum + Number(file.length || file.size || 0), 0);
+          if (free > 0 && selectedBytes > free * 0.9) {
             return finish(new Error("There isn't enough free browser storage for this download. Choose a smaller release."));
           }
         }
