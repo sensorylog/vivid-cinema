@@ -113,7 +113,7 @@ jobs:
           "$BUILD_TOOLS/aapt" dump badging "$APK" | grep -F "package: name='com.vividcinema.app' versionCode='110050' versionName='1.0.50'"
           TMP="$(mktemp -d)"
           unzip -q "$APK" -d "$TMP"
-          READELF="$(find "$ANDROID_HOME/ndk/29.0.14206865" \\( -type f -o -type l \\) -name llvm-readelf -print -quit)"
+          READELF="$(find "$ANDROID_HOME/ndk/29.0.14206865" ( -type f -o -type l ) -name llvm-readelf -print -quit)"
           if [ -z "$READELF" ]; then
             echo "::error::NDK llvm-readelf was not found; cannot verify packaged native libraries."
             find "$ANDROID_HOME/ndk/29.0.14206865" -maxdepth 6 -name "llvm-readelf" -print || true
