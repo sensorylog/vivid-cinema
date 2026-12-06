@@ -136,7 +136,7 @@ export async function onRequest({ request, env }) {
       const response = await forward(node, "/health", { method: "GET", signal: request.signal });
       if (!response.ok) return json(200, { available: false });
       const health = await response.json();
-      return json(200, { available: health?.ok === true, capacity: Number(health?.capacity) || 0, transport: "hybrid-bridge" });
+      return json(200, { available: health?.ok === true, capacity: Number(health?.capacity) || 0 });
     } catch {
       return json(200, { available: false });
     }
