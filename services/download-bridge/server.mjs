@@ -20,7 +20,18 @@ const TRUSTED_TRACKERS = [
   "udp://tracker.opentrackr.org:1337/announce"
 ];
 const torrents = new Map();
-const client = new WebTorrent({ maxConns: 60, uploadLimit: 0, dht: true, lsd: true });
+const torrentPort = Math.max(1, Math.min(65535, Number(process.env.TORRENT_PORT) || 6881));
+const dhtPort = Math.max(1, Math.min(65535, Number(process.env.DHT_PORT) || 6881));
+const client = new WebTorrent({
+  maxConns: 60,
+  uploadLimit: 0,
+  dht: true,
+  dhtPort,
+  torrentPort,
+  lsd: true,
+  natUpnp: false,
+  natPmp: false
+});
 
 function send(res, status, body) {
   res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
