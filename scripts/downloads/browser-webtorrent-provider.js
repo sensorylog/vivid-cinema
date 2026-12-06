@@ -212,7 +212,13 @@ async function downloadViaBridge(release, media, destination, onProgress, signal
   const details = await inspected.json();
   const selected = selectBridgeFiles(details.files, media, release);
   if (!selected.length) throw new Error("This release doesn't contain the selected video.");
-  onProgress({ percent: 0, downloadedBytes: 0, totalBytes: selected.reduce((sum, file) => sum + Number(file.length || 0), 0), status: "connecting" });
+  const selectedBytes = selected.reduce((sum, file) => sum + Number(file.length || 0), 0);
+  if (destination.kind === "opfs") {
+    const estimate = await navigator.storage.estimate?.();
+    const free = Number(estimate?.quota || 0) - Number(estimate?.usage || 0);
+    if (free > 0 && selectedBytes > free * 0.9) throw new Error("There isn't enough free browser storage for this download. Choose a smaller release.");
+  }
+  onProgress({ percent: 0, downloadedBytes: 0, totalBytes: selectedBytes, status: "connecting" });
   const response = await bridgeRequest("download", {
     ...payload,
     fileIndexes: selected.map(file => file.index),
