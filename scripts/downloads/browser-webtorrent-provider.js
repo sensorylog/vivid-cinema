@@ -222,7 +222,7 @@ function safeWebSeed(value) {
   } catch { return ""; }
 }
 function webSeedsFor(release) {
-  const values = Array.isArray(release?.webSeeds) ? release.webSeeds : [];
+  const values = Array.isArray(release?.webSeeds) ? [...release.webSeeds] : [];
   try {
     const magnet = new URLSearchParams(String(release?.magnet || "").split("?")[1] || "");
     values.push(...magnet.getAll("ws"));
