@@ -23,6 +23,10 @@ This is an isolated Cloudflare Worker transfer engine vendored from [DurableTorr
 
 Do not expose the token in browser JavaScript. The Pages Function is the authenticated server-to-server adapter.
 
+## Deployment from GitHub (no local computer required)
+
+After this PR is merged, add these repository Actions secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and `VIVID_DURABLE_TORRENT_API_TOKEN`. Then open GitHub Actions, choose **Deploy Vivid DurableTorrent Worker**, and explicitly confirm the deployment. This workflow creates the R2 bucket if it is missing, installs and typechecks the Worker, stores `API_TOKEN` as a Cloudflare secret, and deploys the Worker. It runs only when manually dispatched; it does not deploy on push or merge. Afterward, set `VIVID_DURABLE_TORRENT_URL` and `VIVID_DURABLE_TORRENT_TOKEN` as server-side secrets in the Vivid Pages project.
+
 ## API
 
 The worker exposes `POST /api/magnets/inspect`, `POST /api/magnets`, `GET /api/torrents/:infoHash`, `GET /api/torrents/:infoHash/download`, and the remaining status/cleanup endpoints documented in [docs/API.md](docs/API.md). All mutating API calls require `API_TOKEN`; health checks are public.
