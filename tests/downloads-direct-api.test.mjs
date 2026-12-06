@@ -13,3 +13,20 @@ test("direct download proxy rejects unapproved hosts and non-video paths",async(
   try{const badHost=new Request("https://vivid-cinema.pages.dev/api/downloads/direct?url="+encodeURIComponent("https://files.example.test/movie.mp4"));assert.equal((await onRequest({request:badHost})).status,400);const badType=new Request("https://vivid-cinema.pages.dev/api/downloads/direct?url="+encodeURIComponent("https://upload.wikimedia.org/wikipedia/commons/a/a0/file.pdf"));assert.equal((await onRequest({request:badType})).status,400);}
   finally{globalThis.fetch=originalFetch;}
 });
+
+test("direct download proxy accepts additional video containers from approved hosts", async () => {
+  globalThis.fetch = async (url, options) => {
+    assert.equal(String(url), "https://upload.wikimedia.org/wikipedia/commons/a/a0/open-video.mkv");
+    assert.equal(options.headers.get("Range"), "bytes=0-9");
+    return new Response("mkv-data", { status: 206, headers: { "Content-Range": "bytes 0-7/20" } });
+  };
+  try {
+    const request = new Request("https://vivid-cinema.pages.dev/api/downloads/direct?url=" +
+      encodeURIComponent("https://upload.wikimedia.org/wikipedia/commons/a/a0/open-video.mkv"), { headers: { Range: "bytes=0-9" } });
+    const response = await onRequest({ request });
+    assert.equal(response.status, 206);
+    assert.equal(await response.text(), "mkv-data");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
