@@ -3,7 +3,6 @@ import os from "node:os";
 import path from "node:path";
 import { mkdtemp, rm } from "node:fs/promises";
 import { timingSafeEqual } from "node:crypto";
-import { pipeline } from "node:stream";
 import WebTorrent from "webtorrent";
 import archiver from "archiver";
 
@@ -132,7 +131,7 @@ function streamZip(req, res, entry, files, title) {
   zip.on("error", error => res.destroy(error));
   zip.pipe(res);
   for (const file of files) {
-    torrent.files[file.index].select();
+    entry.torrent.files[file.index].select();
     const stream = entry.torrent.files[file.index].createReadStream();
     stream.on("data", () => { entry.lastUsed = Date.now(); });
     zip.append(stream, { name: safeName(file.name, "episode-" + file.index) });
