@@ -11,6 +11,18 @@ const WSS_TRACKERS = [
 ];
 const MAX_RESULTS = 60;
 const requestWindows = new Map();
+async function mapLimit(items, limit, mapper) {
+  const output = new Array(items.length);
+  let cursor = 0;
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (cursor < items.length) {
+      const index = cursor++;
+      try { output[index] = { status: "fulfilled", value: await mapper(items[index], index) }; }
+      catch (reason) { output[index] = { status: "rejected", reason }; }
+    }
+  }));
+  return output;
+}
 
 function json(status, payload, headers = {}) {
   return new Response(JSON.stringify(payload), { status, headers: { ...JSON_HEADERS, ...headers } });
@@ -459,14 +471,16 @@ export async function onRequest({ request, env = {} }) {
   // Search authorised direct-file catalogues alongside the existing torrent indexers.
   const directRequest = { title, originalTitle, year: body?.year, mediaType, mode, season, episode, isAnime: body?.isAnime === true };
   tasks.push(["Wikimedia Commons", () => searchWikimediaCommons(directRequest)]);
-  tasks.push(["Library of Congress", () => searchLibraryOfCongress(directRequest)]);
-  tasks.push(["NASA Media Library", () => searchNasaMedia(directRequest)]);
-  // DVIDS requires a registered key; keep it disabled until the Pages secret is set.
-  if (String(env.DVIDS_API_KEY || "").trim()) {
-    tasks.push(["DVIDS", () => searchDvidsMedia(directRequest, env)]);
+  if (body?.isAnime !== true) {
+    tasks.push(["Library of Congress", () => searchLibraryOfCongress(directRequest)]);
+    tasks.push(["NASA Media Library", () => searchNasaMedia(directRequest)]);
+    // DVIDS requires a registered key; keep it disabled until the Pages secret is set.
+    if (String(env.DVIDS_API_KEY || "").trim()) {
+      tasks.push(["DVIDS", () => searchDvidsMedia(directRequest, env)]);
+    }
   }
 
-  const settled = await Promise.allSettled(tasks.map(([, run]) => run()));
+  const settled = await mapLimit(tasks, 2, ([, run]) => run());
   const results = [];
   const providers = [];
   for (let i = 0; i < settled.length; i += 1) {
