@@ -104,6 +104,87 @@ function sendToBrowserDownloads(file) {
   anchor.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60 * 60_000);
 }
+let fflatePromise;
+async function getFflate() {
+  if (!fflatePromise) fflatePromise = import("https://esm.sh/fflate@0.8.2?bundle");
+  return fflatePromise;
+}
+async function saveSeasonPackZip(destination, storeName, selectedFiles, media, totalBytes, onProgress, signal) {
+  if (destination.kind !== "opfs" && totalBytes > 512 * 1024 * 1024) {
+    throw new Error("This season pack is too large for this browser to save. Download episodes individually.");
+  }
+  const { Zip, ZipPassThrough } = await getFflate();
+  const filename = safeFilename(String(media?.title || "Vivid Cinema") + " Season " + media?.season, ".zip");
+  const folder = destination.kind === "opfs"
+    ? await destination.handle.getDirectoryHandle("vivid-downloads", { create: true })
+    : null;
+  const outputHandle = folder
+    ? await folder.getFileHandle(filename + "-" + Date.now(), { create: true })
+    : null;
+  const writable = outputHandle ? await outputHandle.createWritable() : null;
+  const chunks = [];
+  let writeChain = Promise.resolve();
+  let resolveFinished, rejectFinished;
+  const finished = new Promise((resolve, reject) => { resolveFinished = resolve; rejectFinished = reject; });
+  let written = 0;
+  const zip = new Zip((error, data, final) => {
+    if (error) { rejectFinished(error); return; }
+    if (!writable) chunks.push(data);
+    else {
+      writeChain = writeChain.then(() => writable.write(data)).then(() => {
+        written += data.byteLength;
+        onProgress({ percent: totalBytes ? Math.min(99, written / totalBytes * 100) : 0, downloadedBytes: written, totalBytes, status: "packing" });
+      }).catch(rejectFinished);
+    }
+    if (final) {
+      if (writable) writeChain.then(resolveFinished, rejectFinished);
+      else resolveFinished();
+    }
+  });
+  try {
+    for (let index = 0; index < selectedFiles.length; index++) {
+      if (signal?.aborted) throw new DOMException("Download cancelled.", "AbortError");
+      const item = selectedFiles[index];
+      const storedFile = destination.kind === "opfs"
+        ? await getStoredFile(destination.handle, storeName, item.path || item.name)
+        : await item.blob();
+      const entryName = String(index + 1).padStart(2, "0") + " - " + safeFilename(item.name, ".mkv");
+      const entry = new ZipPassThrough(entryName);
+      zip.add(entry);
+      const reader = storedFile.stream().getReader();
+      while (true) {
+        if (signal?.aborted) throw new DOMException("Download cancelled.", "AbortError");
+        const { done, value } = await reader.read();
+        if (done) break;
+        entry.push(value, false);
+      }
+      entry.push(new Uint8Array(0), true);
+    }
+    zip.end();
+    await finished;
+    await writeChain;
+    let zipFile;
+    if (outputHandle) {
+      await writable.close();
+      const storedZip = await outputHandle.getFile();
+      zipFile = new File([storedZip], filename, { type: "application/zip" });
+      setTimeout(async () => {
+        try { await folder.removeEntry(outputHandle.name); } catch {}
+      }, 60 * 60_000);
+    } else {
+      zipFile = new File(chunks, filename, { type: "application/zip" });
+    }
+    sendToBrowserDownloads(zipFile);
+    onProgress({ percent: 100, downloadedBytes: totalBytes, totalBytes, status: "complete" });
+    return { files: selectedFiles.length, bytes: totalBytes, transport: "webtorrent-season-zip" };
+  } catch (error) {
+    try { await writable?.abort(); } catch {}
+    if (folder && outputHandle) {
+      try { await folder.removeEntry(outputHandle.name); } catch {}
+    }
+    throw error;
+  }
+}
 async function bridgeRequest(action, payload, signal) {
   let healthTimer = null;
   let healthController = null;
@@ -335,8 +416,11 @@ function waitForTorrent(client, magnet, options, signal, onProgress, media, dest
           selectedFiles = selected ? [selected] : [];
         }
         if (!selectedFiles.length) return finish(new Error(mode === "episode" ? "This torrent does not identify the selected episode. Choose a release with matching episode filenames." : "The selected release has no matching video file."));
-        if (destination.kind === "blob" && selectedFiles.some(file => Number(file.length || file.size || 0) > 512 * 1024 * 1024)) {
-          return finish(new Error("This browser cannot safely save a file this large. Try a smaller release."));
+        const selectedBytes = selectedFiles.reduce((sum, file) => sum + Number(file.length || file.size || 0), 0);
+        if (destination.kind === "blob" && selectedBytes > 512 * 1024 * 1024) {
+          return finish(new Error(mode === "season"
+            ? "This season pack is too large for this browser to save. Download episodes individually."
+            : "This download is too large for this browser to save safely. Try a smaller version."));
         }
         if (destination.kind === "opfs") {
           const estimate = await navigator.storage.estimate?.();
@@ -369,14 +453,16 @@ function waitForTorrent(client, magnet, options, signal, onProgress, media, dest
           if (completedFiles.size !== selectedFiles.length) return;
           try {
             if (destination.kind === "opfs") {
-              for (let index = 0; index < selectedFiles.length; index++) {
-                const item = selectedFiles[index];
-                const storedFile = await getStoredFile(destination.handle, options.storeName, item.path || item.name);
+              if (mode === "season" && selectedFiles.length > 1) {
+                await saveSeasonPackZip(destination, options.storeName, selectedFiles, media, totalBytes, onProgress, signal);
+              } else {
+                const storedFile = await getStoredFile(destination.handle, options.storeName, selectedFiles[0].path || selectedFiles[0].name);
                 sendToBrowserDownloads(storedFile);
-                if (index < selectedFiles.length - 1) await new Promise(resolve => setTimeout(resolve, 350));
               }
+            } else if (mode === "season" && selectedFiles.length > 1) {
+              await saveSeasonPackZip(destination, options.storeName, selectedFiles, media, totalBytes, onProgress, signal);
             } else {
-              for (const item of selectedFiles) sendToBrowserDownloads(await item.blob());
+              sendToBrowserDownloads(await selectedFiles[0].blob());
             }
             report();
             onProgress({ percent: 100, downloadedBytes: totalBytes, totalBytes, status: "complete" });
