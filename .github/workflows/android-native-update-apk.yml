@@ -96,8 +96,7 @@ jobs:
 
       - name: Run native unit tests and compile instrumentation tests
         run: |
-          gradle -p android-native --no-daemon --console=plain --max-workers=2 \\
-            :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin
+          gradle -p android-native --no-daemon --console=plain --max-workers=2 :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin
 
       - name: Build fresh signed release APK
         run: gradle -p android-native --no-daemon --console=plain --max-workers=2 :app:assembleRelease
