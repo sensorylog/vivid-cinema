@@ -3,8 +3,19 @@ const MAX_RESULTS = 18;
 function clean(value,max=240){return String(value??"").replace(/<[^>]*>/g," ").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/\s+/g," ").trim().slice(0,max);}
 function queryVariants(request={}) {
   const title=clean(request.title,140), original=clean(request.originalTitle,140);
-  const suffix=request.mediaType==="tv"?(request.mode==="season"?" Season "+Number(request.season):" S"+String(Number(request.season)).padStart(2,"0")+"E"+String(Number(request.episode)).padStart(2,"0")):" "+(/^\d{4}$/.test(String(request.year||""))?request.year:"");
-  return [...new Set([title+suffix,original+suffix,title,original].map(v=>v.trim()).filter(Boolean))].slice(0,2);
+  const year=/^\d{4}$/.test(String(request.year||""))?String(request.year):"";
+  const season=Number(request.season), episode=Number(request.episode);
+  let candidates;
+  if(request.mediaType==="tv"&&request.mode==="episode"){
+    const coordinates=" S"+String(season).padStart(2,"0")+"E"+String(episode).padStart(2,"0");
+    const natural=" Season "+season+" Episode "+episode;
+    candidates=[title+coordinates,original+coordinates,title+natural,original+natural,title+" "+episode,original+" "+episode,title,original];
+  }else if(request.mediaType==="tv"&&request.mode==="season"){
+    candidates=[title+" Season "+season+" Complete",original+" Season "+season+" Complete,title",original+" Season "+season,title+" S"+String(season).padStart(2,"0"),original+" S"+String(season).padStart(2,"0"),title,original];
+  }else{
+    candidates=[title+" "+year,original+" "+year,title,original,title+" film",original+" film"];
+  }
+  return [...new Set(candidates.map(value=>value.trim()).filter(Boolean))].slice(0,6);
 }
 async function fetchJson(url,timeoutMs=6500){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
