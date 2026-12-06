@@ -59,7 +59,7 @@ test("movie search aggregates Torrentio, YTS, The Pirate Bay and TorrentsCSV", a
     assert.equal(payload.releases.find(item => item.provider === "YTS").fileIdx, null);
     assert.ok(payload.releases.every(item => item.magnet.startsWith("magnet:?xt=urn:btih:")));
     assert.ok(payload.releases.every(item => item.magnet.includes("tracker.openwebtorrent.com")));
-    assert.deepEqual(payload.providers.filter(item => item.ok).map(item => item.name).sort(), ["The Pirate Bay", "Torrentio", "TorrentsCSV", "YTS"]);
+    assert.deepEqual(payload.providers.filter(item => item.ok).map(item => item.name).sort(), ["Library of Congress", "NASA Media Library", "The Pirate Bay", "Torrentio", "TorrentsCSV", "Wikimedia Commons", "YTS"]);
   } finally {
     globalThis.fetch = originalFetch;
   }
