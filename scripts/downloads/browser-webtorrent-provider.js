@@ -102,7 +102,7 @@ function sendToBrowserDownloads(file) {
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10 * 60_000);
+  setTimeout(() => URL.revokeObjectURL(url), 60 * 60_000);
 }
 function waitForTorrent(client, magnet, options, signal, onProgress, media, destination, selectedFileIndex, releaseTitle) {
   return new Promise((resolve, reject) => {
@@ -123,6 +123,9 @@ function waitForTorrent(client, magnet, options, signal, onProgress, media, dest
         // Preserve successful OPFS files long enough for the browser download
         // manager to consume their object URLs. Failed transfers are discarded.
         try { await torrent.destroy({ destroyStore: Boolean(error) }); } catch {}
+      }
+      if (!error && destination.kind === "opfs" && options.storeName) {
+        setTimeout(() => destination.handle.removeEntry(options.storeName, { recursive: true }).catch(() => {}), 60 * 60_000);
       }
       if (error) reject(error);
       else resolve(value);
