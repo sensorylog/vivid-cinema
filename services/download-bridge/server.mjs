@@ -206,7 +206,7 @@ function streamZip(req, res, entry, files, title) {
 }
 async function handle(req, res) {
   if (req.url === "/health" && req.method === "GET") {
-    return send(res, 200, { ok: true, service: "vivid-download-bridge", capacity: MAX_JOBS - torrents.size });
+    return send(res, 200, { ok: true, service: "vivid-download-bridge", capacity: Math.max(0, Math.min(MAX_JOBS - torrents.size, MAX_ACTIVE_STREAMS - activeStreams)) });
   }
   if (!authorized(req)) return send(res, 401, { error: "Unauthorized." });
   if (req.method !== "POST" || !["/v1/inspect", "/v1/download"].includes(req.url)) {
