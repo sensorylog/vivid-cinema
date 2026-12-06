@@ -208,22 +208,15 @@ function waitForTorrent(client, magnet, options, signal, onProgress, media, dest
           completedFiles.add(file);
           if (completedFiles.size !== selectedFiles.length) return;
           try {
-            if (destination.kind === "file") {
-              const writable = await destination.handle.createWritable();
-              await file.stream().pipeTo(writable, signal ? { signal } : undefined);
-            } else if (destination.kind === "blob") {
-              for (const item of selectedFiles) {
-                const blob = await item.blob();
-                const url = URL.createObjectURL(blob);
-                const anchor = document.createElement("a");
-                anchor.href = url;
-                anchor.download = safeFilename(item.name, item.name.match(/\.[a-z0-9]{2,5}$/i)?.[0] || ".mkv");
-                anchor.hidden = true;
-                document.body.appendChild(anchor);
-                anchor.click();
-                anchor.remove();
-                setTimeout(() => URL.revokeObjectURL(url), 60_000);
+            if (destination.kind === "opfs") {
+              for (let index = 0; index < selectedFiles.length; index++) {
+                const item = selectedFiles[index];
+                const storedFile = await getStoredFile(destination.handle, options.storeName, item.path || item.name);
+                sendToBrowserDownloads(storedFile);
+                if (index < selectedFiles.length - 1) await new Promise(resolve => setTimeout(resolve, 350));
               }
+            } else {
+              for (const item of selectedFiles) sendToBrowserDownloads(await item.blob());
             }
             report();
             onProgress({ percent: 100, downloadedBytes: totalBytes, totalBytes, status: "complete" });
