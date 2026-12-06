@@ -148,7 +148,8 @@ async function saveSeasonPackZip(destination, storeName, selectedFiles, media, t
       const storedFile = destination.kind === "opfs"
         ? await getStoredFile(destination.handle, storeName, item.path || item.name)
         : await item.blob();
-      const entryName = String(index + 1).padStart(2, "0") + " - " + safeFilename(item.name, ".mkv");
+      const extension = String(item.name || "").match(/\.[a-z0-9]{2,5}$/i)?.[0] || ".mkv";
+      const entryName = String(index + 1).padStart(2, "0") + " - " + safeFilename(item.name, extension);
       const entry = new ZipPassThrough(entryName);
       zip.add(entry);
       const reader = storedFile.stream().getReader();
@@ -243,11 +244,95 @@ function selectBridgeFiles(files, media, release) {
   const largest = [...videos].sort((a, b) => Number(b.length || 0) - Number(a.length || 0))[0];
   return largest ? [largest] : [];
 }
+async function saveBridgeSeasonResponse(response, destination, media, selected, onProgress, signal) {
+  const total = selected.reduce((sum, file) => sum + Number(file.length || 0), 0);
+  if (!total) throw new Error("The selected season files are empty.");
+  if (destination.kind !== "opfs" && total > 512 * 1024 * 1024) {
+    throw new Error("This season pack is too large for this browser to save. Download episodes individually.");
+  }
+  if (!response.body) throw new Error("The season download stream could not be opened.");
+  const storeName = "vivid-season-source-" + Date.now();
+  const sourceFolder = destination.kind === "opfs"
+    ? await destination.handle.getDirectoryHandle(storeName, { create: true })
+    : null;
+  const writers = [];
+  const memoryParts = [];
+  const zipItems = selected.map((file, index) => {
+    const extension = file.name.match(/\.[a-z0-9]{2,5}$/i)?.[0] || ".mkv";
+    const name = String(index + 1).padStart(2, "0") + "-" + safeFilename(file.name, extension);
+    memoryParts.push([]);
+    return { ...file, name, path: name, blob: () => new Blob(memoryParts[index]) };
+  });
+  let reader;
+  let fileIndex = 0;
+  let fileOffset = 0;
+  let received = 0;
+  try {
+    if (sourceFolder) {
+      for (const item of zipItems) {
+        const handle = await sourceFolder.getFileHandle(item.path, { create: true });
+        writers.push(await handle.createWritable());
+      }
+    }
+    reader = response.body.getReader();
+    while (true) {
+      if (signal?.aborted) throw new DOMException("Download cancelled.", "AbortError");
+      const { done, value } = await reader.read();
+      if (done) break;
+      let offset = 0;
+      while (offset < value.byteLength) {
+        const current = zipItems[fileIndex];
+        if (!current) throw new Error("The transfer returned more data than the selected files require.");
+        const remaining = Number(current.length || 0) - fileOffset;
+        const take = Math.min(remaining, value.byteLength - offset);
+        const chunk = value.subarray(offset, offset + take);
+        if (writers[fileIndex]) await writers[fileIndex].write(chunk);
+        else memoryParts[fileIndex].push(chunk.slice());
+        offset += take;
+        fileOffset += take;
+        received += take;
+        if (fileOffset >= Number(current.length || 0)) {
+          if (writers[fileIndex]) {
+            await writers[fileIndex].close();
+            writers[fileIndex] = null;
+          }
+          fileIndex += 1;
+          fileOffset = 0;
+        }
+      }
+      onProgress({
+        percent: total ? Math.min(99, received / total * 100) : 0,
+        downloadedBytes: received, totalBytes: total, speed: 0, status: "downloading"
+      });
+    }
+    if (received !== total || fileIndex !== zipItems.length) {
+      throw new Error("The season transfer ended before every selected episode was received.");
+    }
+    const result = await saveSeasonPackZip(destination, storeName, zipItems, media, total, onProgress, signal);
+    if (sourceFolder) {
+      try { await destination.handle.removeEntry(storeName, { recursive: true }); } catch {}
+    }
+    return { ...result, files: selected.length, bytes: received, transport: "durabletorrent-season-zip" };
+  } catch (error) {
+    try { await reader?.cancel(); } catch {}
+    for (const writer of writers) {
+      try { await writer?.abort(); } catch {}
+    }
+    if (sourceFolder) {
+      try { await destination.handle.removeEntry(storeName, { recursive: true }); } catch {}
+    }
+    throw error;
+  }
+}
 async function saveBridgeResponse(response, destination, media, selected, onProgress, signal) {
+  const isZip = (response.headers.get("Content-Type") || "").toLowerCase().includes("application/zip");
+  if (selected.length > 1 && !isZip) {
+    return saveBridgeSeasonResponse(response, destination, media, selected, onProgress, signal);
+  }
   const total = Number(response.headers.get("Content-Length")) || selected.reduce((sum, file) => sum + Number(file.length || 0), 0);
-  const extension = selected.length > 1 ? ".zip" : (selected[0]?.name.match(/\.[a-z0-9]{2,5}$/i)?.[0] || ".mkv");
+  const extension = isZip ? ".zip" : (selected[0]?.name.match(/\.[a-z0-9]{2,5}$/i)?.[0] || ".mkv");
   const base = selected.length > 1
-    ? String(media?.title || "Vivid Cinema") + " Season " + media.season
+    ? String(media?.title || "Vivid Cinema") + " Season " + media?.season
     : String(media?.title || selected[0]?.name || "Vivid Cinema");
   const filename = safeFilename(base, extension);
   let fileHandle = null;
@@ -273,11 +358,12 @@ async function saveBridgeResponse(response, destination, media, selected, onProg
       else blobParts.push(value);
       onProgress({ percent: total ? Math.min(99, received / total * 100) : 0, downloadedBytes: received, totalBytes: total, speed: 0, status: "downloading" });
     }
+    if (total && !isZip && received !== total) throw new Error("The download ended before the selected file was complete.");
     if (writable) {
       await writable.close();
       writable = null;
       const stored = await fileHandle.getFile();
-      const named = new File([stored], filename, { type: selected.length > 1 ? "application/zip" : "application/octet-stream" });
+      const named = new File([stored], filename, { type: isZip ? "application/zip" : "application/octet-stream" });
       sendToBrowserDownloads(named);
       setTimeout(async () => {
         try {
@@ -286,7 +372,7 @@ async function saveBridgeResponse(response, destination, media, selected, onProg
         } catch {}
       }, 60 * 60_000);
     } else {
-      sendToBrowserDownloads(new File(blobParts, filename, { type: selected.length > 1 ? "application/zip" : "application/octet-stream" }));
+      sendToBrowserDownloads(new File(blobParts, filename, { type: isZip ? "application/zip" : "application/octet-stream" }));
       blobParts = [];
     }
     onProgress({ percent: 100, downloadedBytes: received, totalBytes: received, status: "complete" });
@@ -302,6 +388,58 @@ async function saveBridgeResponse(response, destination, media, selected, onProg
     throw error;
   }
 }
+function abortableDelay(ms, signal) {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(new DOMException("Download cancelled.", "AbortError"));
+    const timer = setTimeout(done, ms);
+    function done() { signal?.removeEventListener("abort", abort); resolve(); }
+    function abort() { clearTimeout(timer); signal?.removeEventListener("abort", abort); reject(new DOMException("Download cancelled.", "AbortError")); }
+    signal?.addEventListener("abort", abort, { once: true });
+  });
+}
+async function waitForDurableTask(taskId, totalBytes, onProgress, signal) {
+  const startedAt = Date.now();
+  let lastProgressAt = startedAt;
+  let lastSampleAt = startedAt;
+  let lastVerified = 0;
+  let currentSpeed = 0;
+  const deadline = startedAt + 6 * 60 * 60_000;
+  while (Date.now() < deadline) {
+    if (signal?.aborted) throw new DOMException("Download cancelled.", "AbortError");
+    const response = await bridgeRequest("status", { taskId }, signal);
+    const task = await response.json();
+    if (task.status === "completed") return task;
+    if (task.status === "failed" || task.status === "paused") {
+      throw new Error(task.lastError || "The transfer could not be completed. Try another release.");
+    }
+    const wanted = Number(task.wantedBytes || task.outputBytes || totalBytes || 0);
+    const received = Number(task.verifiedBytes || task.downloadedBytes || 0);
+    const peers = Number(task.peerCount || 0);
+    const now = Date.now();
+    if (received > lastVerified) {
+      currentSpeed = (received - lastVerified) / Math.max(0.1, (now - lastSampleAt) / 1000);
+      lastVerified = received;
+      lastSampleAt = now;
+      lastProgressAt = now;
+    } else if (now - lastSampleAt > 10_000) {
+      currentSpeed = 0;
+    }
+    if (received === 0 && peers === 0 && now - startedAt > 120_000) {
+      throw new Error("No compatible torrent peers responded. Trying the alternate transfer route.");
+    }
+    if (now - lastProgressAt > 8 * 60_000) {
+      throw new Error("The torrent stopped delivering data. Trying the alternate transfer route.");
+    }
+    onProgress({
+      percent: wanted ? Math.min(99, received / wanted * 100) : 0,
+      downloadedBytes: received, totalBytes: wanted || totalBytes,
+      peers, speed: currentSpeed,
+      status: task.status === "finalizing" ? "preparing" : "downloading"
+    });
+    await abortableDelay(5000, signal);
+  }
+  throw new Error("This transfer is taking too long. Try another release.");
+}
 async function downloadViaBridge(release, media, destination, onProgress, signal) {
   const payload = { magnet: release?.magnet, title: release?.title || media?.title || "Vivid Cinema" };
   const inspected = await bridgeRequest("inspect", payload, signal);
@@ -315,12 +453,47 @@ async function downloadViaBridge(release, media, destination, onProgress, signal
     if (free > 0 && selectedBytes > free * 0.9) throw new Error("There isn't enough free browser storage for this download. Choose a smaller release.");
   }
   onProgress({ percent: 0, downloadedBytes: 0, totalBytes: selectedBytes, status: "connecting" });
-  const response = await bridgeRequest("download", {
-    ...payload,
-    fileIndexes: selected.map(file => file.index),
-    filename: selected.length > 1 ? String(media?.title || "Vivid Cinema") + " Season " + media.season : selected[0].name
-  }, signal);
-  return saveBridgeResponse(response, destination, media, selected, onProgress, signal);
+  let taskId = "";
+  try {
+    let response = await bridgeRequest("download", {
+      ...payload,
+      fileIndexes: selected.map(file => file.index),
+      filename: selected.length > 1 ? String(media?.title || "Vivid Cinema") + " Season " + media.season : selected[0].name
+    }, signal);
+    if ((response.headers.get("Content-Type") || "").includes("application/json")) {
+      const job = await response.json();
+      if (!job?.async || !/^[a-f0-9]{40}$/i.test(String(job.taskId || ""))) {
+        throw new Error(job?.error || "The transfer service did not start the download.");
+      }
+      taskId = job.taskId;
+      try {
+        await waitForDurableTask(taskId, selectedBytes, onProgress, signal);
+      } catch (transferError) {
+        await bridgeRequest("delete", { taskId }).catch(() => {});
+        taskId = "";
+        if (!signal?.aborted) {
+          try {
+            const fallback = await bridgeRequest("download", {
+              ...payload,
+              fileIndexes: selected.map(file => file.index),
+              filename: selected.length > 1 ? String(media?.title || "Vivid Cinema") + " Season " + media.season : selected[0].name,
+              forceNode: true
+            }, signal);
+            return saveBridgeResponse(fallback, destination, media, selected, onProgress, signal);
+          } catch {}
+        }
+        throw transferError;
+      }
+      response = await bridgeRequest("fetch", { taskId }, signal);
+      const result = await saveBridgeResponse(response, destination, media, selected, onProgress, signal);
+      await bridgeRequest("delete", { taskId }).catch(() => {});
+      return { ...result, transport: selected.length > 1 ? "durabletorrent-season-zip" : "durabletorrent" };
+    }
+    return saveBridgeResponse(response, destination, media, selected, onProgress, signal);
+  } catch (error) {
+    if (taskId) await bridgeRequest("delete", { taskId }).catch(() => {});
+    throw error;
+  }
 }
 function safeWebSeed(value) {
   try {
