@@ -2,9 +2,11 @@ import { matchesSelectedRelease } from "./release-matcher.js";
 
 const QUALITY_PATTERNS = [
   ["4K", /(?:\b2160p\b|\b4k\b|\buhd\b)/i],
+  ["1440p", /\b1440p\b/i],
   ["1080p", /\b1080p\b/i],
   ["720p", /\b720p\b/i],
-  ["480p", /\b480p\b/i]
+  ["480p", /\b480p\b/i],
+  ["360p", /\b360p\b/i]
 ];
 
 export function buildTitleDownloadQuery({ media, mode = "title", season = null, episode = null } = {}) {
@@ -108,7 +110,7 @@ export function isDirectDownload(source) {
     const file = new URL(source.downloadUrl);
     const page = new URL(source.sourcePage);
     return file.protocol === "https:" && !file.username && !file.password && !file.port &&
-      DIRECT_DOWNLOAD_HOSTS.has(file.hostname) && /\.(?:mp4|m4v|webm|ogv|mov)$/i.test(file.pathname) &&
+      DIRECT_DOWNLOAD_HOSTS.has(file.hostname) && /\.(?:mp4|m4v|webm|ogv|mov|mkv|avi|mpg|mpeg|m2ts)$/i.test(file.pathname) &&
       page.protocol === "https:" && DIRECT_SOURCE_PAGE_HOSTS.has(page.hostname);
   } catch {
     return false;
