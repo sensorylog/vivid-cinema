@@ -125,3 +125,27 @@ test("direct catalogue search expands TV episode and season queries without drop
     globalThis.fetch = originalFetch;
   }
 });
+
+test("Commons accepts redistributable CC BY-ND files and additional video containers", async () => {
+  globalThis.fetch = async input => {
+    const url = String(input);
+    if (!url.includes("commons.wikimedia.org/w/api.php")) throw new Error("Unexpected URL " + url);
+    return new Response(JSON.stringify({ query: { pages: {
+      7: { pageid: 7, title: "File:Open Film 360p.mkv", imageinfo: [{
+        url: "https://upload.wikimedia.org/wikipedia/commons/a/a0/Open_Film_360p.mkv",
+        descriptionurl: "https://commons.wikimedia.org/wiki/File:Open_Film_360p.mkv",
+        mime: "video/x-matroska", mediatype: "VIDEO", size: 765432,
+        extmetadata: { LicenseShortName: { value: "CC BY-ND 4.0" }, LicenseUrl: { value: "https://creativecommons.org/licenses/by-nd/4.0/" }, Artist: { value: "Film creator" } }
+      }] }
+    } } }), { status: 200 });
+  };
+  try {
+    const results = await searchWikimediaCommons({ title: "Open Film", mediaType: "movie" });
+    assert.equal(results.length, 1);
+    assert.equal(results[0].license, "CC BY-ND 4.0");
+    assert.equal(results[0].quality, "360p");
+    assert.match(results[0].downloadUrl, /\.mkv$/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
