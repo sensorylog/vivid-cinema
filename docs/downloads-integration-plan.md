@@ -1,6 +1,6 @@
 # Vivid Cinema download integration plan
 
-**Status:** Title-page movie/TV selection and native Windows torrent integration are implemented on the feature branch. A multi-indexer Cloudflare search route and browser WebTorrent/WebRTC transfer adapter are now implemented with direct-save fallbacks. Android libtorrent integration exists on the separate Android-native branch and still needs to be reconciled with the single final PR. Real browser, Android-device, public-swarm and full-suite validation remain pending.
+**Status:** Title-page movie/TV selection, native Windows torrent integration, multi-indexer search, browser WebTorrent/WebRTC, HTTP web-seed support and an optional self-hosted hybrid bridge are implemented in the website download PR. The bridge requires a separately deployed HTTPS Docker host and two Cloudflare Pages secrets before it can serve TCP/UDP-only swarms. Android native work is separate and out of scope. Real public-swarm and browser-device validation remain pending.
 **Last updated:** 6 December 2026
 **Reference source:** [Flickv4](https://github.com/sheeshcake/Flickv4), GPL-3.0, by Wendale Franz Dy.
 
@@ -52,6 +52,19 @@ The title page now owns the download flow: movie release search, TV season selec
 - **Browser transfer:** `scripts/downloads/browser-webtorrent-provider.js` uses pinned WebTorrent 3.0.21. Browser peers use WebRTC; ordinary TCP/UDP-only peers are not reachable from a browser. The client therefore attempts the actual swarm and reports a clear no-WebRTC-peer result rather than falsely claiming compatibility. It supports file selection, live progress, cancellation, a folder picker for multi-file season packs, a save-file picker for individual files and a bounded Blob fallback for small files.
 - **Android native:** the isolated branch `fix/android-download-isolated-engine-v2` contains the libtorrent4j engine and a WebView message bridge. It is not merged into this feature branch; only the minimal native-app integration required for the final one-PR delivery should be ported after its acceptance checks.
 - **Known limitations:** public indexer availability and metadata quality vary; search results do not guarantee that a swarm is alive. Browser downloads can only transfer from WebRTC peers and supported web seeds. Browser season-pack saving requires a folder picker; browsers without one must use individual episodes or the native app. No production public-swarm transfer or real-device save test has yet been completed.
+
+
+## Automatic website transport selection (6 December 2026)
+
+The title-page browser adapter now chooses transports without asking the viewer:
+
+1. **Hybrid bridge first when configured and healthy.** The optional Node.js service runs WebTorrent outside the browser, where it can use DHT and ordinary TCP/UDP peers. Cloudflare Pages proxies inspect/download requests and keeps the bridge bearer token server-side. The bridge can stream one selected file or package a season selection as a ZIP.
+2. **HTTP web seeds when supplied by valid torrent metadata.** The browser adapter reads explicit `ws` web-seed URLs and calls WebTorrent's `addWebSeed` API. Only HTTPS URLs with basic local-host/private-network rejection are accepted. Web seeds must support browser CORS.
+3. **Browser WebTorrent/WebRTC fallback.** A curated WSS tracker set supports WebRTC peer discovery. Tracker health and the presence of reported BitTorrent seeds do not prove that a WebRTC peer is reachable.
+
+The hybrid bridge service is in `services/download-bridge`. See its README for Docker deployment and Cloudflare secret configuration. It is intentionally not represented as active until the service is actually deployed. A Pages-only deployment will continue to use web seeds and WebRTC; there is no browser-side technique that converts TCP/UDP BitTorrent sockets into WebRTC peers without a bridge or cooperating WebRTC seeders.
+
+The bridge is a separate host and incurs its own bandwidth/storage costs. It disables swarm uploads by default, bounds concurrent jobs, uses a server-only token, strips untrusted tracker URLs, and expires idle torrent sessions. A torrent with no reachable peers or web seed still cannot be downloaded.
 
 ## Proposed Vivid design
 
