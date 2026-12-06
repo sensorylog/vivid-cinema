@@ -149,6 +149,15 @@ jobs:
           fi
           echo "APK package, signature, ZIP alignment and all $LIB_COUNT native ELF LOAD alignments verified."
 
+      - name: Upload freshly built signed APK (Android 16 test result reported separately)
+        if: always() && !cancelled() && hashFiles('android-native/app/build/outputs/apk/release/app-release.apk') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: vivid-cinema-android16-update-apk
+          path: android-native/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Android 16 install and launch smoke test
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -168,11 +177,3 @@ jobs:
             sleep 15
             adb shell pidof com.vividcinema.app
 
-      - name: Upload freshly built signed APK (Android 16 test result reported separately)
-        if: always() && !cancelled() && hashFiles('android-native/app/build/outputs/apk/release/app-release.apk') != ''
-        uses: actions/upload-artifact@v4
-        with:
-          name: vivid-cinema-android16-update-apk
-          path: android-native/app/build/outputs/apk/release/app-release.apk
-          if-no-files-found: error
-          retention-days: 14
