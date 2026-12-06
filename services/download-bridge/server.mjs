@@ -11,6 +11,7 @@ const TOKEN = String(process.env.VIVID_DOWNLOAD_BRIDGE_TOKEN || "");
 const MAX_BODY = 20_000;
 const MAX_JOBS = Math.max(1, Math.min(8, Number(process.env.MAX_TORRENT_JOBS) || 4));
 const MAX_SELECTED_BYTES = Math.max(1, Number(process.env.MAX_SELECTED_BYTES) || 50 * 1024 * 1024 * 1024);
+const MAX_ACTIVE_STREAMS = Math.max(1, Math.min(16, Number(process.env.MAX_ACTIVE_STREAMS) || 2));
 const IDLE_TTL = 20 * 60_000;
 const VIDEO = /\.(?:mp4|m4v|mkv|webm|mov|ogv|avi|ts|m2ts|mpg|mpeg|flv|3gp)$/i;
 const TRUSTED_TRACKERS = [
@@ -20,6 +21,8 @@ const TRUSTED_TRACKERS = [
   "udp://tracker.opentrackr.org:1337/announce"
 ];
 const torrents = new Map();
+const clientWindows = new Map();
+let activeStreams = 0;
 const torrentPort = Math.max(1, Math.min(65535, Number(process.env.TORRENT_PORT) || 6881));
 const dhtPort = Math.max(1, Math.min(65535, Number(process.env.DHT_PORT) || 6881));
 const client = new WebTorrent({
@@ -57,6 +60,19 @@ function sanitizeMagnet(magnet) {
   const supplied = parsed.searchParams.getAll("tr").filter(value => TRUSTED_TRACKERS.includes(value));
   for (const tracker of [...new Set([...supplied, ...TRUSTED_TRACKERS])]) params.append("tr", tracker);
   return "magnet:?" + params.toString();
+}
+function takeClientLimit(ip, action) {
+  const now = Date.now();
+  const limit = action === "download" ? 5 : 20;
+  const current = clientWindows.get(ip);
+  if (current && now - current.startedAt < 60_000 && current.count >= limit) return false;
+  clientWindows.set(ip, current && now - current.startedAt < 60_000
+    ? { startedAt: current.startedAt, count: current.count + 1 }
+    : { startedAt: now, count: 1 });
+  if (clientWindows.size > 5000) {
+    for (const [key, value] of clientWindows) if (now - value.startedAt > 60_000) clientWindows.delete(key);
+  }
+  return true;
 }
 function authorized(req) {
   if (!TOKEN) return false;
@@ -140,10 +156,11 @@ function streamOne(req, res, entry, file, name) {
   file.select();
   const stream = file.createReadStream();
   entry.activeStreams += 1;
+  activeStreams += 1;
   let idleTimer = setTimeout(() => stream.destroy(new Error("Torrent source stopped delivering data.")), 45_000);
   stream.on("data", () => { entry.lastUsed = Date.now(); clearTimeout(idleTimer); idleTimer = setTimeout(() => stream.destroy(new Error("Torrent source stopped delivering data.")), 45_000); });
   let released = false;
-  const release = () => { if (!released) { released = true; clearTimeout(idleTimer); entry.activeStreams = Math.max(0, entry.activeStreams - 1); entry.lastUsed = Date.now(); } };
+  const release = () => { if (!released) { released = true; clearTimeout(idleTimer); entry.activeStreams = Math.max(0, entry.activeStreams - 1); activeStreams = Math.max(0, activeStreams - 1); entry.lastUsed = Date.now(); } };
   const stop = () => { if (!stream.destroyed) stream.destroy(); release(); };
   stream.once("end", release);
   stream.once("close", release);
@@ -194,6 +211,9 @@ async function handle(req, res) {
   if (req.method !== "POST" || !["/v1/inspect", "/v1/download"].includes(req.url)) {
     return send(res, 404, { error: "Not found." });
   }
+  const action = req.url === "/v1/download" ? "download" : "inspect";
+  const clientIp = String(req.headers["x-vivid-client-ip"] || "unknown").slice(0, 64);
+  if (!takeClientLimit(clientIp, action)) return send(res, 429, { error: "Too many requests." });
   let body;
   try { body = await readBody(req); } catch { return send(res, 400, { error: "Invalid request." }); }
   try {
@@ -210,6 +230,7 @@ async function handle(req, res) {
     }
     const selectedBytes = selected.reduce((sum, file) => sum + file.length, 0);
     if (selectedBytes > MAX_SELECTED_BYTES) return send(res, 413, { error: "The selected download exceeds the bridge size limit." });
+    if (activeStreams >= MAX_ACTIVE_STREAMS) return send(res, 429, { error: "Download service is busy. Try again shortly." });
     if (selected.length === 1) return streamOne(req, res, entry, entry.torrent.files[selected[0].index], body.filename || selected[0].name);
     return streamZip(req, res, entry, selected, body.filename || body.title || "Vivid-Cinema-season");
   } catch (error) {
