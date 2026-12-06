@@ -45,6 +45,7 @@
       "!.github/**",
       "!tests/**",
       "!functions/**",
+      "!services/download-bridge/**",
       "!automation/**",
       "!docs/**",
       "!dist-desktop/**",
