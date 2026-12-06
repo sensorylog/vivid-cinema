@@ -32,13 +32,14 @@ function bridgeConfig(env) {
   if (base.protocol !== "https:" || !token || base.username || base.password) return null;
   return { base, token };
 }
-async function forward(config, path, init) {
+async function forward(config, path, init, clientIp = "") {
   return fetch(new URL(path, config.base), {
     ...init,
     redirect: "manual",
     headers: {
       ...(init?.headers || {}),
-      Authorization: "Bearer " + config.token
+      Authorization: "Bearer " + config.token,
+      ...(clientIp ? { "X-Vivid-Client-IP": clientIp } : {})
     }
   });
 }
@@ -89,7 +90,7 @@ export async function onRequest({ request, env }) {
       headers: { "Content-Type": "application/json", Accept: action === "inspect" ? "application/json" : "*/*" },
       body: JSON.stringify(payload),
       signal: request.signal
-    });
+    }, ip);
     const headers = new Headers({ "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
     for (const name of ["Content-Type", "Content-Length", "Content-Disposition"]) {
       const value = upstream.headers.get(name);
