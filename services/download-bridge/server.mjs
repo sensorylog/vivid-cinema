@@ -75,7 +75,7 @@ function videoFiles(torrent) {
     length: Number(file.length) || 0
   })).filter(file => VIDEO.test(file.name));
 }
-function waitReady(torrent, timeout = 120_000) {
+function waitReady(torrent, timeout = 30_000) {
   return new Promise((resolve, reject) => {
     if (torrent.ready) return resolve(torrent);
     const timer = setTimeout(() => reject(new Error("Torrent metadata timed out.")), timeout);
@@ -129,9 +129,10 @@ function streamOne(req, res, entry, file, name) {
   file.select();
   const stream = file.createReadStream();
   entry.activeStreams += 1;
-  stream.on("data", () => { entry.lastUsed = Date.now(); });
+  let idleTimer = setTimeout(() => stream.destroy(new Error("Torrent source stopped delivering data.")), 45_000);
+  stream.on("data", () => { entry.lastUsed = Date.now(); clearTimeout(idleTimer); idleTimer = setTimeout(() => stream.destroy(new Error("Torrent source stopped delivering data.")), 45_000); });
   let released = false;
-  const release = () => { if (!released) { released = true; entry.activeStreams = Math.max(0, entry.activeStreams - 1); entry.lastUsed = Date.now(); } };
+  const release = () => { if (!released) { released = true; clearTimeout(idleTimer); entry.activeStreams = Math.max(0, entry.activeStreams - 1); entry.lastUsed = Date.now(); } };
   const stop = () => { if (!stream.destroyed) stream.destroy(); release(); };
   stream.once("end", release);
   stream.once("close", release);
@@ -151,6 +152,7 @@ function streamZip(req, res, entry, files, title) {
   });
   const zip = archiver("zip", { zlib: { level: 0 } });
   entry.activeStreams += 1;
+  let idleTimer = setTimeout(() => zip.destroy(new Error("Torrent source stopped delivering data.")), 45_000);
   let released = false;
   const release = () => { if (!released) { released = true; entry.activeStreams = Math.max(0, entry.activeStreams - 1); entry.lastUsed = Date.now(); } };
   const stop = () => { if (!zip.destroyed) zip.destroy(); release(); };
@@ -164,7 +166,11 @@ function streamZip(req, res, entry, files, title) {
   for (const file of files) {
     entry.torrent.files[file.index].select();
     const stream = entry.torrent.files[file.index].createReadStream();
-    stream.on("data", () => { entry.lastUsed = Date.now(); });
+    stream.on("data", () => {
+      entry.lastUsed = Date.now();
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => zip.destroy(new Error("Torrent source stopped delivering data.")), 45_000);
+    });
     zip.append(stream, { name: safeName(file.name, "episode-" + file.index) });
   }
   zip.finalize();
