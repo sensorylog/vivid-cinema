@@ -68,6 +68,17 @@ function normalizeTorrent(item, provider, titleOverride = "") {
   const peers = Math.max(0, Number(item?.peers ?? item?.leechers ?? 0) || 0);
   const sizeBytes = parseSize(item?.sizeBytes ?? item?.size_bytes ?? item?.size);
   const fileIdx = Number.isInteger(Number(item?.fileIdx ?? item?.file_idx)) ? Number(item?.fileIdx ?? item?.file_idx) : null;
+  const suppliedWebSeeds = Array.isArray(item?.webSeeds) ? item.webSeeds : Array.isArray(item?.urlList) ? item.urlList : [];
+  const webSeeds = [...new Set(suppliedWebSeeds.map(value => {
+    try {
+      const url = new URL(String(value));
+      if (url.protocol !== "https:" || url.username || url.password || !url.hostname ||
+          url.hostname === "localhost" || url.hostname.endsWith(".local") ||
+          /^(?:127\\.|10\\.|192\\.168\\.|169\\.254\\.)/.test(url.hostname) ||
+          /^172\\.(?:1[6-9]|2\\d|3[01])\\./.test(url.hostname)) return "";
+      return url.href;
+    } catch { return ""; }
+  }).filter(Boolean))].slice(0, 8);
   return {
     id: hash || magnet.slice(0, 120),
     title,
@@ -78,7 +89,11 @@ function normalizeTorrent(item, provider, titleOverride = "") {
     size: sizeBytes ? formatSize(sizeBytes) : "",
     quality: quality(title),
     magnet,
-    transport: "webtorrent-webrtc",
+    transport: "auto",
+    transportCandidates: webSeeds.length
+      ? ["hybrid-bridge", "http-web-seed", "webtorrent-webrtc"]
+      : ["hybrid-bridge", "webtorrent-webrtc"],
+    webSeeds,
     fileIdx,
     infoHash: hash || ""
   };
@@ -198,7 +213,8 @@ function parseTorrentio(data) {
       title,
       seeds: (/(?:👤|seeders?\s*)\s*(\d+)/i.exec(String(stream?.title || "")) || [])[1],
       size: (/(?:💾|size\s*)\s*([\d.]+\s*(?:GB|MB|TB))/i.exec(String(stream?.title || "")) || [])[1],
-      fileIdx: stream?.fileIdx
+      fileIdx: stream?.fileIdx,
+      webSeeds: stream?.webSeeds || stream?.urlList
     }, "Torrentio");
   }).filter(Boolean);
 }
