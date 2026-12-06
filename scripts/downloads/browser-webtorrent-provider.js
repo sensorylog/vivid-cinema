@@ -105,12 +105,27 @@ function sendToBrowserDownloads(file) {
   setTimeout(() => URL.revokeObjectURL(url), 60 * 60_000);
 }
 async function bridgeRequest(action, payload, signal) {
-  const response = await fetch(action === "health" ? "/api/downloads/bridge" : "/api/downloads/bridge", action === "health" ? {
-    method: "GET", cache: "no-store", signal
-  } : {
-    method: "POST", headers: { "Content-Type": "application/json", Accept: action === "inspect" ? "application/json" : "*/*" },
-    cache: "no-store", signal, body: JSON.stringify({ ...payload, action })
-  });
+  let healthTimer = null;
+  let healthController = null;
+  let requestSignal = signal;
+  if (action === "health") {
+    healthController = new AbortController();
+    healthTimer = setTimeout(() => healthController.abort(), 4000);
+    if (signal?.aborted) healthController.abort();
+    else signal?.addEventListener("abort", () => healthController.abort(), { once: true });
+    requestSignal = healthController.signal;
+  }
+  let response;
+  try {
+    response = await fetch("/api/downloads/bridge", action === "health" ? {
+      method: "GET", cache: "no-store", signal: requestSignal
+    } : {
+      method: "POST", headers: { "Content-Type": "application/json", Accept: action === "inspect" ? "application/json" : "*/*" },
+      cache: "no-store", signal: requestSignal, body: JSON.stringify({ ...payload, action })
+    });
+  } finally {
+    if (healthTimer) clearTimeout(healthTimer);
+  }
   if (action === "health") return response.ok ? response.json() : { available: false };
   if (!response.ok) {
     let message = "The enhanced download source is unavailable.";
