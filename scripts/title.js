@@ -557,7 +557,7 @@ async function runTitleDownloadSearch(mode, season = null, episode = null) {
               button.disabled = true;
               return;
             } else {
-              if (!isBrowserCompatibleTorrent(release)) throw new Error("This release cannot be opened by the browser torrent engine.");
+              if (!isBrowserCompatibleTorrent(release)) throw new Error("This version isn't available for download.");
               // The native save picker is opened directly inside the user's click.
               titleDownloadAbortController?.abort();
               titleDownloadAbortController = new AbortController();
@@ -597,7 +597,7 @@ async function runTitleDownloadSearch(mode, season = null, episode = null) {
             console.warn("Vivid browser download failed:", error);
             status.textContent = error?.name === "AbortError"
               ? "Download cancelled."
-              : String(error?.message || "This version couldn't be downloaded. Please try another one.");
+              : "This version couldn't be downloaded. Please try another one.";
             button.disabled = false;
             button.textContent = "Try again";
             cancel.hidden = true;
@@ -609,7 +609,8 @@ async function runTitleDownloadSearch(mode, season = null, episode = null) {
     });
   } catch (error) {
     if (error?.name === "AbortError") return;
-    status.textContent = String(error?.message || "Could not search download sources.");
+    console.warn("Vivid download search failed:", error);
+    status.textContent = "We couldn't search for downloads right now. Please try again.";
   }
 }
 async function loadTitleDownloadEpisodes() {
