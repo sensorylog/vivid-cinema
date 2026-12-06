@@ -11,7 +11,7 @@ function queryVariants(request={}) {
     const natural=" Season "+season+" Episode "+episode;
     candidates=[title+coordinates,original+coordinates,title+natural,original+natural,title+" "+episode,original+" "+episode,title,original];
   }else if(request.mediaType==="tv"&&request.mode==="season"){
-    candidates=[title+" Season "+season+" Complete",original+" Season "+season+" Complete,title",original+" Season "+season,title+" S"+String(season).padStart(2,"0"),original+" S"+String(season).padStart(2,"0"),title,original];
+    candidates=[title+" Season "+season+" Complete",original+" Season "+season+" Complete",title+" Season "+season,original+" Season "+season,title+" S"+String(season).padStart(2,"0"),original+" S"+String(season).padStart(2,"0"),title,original];
   }else{
     candidates=[title+" "+year,original+" "+year,title,original,title+" film",original+" film"];
   }
