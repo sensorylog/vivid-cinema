@@ -61,6 +61,8 @@ test("title download picker stays on the title page and reuses the native Window
   assert.match(bridgeRoute, /redirect: "manual"/);
   assert.match(bridgeService, /new WebTorrent/);
   assert.match(bridgeService, /dht: true/);
+  assert.match(bridgeService, /torrentPort/);
+  assert.match(bridgeService, /dhtPort/);
   assert.match(bridgeService, /TRUSTED_TRACKERS/);
   assert.match(bridgeService, /timingSafeEqual/);
   assert.match(bridgeService, /archiver\("zip"/);
