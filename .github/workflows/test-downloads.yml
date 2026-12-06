@@ -85,6 +85,7 @@ jobs:
             tests/title-download-flow.test.mjs \
             tests/title-download-discovery.test.mjs \
             tests/downloads-search-api.test.mjs \
+            tests/downloads-bridge-api.test.mjs \
             tests/download-source-identity.test.mjs \
             tests/download-browser-hls-adapter.test.mjs \
             tests/cloudflare-pages-config.test.mjs
