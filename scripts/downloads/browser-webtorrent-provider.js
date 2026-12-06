@@ -400,7 +400,9 @@ function abortableDelay(ms, signal) {
 async function waitForDurableTask(taskId, totalBytes, onProgress, signal) {
   const startedAt = Date.now();
   let lastProgressAt = startedAt;
+  let lastSampleAt = startedAt;
   let lastVerified = 0;
+  let currentSpeed = 0;
   const deadline = startedAt + 6 * 60 * 60_000;
   while (Date.now() < deadline) {
     if (signal?.aborted) throw new DOMException("Download cancelled.", "AbortError");
@@ -413,20 +415,25 @@ async function waitForDurableTask(taskId, totalBytes, onProgress, signal) {
     const wanted = Number(task.wantedBytes || task.outputBytes || totalBytes || 0);
     const received = Number(task.verifiedBytes || task.downloadedBytes || 0);
     const peers = Number(task.peerCount || 0);
+    const now = Date.now();
     if (received > lastVerified) {
+      currentSpeed = (received - lastVerified) / Math.max(0.1, (now - lastSampleAt) / 1000);
       lastVerified = received;
-      lastProgressAt = Date.now();
+      lastSampleAt = now;
+      lastProgressAt = now;
+    } else if (now - lastSampleAt > 10_000) {
+      currentSpeed = 0;
     }
-    if (received === 0 && peers === 0 && Date.now() - startedAt > 120_000) {
+    if (received === 0 && peers === 0 && now - startedAt > 120_000) {
       throw new Error("No compatible torrent peers responded. Trying the alternate transfer route.");
     }
-    if (Date.now() - lastProgressAt > 8 * 60_000) {
+    if (now - lastProgressAt > 8 * 60_000) {
       throw new Error("The torrent stopped delivering data. Trying the alternate transfer route.");
     }
     onProgress({
       percent: wanted ? Math.min(99, received / wanted * 100) : 0,
       downloadedBytes: received, totalBytes: wanted || totalBytes,
-      peers, speed: 0,
+      peers, speed: currentSpeed,
       status: task.status === "finalizing" ? "preparing" : "downloading"
     });
     await abortableDelay(5000, signal);
