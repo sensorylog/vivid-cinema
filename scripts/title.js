@@ -9,6 +9,8 @@ import { getLatestPlaybackProgress } from "./recommendations.js";
 import { recordBehavior } from "./intelligence.js";
 import { setPageSeo } from "./seo.js";
 import { isTitleAllowed, filterAllowedTitles, renderParentalBlock } from "./parental-controls.js";
+import { buildTitleDownloadQuery, getBrowserDownloadProvider, isBrowserCompatibleTorrent, matchesTitleDownloadSelection, parseReleaseQuality, searchTitleDownloadReleases } from "./downloads/title-download-discovery.js";
+import "./downloads/browser-webtorrent-provider.js";
 
 const $ = (id) => document.getElementById(id);
 const route = getRoute();
@@ -17,6 +19,9 @@ let currentDetails = null;
 let trailerKeydownBound = false;
 let trailerReturnFocus = null;
 let seasonLoadSequence = 0;
+let titleDownloadUnsubscribers = [];
+let titleDownloadAbortController = null;
+const activeTitleDownloadIds = new Set();
 const PROVIDER_COUNTRIES = [
   ["US", "United States"],
   ["GH", "Ghana"],
@@ -425,34 +430,267 @@ function render(details, externalCertification = "", externalCertificationNote =
   if (!isUpcoming) $("title-download")?.addEventListener("click", () => openTitleDownload());
 }
 
-function openTitleDownload() {
-  if (!media) return;
-  if (!window.vividDownloads?.available) {
-    const isAndroidApp = window.Capacitor?.isNativePlatform?.() && window.Capacitor?.getPlatform?.() === "android";
-    window.alert(isAndroidApp
-      ? "Movie and TV offline downloads are coming to the Vivid Cinema Android app. This feature is not available on Android yet. For offline watching today, use Vivid Cinema for Windows."
-      : "Download movies and TV episodes in the Vivid Cinema Windows app, then watch them offline in My Downloads. Android offline downloads are in development, and website downloads are still being developed.");
+function closeTitleDownload() {
+  titleDownloadAbortController?.abort();
+  titleDownloadAbortController = null;
+  const modal = $("title-download-modal");
+  if (!modal) return;
+  modal.remove();
+  titleDownloadUnsubscribers.forEach(unsubscribe => { try { unsubscribe?.(); } catch {} });
+  titleDownloadUnsubscribers = [];
+  activeTitleDownloadIds.clear();
+  document.body.classList.remove("vivid-modal-open");
+}
+
+function titleDownloadMedia() {
+  const anime = new URLSearchParams(location.search).get("anime") === "1" ||
+    (currentDetails?.original_language === "ja" && currentDetails?.genres?.some(genre => Number(genre.id) === 16));
+  return {
+    id: String(media?.id || ""),
+    media_type: media?.media_type === "tv" ? "tv" : "movie",
+    title: String(media?.title || ""),
+    originalTitle: String(currentDetails?.original_name || currentDetails?.original_title || ""),
+    year: String(currentDetails?.release_date || currentDetails?.first_air_date || "").slice(0, 4) || String(media?.year || ""),
+    imdbId: String(currentDetails?.external_ids?.imdb_id || ""),
+    isAnime: anime
+  };
+}
+
+function formatDownloadBytes(value) {
+  let bytes = Math.max(0, Number(value) || 0);
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  let index = 0;
+  while (bytes >= 1024 && index < units.length - 1) { bytes /= 1024; index += 1; }
+  return bytes.toFixed(index ? 1 : 0) + " " + units[index];
+}
+
+async function runTitleDownloadSearch(mode, season = null, episode = null) {
+  const status = $("title-download-status");
+  const results = $("title-download-results");
+  if (!status || !results) return;
+  titleDownloadAbortController?.abort();
+  titleDownloadAbortController = new AbortController();
+  const searchSignal = titleDownloadAbortController.signal;
+  status.textContent = "Searching multiple torrent sources…";
+  results.replaceChildren();
+  try {
+    const mediaInfo = titleDownloadMedia();
+    const request = {
+      media: mediaInfo,
+      mode,
+      season,
+      episode,
+      imdbId: mediaInfo.imdbId,
+      isAnime: mediaInfo.isAnime,
+      signal: searchSignal
+    };
+    let releases = [];
+    if (window.vividDownloads?.available && typeof window.vividDownloads.search === "function") {
+      // Windows uses Vivid's existing native torrent-search-api and WebTorrent engine.
+      const query = buildTitleDownloadQuery(request);
+      releases = (await window.vividDownloads.search(query)).filter(release => matchesTitleDownloadSelection(request, release));
+    } else {
+      // Ordinary browsers use the built-in multi-indexer API and WebTorrent/WebRTC.
+      releases = await searchTitleDownloadReleases(getBrowserDownloadProvider(), request);
+    }
+    if (!releases.length) {
+      const diagnostics = getBrowserDownloadProvider()?.lastSearchDiagnostics || [];
+      const responding = diagnostics.filter(source => source.ok).length;
+      const total = diagnostics.length;
+      status.textContent = total
+        ? (responding
+          ? "No matching releases were found. " + responding + " of " + total + " search sources responded."
+          : "The search sources could not be reached. Check your connection and try again.")
+        : "No matching releases were found. Try another quality or search again later.";
+      return;
+    }
+    const sourceDiagnostics = getBrowserDownloadProvider()?.lastSearchDiagnostics || [];
+    const sourceHealth = sourceDiagnostics.length
+      ? " · " + sourceDiagnostics.filter(source => source.ok).length + "/" + sourceDiagnostics.length + " sources online"
+      : "";
+    status.textContent = releases.length + " releases found" + sourceHealth + ". Choose a quality.";
+    releases.forEach(release => {
+      const card = document.createElement("article");
+      card.className = "vivid-download-release";
+      const heading = document.createElement("strong");
+      heading.textContent = String(release.title || "Untitled release");
+      const meta = document.createElement("p");
+      const progress = document.createElement("progress");
+      progress.className = "vivid-download-progress";
+      progress.max = 100;
+      progress.value = 0;
+      progress.hidden = true;
+      const progressText = document.createElement("span");
+      progressText.className = "vivid-download-progress-text";
+      progressText.hidden = true;
+      const quality = release.quality || parseReleaseQuality(release.title);
+      meta.textContent = [
+        quality,
+        release.provider || "Torrent source",
+        release.size || (release.sizeBytes ? formatDownloadBytes(release.sizeBytes) : ""),
+        Number.isFinite(Number(release.seeds)) ? Number(release.seeds) + " reported seeds" : "",
+        Number.isFinite(Number(release.peers)) ? Number(release.peers) + " reported peers" : ""
+      ].filter(Boolean).join(" · ");
+      card.append(heading, meta, progress, progressText);
+      const nativeEngine = window.vividDownloads?.available && typeof window.vividDownloads.start === "function";
+      const browserProvider = getBrowserDownloadProvider();
+      if (nativeEngine || browserProvider) {
+        const button = document.createElement("button");
+        const cancel = document.createElement("button");
+        cancel.type = "button";
+        cancel.className = "vivid-button vivid-button--ghost";
+        cancel.textContent = "Cancel";
+        cancel.hidden = true;
+        cancel.addEventListener("click", () => titleDownloadAbortController?.abort());
+        button.type = "button";
+        button.className = "vivid-button vivid-button--primary";
+        button.textContent = "Download this release";
+        button.addEventListener("click", async () => {
+          button.disabled = true;
+          button.textContent = "Preparing…";
+          const selectedEpisode = $("title-download-episode");
+          const episodeTitle = selectedEpisode?.selectedOptions?.[0]?.textContent || "";
+          const downloadMedia = {
+            ...mediaInfo,
+            ...(mode !== "title" ? { season: Number(season) } : {}),
+            ...(mode === "episode" ? { episode: Number(episode), episodeTitle } : {})
+          };
+          try {
+            if (nativeEngine) {
+              const job = await window.vividDownloads.start(release, downloadMedia);
+              if (job?.id) activeTitleDownloadIds.add(String(job.id));
+              status.textContent = "Download started using Vivid's native torrent engine.";
+              button.textContent = "Download started";
+              button.disabled = true;
+              return;
+            } else {
+              if (!isBrowserCompatibleTorrent(release)) throw new Error("This release cannot be opened by the browser torrent engine.");
+              // The native save picker is opened directly inside the user's click.
+              titleDownloadAbortController?.abort();
+              titleDownloadAbortController = new AbortController();
+              const signal = titleDownloadAbortController.signal;
+              button.textContent = "Connecting to peers…";
+              cancel.hidden = false;
+              progress.hidden = false;
+              progressText.hidden = false;
+              await browserProvider.start(release, downloadMedia, {
+                signal,
+                onProgress: snapshot => {
+                  if (snapshot?.warning) return;
+                  if (snapshot?.status === "connecting") {
+                    progress.value = 0;
+                    progressText.textContent = "Waiting for WebRTC peers…";
+                    status.textContent = "Connecting to browser-compatible peers…";
+                    return;
+                  }
+                  const percent = Math.round(Number(snapshot?.percent) || 0);
+                  progress.value = percent;
+                  if (snapshot?.status === "complete") {
+                    progressText.textContent = "Saved · " + formatDownloadBytes(snapshot.totalBytes || 0);
+                    status.textContent = "Saved successfully · " + formatDownloadBytes(snapshot.totalBytes || 0);
+                    return;
+                  }
+                  const speed = Number(snapshot?.speed) > 0 ? " · " + formatDownloadBytes(snapshot.speed) + "/s" : "";
+                  const peers = Number(snapshot?.peers) || 0;
+                  progressText.textContent = percent + "% · " + peers + " peers" + speed;
+                  status.textContent = "Downloading your release…";
+                }
+              });
+              cancel.hidden = true;
+              status.textContent = "Download saved to your selected device location.";
+            }
+            button.textContent = "Download complete";
+            cancel.hidden = true;
+          } catch (error) {
+            status.textContent = error?.name === "AbortError"
+              ? "Download cancelled."
+              : String(error?.message || "Could not start this download.");
+            button.disabled = false;
+            button.textContent = "Try again";
+            cancel.hidden = true;
+          }
+        });
+        card.append(button, cancel);
+      }
+      results.appendChild(card);
+    });
+  } catch (error) {
+    if (error?.name === "AbortError") return;
+    status.textContent = String(error?.message || "Could not search download sources.");
+  }
+}
+async function loadTitleDownloadEpisodes() {
+  const seasonSelect = $("title-download-season");
+  const episodeSelect = $("title-download-episode");
+  const status = $("title-download-status");
+  if (!seasonSelect || !episodeSelect) return;
+  episodeSelect.replaceChildren();
+  if (!seasonSelect.value) {
+    if (status) status.textContent = "No released seasons are listed for this series.";
     return;
   }
+  if (status) status.textContent = "Loading season episodes…";
   try {
-    sessionStorage.setItem("vivid:pending-desktop-download", JSON.stringify({
-      id: media.id,
-      title: media.title,
-      year: String(currentDetails?.release_date || currentDetails?.first_air_date || "").slice(0, 4) || String(media.year || ""),
-      media_type: media.media_type === "tv" ? "tv" : "movie",
-      seasons: media.media_type === "tv" && Array.isArray(currentDetails?.seasons)
-        ? currentDetails.seasons.map(season => ({
-            season_number: Number(season.season_number),
-            name: String(season.name || ""),
-            episode_count: Number(season.episode_count) || 0
-          })).filter(season => Number.isInteger(season.season_number) && season.season_number >= 0 && season.episode_count > 0)
-        : []
-    }));
-    window.location.assign("my-downloads.html");
+    const data = await tmdbApi.tvSeason(media.id, Number(seasonSelect.value));
+    for (const episode of Array.isArray(data?.episodes) ? data.episodes : []) {
+      const option = document.createElement("option");
+      option.value = String(episode.episode_number);
+      option.textContent = "Episode " + episode.episode_number + " — " + String(episode.name || "Untitled episode");
+      episodeSelect.appendChild(option);
+    }
+    if (status) status.textContent = episodeSelect.options.length ? "Choose an episode or search the complete season." : "No episodes are listed for this season.";
   } catch (error) {
-    console.error("Could not open Vivid Offline:", error);
-    window.location.assign("my-downloads.html");
+    if (status) status.textContent = String(error?.message || "Could not load this season.");
   }
+}
+
+function openTitleDownload() {
+  if (!media) return;
+  // All new download selection remains on this title page for every platform.
+  closeTitleDownload();
+  const modal = document.createElement("div");
+  modal.id = "title-download-modal";
+  modal.className = "vivid-title-download-modal";
+  const seasons = (currentDetails?.seasons || [])
+    .filter(item => Number.isInteger(Number(item.season_number)) && Number(item.season_number) >= 0 && Number(item.episode_count) > 0)
+    .sort((a,b) => Number(a.season_number) === 0 ? 1 : Number(b.season_number) === 0 ? -1 : Number(a.season_number) - Number(b.season_number));
+  const seasonOptions = seasons.map(item => '<option value="' + Number(item.season_number) + '">' + escapeHtml(item.name || ("Season " + item.season_number)) + '</option>').join("");
+  modal.innerHTML = '<section class="vivid-title-download-dialog" role="dialog" aria-modal="true" aria-labelledby="title-download-heading">' +
+    '<header><div><span>VIVID OFFLINE</span><h2 id="title-download-heading">Download ' + escapeHtml(media.title) + '</h2></div><button type="button" id="title-download-close" aria-label="Close download"><i class="bi bi-x-lg"></i></button></header>' +
+    (media.media_type === "tv"
+      ? '<div class="vivid-title-download-controls"><label>Season<select id="title-download-season">' + seasonOptions + '</select></label><label>Episode<select id="title-download-episode"><option value="">Loading episodes…</option></select></label></div><div class="vivid-title-download-actions"><button class="vivid-button vivid-button--primary" type="button" id="title-download-episode-search">Search this episode</button><button class="vivid-button vivid-button--secondary" type="button" id="title-download-season-search">Search complete season</button></div>'
+      : '<p class="vivid-title-download-description">Search for this movie, then choose an available release and quality.</p><button class="vivid-button vivid-button--primary" type="button" id="title-download-movie-search">Search movie releases</button>') +
+    '<p id="title-download-status" class="vivid-title-download-status" role="status">Ready to search multiple torrent sources.</p><div id="title-download-results" class="vivid-title-download-results"></div>' +
+    '<p class="vivid-title-download-note">Browser transfers use WebRTC peers and may have a smaller swarm. Vivid for Windows and Android can connect to a wider range of standard BitTorrent peers.</p></section>';
+  document.body.appendChild(modal);
+  document.body.classList.add("vivid-modal-open");
+  if (window.vividDownloads?.available) {
+    const updateStatus = snapshot => {
+      if (!snapshot?.id || !activeTitleDownloadIds.has(String(snapshot.id))) return;
+      const status = $("title-download-status");
+      if (!status) return;
+      if (snapshot.status === "completed") status.textContent = "Download complete — saved in Vivid Cinema.";
+      else if (snapshot.status === "failed") status.textContent = snapshot.error || "This download failed.";
+      else if (snapshot.status === "paused") status.textContent = "Download paused.";
+      else status.textContent = (snapshot.phase || "Downloading") + (Number.isFinite(Number(snapshot.progress)) ? " · " + Math.round(Number(snapshot.progress)) + "%" : "");
+    };
+    const onProgress = window.vividDownloads.onProgress?.(updateStatus);
+    const onComplete = window.vividDownloads.onComplete?.(updateStatus);
+    const onError = window.vividDownloads.onError?.(payload => {
+      if (!payload?.id || !activeTitleDownloadIds.has(String(payload.id))) return;
+      const status = $("title-download-status");
+      if (status) status.textContent = String(payload.message || "This download failed.");
+    });
+    titleDownloadUnsubscribers = [onProgress, onComplete, onError].filter(value => typeof value === "function");
+  }
+  modal.addEventListener("click", event => { if (event.target === modal) closeTitleDownload(); });
+  $("title-download-close").addEventListener("click", closeTitleDownload);
+  $("title-download-movie-search")?.addEventListener("click", () => runTitleDownloadSearch("title"));
+  $("title-download-season")?.addEventListener("change", loadTitleDownloadEpisodes);
+  $("title-download-episode-search")?.addEventListener("click", () => runTitleDownloadSearch("episode", $("title-download-season").value, $("title-download-episode").value));
+  $("title-download-season-search")?.addEventListener("click", () => runTitleDownloadSearch("season", $("title-download-season").value));
+  if (media.media_type === "tv") void loadTitleDownloadEpisodes();
+  $("title-download-close").focus();
 }
 function renderPersonPage(person) {
   const personName = String(person?.name || "Cast and crew").trim();

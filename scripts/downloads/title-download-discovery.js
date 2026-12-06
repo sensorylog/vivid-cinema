@@ -1,0 +1,149 @@
+import { matchesSelectedRelease } from "./release-matcher.js";
+
+const QUALITY_PATTERNS = [
+  ["4K", /(?:\b2160p\b|\b4k\b|\buhd\b)/i],
+  ["1080p", /\b1080p\b/i],
+  ["720p", /\b720p\b/i],
+  ["480p", /\b480p\b/i]
+];
+
+export function buildTitleDownloadQuery({ media, mode = "title", season = null, episode = null } = {}) {
+  if (!media || !["movie", "tv"].includes(media.media_type)) throw new TypeError("A movie or TV title is required.");
+  const title = String(media.title || "").replace(/[\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 160);
+  if (!title) throw new TypeError("A title is required.");
+  const year = String(media.year || "").match(/^\d{4}$/)?.[0] || "";
+  if (media.media_type === "movie") {
+    if (mode !== "title") throw new TypeError("Movie downloads use title search.");
+    return [title, year].filter(Boolean).join(" ");
+  }
+  const s = Number(season);
+  if (!Number.isInteger(s) || s < 0 || s > 99) throw new TypeError("Choose a valid season.");
+  if (mode === "season") return title + " Season " + s + " Complete";
+  if (mode === "episode") {
+    const e = Number(episode);
+    if (!Number.isInteger(e) || e < 0 || e > 999) throw new TypeError("Choose a valid episode.");
+    return title + " S" + String(s).padStart(2, "0") + "E" + String(e).padStart(2, "0");
+  }
+  throw new TypeError("Choose an episode or a complete season.");
+}
+
+export function matchesTitleDownloadSelection(request, result) {
+  const { media, mode = "title", season = null, episode = null } = request || {};
+  if (!media || !result || typeof result.title !== "string") return false;
+  if (media.media_type === "movie") {
+    if (mode !== "title") return false;
+    if (!media.isAnime) return Boolean(matchesSelectedRelease(media, result) || (media.originalTitle && matchesSelectedRelease({ ...media, title: media.originalTitle }, result)));
+    const releaseTitle = result.title.toLowerCase();
+    const candidateWords = [media.title, media.originalTitle]
+      .flatMap(value => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(/\s+/))
+      .filter(word => word.length >= 4);
+    const titleMatches = result.provider === "Nyaa" || candidateWords.some(word => releaseTitle.includes(word));
+    const year = String(media.year || "");
+    const releaseYear = releaseTitle.match(/\b(?:19|20)\d{2}\b/)?.[0];
+    return titleMatches && (!releaseYear || !year || releaseYear === year) &&
+      !/\bs\d{1,2}e\d{1,3}\b|\b\d{1,2}x\d{1,3}\b/i.test(releaseTitle);
+  }
+  if (media.isAnime) {
+    const releaseTitle = result.title.toLowerCase();
+    if (mode === "season") {
+      const seasonNumber = Number(season);
+      const explicitSeason = /\bseason[ ._-]*\d+|\bs\d{1,2}\b/i.test(releaseTitle);
+      const selectedSeason = new RegExp("\\b(?:season[ ._-]*0?" + seasonNumber + "|s0?" + seasonNumber + ")\\b", "i");
+      return /\b(?:batch|complete|full|collection|pack)\b/i.test(releaseTitle) &&
+        (!explicitSeason || selectedSeason.test(releaseTitle)) &&
+        (seasonNumber <= 1 || explicitSeason) &&
+        !/\bs\d{1,2}e\d{1,3}\b|\b\d{1,2}x\d{1,3}\b/i.test(releaseTitle);
+    }
+    if (mode === "episode") {
+      const s = Number(season), e = Number(episode);
+      const exactCoordinates = new RegExp("\\bs0?" + s + "e0?" + e + "\\b|\\b" + s + "x0?" + e + "\\b", "i");
+      if (exactCoordinates.test(releaseTitle)) return true;
+      const explicitSeason = new RegExp("\\b(?:season[ ._-]*0?" + s + "|s0?" + s + "|part[ ._-]*0?" + s + ")\\b", "i");
+      return (s <= 1 || explicitSeason.test(releaseTitle)) &&
+        new RegExp("(?:^|[ ._-])0?" + e + "(?:[ ._-]|$)", "i").test(releaseTitle);
+    }
+    return false;
+  }
+  if (mode === "episode") {
+    const selected = { ...media, season: Number(season), episode: Number(episode) };
+    return Boolean(matchesSelectedRelease(selected, result) ||
+      (media.originalTitle && matchesSelectedRelease({ ...selected, title: media.originalTitle }, result)));
+  }
+  if (mode !== "season") return false;
+  const titleCandidates = [media.title, media.originalTitle]
+    .map(value => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(/\s+/).filter(Boolean))
+    .filter(words => words.length > 0);
+  const releaseWords = result.title.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(/\s+/);
+  const titleMatches = titleCandidates.some(titleWords =>
+    releaseWords.some((_, index) => titleWords.every((word, offset) => releaseWords[index + offset] === word))
+  );
+  const seasonNumber = Number(season);
+  const seasonMarker = new RegExp("\\bseason[ ._-]*0?" + seasonNumber + "\\b|\\bs0?" + seasonNumber + "(?:[ ._-]|$)", "i");
+  const packMarker = /\b(?:complete|full|batch|pack|collection)\b/i.test(result.title);
+  const episodeMarker = /\bs\d{1,2}e\d{1,3}\b|\b\d{1,2}x\d{1,3}\b/i.test(result.title);
+  return titleMatches && Number.isInteger(seasonNumber) && seasonNumber >= 0 && seasonMarker.test(result.title) && packMarker && !episodeMarker;
+}
+
+export function parseReleaseQuality(value) {
+  const title = String(value || "");
+  return QUALITY_PATTERNS.find(([, pattern]) => pattern.test(title))?.[0] || "Unspecified";
+}
+
+/** Browser BitTorrent runs over WebRTC; no preflight peer-count claim is possible. */
+export function isBrowserCompatibleTorrent(source) {
+  return Boolean(source &&
+    source.transport === "webtorrent-webrtc" &&
+    typeof source.magnet === "string" &&
+    /^magnet:\?/i.test(source.magnet));
+}
+
+export async function searchTitleDownloadReleases(provider, request) {
+  if (!provider || typeof provider.search !== "function") {
+    const error = new Error("The browser torrent engine is unavailable in this browser.");
+    error.code = "DOWNLOAD_ENGINE_UNAVAILABLE";
+    throw error;
+  }
+  const query = buildTitleDownloadQuery(request);
+  const results = await provider.search({
+    query,
+    media: request.media,
+    mode: request.mode,
+    season: request.season,
+    episode: request.episode,
+    imdbId: request.imdbId || "",
+    isAnime: request.isAnime === true,
+    signal: request.signal
+  });
+  return (Array.isArray(results) ? results : [])
+    .filter(source => isBrowserCompatibleTorrent(source) && matchesTitleDownloadSelection(request, source))
+    .map((source, index) => ({
+      id: String(source.id || "release-" + index).slice(0, 128),
+      title: String(source.title || "").slice(0, 300),
+      provider: String(source.provider || "Torrent source").slice(0, 80),
+      seeds: Math.max(0, Number(source.seeds) || 0),
+      peers: Math.max(0, Number(source.peers) || 0),
+      size: String(source.size || "").slice(0, 40),
+      sizeBytes: Math.max(0, Number(source.sizeBytes) || 0),
+      quality: parseReleaseQuality(source.title),
+      transport: source.transport,
+      fileIdx: source.fileIdx !== null && source.fileIdx !== undefined && source.fileIdx !== "" && Number.isInteger(Number(source.fileIdx)) ? Number(source.fileIdx) : null,
+      infoHash: String(source.infoHash || "").slice(0, 64),
+      magnet: source.magnet
+    }))
+    .filter(result => result.title);
+}
+
+let browserDownloadProvider = null;
+
+export function registerBrowserDownloadProvider(provider) {
+  if (!provider || typeof provider.search !== "function" || typeof provider.start !== "function") {
+    throw new TypeError("A browser download provider must implement search() and start().");
+  }
+  browserDownloadProvider = provider;
+  return () => {
+    if (browserDownloadProvider === provider) browserDownloadProvider = null;
+  };
+}
+export function getBrowserDownloadProvider() {
+  return browserDownloadProvider;
+}

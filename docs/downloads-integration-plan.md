@@ -1,7 +1,7 @@
 # Vivid Cinema download integration plan
 
-**Status:** Queue manager, account-scoped metadata persistence, OPFS browser direct-file adapter, title-page quality chooser, web download queue UI and browser offline player foundation are implemented. No authorized movie/TV download provider is configured; end-to-end transfers remain blocked until one is connected. Real browser/quota validation remains pending. Native media-transfer adapters are intentionally deferred.
-**Date:** 31 October 2026
+**Status:** Title-page movie/TV selection and native Windows torrent integration are implemented on the feature branch. A multi-indexer Cloudflare search route and browser WebTorrent/WebRTC transfer adapter are now implemented with direct-save fallbacks. Android libtorrent integration exists on the separate Android-native branch and still needs to be reconciled with the single final PR. Real browser, Android-device, public-swarm and full-suite validation remain pending.
+**Last updated:** 6 December 2026
 **Reference source:** [Flickv4](https://github.com/sheeshcake/Flickv4), GPL-3.0, by Wendale Franz Dy.
 
 ## Goal
@@ -41,16 +41,26 @@ The Expo/React Native downloader, AsyncStorage, Notifee and native filesystem AP
 - The manager receives persistence and download adapters by dependency injection. It does not resolve media URLs, fetch media, write files, or claim offline playback. Persisted job metadata intentionally excludes source URLs and provider credentials.
 - Added `my-downloads.html`, `scripts/my-downloads.js` and `styles/my-downloads.css` as a distinct offline-library route; the installer page remains unchanged. The shared desktop/mobile navigation links to the new page and the service worker precaches its shell assets.
 - The library hydrates account/guest-scoped IndexedDB metadata. The OPFS adapter, queue controls and local offline player are wired as foundations.
-- No provider currently supplies actual movie/TV download options. Streaming iframe providers are not assumed to authorize downloads. The browser adapter currently accepts direct video files only; HLS/DASH segment downloading, true range resume and native storage adapters are not implemented. OPFS availability, CORS policy, storage quota and browser lifecycle vary; background-download guarantees are not made.
+- Torrent indexers provide discovery metadata, not a guarantee that a torrent is seeded or reachable from every platform. Streaming iframe providers are not used as download sources. Browser WebTorrent cannot connect to TCP/UDP-only peers; native Windows/Android engines are the fallback for those swarms. OPFS availability, file-system permissions, storage quota and browser lifecycle vary; background-download guarantees are not made.
+
+## Current torrent discovery and transfer path (Phase 2)
+
+The title page now owns the download flow: movie release search, TV season selection, individual episode search, and complete-season-pack search. Selecting a release starts the platform engine without navigating to a separate download manager.
+
+- **Windows desktop:** reuses `desktop/download-engine.cjs`, `torrent-search-api` public-provider discovery and the existing Node WebTorrent engine. This engine can use ordinary TCP/UDP BitTorrent peers.
+- **Browser/PWA:** `cloudflare/functions/api/downloads/search.js` aggregates independent metadata sources: Torrentio, YTS (movie fallback), EZTV (TV fallback), The Pirate Bay via Apibay, TorrentsCSV and Nyaa (anime). Provider failures are isolated with `Promise.allSettled`; a failed indexer does not cancel successful results. The endpoint validates title coordinates, limits input and result counts, deduplicates info hashes and returns source-health diagnostics.
+- **Browser transfer:** `scripts/downloads/browser-webtorrent-provider.js` uses pinned WebTorrent 3.0.21. Browser peers use WebRTC; ordinary TCP/UDP-only peers are not reachable from a browser. The client therefore attempts the actual swarm and reports a clear no-WebRTC-peer result rather than falsely claiming compatibility. It supports file selection, live progress, cancellation, a folder picker for multi-file season packs, a save-file picker for individual files and a bounded Blob fallback for small files.
+- **Android native:** the isolated branch `fix/android-download-isolated-engine-v2` contains the libtorrent4j engine and a WebView message bridge. It is not merged into this feature branch; only the minimal native-app integration required for the final one-PR delivery should be ported after its acceptance checks.
+- **Known limitations:** public indexer availability and metadata quality vary; search results do not guarantee that a swarm is alive. Browser downloads can only transfer from WebRTC peers and supported web seeds. Browser season-pack saving requires a folder picker; browsers without one must use individual episodes or the native app. No production public-swarm transfer or real-device save test has yet been completed.
 
 ## Proposed Vivid design
 
 1. **Shared web contract** — a platform-neutral download manager owns jobs, validation, queue state, progress events, cancellation, retry and metadata. Persist metadata separately from media bytes.
-2. **Authorized source resolver** — connect a provider that explicitly permits offline downloads. It must expose `getOptions(media)` with real quality/format/size metadata and `resolve(job, {signal})` returning a direct video-file URL plus MIME type. Configure exact HTTPS `allowedHosts`. Do not infer download URLs from an iframe or scrape a third-party player.
+2. **Source discovery** — normalize metadata from independent indexers, retain the info hash and tracker metadata, match movie/year or exact season/episode/season-pack identity, and isolate indexer failures. Do not infer download URLs from an iframe or scrape a third-party player.
 3. **Platform adapters**
-   - Browser/PWA: user-initiated downloads for supported direct files; clearly communicate browser limitations. Do not promise durable background HLS downloads or offline availability where the browser cannot guarantee it.
-   - Capacitor Android: native filesystem/download adapter with app-private storage, lifecycle-safe progress, storage checks and Android-compatible playback URIs.
-   - Electron: main-process download handler with a user-selected or app-managed media directory, safe IPC, progress events and local-file playback.
+   - Browser/PWA: WebTorrent/WebRTC for browser-compatible peers, File System Access API or OPFS-backed storage, and explicit fallback messaging when the swarm or save API is unsupported.
+   - Android: libtorrent4j native engine through a tightly scoped WebView message bridge, with Android-managed storage and background transfer lifecycle.
+   - Electron: existing Node WebTorrent engine through the main-process IPC bridge, using ordinary TCP/UDP peers and a user-selected or app-managed media directory.
 4. **Offline library** — a distinct in-app page showing movies and grouped TV episodes, artwork/metadata, quality, size, status, play, retry and delete actions.
 5. **Offline playback** — route completed local files or locally rewritten HLS playlists through a dedicated local-media player path; never send a local URI to an external iframe.
 6. **Lifecycle and safety** — persist queue metadata, recover interrupted jobs, handle expiring URLs and partial files, verify completed assets, enforce disk-space limits, and provide explicit delete controls.

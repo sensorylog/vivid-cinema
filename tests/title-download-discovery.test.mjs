@@ -1,0 +1,106 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  buildTitleDownloadQuery,
+  isBrowserCompatibleTorrent,
+  parseReleaseQuality,
+  searchTitleDownloadReleases,
+  registerBrowserDownloadProvider,
+  getBrowserDownloadProvider,
+  matchesTitleDownloadSelection
+} from "../scripts/downloads/title-download-discovery.js";
+
+const movie = { id: "603", media_type: "movie", title: "The Matrix", year: "1999" };
+const series = { id: "1399", media_type: "tv", title: "Example Series", year: "2011" };
+
+test("movie query includes title and release year", () => {
+  assert.equal(buildTitleDownloadQuery({ media: movie }), "The Matrix 1999");
+});
+test("TV episode query uses the exact SxxExx identity", () => {
+  assert.equal(buildTitleDownloadQuery({ media: series, mode: "episode", season: 2, episode: 7 }), "Example Series S02E07");
+});
+test("TV season pack query is distinct from an individual episode", () => {
+  assert.equal(buildTitleDownloadQuery({ media: series, mode: "season", season: 1 }), "Example Series Season 1 Complete");
+});
+test("invalid season and episode coordinates are rejected", () => {
+  assert.throws(() => buildTitleDownloadQuery({ media: series, mode: "episode", season: -1, episode: 2 }));
+  assert.throws(() => buildTitleDownloadQuery({ media: series, mode: "episode", season: 1, episode: 1000 }));
+});
+test("quality is parsed from the release title", () => {
+  assert.equal(parseReleaseQuality("Example.Movie.2160p.WEB-DL"), "4K");
+  assert.equal(parseReleaseQuality("Example.Series.S01E02.1080p"), "1080p");
+  assert.equal(parseReleaseQuality("Example release"), "Unspecified");
+});
+test("browser compatibility requires a magnet and the WebTorrent WebRTC transport", () => {
+  const source = { transport: "webtorrent-webrtc", magnet: "magnet:?xt=urn:btih:abc" };
+  assert.equal(isBrowserCompatibleTorrent(source), true);
+  assert.equal(isBrowserCompatibleTorrent({ ...source, transport: "tcp-udp" }), false);
+  assert.equal(isBrowserCompatibleTorrent({ ...source, magnet: "https://example.test/file" }), false);
+  assert.equal(isBrowserCompatibleTorrent({ transport: "webtorrent-webrtc", magnet: "" }), false);
+});
+test("missing browser engine fails clearly", async () => {
+  await assert.rejects(searchTitleDownloadReleases(null, { media: movie }), error => error.code === "DOWNLOAD_ENGINE_UNAVAILABLE");
+});
+test("provider results are normalized and mismatched releases are filtered", async () => {
+  const provider = { search: async () => [
+    { id: "ok", title: "The Matrix 1999 1080p", transport: "webtorrent-webrtc", magnet: "magnet:?xt=urn:btih:abc", seeds: 4, sizeBytes: 1000 },
+    { id: "wrong-title", title: "The Matrix Reloaded 2003 4K", transport: "webtorrent-webrtc", magnet: "magnet:?xt=urn:btih:def" },
+    { id: "unsupported", title: "The Matrix 1999 4K", transport: "tcp-udp", magnet: "magnet:?xt=urn:btih:ghi" }
+  ] };
+  const results = await searchTitleDownloadReleases(provider, { media: movie });
+  assert.equal(results.length, 1);
+  assert.equal(results[0].id, "ok");
+  assert.equal(results[0].quality, "1080p");
+  assert.equal(results[0].sizeBytes, 1000);
+  assert.equal(results[0].fileIdx, null);
+  assert.equal(isBrowserCompatibleTorrent(results[0]), true);
+});
+test("browser search passes season, episode and IMDb identity to the multi-source engine", async () => {
+  let received;
+  const provider = { search: async input => { received = input; return []; } };
+  await searchTitleDownloadReleases(provider, {
+    media: series, mode: "episode", season: 3, episode: 9, imdbId: "tt1234567", isAnime: true
+  });
+  assert.equal(received.query, "Example Series S03E09");
+  assert.equal(received.imdbId, "tt1234567");
+  assert.equal(received.isAnime, true);
+});
+test("browser provider registration requires discovery and transfer", () => {
+  assert.throws(() => registerBrowserDownloadProvider({ search() {} }));
+  const provider = { search() {}, start() {} };
+  const unregister = registerBrowserDownloadProvider(provider);
+  assert.equal(getBrowserDownloadProvider(), provider);
+  unregister();
+  assert.equal(getBrowserDownloadProvider(), null);
+});
+test("release matching rejects the wrong episode and accepts a complete season pack", () => {
+  assert.equal(matchesTitleDownloadSelection({ media: series, mode: "episode", season: 2, episode: 7 }, { title: "Example Series S02E07 1080p" }), true);
+  assert.equal(matchesTitleDownloadSelection({ media: series, mode: "episode", season: 2, episode: 7 }, { title: "Example Series S02E08 1080p" }), false);
+  assert.equal(matchesTitleDownloadSelection({ media: series, mode: "season", season: 1 }, { title: "Example Series Season 1 Complete 1080p" }), true);
+  assert.equal(matchesTitleDownloadSelection({ media: series, mode: "season", season: 1 }, { title: "Example Series S1 Complete 1080p" }), true);
+  assert.equal(matchesTitleDownloadSelection({ media: series, mode: "season", season: 1 }, { title: "Example Series S01E02 1080p" }), false);
+});
+
+test("anime release matching supports numbered episodes and rejects a different explicit season", () => {
+  const anime = { ...series, isAnime: true };
+  assert.equal(matchesTitleDownloadSelection({ media: anime, mode: "episode", season: 1, episode: 7 }, { title: "Example Series - 07 [1080p]" }), true);
+  assert.equal(matchesTitleDownloadSelection({ media: anime, mode: "episode", season: 1, episode: 7 }, { title: "Example Series - 08 [1080p]" }), false);
+  assert.equal(matchesTitleDownloadSelection({ media: anime, mode: "episode", season: 2, episode: 7 }, { title: "Example Series - 07 [1080p]" }), false);
+  assert.equal(matchesTitleDownloadSelection({ media: anime, mode: "episode", season: 2, episode: 7 }, { title: "Example Series S02E07 [1080p]" }), true);
+  assert.equal(matchesTitleDownloadSelection({ media: anime, mode: "season", season: 1 }, { title: "Example Series Season 1 Batch 1080p" }), true);
+  assert.equal(matchesTitleDownloadSelection({ media: anime, mode: "season", season: 1 }, { title: "Example Series Season 2 Batch 1080p" }), false);
+  assert.equal(matchesTitleDownloadSelection({ media: anime, mode: "season", season: 2 }, { title: "Example Series Batch 1080p" }), false);
+  assert.equal(matchesTitleDownloadSelection({ media: anime, mode: "season", season: 2 }, { title: "Example Series Season 2 Batch 1080p" }), true);
+});
+
+test("anime movie matching tolerates alternate release titles but still checks year", () => {
+  const animeMovie = { ...movie, title: "Your Name", year: "2016", isAnime: true, originalTitle: "Kimi no Na wa" };
+  assert.equal(matchesTitleDownloadSelection({ media: animeMovie, mode: "title" }, { title: "Your Name 2016 1080p" }), true);
+  assert.equal(matchesTitleDownloadSelection({ media: animeMovie, mode: "title" }, { title: "Your Name 2017 1080p" }), false);
+});
+
+test("release matching accepts the original title when localized names differ", () => {
+  const localized = { ...series, originalTitle: "Original Series Name" };
+  assert.equal(matchesTitleDownloadSelection({ media: localized, mode: "episode", season: 2, episode: 7 }, { title: "Original Series Name S02E07 1080p" }), true);
+  assert.equal(matchesTitleDownloadSelection({ media: localized, mode: "season", season: 1 }, { title: "Original Series Name Season 1 Complete 1080p" }), true);
+});
