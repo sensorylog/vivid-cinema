@@ -41,7 +41,7 @@ The Expo/React Native downloader, AsyncStorage, Notifee and native filesystem AP
 - The manager receives persistence and download adapters by dependency injection. It does not resolve media URLs, fetch media, write files, or claim offline playback. Persisted job metadata intentionally excludes source URLs and provider credentials.
 - Added `my-downloads.html`, `scripts/my-downloads.js` and `styles/my-downloads.css` as a distinct offline-library route; the installer page remains unchanged. The shared desktop/mobile navigation links to the new page and the service worker precaches its shell assets.
 - The library hydrates account/guest-scoped IndexedDB metadata. The OPFS adapter, queue controls and local offline player are wired as foundations.
-- Torrent indexers provide discovery metadata, not a guarantee that a torrent is seeded or reachable from every platform. Streaming iframe providers are not used as download sources. Browser WebTorrent cannot connect to TCP/UDP-only peers; native Windows/Android engines are the fallback for those swarms. OPFS availability, file-system permissions, storage quota and browser lifecycle vary; background-download guarantees are not made.
+- Torrent indexers provide discovery metadata, not a guarantee that a torrent is seeded or reachable from every platform. Streaming iframe providers are not used as download sources. Browser WebTorrent cannot connect to TCP/UDP-only peers; the website's optional hybrid bridge is the fallback for those swarms when deployed. OPFS availability, file-system permissions, storage quota and browser lifecycle vary; background-download guarantees are not made.
 
 ## Current torrent discovery and transfer path (Phase 2)
 
