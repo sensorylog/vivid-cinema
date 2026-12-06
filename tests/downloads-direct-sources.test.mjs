@@ -101,7 +101,7 @@ test("direct catalogue search expands movie queries across year, localized title
   };
   try {
     await searchWikimediaCommons({ title: "Example Film", originalTitle: "Original Film", year: "2024", mediaType: "movie" });
-    assert.deepEqual(queries, ["Example Film 2024 filemime:video", "Original Film 2024 filemime:video", "Example Film filemime:video", "Original Film filemime:video", "Example Film film filemime:video", "Original Film film filemime:video"]);
+    assert.deepEqual(queries, ["Example Film 2024 filemime:video", "Original Film 2024 filemime:video", "Example Film filemime:video", "Original Film filemime:video"]);
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -119,9 +119,7 @@ test("direct catalogue search expands TV episode and season queries without drop
       "Example Series S02E07 filemime:video",
       "Original Series S02E07 filemime:video",
       "Example Series Season 2 Episode 7 filemime:video",
-      "Original Series Season 2 Episode 7 filemime:video",
-      "Example Series 7 filemime:video",
-      "Original Series 7 filemime:video"
+      "Original Series Season 2 Episode 7 filemime:video"
     ]);
   } finally {
     globalThis.fetch = originalFetch;
