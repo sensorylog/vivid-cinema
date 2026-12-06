@@ -55,6 +55,8 @@ test("movie search aggregates Torrentio, YTS, The Pirate Bay and TorrentsCSV", a
     assert.ok(payload.releases.every(item => item.transport === "auto"));
     assert.ok(payload.releases.find(item => item.provider === "Torrentio").transportCandidates.includes("http-web-seed"));
     assert.deepEqual(payload.releases.find(item => item.provider === "Torrentio").webSeeds, ["https://seed.example/media/"]);
+    assert.equal(payload.releases.find(item => item.provider === "Torrentio").fileIdx, 0);
+    assert.equal(payload.releases.find(item => item.provider === "YTS").fileIdx, null);
     assert.ok(payload.releases.every(item => item.magnet.startsWith("magnet:?xt=urn:btih:")));
     assert.ok(payload.releases.every(item => item.magnet.includes("tracker.openwebtorrent.com")));
     assert.deepEqual(payload.providers.filter(item => item.ok).map(item => item.name).sort(), ["The Pirate Bay", "Torrentio", "TorrentsCSV", "YTS"]);
