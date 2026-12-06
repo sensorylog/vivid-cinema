@@ -4,6 +4,11 @@ const JSON_HEADERS = {
   "X-Content-Type-Options": "nosniff"
 };
 const windows = new Map();
+const DEFAULT_HTTP_TRACKERS = [
+  "https://tracker.gbitt.info/announce",
+  "https://tracker.tamersunion.org:443/announce",
+  "https://1337.abcvg.info:443/announce"
+];
 
 function json(status, payload) {
   return new Response(JSON.stringify(payload), { status, headers: JSON_HEADERS });
@@ -14,7 +19,8 @@ function allowedOrigin(request) {
 }
 function takeLimit(key, action) {
   const now = Date.now();
-  const limit = action === "download" ? 3 : 12;
+  const limit = action === "download" || action === "fetch" ? 3
+    : action === "status" ? 24 : action === "delete" ? 8 : 12;
   const current = windows.get(key);
   if (current && now - current.startedAt < 60_000 && current.count >= limit) return false;
   windows.set(key, current && now - current.startedAt < 60_000
@@ -25,40 +31,89 @@ function takeLimit(key, action) {
   }
   return true;
 }
-function bridgeConfig(env) {
-  const token = String(env?.VIVID_DOWNLOAD_BRIDGE_TOKEN || "");
+function safeServiceConfig(urlValue, tokenValue) {
+  const token = String(tokenValue || "");
   let base;
-  try { base = new URL(String(env?.VIVID_DOWNLOAD_BRIDGE_URL || "")); } catch { return null; }
+  try { base = new URL(String(urlValue || "")); } catch { return null; }
   if (base.protocol !== "https:" || !token || base.username || base.password) return null;
   return { base, token };
 }
-async function forward(config, path, init, clientIp = "") {
+function nodeBridgeConfig(env) {
+  return safeServiceConfig(env?.VIVID_DOWNLOAD_BRIDGE_URL, env?.VIVID_DOWNLOAD_BRIDGE_TOKEN);
+}
+function durableTorrentConfig(env) {
+  return safeServiceConfig(env?.VIVID_DURABLE_TORRENT_URL, env?.VIVID_DURABLE_TORRENT_TOKEN);
+}
+function httpTrackersFor(magnet) {
+  const trackers = [];
+  try {
+    const params = new URLSearchParams(String(magnet || "").split("?")[1] || "");
+    for (const value of params.getAll("tr")) {
+      try {
+        const url = new URL(value);
+        if (["http:", "https:"].includes(url.protocol) && !url.username && !url.password) trackers.push(url.href);
+      } catch {}
+    }
+  } catch {}
+  return [...new Set([...trackers, ...DEFAULT_HTTP_TRACKERS])].slice(0, 6);
+}
+async function forward(config, path, init = {}, clientIp = "") {
   return fetch(new URL(path, config.base), {
     ...init,
     redirect: "manual",
     headers: {
-      ...(init?.headers || {}),
+      ...(init.headers || {}),
       Authorization: "Bearer " + config.token,
       ...(clientIp ? { "X-Vivid-Client-IP": clientIp } : {})
     }
   });
 }
+function validMagnet(magnet) {
+  return /^magnet:\?/i.test(magnet) &&
+    /(?:^|[&?])xt=urn:btih:(?:[a-f0-9]{40}|[a-z2-7]{32})(?:&|$)/i.test(magnet.slice(magnet.indexOf("?")));
+}
+function validTaskId(value) {
+  return /^[a-f0-9]{40}$/i.test(String(value || ""));
+}
+async function durableResponse(config, path, init, ip) {
+  try {
+    const upstream = await forward(config, path, { ...init }, ip);
+    const headers = new Headers({ "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
+    for (const name of ["Content-Type", "Content-Length", "Content-Disposition", "ETag", "Accept-Ranges", "Content-Range"]) {
+      const value = upstream.headers.get(name);
+      if (value) headers.set(name, value);
+    }
+    return new Response(upstream.body, { status: upstream.status, headers });
+  } catch {
+    return json(503, { error: "The Cloudflare-native transfer service is temporarily unavailable." });
+  }
+}
 export async function onRequest({ request, env }) {
   if (!allowedOrigin(request)) return json(403, { error: "Cross-origin download requests are not allowed." });
-  const config = bridgeConfig(env);
+  const durable = durableTorrentConfig(env);
+  const node = nodeBridgeConfig(env);
+
   if (request.method === "GET") {
-    if (!config) return json(200, { available: false });
+    if (durable) {
+      try {
+        const response = await fetch(new URL("/health", durable.base), { cache: "no-store" });
+        if (response.ok && (await response.json())?.ok === true) {
+          return json(200, { available: true, capacity: 1, transport: "durabletorrent" });
+        }
+      } catch {}
+    }
+    if (!node) return json(200, { available: false });
     try {
-      const response = await forward(config, "/health", { method: "GET", signal: request.signal });
+      const response = await forward(node, "/health", { method: "GET", signal: request.signal });
       if (!response.ok) return json(200, { available: false });
       const health = await response.json();
-      return json(200, { available: health?.ok === true, capacity: Number(health?.capacity) || 0 });
+      return json(200, { available: health?.ok === true, capacity: Number(health?.capacity) || 0, transport: "hybrid-bridge" });
     } catch {
       return json(200, { available: false });
     }
   }
+
   if (request.method !== "POST") return json(405, { error: "Method not allowed." });
-  if (!config) return json(503, { error: "The enhanced download service is not configured yet." });
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   const length = Number(request.headers.get("Content-Length") || 0);
   if (length > 20_000) return json(413, { error: "Download request is too large." });
@@ -71,12 +126,59 @@ export async function onRequest({ request, env }) {
     return json(400, { error: "A valid download request is required." });
   }
   const action = body?.action;
-  if (!["inspect", "download"].includes(action)) return json(400, { error: "Invalid download action." });
-  if (!takeLimit(ip, action)) return json(429, { error: "Too many download attempts. Please wait a moment." });
-  const magnet = String(body?.magnet || "");
-  if (!/^magnet:\?/i.test(magnet) || !/(?:^|[&?])xt=urn:btih:(?:[a-f0-9]{40}|[a-z2-7]{32})(?:&|$)/i.test(magnet.slice(magnet.indexOf("?")))) {
-    return json(400, { error: "The selected release is invalid." });
+  if (!["inspect", "download", "status", "fetch", "delete"].includes(action)) {
+    return json(400, { error: "Invalid download action." });
   }
+  if (!takeLimit(ip, action)) return json(429, { error: "Too many download attempts. Please wait a moment." });
+
+  if (durable) {
+    if (["inspect", "download"].includes(action) && !validMagnet(String(body?.magnet || ""))) {
+      return json(400, { error: "The selected release is invalid." });
+    }
+    if (["status", "fetch", "delete"].includes(action) && !validTaskId(body?.taskId)) {
+      return json(400, { error: "The transfer identifier is invalid." });
+    }
+    const signal = request.signal;
+    if (action === "inspect") {
+      return durableResponse(durable, "/api/magnets/inspect", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ magnet: body.magnet, trackers: httpTrackersFor(body.magnet) }), signal
+      }, ip);
+    }
+    if (action === "download") {
+      const indexes = Array.isArray(body?.fileIndexes) ? [...new Set(body.fileIndexes.map(Number))] : [];
+      if (!indexes.length || indexes.length > 150 || indexes.some(index => !Number.isInteger(index) || index < 0)) {
+        return json(400, { error: "Choose one or more valid media files." });
+      }
+      const upstream = await durableResponse(durable, "/api/magnets", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          magnet: body.magnet, trackers: httpTrackersFor(body.magnet), files: indexes,
+          autostart: true, freeOnly: true, retainHours: 1
+        }), signal
+      }, ip);
+      if (!upstream.ok) return upstream;
+      let task;
+      try { task = await upstream.json(); } catch { return json(502, { error: "The transfer service returned an invalid task." }); }
+      if (!validTaskId(task?.id || task?.infoHash)) return json(502, { error: task?.error || "The transfer service did not create a valid task." });
+      return json(202, {
+        async: true, taskId: task.id || task.infoHash, name: task.name || body.title || "Vivid Cinema download",
+        status: task.status || "queued", wantedBytes: task.wantedBytes || task.outputBytes || 0
+      });
+    }
+    if (action === "status") {
+      return durableResponse(durable, "/api/torrents/" + body.taskId, { method: "GET", signal }, ip);
+    }
+    if (action === "fetch") {
+      return durableResponse(durable, "/api/torrents/" + body.taskId + "/download", { method: "GET", signal }, ip);
+    }
+    return durableResponse(durable, "/api/torrents/" + body.taskId, { method: "DELETE", signal }, ip);
+  }
+
+  if (!node) return json(503, { error: "The enhanced download service is not configured yet." });
+  if (!["inspect", "download"].includes(action)) return json(400, { error: "This transfer action is unavailable." });
+  const magnet = String(body?.magnet || "");
+  if (!validMagnet(magnet)) return json(400, { error: "The selected release is invalid." });
   const payload = {
     magnet,
     fileIndexes: Array.isArray(body?.fileIndexes) ? body.fileIndexes.slice(0, 150) : [],
@@ -85,7 +187,7 @@ export async function onRequest({ request, env }) {
   };
   if (action === "download" && !payload.fileIndexes.length) return json(400, { error: "Choose a file to download." });
   try {
-    const upstream = await forward(config, "/v1/" + action, {
+    const upstream = await forward(node, "/v1/" + action, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: action === "inspect" ? "application/json" : "*/*" },
       body: JSON.stringify(payload),
