@@ -128,7 +128,19 @@ export async function searchTitleDownloadReleases(provider, request) {
       transport: source.transport,
       fileIdx: source.fileIdx !== null && source.fileIdx !== undefined && source.fileIdx !== "" && Number.isInteger(Number(source.fileIdx)) ? Number(source.fileIdx) : null,
       infoHash: String(source.infoHash || "").slice(0, 64),
-      magnet: source.magnet
+      magnet: source.magnet,
+      // Preserve transfer metadata returned by the search API. Dropping these
+      // URLs here made browser WebTorrent unable to use valid HTTPS web seeds.
+      webSeeds: [...new Set((Array.isArray(source.webSeeds) ? source.webSeeds : []).filter(value => {
+        try {
+          const url = new URL(String(value));
+          return url.protocol === "https:" && !url.username && !url.password &&
+            url.hostname && url.hostname !== "localhost" && !url.hostname.endsWith(".local");
+        } catch { return false; }
+      }))].slice(0, 8),
+      transportCandidates: Array.isArray(source.transportCandidates)
+        ? source.transportCandidates.filter(value => ["hybrid-bridge", "http-web-seed", "webtorrent-webrtc"].includes(value)).slice(0, 3)
+        : ["hybrid-bridge", "webtorrent-webrtc"]
     }))
     .filter(result => result.title);
 }
