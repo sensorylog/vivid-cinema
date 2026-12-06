@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   buildTitleDownloadQuery,
   isBrowserCompatibleTorrent,
+  isDirectDownload,
   parseReleaseQuality,
   searchTitleDownloadReleases,
   registerBrowserDownloadProvider,
@@ -56,6 +57,21 @@ test("provider results are normalized and mismatched releases are filtered", asy
   assert.equal(results[0].fileIdx, null);
   assert.equal(isBrowserCompatibleTorrent(results[0]), true);
 });
+test("release normalization preserves safe HTTPS web seeds and supported transport candidates", async () => {
+  const provider = { search: async () => [{
+    id: "seeded", title: "The Matrix 1999 1080p", transport: "auto",
+    magnet: "magnet:?xt=urn:btih:abc", webSeeds: [
+      "https://cdn.example.test/movie.mp4",
+      "http://insecure.example.test/movie.mp4",
+      "https://user:pass@example.test/movie.mp4"
+    ],
+    transportCandidates: ["hybrid-bridge", "http-web-seed", "webtorrent-webrtc", "unknown"]
+  }] };
+  const [release] = await searchTitleDownloadReleases(provider, { media: movie });
+  assert.deepEqual(release.webSeeds, ["https://cdn.example.test/movie.mp4"]);
+  assert.deepEqual(release.transportCandidates, ["hybrid-bridge", "http-web-seed", "webtorrent-webrtc"]);
+});
+
 test("browser search passes season, episode and IMDb identity to the multi-source engine", async () => {
   let received;
   const provider = { search: async input => { received = input; return []; } };
@@ -104,4 +120,58 @@ test("release matching accepts the original title when localized names differ", 
   const localized = { ...series, originalTitle: "Original Series Name" };
   assert.equal(matchesTitleDownloadSelection({ media: localized, mode: "episode", season: 2, episode: 7 }, { title: "Original Series Name S02E07 1080p" }), true);
   assert.equal(matchesTitleDownloadSelection({ media: localized, mode: "season", season: 1 }, { title: "Original Series Name Season 1 Complete 1080p" }), true);
+});
+
+
+test("direct licensed HTTPS video results are accepted without a magnet", async () => {
+  const provider = { search: async () => [{
+    id: "commons:1", title: "Big Buck Bunny 2008 1080p.webm", provider: "Wikimedia Commons",
+    sourceType: "direct", transport: "direct-http",
+    downloadUrl: "https://upload.wikimedia.org/wikipedia/commons/a/a0/Big_Buck_Bunny.webm",
+    sourcePage: "https://commons.wikimedia.org/wiki/File:Big_Buck_Bunny.webm",
+    filename: "Big Buck Bunny 1080p.webm", sizeBytes: 123456, format: "video/webm",
+    license: "CC BY 3.0", attribution: "Blender Foundation", rightsVerified: true
+  }] };
+  const results = await searchTitleDownloadReleases(provider, { media: { ...movie, title: "Big Buck Bunny", year: "2008" } });
+  assert.equal(results.length, 1);
+  assert.equal(results[0].sourceType, "direct");
+  assert.equal(results[0].magnet, "");
+  assert.equal(isDirectDownload(results[0]), true);
+});
+
+test("direct download validation rejects unknown hosts and unverified rights", () => {
+  const valid = { sourceType: "direct", transport: "direct-http", rightsVerified: true, license: "CC BY 4.0", attribution: "Creator", downloadUrl: "https://upload.wikimedia.org/wikipedia/commons/a/a0/video.mp4", sourcePage: "https://commons.wikimedia.org/wiki/File:video.mp4" };
+  assert.equal(isDirectDownload(valid), true);
+  assert.equal(isDirectDownload({ ...valid, downloadUrl: "https://unknown.example/video.mp4" }), false);
+  assert.equal(isDirectDownload({ ...valid, rightsVerified: false }), false);
+  assert.equal(isDirectDownload({ ...valid, downloadUrl: "http://upload.wikimedia.org/video.mp4" }), false);
+});
+
+
+test("verified direct files may omit the year but cannot contradict the catalogue year", async () => {
+  const provider = { search: async () => [
+    { id: "commons:yearless", title: "Open Film 1080p.mp4", provider: "Wikimedia Commons", sourceType: "direct", transport: "direct-http",
+      downloadUrl: "https://upload.wikimedia.org/wikipedia/commons/a/a0/Open_Film.mp4",
+      sourcePage: "https://commons.wikimedia.org/wiki/File:Open_Film.mp4", filename: "Open Film.mp4",
+      license: "CC BY 4.0", attribution: "Creator", rightsVerified: true },
+    { id: "commons:wrong-year", title: "Open Film 2021 1080p.mp4", provider: "Wikimedia Commons", sourceType: "direct", transport: "direct-http",
+      downloadUrl: "https://upload.wikimedia.org/wikipedia/commons/a/a0/Open_Film_2021.mp4",
+      sourcePage: "https://commons.wikimedia.org/wiki/File:Open_Film_2021.mp4", filename: "Open Film 2021.mp4",
+      license: "CC BY 4.0", attribution: "Creator", rightsVerified: true }
+  ] };
+  const results = await searchTitleDownloadReleases(provider, { media: { ...movie, title: "Open Film", year: "2020" } });
+  assert.equal(results.length, 1);
+  assert.equal(results[0].id, "commons:yearless");
+});
+
+test("direct downloads recognize MKV and lower/higher common quality labels", () => {
+  const source = {
+    sourceType: "direct", transport: "direct-http", rightsVerified: true,
+    license: "CC BY-ND 4.0", attribution: "Creator",
+    downloadUrl: "https://upload.wikimedia.org/wikipedia/commons/a/a0/Open_Film_360p.mkv",
+    sourcePage: "https://commons.wikimedia.org/wiki/File:Open_Film_360p.mkv"
+  };
+  assert.equal(isDirectDownload(source), true);
+  assert.equal(parseReleaseQuality("Open Film 360p.mkv"), "360p");
+  assert.equal(parseReleaseQuality("Open Film 1440p.mp4"), "1440p");
 });

@@ -29,8 +29,10 @@ export function matchesSelectedRelease(media, result) {
 
   const allowedReleasePrefixes = new Set(["yts", "mx", "rarbg", "1337x", "eztv", "ettv", "torrent", "download", "www", "galaxy", "evo", "ntb", "ctrlhd"]);
   const end = titleStart + titleWords.length;
+  const directFile = result.sourceType === "direct";
+
   if (media.media_type === "tv") {
-    if (releaseWords.slice(0, titleStart).some(word => !allowedReleasePrefixes.has(word))) return false;
+    if (!directFile && releaseWords.slice(0, titleStart).some(word => !allowedReleasePrefixes.has(word))) return false;
     if (/\b(?:fan[\s._-]*edit|fanmade|parody|trailer|teaser|sample|clip|workprint)\b/i.test(result.title)) return false;
     const season = Number(media.season);
     const episode = Number(media.episode);
@@ -51,10 +53,16 @@ export function matchesSelectedRelease(media, result) {
     .filter(item => item.index < titleStart || item.index >= end)
     .filter(item => /^(19|20)\d{2}$/.test(item.word))
     .map(item => item.word);
-  if (!releaseYears.includes(year) || releaseYears.some(candidate => candidate !== year)) return false;
-  const yearAfterTitle = releaseWords.findIndex((word, index) => index >= end && word === year);
-  if (yearAfterTitle >= 0 && yearAfterTitle !== end) return false;
-  if (releaseWords.slice(0, titleStart).some(word => word !== year && !allowedReleasePrefixes.has(word))) return false;
+  if (directFile) {
+    // Open-media catalogues often omit a production year from the filename.
+    // Accept an absent year, but never accept a conflicting one.
+    if (releaseYears.some(candidate => candidate !== year)) return false;
+  } else {
+    if (!releaseYears.includes(year) || releaseYears.some(candidate => candidate !== year)) return false;
+    const yearAfterTitle = releaseWords.findIndex((word, index) => index >= end && word === year);
+    if (yearAfterTitle >= 0 && yearAfterTitle !== end) return false;
+    if (releaseWords.slice(0, titleStart).some(word => word !== year && !allowedReleasePrefixes.has(word))) return false;
+  }
   if (/\b(?:fan[\s._-]*edit|fanmade|parody|trailer|teaser|sample|clip|workprint)\b/i.test(result.title)) return false;
   return true;
 }

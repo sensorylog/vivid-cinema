@@ -1,3 +1,4 @@
+import { searchWikimediaCommons, searchLibraryOfCongress, searchNasaMedia, searchDvidsMedia } from "../../_shared/download-direct-sources.js";
 const JSON_HEADERS = {
   "Content-Type": "application/json; charset=utf-8",
   "Cache-Control": "public, max-age=45, stale-while-revalidate=90",
@@ -10,6 +11,18 @@ const WSS_TRACKERS = [
 ];
 const MAX_RESULTS = 60;
 const requestWindows = new Map();
+async function mapLimit(items, limit, mapper) {
+  const output = new Array(items.length);
+  let cursor = 0;
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (cursor < items.length) {
+      const index = cursor++;
+      try { output[index] = { status: "fulfilled", value: await mapper(items[index], index) }; }
+      catch (reason) { output[index] = { status: "rejected", reason }; }
+    }
+  }));
+  return output;
+}
 
 function json(status, payload, headers = {}) {
   return new Response(JSON.stringify(payload), { status, headers: { ...JSON_HEADERS, ...headers } });
@@ -101,7 +114,8 @@ function normalizeTorrent(item, provider, titleOverride = "") {
       : ["hybrid-bridge", "webtorrent-webrtc"],
     webSeeds,
     fileIdx,
-    infoHash: hash || ""
+    infoHash: hash || "",
+    sourceType: "torrent"
   };
 }
 function formatSize(bytes) {
@@ -413,7 +427,7 @@ async function searchNyaa(request, query) {
   }));
   return torrents.filter(Boolean);
 }
-export async function onRequest({ request }) {
+export async function onRequest({ request, env = {} }) {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...JSON_HEADERS, "Access-Control-Allow-Origin": request.headers.get("Origin") || "*", "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type" } });
   if (request.method !== "POST") return json(405, { error: "Method not allowed." }, { Allow: "POST, OPTIONS" });
   const origin = request.headers.get("Origin");
@@ -453,7 +467,20 @@ export async function onRequest({ request }) {
   tasks.push(["The Pirate Bay", () => searchApibay(query)]);
   tasks.push(["TorrentsCSV", () => searchTorrentsCsv(query)]);
   if (body?.isAnime === true) tasks.push(["Nyaa", () => searchNyaa({ isAnime: true }, [originalTitle || title, mode === "episode" ? episode : mode === "season" ? "batch" : ""].filter(Boolean).join(" "))]);
-  const settled = await Promise.allSettled(tasks.map(([, run]) => run()));
+
+  // Search authorised direct-file catalogues alongside the existing torrent indexers.
+  const directRequest = { title, originalTitle, year: body?.year, mediaType, mode, season, episode, isAnime: body?.isAnime === true };
+  tasks.push(["Wikimedia Commons", () => searchWikimediaCommons(directRequest)]);
+  if (body?.isAnime !== true) {
+    tasks.push(["Library of Congress", () => searchLibraryOfCongress(directRequest)]);
+    tasks.push(["NASA Media Library", () => searchNasaMedia(directRequest)]);
+    // DVIDS requires a registered key; keep it disabled until the Pages secret is set.
+    if (String(env.DVIDS_API_KEY || "").trim()) {
+      tasks.push(["DVIDS", () => searchDvidsMedia(directRequest, env)]);
+    }
+  }
+
+  const settled = await mapLimit(tasks, 2, ([, run]) => run());
   const results = [];
   const providers = [];
   for (let i = 0; i < settled.length; i += 1) {
@@ -464,16 +491,19 @@ export async function onRequest({ request }) {
   const unique = new Map();
   for (const item of results) {
     if (!matchesSelection(item, { mediaType, mode, title, originalTitle, year: body?.year, season, episode, isAnime: body?.isAnime === true })) continue;
-    const key = item.infoHash || item.magnet.match(/btih:([^&]+)/i)?.[1] || item.id;
-    if (!unique.has(key)) unique.set(key, item);
+    const key = item.sourceType === "direct"
+      ? "url:" + item.downloadUrl
+      : item.infoHash || item.magnet?.match(/btih:([^&]+)/i)?.[1] || item.id;
+    if (key && !unique.has(key)) unique.set(key, item);
   }
   const releases = [...unique.values()]
-    .sort((a, b) => b.seeds - a.seeds || qualityRank(b.quality) - qualityRank(a.quality))
+    .sort((a, b) => Number(b.sourceType === "direct") - Number(a.sourceType === "direct") ||
+      b.seeds - a.seeds || qualityRank(b.quality) - qualityRank(a.quality))
     .slice(0, MAX_RESULTS);
   return json(200, {
     releases,
     providers,
-    message: releases.length ? null : "No matching torrents were returned. Try another quality or episode."
+    message: releases.length ? null : "No matching authorised direct files or torrent releases were returned. Try another title spelling or episode."
   });
 }
 function qualityRank(value) {
