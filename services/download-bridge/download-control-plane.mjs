@@ -318,6 +318,7 @@ export class DownloadControlPlane {
       let tasks = null;
       try { tasks = await this.gopeed.listTasks(); } catch {}
       for (const row of resolving.rows) {
+        if (tasks === null) break;
         const recovered = tasks.find(task =>
           task?.meta?.opts?.path === row.output_dir &&
           Array.isArray(task?.meta?.opts?.selectFiles) &&
