@@ -318,12 +318,12 @@ class NativeTorrentEngineTest {
             val deadline = SystemClock.elapsedRealtime() + 5_000
             while (SystemClock.elapsedRealtime() < deadline) {
                 val current = engine.snapshots("profile-retry").firstOrNull { it.id == jobId }
-                if (current?.status in setOf("preparing", "downloading")) break
+                if (current?.status in setOf("preparing", "verifying", "downloading")) break
                 SystemClock.sleep(50)
             }
             assertTrue(
                 "The initial magnet must be attached before simulating an interrupted transfer",
-                engine.snapshots("profile-retry").first { it.id == jobId }.status in setOf("preparing", "downloading")
+                engine.snapshots("profile-retry").first { it.id == jobId }.status in setOf("preparing", "verifying", "downloading")
             )
 
             engine.markInterruptedTransfersForManualRetry()
