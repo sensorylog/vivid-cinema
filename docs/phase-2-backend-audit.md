@@ -1,7 +1,7 @@
 # Phase 2 — backend audit and implementation gates
 
 **Branch:** `feat/vivid-gopeed-ctsaas-download`  
-**Status:** Phase 2 complete; Phase 3 website integration in progress. This report records source-level findings; it does not claim a working torrent transfer or production deployment.
+**Status:** Phases 2–3 complete at source/CI level; Phase 4 runtime validation remains. This report does not claim a working live torrent transfer or production deployment.
 
 ## 1. Confirmed Vivid integration points
 
@@ -94,7 +94,7 @@ A current no-card VPS candidate advertises only 0.5 vCPU, 512 MB RAM, 1 GB swap,
 **Phase 2 completed (2026-12-07):** the Vivid-owned control plane, private Gopeed v2.0.0 adapter, durable task mapping/recovery, exact single-file selection, quotas, cleanup, authenticated service boundary, and HTTPS file delivery are implemented and CI-verified. The upstream CT-SaaS engine is formally replaced by the Vivid-specific service layer because its active engine downloads all files.
 
 **Deferred gates (not Phase 2 code blockers):**
-- Phase 3: connect the existing title-page download UI to the backend. The title modal is being wired to resolve one magnet, automatically select one movie/episode file, create a Gopeed task, show progress, and hand the completed file to the browser. No rights-grant issuer or source allowlist is part of the runtime flow.
+- Phase 3 completed: the title modal now resolves one magnet, automatically selects one movie/episode file, creates a Gopeed task, shows progress/speed, supports cancellation, and hands the completed file to the browser. The TV flow searches individual episodes only. No rights-grant issuer or source allowlist is part of the runtime flow. CI run `47893497212` passed with 142/142 tests.
 - Phase 4: run an actual authorized single-file torrent against Gopeed v2.0.0; verify PostgreSQL recovery, shared-volume paths and byte-range delivery against running containers; qualify a persistent no-card host whose terms permit the lawful workload.
 
 No PR has been opened, and no merge or deployment has been performed.
