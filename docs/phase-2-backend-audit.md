@@ -42,12 +42,12 @@ Consequences:
 
 ## 4. Gopeed API contract confirmed from upstream
 
-The documented API exposes:
+The documented API exposes (implementation target pinned for this phase: Gopeed `v2.0.0`):
 - `POST /api/v1/resolve` with `X-Api-Token` to resolve a request and return resource metadata, including file names and sizes.
 - `POST /api/v1/tasks` with a resolved ID (`rid`) and optional task options.
 - `GET /api/v1/tasks/:id` to inspect task state and metadata.
 - Task metadata includes `meta.opts.selectFiles` and the resolved resource file list.
-- The Gopeed source includes selected-file creation and selection tests. This supports the intended one-file adapter design, but the exact pinned release still requires a live API integration test before the behavior can be treated as runtime-verified.
+- The Gopeed `v2.0.0` source includes `CreateWithOptions`, selected-file validation, `selectFiles` persistence, and tests including `TestCreateResolvedTaskUsesSubmittedOptions` and `TestCreateResolvedFileSelection`. Its REST result success code is `0`. This is strong source-level confirmation, but it is not a live Vivid-to-Gopeed integration or real torrent test.
 
 Implementation invariant:
 - Resolve the magnet on the private service.
