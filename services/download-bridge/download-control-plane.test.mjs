@@ -9,6 +9,7 @@ class FakeDatabase {
   constructor() {
     this.row = null;
     this.insertParams = null;
+    this.reservationSql = "";
   }
 
   async query(sql, params = []) {
@@ -44,7 +45,10 @@ class FakeDatabase {
           return { rows: [] };
         }
         if (statement.startsWith("SELECT COUNT(*)")) return { rows: [{ count: 0 }] };
-        if (statement.startsWith("SELECT COALESCE(SUM(")) return { rows: [{ bytes: "0" }] };
+        if (statement.startsWith("SELECT COALESCE(SUM(")) {
+          this.reservationSql = statement;
+          return { rows: [{ bytes: "0" }] };
+        }
         if (statement.startsWith("UPDATE vivid_download_jobs SET info_hash=$2, file_name=$3")) {
           Object.assign(this.row, {
             info_hash: params[1],
@@ -128,6 +132,9 @@ test("creates a durable job with a UUID, one selected file and a private output 
     assert.equal(db.insertParams[4], "movie");
     assert.equal(db.insertParams[5], path.join(storageRoot, job.id));
     assert.equal(db.insertParams[6], 48);
+    assert.match(db.reservationSql, /CASE WHEN state='ready' THEN GREATEST\(file_size,0\)/);
+    assert.match(db.reservationSql, /expires_at > NOW\(\)/);
+    assert.match(db.reservationSql, /state IN \('resolving','queued','downloading','verifying','ready'\)/);
   } finally {
     await rm(storageRoot, { recursive: true, force: true });
   }
