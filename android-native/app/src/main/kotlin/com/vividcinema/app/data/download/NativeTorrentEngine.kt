@@ -105,6 +105,9 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         var error: String? = null,
         var selectedIndices: Set<Int>? = null,
         var handle: TorrentHandle? = null,
+        // True between SessionManager.download() submission and AddTorrentAlert.
+        // JobService restore must not submit the same magnet a second time in this window.
+        var addPending: Boolean = false,
         var lastResumeRequestAt: Long = 0
     )
 
@@ -207,7 +210,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         val pending = synchronized(lock) {
             records.values.filter {
                 it.status in setOf("queued", "downloading", "preparing", "verifying") &&
-                    (it.handle == null || !it.handle!!.isValid)
+                    !it.addPending && (it.handle == null || !it.handle!!.isValid)
             }.toList()
         }
         val alreadyAttached = synchronized(lock) {
@@ -242,11 +245,18 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                 }
                 // Set the persisted state before posting the asynchronous add: the
                 // AddTorrentAlert may arrive immediately on the session alert thread.
-                synchronized(lock) {
-                    record.status = "verifying"
-                    record.error = null
-                    persistIndexLocked()
+                val shouldSubmit = synchronized(lock) {
+                    if (record.addPending) {
+                        false
+                    } else {
+                        record.addPending = true
+                        record.status = "verifying"
+                        record.error = null
+                        persistIndexLocked()
+                        true
+                    }
                 }
+                if (!shouldSubmit) return@runCatching
                 // Re-add the original magnet after process death. libtorrent
                 // reacquires its metadata and rechecks existing pieces in this same
                 // private directory. This avoids persisting a second, potentially
@@ -255,6 +265,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                 session.download(addFallbackTrackers(record.magnetUri), record.directory, torrent_flags_t())
             }.onFailure { error ->
                 synchronized(lock) {
+                    record.addPending = false
                     record.status = "failed"
                     record.error = error.message ?: "The saved download could not be restored."
                     persistIndexLocked()
@@ -326,23 +337,24 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
             persistIndexLocked()
         }
         Log.i("VividTorrent", "Preparing transfer $id (${source.releaseId})")
-        start()
         try {
-            // Persist the state before the asynchronous add can emit AddTorrentAlert.
+            start()
+            // Mark the asynchronous add before handing it to libtorrent. The Android
+            // user-initiated JobService may call restore() immediately after enqueue.
             synchronized(lock) {
                 records[id]?.let { record ->
                     if (record.status == "queued") record.status = "preparing"
+                    record.addPending = true
                     persistIndexLocked()
                 }
             }
-            // SessionManager.download() posts an asynchronous add and returns Unit.
-            // The matching AddTorrentAlert attaches the real handle to this record.
             Log.i("VividTorrent", "Submitting magnet to libtorrent for transfer $id")
             session.download(addFallbackTrackers(source.magnetUri), File(root, id), torrent_flags_t())
             Log.i("VividTorrent", "Magnet accepted by libtorrent for transfer $id")
         } catch (error: Exception) {
             synchronized(lock) {
                 records[id]?.apply {
+                    addPending = false
                     status = "failed"
                     this.error = error.message ?: "The download could not be started."
                 }
@@ -518,20 +530,23 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
         val record = synchronized(lock) {
             records[id]?.takeIf { it.status !in setOf("completed", "cancelled") }
         } ?: return
-        start()
         record.directory.mkdirs()
         val handle = record.handle?.takeIf { it.isValid }
-        // Update the record before resuming/adding. AddTorrentAlert is asynchronous
-        // and must never be overwritten by a late "queued" state from this caller.
-        synchronized(lock) {
+        val shouldSubmit = synchronized(lock) {
+            // Update state before resuming/adding. AddTorrentAlert is asynchronous
+            // and must never be overwritten by a late "queued" state from this caller.
             record.status = "queued"
             record.error = null
+            val submit = handle == null && !record.addPending
+            if (submit) record.addPending = true
             persistIndexLocked()
+            submit
         }
         try {
+            start()
             if (handle != null) {
                 handle.resume()
-            } else {
+            } else if (shouldSubmit) {
                 // Re-add the original magnet after process death. libtorrent
                 // reacquires its metadata and rechecks existing pieces in this same
                 // private directory. This avoids persisting a second, potentially
@@ -541,6 +556,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
             }
         } catch (error: Exception) {
             synchronized(lock) {
+                record.addPending = false
                 record.status = "failed"
                 record.error = error.message ?: "The saved download could not be resumed."
                 persistIndexLocked()
@@ -708,6 +724,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
             return
         }
         val shouldResume = synchronized(lock) {
+            record.addPending = false
             record.handle = handle
             if (alert.error().isError()) {
                 record.status = "failed"
