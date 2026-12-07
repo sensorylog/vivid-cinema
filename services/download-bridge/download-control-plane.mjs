@@ -116,14 +116,14 @@ export class DownloadControlPlane {
         throw new DownloadControlPlaneError("Your total daily download limit has been reached.", 429, "daily-total-quota-exceeded");
       }
       const activeCount = await client.query(
-        "SELECT COUNT(*)::int AS count FROM vivid_download_jobs WHERE owner_id=$1 AND state IN ('resolving','queued','downloading','verifying')",
+        "SELECT COUNT(*)::int AS count FROM vivid_download_jobs WHERE owner_id=$1 AND (state IN ('resolving','queued','downloading','verifying') OR (state='failed' AND gopeed_task_id IS NOT NULL))",
         [ownerId]
       );
       if (activeCount.rows[0].count >= this.maxActivePerUser) {
         throw new DownloadControlPlaneError("You already have the maximum number of active downloads.", 429, "active-download-limit");
       }
       const globalActiveCount = await client.query(
-        "SELECT COUNT(*)::int AS count FROM vivid_download_jobs WHERE state IN ('resolving','queued','downloading','verifying')"
+        "SELECT COUNT(*)::int AS count FROM vivid_download_jobs WHERE state IN ('resolving','queued','downloading','verifying') OR (state='failed' AND gopeed_task_id IS NOT NULL)"
       );
       if (globalActiveCount.rows[0].count >= this.maxActiveGlobal) {
         throw new DownloadControlPlaneError("The download service is at capacity. Try again shortly.", 429, "global-download-limit");
