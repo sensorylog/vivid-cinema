@@ -44,6 +44,16 @@ class FakeDatabase {
           return { rows: [] };
         }
         if (statement.startsWith("SELECT COUNT(*)")) return { rows: [{ count: 0 }] };
+        if (statement.startsWith("SELECT COALESCE(SUM(file_size)")) return { rows: [{ bytes: "0" }] };
+        if (statement.startsWith("UPDATE vivid_download_jobs SET info_hash=$2, file_name=$3")) {
+          Object.assign(this.row, {
+            info_hash: params[1],
+            file_name: params[2],
+            file_relative_path: params[3],
+            file_size: params[4]
+          });
+          return { rows: [this.row] };
+        }
         if (statement.startsWith("INSERT INTO vivid_download_jobs")) {
           this.insertParams = params;
           this.row = {
