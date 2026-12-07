@@ -36,6 +36,14 @@ internal object NativeTransferCrashGuard {
     private const val MAX_TRACE_BYTES = 24 * 1024
     private data class PreviousCrash(val reason: Int, val timestamp: Long, val description: String?)
     @Volatile private var skipAutomaticRestoreForProcess = false
+    private var interruptedTransfersMarked = false
+
+    private fun markInterruptedTransfersOnce(mark: () -> Unit) {
+        if (interruptedTransfersMarked) return
+        runCatching { mark() }
+            .onSuccess { interruptedTransfersMarked = true }
+            .onFailure { android.util.Log.e("VividDownloads", "Could not mark interrupted transfers for manual retry", it) }
+    }
 
     /**
      * Every automatic restore entry point must consult this, not just the first one.
@@ -43,8 +51,11 @@ internal object NativeTransferCrashGuard {
      * must not replay the same native restore in that same process.
      */
     @Synchronized
-    fun shouldSkipAutomaticRestore(context: Context): Boolean {
-        if (skipAutomaticRestoreForProcess) return true
+    fun shouldSkipAutomaticRestore(context: Context, markInterruptedTransfers: () -> Unit): Boolean {
+        if (skipAutomaticRestoreForProcess) {
+            markInterruptedTransfersOnce(markInterruptedTransfers)
+            return true
+        }
         val prefs = preferences(context)
         val armed = prefs.getBoolean(KEY_ARMED, false)
         val armedProcessId = prefs.getInt(KEY_PROCESS_PID, -1)
@@ -55,6 +66,7 @@ internal object NativeTransferCrashGuard {
             if (previousCrash != null) editor.putLong(KEY_LAST_HANDLED_EXIT, previousCrash.timestamp)
             editor.commit()
             skipAutomaticRestoreForProcess = true
+            markInterruptedTransfersOnce(markInterruptedTransfers)
             android.util.Log.w(
                 "VividDownloads",
                 "Skipping automatic native restore after an interrupted start or previous process crash; exitReason=${previousCrash?.reason}, description=${previousCrash?.description}"
@@ -62,6 +74,31 @@ internal object NativeTransferCrashGuard {
             return true
         }
         return false
+    }
+
+    /**
+     * A user can tap Download before the startup recovery thread gets scheduled.
+     * Consume the same crash marker and pause the old queue atomically with the
+     * restore guard, so startup cannot race in and replay the failing transfer.
+     */
+    @Synchronized
+    fun prepareForExplicitRetry(context: Context, markInterruptedTransfers: () -> Unit): Boolean {
+        if (skipAutomaticRestoreForProcess) {
+            markInterruptedTransfersOnce(markInterruptedTransfers)
+            return true
+        }
+        val prefs = preferences(context)
+        val armed = prefs.getBoolean(KEY_ARMED, false)
+        val armedProcessId = prefs.getInt(KEY_PROCESS_PID, -1)
+        val interruptedStart = armed && armedProcessId != Process.myPid()
+        val previousCrash = recentCrashExit(context)
+        if (!interruptedStart && previousCrash == null) return false
+        val editor = prefs.edit().remove(KEY_ARMED).remove(KEY_TOKEN).remove(KEY_PROCESS_PID)
+        if (previousCrash != null) editor.putLong(KEY_LAST_HANDLED_EXIT, previousCrash.timestamp)
+        editor.commit()
+        skipAutomaticRestoreForProcess = true
+        markInterruptedTransfersOnce(markInterruptedTransfers)
+        return true
     }
 
     /**
@@ -136,13 +173,9 @@ internal object NativeTransferCrashGuard {
 
     @Synchronized
     fun arm(context: Context) {
-        // A fresh user-initiated enqueue/resume is an explicit retry and may clear
-        // this process's one-shot automatic-restore suppression.
-        skipAutomaticRestoreForProcess = false
+        // Explicit user work is started by its own enqueue/resume call. Keep any
+        // one-shot automatic-restore suppression in place for the startup thread.
         val prefs = preferences(context)
-        recentCrashExit(context)?.let {
-            prefs.edit().putLong(KEY_LAST_HANDLED_EXIT, it.timestamp).commit()
-        }
         val token = UUID.randomUUID().toString()
         prefs.edit()
             .putBoolean(KEY_ARMED, true)
