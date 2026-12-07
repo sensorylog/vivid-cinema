@@ -552,7 +552,8 @@ async function monitorGopeedDownload(job, controls, signal) {
       link.remove();
       if (controls.status) controls.status.textContent = "Your file is ready. Your browser download has started.";
       if (controls.button) {
-        controls.button.textContent = "Download started";
+        controls.button.innerHTML = '<i class="bi bi-check2" aria-hidden="true"></i>';
+        controls.button.setAttribute("aria-label", "Download started");
         controls.button.disabled = true;
       }
       if (controls.cancel) controls.cancel.hidden = true;
@@ -716,7 +717,8 @@ async function runTitleDownloadSearch(mode, season = null, episode = null) {
       card.append(copy, button, progress, progressText);
       button.addEventListener("click", async () => {
         button.disabled = true;
-        button.textContent = "Preparing…";
+        button.innerHTML = '<i class="bi bi-arrow-repeat" aria-hidden="true"></i>';
+        button.setAttribute("aria-label", "Preparing download");
         const selectedEpisode = $("title-download-episode");
         const episodeTitle = selectedEpisode?.selectedOptions?.[0]?.textContent || "";
         const downloadMedia = {
@@ -735,14 +737,16 @@ async function runTitleDownloadSearch(mode, season = null, episode = null) {
             document.body.appendChild(link);
             link.click();
             link.remove();
-            button.textContent = "Download opened";
+            button.innerHTML = '<i class="bi bi-check2" aria-hidden="true"></i>';
+            button.setAttribute("aria-label", "Download opened");
             status.textContent = "Your browser is opening the file.";
             return;
           }
           titleDownloadAbortController?.abort();
           titleDownloadAbortController = new AbortController();
           const activeSignal = titleDownloadAbortController.signal;
-          button.textContent = "Starting…";
+          button.innerHTML = '<i class="bi bi-arrow-repeat" aria-hidden="true"></i>';
+          button.setAttribute("aria-label", "Starting download");
           progress.hidden = false;
           progressText.hidden = false;
           cancel.hidden = false;
@@ -757,7 +761,8 @@ async function runTitleDownloadSearch(mode, season = null, episode = null) {
             status.textContent = error?.message || "This version couldn't be downloaded. Try another release.";
           }
           button.disabled = false;
-          button.textContent = "Try again";
+          button.innerHTML = '<i class="bi bi-arrow-clockwise" aria-hidden="true"></i>';
+          button.setAttribute("aria-label", "Try download again");
           cancel.hidden = true;
         }
       });
