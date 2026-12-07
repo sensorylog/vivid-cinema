@@ -167,6 +167,9 @@ test("Phase 5 title download window uses the cinematic Liquid Glass surface", as
   assert.match(script, /vivid-download-release-meta/);
   assert.match(script, /vivid-download-results-head/);
   assert.match(script, /vivid-download-release-action/);
+  assert.match(script, /Sort download releases/);
+  assert.match(script, /qualityScore/);
+  assert.match(script, /dataset\.sizeBytes/);
   assert.match(styles, /backdrop-filter:blur\(44px\) saturate\(190%\)/);
   assert.match(styles, /env\(safe-area-inset-top/);
   assert.match(styles, /max-width:560px/);
