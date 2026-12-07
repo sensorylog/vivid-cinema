@@ -649,7 +649,18 @@ async function runTitleDownloadSearch(mode, season = null, episode = null) {
     resultsTitle.textContent = "Available releases";
     const resultsCount = document.createElement("span");
     resultsCount.textContent = releases.length + " found";
-    resultsHead.append(resultsTitle, resultsCount);
+    const sortSelect = document.createElement("select");
+    sortSelect.className = "vivid-download-sort-select";
+    sortSelect.setAttribute("aria-label", "Sort download releases");
+    sortSelect.innerHTML = '<option value="quality">Best quality</option><option value="size">Largest file</option>';
+    resultsHead.append(resultsTitle, resultsCount, sortSelect);
+    sortSelect.addEventListener("change", () => {
+      const cards = [...results.querySelectorAll(".vivid-download-release")];
+      cards.sort((a, b) => sortSelect.value === "size"
+        ? Number(b.dataset.sizeBytes || 0) - Number(a.dataset.sizeBytes || 0)
+        : Number(b.dataset.qualityScore || 0) - Number(a.dataset.qualityScore || 0));
+      cards.forEach(card => results.appendChild(card));
+    });
     results.appendChild(resultsHead);
     releases.forEach(release => {
       const card = document.createElement("article");
@@ -664,6 +675,9 @@ async function runTitleDownloadSearch(mode, season = null, episode = null) {
       meta.className = "vivid-download-release-meta";
       const quality = release.quality || parseReleaseQuality(release.title);
       const size = release.size || (release.sizeBytes ? formatDownloadBytes(release.sizeBytes) : "");
+      const qualityScore = Number(String(quality || "").match(/(2160|1440|1080|720|480|360)/)?.[1] || 0);
+      card.dataset.qualityScore = String(qualityScore);
+      card.dataset.sizeBytes = String(Number(release.sizeBytes) || 0);
       const format = String(release.filename || release.title || "").match(/\.([a-z0-9]{2,5})(?:$|[?#])/i)?.[1]?.toUpperCase() || "";
       const addChip = (label, kind) => {
         if (!label) return;
