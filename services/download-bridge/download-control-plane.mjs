@@ -120,7 +120,7 @@ export class DownloadControlPlane {
       }
       const quota = mediaKind === "movie" ? this.maxMoviePerDay : this.maxEpisodesPerDay;
       const count = await client.query(
-        "SELECT COUNT(*)::int AS count FROM vivid_download_jobs WHERE owner_id = $1 AND media_kind = $2 AND created_at >= date_trunc('day', NOW()) AND state IN ('resolving','queued','downloading','verifying','ready','expired')",
+        "SELECT COUNT(*)::int AS count FROM vivid_download_jobs WHERE owner_id = $1 AND media_kind = $2 AND created_at >= date_trunc('day', NOW()) AND (state IN ('resolving','queued','downloading','verifying','ready','expired') OR (state IN ('cancelled','failed') AND gopeed_task_id IS NOT NULL))",
         [ownerId, mediaKind]
       );
       if (count.rows[0].count >= quota) {
