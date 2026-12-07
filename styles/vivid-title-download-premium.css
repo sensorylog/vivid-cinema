@@ -1,0 +1,144 @@
+/* Phase 5 — Vivid download glass surface. Loaded after the legacy download styles. */
+.vivid-title-download-modal{
+  --vivid-download-accent:#bd70ff;
+  --vivid-download-cyan:#74e6ff;
+  position:fixed;inset:0;z-index:3000;display:grid;place-items:center;
+  padding:clamp(10px,3vw,28px);padding-top:max(10px,env(safe-area-inset-top));
+  padding-bottom:max(10px,env(safe-area-inset-bottom));
+  overflow:hidden;isolation:isolate;
+  background:rgba(3,4,12,.72);
+  -webkit-backdrop-filter:blur(26px) saturate(145%);
+  backdrop-filter:blur(26px) saturate(145%);
+  animation:vivid-download-fade-in .28s ease both;
+}
+.vivid-title-download-modal::before,.vivid-title-download-modal::after{content:"";position:absolute;inset:-25%;z-index:-1;pointer-events:none}
+.vivid-title-download-modal::before{
+  background:radial-gradient(ellipse at 18% 24%,rgba(112,70,255,.26),transparent 38%),
+    radial-gradient(ellipse at 82% 18%,rgba(40,202,255,.18),transparent 34%),
+    radial-gradient(ellipse at 58% 86%,rgba(238,76,205,.16),transparent 42%);
+  filter:blur(42px);animation:vivid-download-aurora 18s ease-in-out infinite alternate;
+}
+.vivid-title-download-modal::after{
+  background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.07) 49%,transparent 63%);
+  transform:translateX(-30%);animation:vivid-download-sheen 8s ease-in-out infinite;
+}
+.vivid-title-download-dialog{
+  position:relative;isolation:isolate;display:flex;flex-direction:column;
+  width:min(720px,100%);max-height:min(91dvh,920px);overflow:auto;overscroll-behavior:contain;
+  padding:0;border:1px solid rgba(255,255,255,.24);border-radius:30px;
+  color:#f8f7ff;
+  background:linear-gradient(150deg,rgba(25,22,42,.88),rgba(12,11,24,.91) 55%,rgba(18,15,34,.88));
+  -webkit-backdrop-filter:blur(44px) saturate(190%);
+  backdrop-filter:blur(44px) saturate(190%);
+  box-shadow:0 34px 110px rgba(0,0,0,.62),0 0 0 1px rgba(255,255,255,.045),inset 0 1px 0 rgba(255,255,255,.32),inset 0 -1px 0 rgba(255,255,255,.06);
+  scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.25) transparent;
+  animation:vivid-download-dialog-in .48s cubic-bezier(.2,.8,.2,1) both;
+}
+.vivid-title-download-dialog::before{content:"";position:absolute;inset:0;z-index:5;pointer-events:none;border-radius:inherit;background:linear-gradient(125deg,rgba(255,255,255,.12),transparent 20%,transparent 72%,rgba(190,130,255,.08));}
+.vivid-download-hero{position:relative;min-height:clamp(190px,32vw,270px);flex:0 0 auto;overflow:hidden;display:flex;align-items:flex-end;padding:clamp(22px,4vw,34px);}
+.vivid-download-hero-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 32%;filter:saturate(1.12) contrast(1.04);transform:scale(1.015)}
+.vivid-download-hero::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,7,18,.88),rgba(8,7,18,.18) 74%),linear-gradient(0deg,rgba(13,10,26,.98),transparent 78%);}
+.vivid-download-hero::after{content:"";position:absolute;inset:0;border-bottom:1px solid rgba(255,255,255,.16);background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.1) 48%,transparent 66%);background-size:220% 100%;animation:vivid-download-sheen 9s ease-in-out infinite;}
+.vivid-download-hero-copy{position:relative;z-index:2;max-width:78%;min-width:0}
+.vivid-download-eyebrow{display:inline-flex;align-items:center;gap:8px;margin-bottom:10px;color:rgba(255,255,255,.74);font-size:.66rem;font-weight:800;letter-spacing:.2em;text-transform:uppercase}
+.vivid-download-eyebrow::before{content:"";width:18px;height:2px;border-radius:9px;background:linear-gradient(90deg,#8b5cf6,#e879f9)}
+.vivid-download-hero h2{margin:0;color:#fff;font-size:clamp(1.65rem,5.4vw,2.65rem);line-height:1.02;letter-spacing:-.045em;text-shadow:0 3px 22px rgba(0,0,0,.38);overflow-wrap:anywhere}
+.vivid-download-hero-copy p{margin:10px 0 0;color:rgba(245,241,255,.72);font-size:.88rem;line-height:1.5}
+.vivid-download-close{position:absolute;z-index:8;right:18px;top:18px;display:grid;place-items:center;width:42px;height:42px;border:1px solid rgba(255,255,255,.36);border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:1.1rem;cursor:pointer;
+  -webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);
+  box-shadow:0 8px 28px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.4);transition:transform .2s ease,background .2s ease}
+.vivid-download-close:hover{transform:rotate(90deg);background:rgba(255,255,255,.26)}
+.vivid-download-body{display:grid;gap:18px;padding:clamp(17px,3.4vw,26px)}
+.vivid-download-discovery{display:grid;gap:14px}
+.vivid-download-intro{margin:0;color:rgba(239,235,250,.7);font-size:.9rem;line-height:1.6}
+.vivid-title-download-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.vivid-title-download-controls label{display:grid;gap:7px;color:rgba(235,231,248,.68);font-size:.72rem;font-weight:650;letter-spacing:.035em}
+.vivid-title-download-controls select{width:100%;min-width:0;height:48px;padding:0 14px;border:1px solid rgba(255,255,255,.18);border-radius:15px;outline:none;background:rgba(255,255,255,.075);color:#fff;font:inherit;
+  -webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 8px 24px rgba(0,0,0,.12)}
+.vivid-title-download-controls select:focus{border-color:rgba(193,128,255,.8);box-shadow:0 0 0 3px rgba(173,91,255,.17),inset 0 1px 0 rgba(255,255,255,.16)}
+.vivid-title-download-controls option{background:#171326;color:#fff}
+.vivid-title-download-actions{display:flex;gap:10px;flex-wrap:wrap;margin:0}
+.vivid-download-search-button{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:50px;padding:0 22px;border:1px solid rgba(255,255,255,.3);border-radius:999px;color:#fff;font:inherit;font-weight:750;letter-spacing:-.01em;cursor:pointer;
+  background:linear-gradient(110deg,#7138e8,#b53ee9 55%,#ed4fb9);box-shadow:0 9px 32px rgba(151,55,238,.36),inset 0 1px 0 rgba(255,255,255,.45);transition:transform .2s ease,filter .2s ease,box-shadow .2s ease}
+.vivid-download-search-button:hover{transform:translateY(-2px);filter:brightness(1.12);box-shadow:0 14px 38px rgba(151,55,238,.48),inset 0 1px 0 rgba(255,255,255,.5)}
+.vivid-download-search-button:active{transform:scale(.98)}
+.vivid-title-download-status{display:flex;align-items:center;gap:10px;margin:0;padding:12px 15px;border:1px solid rgba(255,255,255,.12);border-radius:14px;background:rgba(255,255,255,.055);color:rgba(242,239,250,.78);font-size:.8rem;line-height:1.5}
+.vivid-title-download-status:empty{display:none}
+.vivid-title-download-status[data-state="loading"]::before{content:"";width:13px;height:13px;flex:0 0 13px;border:2px solid rgba(255,255,255,.22);border-top-color:#d8a2ff;border-radius:50%;animation:vivid-download-spin .8s linear infinite}
+.vivid-title-download-results{display:grid;gap:10px;min-width:0}
+.vivid-download-results-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.vivid-download-results-head strong{font-size:.92rem;letter-spacing:-.02em}
+.vivid-download-results-head span{color:rgba(235,230,248,.55);font-size:.72rem}
+.vivid-download-release{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 48px;align-items:center;gap:12px;min-width:0;padding:15px;border:1px solid rgba(255,255,255,.13);border-radius:18px;color:#fff;
+  background:linear-gradient(135deg,rgba(255,255,255,.09),rgba(255,255,255,.035) 62%,rgba(167,103,255,.055));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 9px 28px rgba(0,0,0,.13);
+  -webkit-backdrop-filter:blur(24px) saturate(155%);backdrop-filter:blur(24px) saturate(155%);
+  transition:transform .2s ease,border-color .2s ease,background .2s ease,box-shadow .2s ease}
+.vivid-download-release:hover,.vivid-download-release:focus-within{transform:translateY(-1px);border-color:rgba(205,158,255,.48);background:linear-gradient(135deg,rgba(255,255,255,.13),rgba(255,255,255,.045) 62%,rgba(167,103,255,.1));box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 14px 32px rgba(0,0,0,.2)}
+.vivid-download-release-copy{display:grid;gap:10px;min-width:0}
+.vivid-download-release>strong,.vivid-download-release-copy>strong{font-size:.84rem;line-height:1.48;overflow-wrap:anywhere;color:rgba(255,255,255,.94);font-weight:650}
+.vivid-download-release-meta{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+.vivid-download-chip{display:inline-flex;align-items:center;justify-content:center;min-height:30px;padding:0 11px;border:1px solid rgba(255,255,255,.15);border-radius:10px;background:rgba(255,255,255,.07);color:rgba(246,242,255,.8);font-size:.7rem;font-weight:700;white-space:nowrap}
+.vivid-download-chip--quality{border-color:rgba(201,139,255,.45);background:linear-gradient(110deg,rgba(126,69,255,.62),rgba(205,73,234,.52));color:#fff;box-shadow:0 3px 15px rgba(151,73,255,.2)}
+.vivid-download-chip--format{border-color:rgba(95,205,255,.32);color:#a8eaff;background:rgba(40,155,205,.1)}
+.vivid-download-chip--direct{border-color:rgba(74,222,158,.34);color:#8bf0bd;background:rgba(22,163,102,.13);font-size:.61rem;letter-spacing:.07em;text-transform:uppercase}
+.vivid-download-chip--size{font-variant-numeric:tabular-nums}
+.vivid-download-release-action{display:grid;place-items:center;width:46px;height:46px;border:1px solid rgba(255,255,255,.24);border-radius:50%;background:rgba(255,255,255,.075);color:#fff;font-size:1.08rem;cursor:pointer;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 6px 18px rgba(0,0,0,.16);transition:background .2s ease,transform .2s ease,border-color .2s ease}
+.vivid-download-release-action:hover{background:linear-gradient(135deg,rgba(148,83,255,.55),rgba(222,72,208,.42));border-color:rgba(224,184,255,.7);transform:scale(1.06)}
+.vivid-download-release-action:disabled{opacity:.55;cursor:wait;transform:none}
+.vivid-download-release-cancel{grid-column:1/-1;justify-self:start;border:0;background:transparent;color:rgba(240,230,255,.68);font:inherit;font-size:.74rem;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.vivid-download-release .vivid-download-progress{grid-column:1/-1;width:100%;height:5px;border:0;border-radius:99px;background:rgba(255,255,255,.12)}
+.vivid-download-progress::-webkit-progress-bar{border-radius:99px;background:rgba(255,255,255,.12)}
+.vivid-download-progress::-webkit-progress-value{border-radius:99px;background:linear-gradient(90deg,#8b5cf6,#d946ef,#66d9ff)}
+.vivid-download-progress::-moz-progress-bar{border-radius:99px;background:linear-gradient(90deg,#8b5cf6,#d946ef,#66d9ff)}
+.vivid-download-progress-text{grid-column:1/-1;color:rgba(236,228,250,.7);font-size:.7rem;font-variant-numeric:tabular-nums}
+.vivid-title-download-note{margin:0;padding-top:12px;border-top:1px solid rgba(255,255,255,.09);color:rgba(235,230,245,.45);font-size:.68rem;line-height:1.55}
+.vivid-download-sort{display:flex;align-items:center;gap:8px;overflow:auto;scrollbar-width:none}
+.vivid-download-sort::-webkit-scrollbar{display:none}
+.vivid-download-sort>span{margin-right:3px;color:rgba(240,235,250,.55);font-size:.73rem}
+.vivid-download-sort button{min-height:35px;padding:0 14px;border:1px solid rgba(255,255,255,.14);border-radius:999px;background:rgba(255,255,255,.06);color:rgba(255,255,255,.76);font:inherit;font-size:.72rem;white-space:nowrap;cursor:pointer}
+.vivid-download-sort button[aria-pressed="true"]{border-color:rgba(202,147,255,.7);background:rgba(153,91,255,.2);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 18px rgba(164,89,255,.15)}
+@keyframes vivid-download-fade-in{from{opacity:0}to{opacity:1}}
+@keyframes vivid-download-dialog-in{from{opacity:0;transform:translateY(18px) scale(.975)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes vivid-download-aurora{from{transform:translate3d(-2%,1%,0) scale(.96)}to{transform:translate3d(2%,-2%,0) scale(1.06)}}
+@keyframes vivid-download-sheen{0%,100%{background-position:-120% 0}50%{background-position:220% 0}}
+@keyframes vivid-download-spin{to{transform:rotate(360deg)}}
+body.vivid-modal-open{overflow:hidden}
+@media(max-width:560px){
+ .vivid-title-download-modal{place-items:end center;padding:0;padding-bottom:0;background:rgba(2,3,9,.7)}
+ .vivid-title-download-dialog{width:100%;max-height:calc(94dvh - env(safe-area-inset-top,0px));border-radius:28px 28px 0 0;border-bottom:0;padding-bottom:max(12px,env(safe-area-inset-bottom));}
+ .vivid-download-hero{min-height:clamp(185px,48vw,235px);padding:22px 20px}
+ .vivid-download-hero-copy{max-width:84%}
+ .vivid-download-hero h2{font-size:clamp(1.7rem,8vw,2.3rem)}
+ .vivid-download-close{top:14px;right:14px;width:40px;height:40px}
+ .vivid-download-body{gap:15px;padding:16px}
+ .vivid-title-download-controls{gap:9px}
+ .vivid-title-download-controls select{height:46px;padding-inline:11px}
+ .vivid-download-search-button{width:100%;min-height:52px}
+ .vivid-download-release{grid-template-columns:minmax(0,1fr) 44px;gap:9px;padding:13px;border-radius:16px}
+ .vivid-download-release-action{width:42px;height:42px}
+ .vivid-download-chip{min-height:28px;padding-inline:9px;font-size:.66rem}
+}
+@media(max-width:360px){.vivid-title-download-controls{grid-template-columns:1fr}.vivid-download-hero{min-height:180px}}
+@media(prefers-reduced-motion:reduce){
+ .vivid-title-download-modal,.vivid-title-download-dialog,.vivid-title-download-modal::before,.vivid-title-download-modal::after,.vivid-download-hero::after,.vivid-download-release,.vivid-download-close{animation:none!important;transition:none!important}
+}
+@media(prefers-reduced-transparency:reduce){
+ .vivid-title-download-modal{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(5,5,12,.96)}
+ .vivid-title-download-dialog{backdrop-filter:none;-webkit-backdrop-filter:none;background:#151221}
+ .vivid-download-release{backdrop-filter:none;-webkit-backdrop-filter:none;background:#211a30}
+}
+html[data-vivid-theme="light"] .vivid-title-download-dialog{color:#171321;background:linear-gradient(145deg,rgba(250,248,255,.94),rgba(239,235,249,.96));border-color:rgba(50,38,72,.18)}
+html[data-vivid-theme="light"] .vivid-download-hero::before{background:linear-gradient(90deg,rgba(12,9,24,.72),rgba(12,9,24,.1) 74%),linear-gradient(0deg,rgba(12,9,24,.8),transparent 78%)}
+html[data-vivid-theme="light"] .vivid-download-intro,html[data-vivid-theme="light"] .vivid-title-download-controls label,html[data-vivid-theme="light"] .vivid-title-download-status{color:rgba(28,22,40,.72)}
+html[data-vivid-theme="light"] .vivid-title-download-controls select{color:#171321;background:rgba(255,255,255,.64);border-color:rgba(50,38,72,.2)}
+html[data-vivid-theme="light"] .vivid-title-download-status{background:rgba(35,25,55,.05);border-color:rgba(50,38,72,.1)}
+html[data-vivid-theme="light"] .vivid-download-release{color:#171321;background:linear-gradient(135deg,rgba(255,255,255,.82),rgba(240,235,250,.75));border-color:rgba(50,38,72,.14)}
+html[data-vivid-theme="light"] .vivid-download-release-copy>strong,html[data-vivid-theme="light"] .vivid-download-release>strong{color:#211a30}
+html[data-vivid-theme="light"] .vivid-download-chip{color:#302640;background:rgba(40,28,60,.06);border-color:rgba(50,38,72,.13)}
+html[data-vivid-theme="light"] .vivid-download-chip--quality{color:#fff;background:linear-gradient(110deg,#7138e8,#bd50d9)}
+html[data-vivid-theme="light"] .vivid-download-chip--format{color:#08749a;background:rgba(40,155,205,.08)}
+html[data-vivid-theme="light"] .vivid-download-chip--direct{color:#087b4c;background:rgba(22,163,102,.08)}
+html[data-vivid-theme="light"] .vivid-download-sort button{color:#302640;border-color:rgba(50,38,72,.14);background:rgba(40,28,60,.05)}
+html[data-vivid-theme="light"] .vivid-download-sort>span,html[data-vivid-theme="light"] .vivid-title-download-note{color:rgba(28,22,40,.52)}
