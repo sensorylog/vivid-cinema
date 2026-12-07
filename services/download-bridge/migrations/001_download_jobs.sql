@@ -1,7 +1,7 @@
 CREATE TABLE IF NOT EXISTS vivid_download_jobs (
   id UUID PRIMARY KEY,
   owner_id TEXT NOT NULL,
-  idempotency_key TEXT,
+  idempotency_key TEXT NOT NULL,
   info_hash TEXT NOT NULL,
   gopeed_task_id TEXT UNIQUE,
   selected_file_index INTEGER NOT NULL CHECK (selected_file_index >= 0),
