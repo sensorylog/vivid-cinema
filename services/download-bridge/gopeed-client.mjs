@@ -1,4 +1,14 @@
 const MAGNET_HASH = /(?:^|[&?])xt=urn:btih:([a-f0-9]{40}|[a-z2-7]{32})(?:&|$)/i;
+const TRUSTED_TRACKERS = [
+  "udp://tracker.opentrackr.org:1337/announce",
+  "udp://open.stealth.si:80/announce",
+  "udp://tracker.torrent.eu.org:451/announce",
+  "https://tracker.gbitt.info/announce",
+  "https://tracker.tamersunion.org:443/announce",
+  "https://1337.abcvg.info:443/announce",
+  "wss://tracker.openwebtorrent.com",
+  "wss://tracker.webtorrent.dev"
+];
 
 export class GopeedApiError extends Error {
   constructor(message, { status = 502, code = "gopeed-api-error" } = {}) {
@@ -11,10 +21,22 @@ export class GopeedApiError extends Error {
 
 function validateMagnet(value) {
   const magnet = String(value || "").trim();
-  if (!/^magnet:\?/i.test(magnet) || !MAGNET_HASH.test(magnet.slice(magnet.indexOf("?")))) {
+  const match = /^magnet:\?/i.test(magnet) && MAGNET_HASH.exec(magnet.slice(magnet.indexOf("?")));
+  if (!match) {
     throw new GopeedApiError("A valid BitTorrent magnet link is required.", { status: 400, code: "invalid-magnet" });
   }
-  return magnet;
+  let parsed;
+  try { parsed = new URL(magnet); }
+  catch { throw new GopeedApiError("A valid BitTorrent magnet link is required.", { status: 400, code: "invalid-magnet" }); }
+  const safe = new URLSearchParams();
+  safe.set("xt", "urn:btih:" + match[1].toLowerCase());
+  const displayName = String(parsed.searchParams.get("dn") || "")
+    .replace(/[\\/\\:*?"<>|\\u0000-\\u001f]/g, " ")
+    .replace(/\\s+/g, " ").trim().slice(0, 160);
+  if (displayName) safe.set("dn", displayName);
+  const supplied = parsed.searchParams.getAll("tr").filter(tracker => TRUSTED_TRACKERS.includes(tracker));
+  for (const tracker of [...new Set([...supplied, ...TRUSTED_TRACKERS])]) safe.append("tr", tracker);
+  return "magnet:?" + safe.toString();
 }
 
 function exactSelectedIndex(value, fileCount) {
