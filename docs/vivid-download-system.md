@@ -65,6 +65,8 @@ Gopeed's API is private and its credentials never reach the browser. CT-SaaS is 
 
 The backend and title-page integration are implemented on the feature branch. GitHub Actions run `47893497212` passed with 142/142 tests, plus syntax, container-build, Gopeed-image, Compose, and Cloudflare typecheck steps. A green source-level test run does not prove a live torrent has completed successfully.
 
-The system still needs Phase 4 validation against a running Gopeed/PostgreSQL host: real transfer, exact-file output, restart recovery, browser delivery, and byte-range behavior. The hosting service must also provide persistent storage and the network connectivity required by Gopeed.
+Phase 4 source-level hardening now includes dependency-aware readiness checks for PostgreSQL, Gopeed, and persistent storage, safer recovery when Gopeed is temporarily offline, and graceful HTTP/database shutdown. The new readiness and recovery tests are included in download CI. Real transfer, exact-file output, restart recovery on the actual host, Firebase edge verification, browser delivery, byte-range resume, and host qualification still require owner-side runtime testing. See docs/phase-4-runtime-validation.md for the acceptance checklist.
+
+Phase 5 is reserved for a complete visual and interaction overhaul of the title-page download window. It is separate from Phase 4 and has not started.
 
 No pull request has been opened, no merge has happened, and nothing has been deployed.
