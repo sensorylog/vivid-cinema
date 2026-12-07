@@ -93,7 +93,7 @@ async function enforceUserRateLimit(ownerId, action) {
 }
 
 function contentDisposition(name) {
-  const safe = String(name || "Vivid-Cinema-download").replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_").slice(0, 160) || "Vivid-Cinema-download";
+  const safe = String(name || "Vivid-Cinema-download").replace(/[\/:*?"<>|\u0000-\u001f]/g, "_").slice(0, 160) || "Vivid-Cinema-download";
   const ascii = safe.replace(/[^\x20-\x7e]/g, "_").replace(/["\\]/g, "_");
   return "attachment; filename=\"" + ascii + "\"; filename*=UTF-8''" + encodeURIComponent(safe);
 }
@@ -161,8 +161,8 @@ async function handle(req, res) {
   if (req.method === "POST" && url.pathname === "/v2/resolve") rateAction = "resolve";
   if (req.method === "POST" && url.pathname === "/v2/downloads") rateAction = "create";
   if (req.method === "GET" && /^\/v2\/downloads\/[0-9a-f-]{36}$/i.test(url.pathname)) rateAction = "status";
-  if (req.method === "POST" && /^\/v2\/downloads\/[0-9a-f-]{36}\\/cancel$/i.test(url.pathname)) rateAction = "cancel";
-  if (req.method === "POST" && /^\/v2\/downloads\/[0-9a-f-]{36}\\/token$/i.test(url.pathname)) rateAction = "token";
+  if (req.method === "POST" && /^\/v2\/downloads\/[0-9a-f-]{36}\/cancel$/i.test(url.pathname)) rateAction = "cancel";
+  if (req.method === "POST" && /^\/v2\/downloads\/[0-9a-f-]{36}\/token$/i.test(url.pathname)) rateAction = "token";
   if (rateAction) await enforceUserRateLimit(ownerId, rateAction);
   if (req.method === "POST" && url.pathname === "/v2/resolve") {
     const body = await readJson(req);
