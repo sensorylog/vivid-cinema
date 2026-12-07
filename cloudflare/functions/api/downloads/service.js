@@ -95,7 +95,9 @@ export async function onRequest({ request, env }) {
         magnet: String(body.magnet || ""),
         selectedFileIndex: body.selectedFileIndex,
         mediaKind: body.mediaKind,
-        idempotencyKey: String(body.idempotencyKey || "")
+        idempotencyKey: String(body.idempotencyKey || ""),
+        contentId: String(body.contentId || ""),
+        rightsGrant: String(body.rightsGrant || "")
       };
       break;
     case "status":
