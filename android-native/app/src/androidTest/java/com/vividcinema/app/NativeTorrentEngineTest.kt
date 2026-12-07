@@ -298,6 +298,41 @@ class NativeTorrentEngineTest {
     }
 
     @Test(timeout = 15000)
+    fun immediateJobRestoreDoesNotSubmitAnAlreadyPendingMagnetTwice() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val engine = NativeTorrentEngine(context)
+        val contentId = "pending-add-" + UUID.randomUUID().toString()
+        var jobId: String? = null
+        try {
+            jobId = engine.enqueue(
+                NativeTorrentEngine.AuthorizedTransferSource(
+                    profileId = "profile-pending-add",
+                    contentId = contentId,
+                    releaseId = "pending-add-release",
+                    displayTitle = "Pending add fixture",
+                    magnetUri = "magnet:?xt=urn:btih:abcdef0123456789abcdef0123456789abcdef01&dn=PendingAddFixture",
+                    explicitlyAuthorizedForOffline = true,
+                    authorizationGrant = "instrumentation-pending-add-grant",
+                    authorizationExpiresAtEpochMs = System.currentTimeMillis() + 60_000
+                )
+            )
+
+            // Android 14+ starts JobService immediately after enqueue. Its restore
+            // must not enqueue a second magnet before the first AddTorrentAlert arrives.
+            engine.restore()
+            SystemClock.sleep(2_000L)
+            val current = engine.snapshots("profile-pending-add").first { it.id == jobId }
+            assertTrue(
+                "The pending transfer must remain recoverable rather than fail from a duplicate add: ${current.error}",
+                current.status in setOf("queued", "preparing", "verifying", "downloading")
+            )
+        } finally {
+            jobId?.let { engine.delete(it) }
+            engine.close()
+        }
+    }
+
+    @Test(timeout = 15000)
     fun selectingPausedIdenticalReleaseAgainResumesTheExistingTransfer() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val engine = NativeTorrentEngine(context)
