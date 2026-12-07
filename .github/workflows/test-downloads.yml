@@ -84,6 +84,8 @@ jobs:
           node --check services/download-bridge/download-control-plane.test.mjs
           node --check services/download-bridge/control-plane-server.mjs
           node --check services/download-bridge/http-range.mjs
+          node --check services/download-bridge/runtime-readiness.mjs
+          node --check services/download-bridge/runtime-readiness.test.mjs
           node --check cloudflare/functions/api/downloads/service.js
           node --check cloudflare/functions/api/downloads/file.js
           node --check services/download-bridge/cloudflare-service.test.mjs
@@ -139,5 +141,6 @@ jobs:
             services/download-bridge/download-control-plane.test.mjs \
             services/download-bridge/service-identity.test.mjs \
             services/download-bridge/http-range.test.mjs \
+            services/download-bridge/runtime-readiness.test.mjs \
             services/download-bridge/cloudflare-service.test.mjs \
             services/download-bridge/cloudflare-file.test.mjs
