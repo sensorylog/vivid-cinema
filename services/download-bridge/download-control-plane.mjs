@@ -137,6 +137,10 @@ export class DownloadControlPlane {
         throw new DownloadControlPlaneError("The selected item is not a valid single video file.", 400, "invalid-file-selection");
       }
       await mkdir(createdRow.output_dir, { recursive: true, mode: 0o700 });
+      await this.db.query(
+        "UPDATE vivid_download_jobs SET info_hash=$2, file_name=$3, file_relative_path=$4, file_size=$5, updated_at=NOW() WHERE id=$1",
+        [jobId, resolved.hash, selected.name, relative, selected.size]
+      );
       const task = await this.gopeed.createSingleFileTask(resolved, selectedFileIndex, {
         outputDir: createdRow.output_dir
       });
@@ -231,9 +235,34 @@ export class DownloadControlPlane {
   }
 
   async reconcileActiveJobs() {
-    await this.db.query(
-      "UPDATE vivid_download_jobs SET state='failed', error_code='task-create-interrupted', error_message='Service restarted before the transfer task was recorded.', updated_at=NOW() WHERE state='resolving' AND gopeed_task_id IS NULL AND updated_at < NOW() - INTERVAL '2 minutes'"
+    const resolving = await this.db.query(
+      "SELECT * FROM vivid_download_jobs WHERE state='resolving' AND gopeed_task_id IS NULL ORDER BY created_at ASC LIMIT 100"
     );
+    if (resolving.rows.length) {
+      const tasks = await this.gopeed.listTasks().catch(() => []);
+      for (const row of resolving.rows) {
+        const recovered = tasks.find(task =>
+          task?.meta?.opts?.path === row.output_dir &&
+          Array.isArray(task?.meta?.opts?.selectFiles) &&
+          task.meta.opts.selectFiles.length === 1 &&
+          task.meta.opts.selectFiles[0] === row.selected_file_index &&
+          task?.meta?.res?.files?.[row.selected_file_index]?.name === row.file_name &&
+          Number(task?.meta?.res?.files?.[row.selected_file_index]?.size) === Number(row.file_size)
+        );
+        if (recovered?.id) {
+          await this.db.query(
+            "UPDATE vivid_download_jobs SET gopeed_task_id=$2, state=$3, updated_at=NOW() WHERE id=$1",
+            [row.id, recovered.id, statusFor(recovered)]
+          );
+        } else if (new Date(row.updated_at).getTime() < Date.now() - 120_000) {
+          await this.db.query(
+            "UPDATE vivid_download_jobs SET state='failed', error_code='task-create-interrupted', error_message='No matching Gopeed task was found during service recovery.', updated_at=NOW() WHERE id=$1",
+            [row.id]
+          );
+          await rm(row.output_dir, { recursive: true, force: true }).catch(() => {});
+        }
+      }
+    }
     const result = await this.db.query(
       "SELECT * FROM vivid_download_jobs WHERE state = ANY($1::text[]) ORDER BY created_at ASC LIMIT 200",
       [[...ACTIVE_STATES]]
