@@ -110,14 +110,20 @@ internal object NativeTransferCrashGuard {
         return runCatching {
             val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
                 ?: return@runCatching null
-            val latestExit = manager.getHistoricalProcessExitReasons(context.packageName, 0, 10)
-                .firstOrNull { it.processName == context.packageName } ?: return@runCatching null
             val prefs = preferences(context)
             val lastHandled = prefs.getLong(KEY_LAST_HANDLED_EXIT, 0L)
-            if (latestExit.timestamp <= lastHandled) return@runCatching null
-            if (latestExit.reason == ApplicationExitInfo.REASON_CRASH ||
-                latestExit.reason == ApplicationExitInfo.REASON_CRASH_NATIVE ||
-                latestExit.reason == ApplicationExitInfo.REASON_ANR) {
+            // The newest process exit may be a normal close after an earlier crash.
+            // Find the newest unhandled crash/ANR in the retained history instead of
+            // overlooking its native trace because a later exit was non-fatal.
+            val latestExit = manager.getHistoricalProcessExitReasons(context.packageName, 0, 10)
+                .firstOrNull { exit ->
+                    exit.processName == context.packageName &&
+                        exit.timestamp > lastHandled &&
+                        (exit.reason == ApplicationExitInfo.REASON_CRASH ||
+                            exit.reason == ApplicationExitInfo.REASON_CRASH_NATIVE ||
+                            exit.reason == ApplicationExitInfo.REASON_ANR)
+                } ?: return@runCatching null
+            run {
                 val trace = runCatching {
                     latestExit.traceInputStream?.use { input ->
                         val output = ByteArrayOutputStream()
