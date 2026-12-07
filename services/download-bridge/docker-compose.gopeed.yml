@@ -60,6 +60,7 @@ services:
       MAX_EPISODES_PER_DAY: "3"
       MAX_DOWNLOADS_PER_DAY: "4"
       MAX_ACTIVE_DOWNLOADS_PER_USER: "2"
+      MAX_ACTIVE_DOWNLOADS_GLOBAL: "3"
       DOWNLOAD_RETENTION_HOURS: "6"
     volumes:
       - vivid-downloads:/app/Downloads
