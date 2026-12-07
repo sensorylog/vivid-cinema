@@ -27,6 +27,7 @@ export async function onRequest({ request, env }) {
       method: request.method,
       headers,
       redirect: "manual",
+      cache: "no-store",
       signal: request.signal
     });
     const responseHeaders = new Headers();
