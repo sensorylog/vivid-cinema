@@ -39,7 +39,7 @@ export class DownloadControlPlaneError extends Error {
 }
 
 export class DownloadControlPlane {
-  constructor({ db, gopeed, storageRoot, maxMoviePerDay = 1, maxEpisodesPerDay = 3, maxTotalPerDay = 4, maxActivePerUser = 2, retentionHours = 6, maxFileBytes = 50 * 1024 * 1024 * 1024, minFreeDiskBytes = 1024 * 1024 * 1024 }) {
+  constructor({ db, gopeed, storageRoot, maxMoviePerDay = 1, maxEpisodesPerDay = 3, maxTotalPerDay = 4, maxActivePerUser = 2, retentionHours = 6, maxFileBytes = 50 * 1024 * 1024 * 1024, minFreeDiskBytes = 1024 * 1024 * 1024, maxTaskHours = 48 }) {
     if (!db?.query || !gopeed || typeof storageRoot !== "string" || !path.isAbsolute(storageRoot)) {
       throw new Error("Database, Gopeed client, and an absolute persistent storage root are required.");
     }
@@ -53,6 +53,7 @@ export class DownloadControlPlane {
     this.retentionHours = Math.max(1, Math.min(24, Number(retentionHours) || 6));
     this.maxFileBytes = Math.max(1, Number(maxFileBytes) || 50 * 1024 * 1024 * 1024);
     this.minFreeDiskBytes = Math.max(0, Number(minFreeDiskBytes) || 1024 * 1024 * 1024);
+    this.maxTaskHours = Math.max(1, Math.min(72, Number(maxTaskHours) || 48));
   }
 
   async initialize() {
@@ -344,8 +345,8 @@ export class DownloadControlPlane {
       const file = await this.#verifiedFile(row);
       if (file) {
         const ready = await this.db.query(
-          "UPDATE vivid_download_jobs SET state='ready', downloaded_bytes=$2, download_speed=0, error_code=NULL, error_message=NULL, updated_at=NOW() WHERE id=$1 RETURNING *",
-          [row.id, file.size]
+          "UPDATE vivid_download_jobs SET state='ready', downloaded_bytes=$2, download_speed=0, error_code=NULL, error_message=NULL, expires_at=NOW() + ($3::int * INTERVAL '1 hour'), updated_at=NOW() WHERE id=$1 RETURNING *",
+          [row.id, file.size, this.retentionHours]
         );
         return ready.rows[0];
       }
