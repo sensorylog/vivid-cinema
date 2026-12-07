@@ -48,7 +48,9 @@ async function verifiedFirebaseUser(request, env) {
   }).catch(() => null);
   if (!response?.ok) return null;
   const payload = await response.json().catch(() => null);
-  const userId = payload?.users?.[0]?.localId;
+  const user = payload?.users?.[0];
+  const userId = user?.localId;
+  if (user?.disabled === true) return null;
   return typeof userId === "string" && userId.length > 0 && userId.length <= 160 ? userId : null;
 }
 
