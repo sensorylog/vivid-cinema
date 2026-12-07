@@ -63,7 +63,7 @@ Gopeed's API is private and its credentials never reach the browser. CT-SaaS is 
 
 ## Current status
 
-The backend and title-page integration are implemented on the feature branch. Automated CI is being run against the integration. A green source-level test run does not prove a live torrent has completed successfully.
+The backend and title-page integration are implemented on the feature branch. GitHub Actions run `47893497212` passed with 142/142 tests, plus syntax, container-build, Gopeed-image, Compose, and Cloudflare typecheck steps. A green source-level test run does not prove a live torrent has completed successfully.
 
 The system still needs Phase 4 validation against a running Gopeed/PostgreSQL host: real transfer, exact-file output, restart recovery, browser delivery, and byte-range behavior. The hosting service must also provide persistent storage and the network connectivity required by Gopeed.
 
