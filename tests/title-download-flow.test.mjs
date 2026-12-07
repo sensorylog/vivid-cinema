@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-test("title download picker stays on the title page and reuses the native Windows engine", async () => {
+test("title download picker stays on the title page and sends browser torrents through the Gopeed backend", async () => {
   const script = await readFile(new URL("../scripts/title.js", import.meta.url), "utf8");
   const main = await readFile(new URL("../desktop/main.cjs", import.meta.url), "utf8");
   const mediaProtocol = await readFile(new URL("../desktop/media-protocol.cjs", import.meta.url), "utf8");
@@ -17,9 +17,9 @@ test("title download picker stays on the title page and reuses the native Window
   assert.match(script, /browser-webtorrent-provider/);
   assert.match(script, /Finding available versions/);
   assert.doesNotMatch(script, /reported seeds|reported peers|Waiting for WebRTC peers|browser-compatible peers|standard BitTorrent peers|WebRTC peers|search multiple torrent sources/);
-  assert.match(script, /Choose a version to download/);
-  assert.match(script, /best available way to download/);
-  assert.match(script, /sent to Downloads/);
+  assert.match(script, /Ready when you are/);
+  assert.match(script, /We’ll handle the rest/);
+  assert.match(script, /browser download has started/);
   assert.match(script, /currentDetails\?\.external_ids\?\.imdb_id/);
   assert.match(browserProvider, /webtorrent@3\.0\.21/);
   assert.match(browserProvider, /fsa-chunk-store@1\.3\.0/);
@@ -82,7 +82,10 @@ test("title download picker stays on the title page and reuses the native Window
   assert.match(script, /title-download-modal/);
   assert.match(script, /buildTitleDownloadQuery/);
   assert.match(script, /window\.vividDownloads\.search/);
-  assert.match(script, /window\.vividDownloads\.start/);
+  assert.match(script, /vividDownloadRequest\("create"/);
+  assert.match(script, /vividDownloadRequest\("status"/);
+  assert.match(script, /vividDownloadRequest\("token"/);
+  assert.match(script, /selectSingleVideoFile/);
   assert.doesNotMatch(script, /window\.location\.assign\("my-downloads\.html"\)/);
   assert.match(preload, /exposeInMainWorld\("vividDownloads"/);
   assert.match(preload, /mediaUrl:.*fileIndex/);
@@ -148,9 +151,38 @@ test("title download picker stays on the title page and reuses the native Window
 });
 
 
-test("direct-download result cards preserve the original source and rights link", async () => {
+test("curated direct-download entries still use Vivid browser delivery", async () => {
   const source = await readFile(new URL("../scripts/title.js", import.meta.url), "utf8");
-  assert.match(source, /sourceLink\.href\s*=\s*release\.sourcePage/);
-  assert.match(source, /sourceLink\.textContent\s*=\s*"View source and rights"/);
-  assert.match(source, /sourceLink\.rel\s*=\s*"noopener noreferrer"/);
+  assert.match(source, /directUrl\.searchParams\.set\("url", release\.downloadUrl\)/);
+  assert.match(source, /directUrl\.searchParams\.set\("filename"/);
+});
+
+
+test("Phase 5 title download window uses the cinematic Liquid Glass surface", async () => {
+  const script = await readFile(new URL("../scripts/title.js", import.meta.url), "utf8");
+  const page = await readFile(new URL("../title.html", import.meta.url), "utf8");
+  const styles = await readFile(new URL("../styles/vivid-title-download-premium.css", import.meta.url), "utf8");
+  assert.match(page, /vivid-title-download-premium\.css/);
+  assert.match(script, /vivid-download-hero/);
+  assert.match(script, /vivid-download-release-meta/);
+  assert.match(script, /vivid-download-results-head/);
+  assert.match(script, /vivid-download-release-action/);
+  assert.match(script, /Sort download releases/);
+  assert.match(script, /qualityScore/);
+  assert.match(script, /dataset\.sizeBytes/);
+  assert.match(script, /event.key === "Escape"/);
+  assert.match(script, /event.key !== "Tab"/);
+  assert.match(script, /titleDownloadReturnFocus/);
+  assert.match(styles, /backdrop-filter:blur\(44px\) saturate\(190%\)/);
+  assert.match(styles, /env\(safe-area-inset-top/);
+  assert.match(styles, /max-width:560px/);
+  assert.match(styles, /prefers-reduced-motion:reduce/);
+  assert.match(styles, /prefers-reduced-transparency:reduce/);
+  assert.match(styles, /data-vivid-theme="light"/);
+  assert.match(styles, /focus-visible/);
+  assert.match(script, /bi-check2/);
+  assert.match(script, /Try download again/);
+  assert.match(script, /aria-valuetext/);
+  assert.match(script, /aria-live", "polite"/);
+  assert.match(script, /Download cancelled — try again/);
 });

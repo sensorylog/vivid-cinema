@@ -3,9 +3,14 @@
   "private": true,
   "type": "module",
   "version": "1.0.0",
-  "scripts": { "start": "node server.mjs" },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test *.test.mjs",
+    "start:control-plane": "node control-plane-server.mjs"
+  },
   "dependencies": {
     "archiver": "7.0.1",
-    "webtorrent": "3.0.21"
+    "webtorrent": "3.0.21",
+    "pg": "8.16.3"
   }
 }

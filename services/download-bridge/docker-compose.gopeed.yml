@@ -1,0 +1,92 @@
+services:
+  database:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: vivid_downloads
+      POSTGRES_USER: vivid_downloads
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the deployment environment}
+    volumes:
+      - vivid-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vivid_downloads -d vivid_downloads"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  volume-permissions:
+    image: alpine:3.23
+    user: "0:0"
+    restart: "no"
+    command:
+      - sh
+      - -c
+      - mkdir -p /downloads/vivid /storage && chown 1000:1000 /downloads /downloads/vivid /storage
+    volumes:
+      - vivid-downloads:/downloads
+      - vivid-gopeed-storage:/storage
+
+  gopeed:
+    image: liwei2633/gopeed:v2.0.0@sha256:f56c1943709b0e7219f5a802cbce0ae23fdddc601c4864f86aa54d9038af1f22
+    user: "1000:1000"
+    entrypoint: ["/app/gopeed"]
+    restart: unless-stopped
+    environment:
+      GOPEED_ADDRESS: "0.0.0.0"
+      GOPEED_PORT: "9999"
+      GOPEED_CONFIG: /app/storage/config.json
+      GOPEED_USERNAME: ${GOPEED_USERNAME:?Set GOPEED_USERNAME}
+      GOPEED_PASSWORD: ${GOPEED_PASSWORD:?Set GOPEED_PASSWORD}
+      GOPEED_APITOKEN: ${GOPEED_API_TOKEN:?Set GOPEED_API_TOKEN}
+      GOPEED_STORAGEDIR: /app/storage
+      GOPEED_WHITEDOWNLOADDIRS: /app/Downloads/vivid
+      GOPEED_DOWNLOADCONFIG: '{"maxRunning":3}'
+    volumes:
+      - vivid-gopeed-storage:/app/storage
+      - vivid-downloads:/app/Downloads
+    depends_on:
+      volume-permissions:
+        condition: service_completed_successfully
+    expose:
+      - "9999"
+
+  control-plane:
+    build:
+      context: .
+      dockerfile: Dockerfile.control-plane
+    restart: unless-stopped
+    environment:
+      PORT: "8788"
+      DATABASE_URL: postgres://vivid_downloads:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@database:5432/vivid_downloads
+      GOPEED_API_URL: http://gopeed:9999
+      GOPEED_API_TOKEN: ${GOPEED_API_TOKEN:?Set GOPEED_API_TOKEN}
+      VIVID_DOWNLOAD_IDENTITY_SECRET: ${VIVID_DOWNLOAD_IDENTITY_SECRET:?Set VIVID_DOWNLOAD_IDENTITY_SECRET}
+      DOWNLOAD_STORAGE_ROOT: /app/Downloads/vivid
+      MAX_MOVIES_PER_DAY: "1"
+      MAX_EPISODES_PER_DAY: "3"
+      MAX_DOWNLOADS_PER_DAY: "4"
+      MAX_ACTIVE_DOWNLOADS_PER_USER: "2"
+      MAX_ACTIVE_DOWNLOADS_GLOBAL: "3"
+      DOWNLOAD_RETENTION_HOURS: "6"
+      MAX_TASK_HOURS: "48"
+    volumes:
+      - vivid-downloads:/app/Downloads
+    depends_on:
+      database:
+        condition: service_healthy
+      volume-permissions:
+        condition: service_completed_successfully
+      gopeed:
+        condition: service_started
+    expose:
+      - "8788"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8788/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  vivid-postgres:
+  vivid-gopeed-storage:
+  vivid-downloads:
