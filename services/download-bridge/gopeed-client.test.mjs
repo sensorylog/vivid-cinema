@@ -107,3 +107,26 @@ test("rejects an output path that attempts traversal", async () => {
     error instanceof GopeedApiError && error.code === "invalid-output-directory");
   assert.equal(calls.filter(url => url.endsWith("/api/v1/tasks")).length, 0);
 });
+
+test("strips untrusted magnet trackers and external source URLs", async () => {
+  let submittedUrl = "";
+  const fetchImpl = async (url, init) => {
+    if (String(url).endsWith("/api/v1/resolve")) {
+      submittedUrl = JSON.parse(init.body).req.url;
+      return response({ id: "resolved-safe", res: { files: [{ name: "movie.mkv", path: "Movie/movie.mkv", size: 100 }] } });
+    }
+    throw new Error("Unexpected URL " + url);
+  };
+  const client = new GopeedClient({ baseUrl: "http://gopeed:9999", token: "token", fetchImpl });
+  await client.resolveMagnet(
+    "magnet:?xt=urn:btih:" + "e".repeat(40) +
+    "&dn=../unsafe%3Aname" +
+    "&tr=" + encodeURIComponent("udp://127.0.0.1:9999/announce") +
+    "&tr=" + encodeURIComponent("udp://tracker.opentrackr.org:1337/announce") +
+    "&xs=" + encodeURIComponent("http://169.254.169.254/latest/meta-data/")
+  );
+  assert.ok(!submittedUrl.includes("127.0.0.1"));
+  assert.ok(!submittedUrl.includes("169.254.169.254"));
+  assert.ok(submittedUrl.includes(encodeURIComponent("udp://tracker.opentrackr.org:1337/announce")));
+  assert.ok(!submittedUrl.includes(".."));
+});
