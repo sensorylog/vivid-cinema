@@ -354,7 +354,7 @@ export class DownloadControlPlane {
     const relative = safeRelativePath(row.file_relative_path);
     if (!relative) return null;
     const root = await realpath(row.output_dir).catch(() => null);
-    if (!root) return null;
+    if (!root || !root.startsWith(this.storageRoot + path.sep)) return null;
     const candidate = path.resolve(root, relative);
     if (!candidate.startsWith(root + path.sep)) return null;
     const actual = await realpath(candidate).catch(() => null);
