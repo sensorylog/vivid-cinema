@@ -149,3 +149,7 @@ html[data-vivid-theme="light"] .vivid-download-sort>span,html[data-vivid-theme="
 html[data-vivid-theme="light"] .vivid-download-sort-select{color:#302640;background:rgba(255,255,255,.72);border-color:rgba(50,38,72,.16)}
 html[data-vivid-theme="light"] .vivid-download-sort-select option{background:#fff;color:#171321}
 @media(max-width:390px){.vivid-download-results-head{flex-wrap:wrap}.vivid-download-sort-select{max-width:138px}}
+
+.vivid-download-release-action .bi-arrow-repeat{animation:vivid-download-spin .9s linear infinite}
+.vivid-download-release-action .bi-check2{color:#9cf5cb}
+.vivid-download-release-action:focus-visible,.vivid-download-close:focus-visible,.vivid-download-search-button:focus-visible{outline:2px solid rgba(220,177,255,.95);outline-offset:3px}
