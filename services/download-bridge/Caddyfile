@@ -11,5 +11,5 @@
         reverse_proxy control-plane:8788
     }
 
-    respond 404
+    respond "Not found" 404
 }
