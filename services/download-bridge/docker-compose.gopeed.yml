@@ -23,6 +23,7 @@ services:
       PUID: "1000"
       PGID: "1000"
       UMASK: "022"
+      GOPEED_DOWNLOADCONFIG: '{"maxRunning":3}'
     command:
       - --address
       - 0.0.0.0
