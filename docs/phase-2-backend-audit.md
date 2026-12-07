@@ -90,7 +90,9 @@ A current no-card VPS candidate advertises only 0.5 vCPU, 512 MB RAM, 1 GB swap,
 - [x] Add HTTPS file delivery with HEAD, Content-Length, Content-Disposition, single byte ranges, 206 and 416 behavior.
 - [x] Add focused Gopeed client, identity assertion, and byte-range tests to the repository CI workflow.
 - [ ] Directly integrate or formally replace the CT-SaaS active Go engine. The Vivid control plane currently adapts CT-SaaS service patterns; it does not vendor or run the upstream CT-SaaS backend.
-- [ ] Execute the repository CI workflow and confirm a green run. The GitHub workflow-run lookup did not return a run for the latest commits, so tests are not reported as passed.
+- [x] Execute the repository CI workflow: run `47888717876` completed successfully on commit `fbcbf8e6789e886b62072a5e9c9e1f21aff6bc97`; syntax checks, both Docker builds, pinned Gopeed image pull/CLI check, Compose validation, Cloudflare typecheck, and all 139 regression tests passed.
+- [ ] Rerun CI against the later rights-source normalization, edge grant-forwarding test, and unsigned-request rejection test commits; no workflow run was returned for the latest branch commits at the time of this audit.
+- [ ] Implement a trusted rights-grant issuer and approve at least one source that Vivid is authorized to download and store; the allowlist intentionally defaults to empty.
 - [ ] Run a live Gopeed v2.0.0 integration and an actual authorized single-file torrent test.
 - [ ] Verify PostgreSQL migrations, task recovery, shared-volume output paths, and delivery range behavior against running containers.
 - [ ] Qualify a persistent no-card host that permits the required lawful workload.
