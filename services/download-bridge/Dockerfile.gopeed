@@ -26,4 +26,5 @@ VOLUME ["/app/storage", "/app/Downloads"]
 ENV HOME=/app
 EXPOSE 9999
 USER 1000:1000
+ENTRYPOINT ["./gopeed"]
 CMD ["--address", "0.0.0.0", "--port", "9999", "--config", "/app/storage/config.json", "--storage-dir", "/app/storage", "--white-download-dirs", "/app/Downloads/vivid"]
