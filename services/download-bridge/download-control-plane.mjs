@@ -89,6 +89,10 @@ export class DownloadControlPlane {
       throw new DownloadControlPlaneError("Choose exactly one valid file.", 400, "invalid-file-selection");
     }
     const idem = String(idempotencyKey || "");
+    const normalizedContentId = String(contentId || "").trim();
+    if (!normalizedContentId || normalizedContentId.length > 128) {
+      throw new DownloadControlPlaneError("A valid Vivid content ID is required.", 400, "invalid-content-id");
+    }
     if (!/^[A-Za-z0-9_-]{8,128}$/.test(idem)) {
       throw new DownloadControlPlaneError("A valid idempotency key is required.", 400, "invalid-idempotency-key");
     }
@@ -172,6 +176,18 @@ export class DownloadControlPlane {
       if (!selected || !relative || !VIDEO_EXTENSION.test(selected.name) ||
           !Number.isSafeInteger(selected.size) || selected.size <= 0 || selected.size > this.maxFileBytes) {
         throw new DownloadControlPlaneError("The selected item is not a valid single video file.", 400, "invalid-file-selection");
+      }
+      const rightsClaims = verifyDownloadRightsGrant(rightsGrant, {
+        ownerId,
+        contentId: normalizedContentId,
+        mediaKind,
+        infoHash: resolved.hash,
+        fileIndex: selectedFileIndex,
+        secret: this.rightsSecret,
+        allowedSourceIds: this.allowedSourceIds
+      });
+      if (!rightsClaims) {
+        throw new DownloadControlPlaneError("A valid server-issued authorization for this exact title, source, torrent and file is required.", 403, "download-rights-not-authorized");
       }
       const reservationClient = await this.db.connect();
       try {
