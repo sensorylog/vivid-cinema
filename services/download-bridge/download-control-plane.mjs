@@ -52,7 +52,8 @@ export class DownloadControlPlane {
     this.maxActivePerUser = Math.max(1, Number(maxActivePerUser) || 2);
     this.retentionHours = Math.max(1, Math.min(24, Number(retentionHours) || 6));
     this.maxFileBytes = Math.max(1, Number(maxFileBytes) || 50 * 1024 * 1024 * 1024);
-    this.minFreeDiskBytes = Math.max(0, Number(minFreeDiskBytes) || 1024 * 1024 * 1024);
+    const minimumFree = Number(minFreeDiskBytes);
+    this.minFreeDiskBytes = Number.isFinite(minimumFree) ? Math.max(0, minimumFree) : 1024 * 1024 * 1024;
     this.maxTaskHours = Math.max(1, Math.min(72, Number(maxTaskHours) || 48));
   }
 
