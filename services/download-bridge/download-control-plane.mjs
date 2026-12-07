@@ -39,7 +39,7 @@ export class DownloadControlPlaneError extends Error {
 }
 
 export class DownloadControlPlane {
-  constructor({ db, gopeed, storageRoot, maxMoviePerDay = 1, maxEpisodesPerDay = 3, maxTotalPerDay = 4, maxActivePerUser = 2, retentionHours = 6, maxFileBytes = 50 * 1024 * 1024 * 1024, minFreeDiskBytes = 1024 * 1024 * 1024, maxTaskHours = 48 }) {
+  constructor({ db, gopeed, storageRoot, maxMoviePerDay = 1, maxEpisodesPerDay = 3, maxTotalPerDay = 4, maxActivePerUser = 2, maxActiveGlobal = 3, retentionHours = 6, maxFileBytes = 50 * 1024 * 1024 * 1024, minFreeDiskBytes = 1024 * 1024 * 1024, maxTaskHours = 48 }) {
     if (!db?.query || !gopeed || typeof storageRoot !== "string" || !path.isAbsolute(storageRoot)) {
       throw new Error("Database, Gopeed client, and an absolute persistent storage root are required.");
     }
@@ -50,6 +50,7 @@ export class DownloadControlPlane {
     this.maxEpisodesPerDay = Math.max(0, Number(maxEpisodesPerDay) || 3);
     this.maxTotalPerDay = Math.max(1, Number(maxTotalPerDay) || 4);
     this.maxActivePerUser = Math.max(1, Number(maxActivePerUser) || 2);
+    this.maxActiveGlobal = Math.max(1, Number(maxActiveGlobal) || 3);
     this.retentionHours = Math.max(1, Math.min(24, Number(retentionHours) || 6));
     this.maxFileBytes = Math.max(1, Number(maxFileBytes) || 50 * 1024 * 1024 * 1024);
     const minimumFree = Number(minFreeDiskBytes);
@@ -97,6 +98,7 @@ export class DownloadControlPlane {
     let createdRow;
     try {
       await client.query("BEGIN");
+      await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", ["vivid-download-storage"]);
       await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [ownerId]);
       const existing = await client.query(
         "SELECT * FROM vivid_download_jobs WHERE owner_id = $1 AND idempotency_key = $2 FOR UPDATE",
@@ -119,6 +121,12 @@ export class DownloadControlPlane {
       );
       if (activeCount.rows[0].count >= this.maxActivePerUser) {
         throw new DownloadControlPlaneError("You already have the maximum number of active downloads.", 429, "active-download-limit");
+      }
+      const globalActiveCount = await client.query(
+        "SELECT COUNT(*)::int AS count FROM vivid_download_jobs WHERE state IN ('resolving','queued','downloading','verifying')"
+      );
+      if (globalActiveCount.rows[0].count >= this.maxActiveGlobal) {
+        throw new DownloadControlPlaneError("The download service is at capacity. Try again shortly.", 429, "global-download-limit");
       }
       const quota = mediaKind === "movie" ? this.maxMoviePerDay : this.maxEpisodesPerDay;
       const count = await client.query(
@@ -159,17 +167,33 @@ export class DownloadControlPlane {
           !Number.isSafeInteger(selected.size) || selected.size <= 0 || selected.size > this.maxFileBytes) {
         throw new DownloadControlPlaneError("The selected item is not a valid single video file.", 400, "invalid-file-selection");
       }
-      const disk = await statfs(this.storageRoot, { bigint: true });
-      const freeBytes = disk.bavail * disk.bsize;
-      const requiredBytes = BigInt(selected.size) + BigInt(this.minFreeDiskBytes);
-      if (freeBytes < requiredBytes) {
-        throw new DownloadControlPlaneError("The download service does not have enough free storage for this file.", 507, "insufficient-storage");
+      const reservationClient = await this.db.connect();
+      try {
+        await reservationClient.query("BEGIN");
+        await reservationClient.query("SELECT pg_advisory_xact_lock(hashtext($1))", ["vivid-download-storage"]);
+        const reserved = await reservationClient.query(
+          "SELECT COALESCE(SUM(file_size),0)::text AS bytes FROM vivid_download_jobs WHERE id <> $1 AND (state IN ('resolving','queued','downloading','verifying') OR (state='failed' AND gopeed_task_id IS NOT NULL))",
+          [jobId]
+        );
+        const disk = await statfs(this.storageRoot, { bigint: true });
+        const freeBytes = disk.bavail * disk.bsize;
+        const reservedBytes = BigInt(reserved.rows[0]?.bytes || "0");
+        const requiredBytes = reservedBytes + BigInt(selected.size) + BigInt(this.minFreeDiskBytes);
+        if (freeBytes < requiredBytes) {
+          throw new DownloadControlPlaneError("The download service does not have enough free storage for this file.", 507, "insufficient-storage");
+        }
+        await reservationClient.query(
+          "UPDATE vivid_download_jobs SET info_hash=$2, file_name=$3, file_relative_path=$4, file_size=$5, updated_at=NOW() WHERE id=$1",
+          [jobId, resolved.hash, selected.name, relative, selected.size]
+        );
+        await reservationClient.query("COMMIT");
+      } catch (error) {
+        await reservationClient.query("ROLLBACK").catch(() => {});
+        throw error;
+      } finally {
+        reservationClient.release();
       }
       await mkdir(createdRow.output_dir, { recursive: true, mode: 0o700 });
-      await this.db.query(
-        "UPDATE vivid_download_jobs SET info_hash=$2, file_name=$3, file_relative_path=$4, file_size=$5, updated_at=NOW() WHERE id=$1",
-        [jobId, resolved.hash, selected.name, relative, selected.size]
-      );
       const task = await this.gopeed.createSingleFileTask(resolved, selectedFileIndex, {
         outputDir: createdRow.output_dir
       });
