@@ -39,7 +39,9 @@ const control = new DownloadControlPlane({
   maxActivePerUser: process.env.MAX_ACTIVE_DOWNLOADS_PER_USER || 2,
   maxActiveGlobal: process.env.MAX_ACTIVE_DOWNLOADS_GLOBAL || 3,
   retentionHours: process.env.DOWNLOAD_RETENTION_HOURS || 6,
-  maxTaskHours: process.env.MAX_TASK_HOURS || 48
+  maxTaskHours: process.env.MAX_TASK_HOURS || 48,
+  maxFileBytes: process.env.MAX_FILE_BYTES || 50 * 1024 * 1024 * 1024,
+  minFreeDiskBytes: process.env.MIN_FREE_DISK_BYTES || 1024 * 1024 * 1024
 });
 
 function json(res, status, body, headers = {}) {
