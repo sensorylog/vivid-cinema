@@ -116,3 +116,51 @@ test("rejects disabled Firebase accounts", async () => {
     globalThis.fetch = originalFetch;
   }
 });
+
+test("forwards content ID and signed rights grant only after Firebase verification", async () => {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url: String(url), init });
+    if (String(url).includes("identitytoolkit.googleapis.com")) {
+      return new Response(JSON.stringify({ users: [{ localId: "firebase-user-99" }] }), { status: 200 });
+    }
+    return new Response(JSON.stringify({ id: "job-1", state: "queued" }), { status: 202 });
+  };
+  try {
+    const request = new Request("https://vivid.example/api/downloads/service", {
+      method: "POST",
+      headers: {
+        Origin: "https://vivid.example",
+        Authorization: "Bearer firebase-id-token",
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        action: "create",
+        magnet: "magnet:?xt=urn:btih:" + "d".repeat(40),
+        selectedFileIndex: 2,
+        mediaKind: "episode",
+        idempotencyKey: "episode-job-99",
+        contentId: "series-42-episode-3",
+        rightsGrant: "server-signed-grant"
+      })
+    });
+    const response = await onRequest({
+      request,
+      env: {
+        FIREBASE_WEB_API_KEY: "firebase-web-key",
+        VIVID_DOWNLOAD_CONTROL_URL: "https://private-download.example",
+        VIVID_DOWNLOAD_IDENTITY_SECRET: secret
+      }
+    });
+    assert.equal(response.status, 202);
+    assert.equal(calls.length, 2);
+    const payload = JSON.parse(calls[1].init.body);
+    assert.equal(payload.contentId, "series-42-episode-3");
+    assert.equal(payload.rightsGrant, "server-signed-grant");
+    assert.equal(payload.selectedFileIndex, 2);
+    assert.equal(payload.mediaKind, "episode");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
