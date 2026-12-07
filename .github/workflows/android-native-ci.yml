@@ -171,7 +171,7 @@ jobs:
 
   android-16-and-minimum-sdk-emulators:
     name: Android ${{ matrix.api-level }} emulator instrumentation
-    if: github.event_name == 'pull_request' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[android16]')) || (github.event_name == 'workflow_dispatch' && inputs.run_device_tests)
+    if: github.event_name == 'pull_request' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[android16]')) || (github.event_name == 'workflow_dispatch' && (inputs.run_device_tests || inputs.build_test_apk))
     needs: debug-build
     # Pin to the stable 22.04 runner image; the previous 24.04 label was
     # provisioned as Ubuntu 26.04 and Android emulators never registered with adb.
