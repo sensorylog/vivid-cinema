@@ -114,7 +114,9 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
     private val appContext = context.applicationContext
     private val root = File(appContext.filesDir, "native-transfers").apply { mkdirs() }.canonicalFile
     private val indexFile = File(root, "transfers.json")
-    private val session = SessionManager()
+    // Construct the JNI-backed session only when a background transfer operation
+    // first starts it; repository creation happens on the Activity main thread.
+    private val session by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { SessionManager() }
     private val lock = Any()
     private val records = linkedMapOf<String, TransferRecord>()
     @Volatile private var started = false
