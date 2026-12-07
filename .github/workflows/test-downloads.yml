@@ -79,12 +79,20 @@ jobs:
           node --check services/download-bridge/control-plane-server.mjs
           node --check cloudflare/functions/api/downloads/service.js
           node --check cloudflare/functions/api/downloads/file.js
+          node --check services/download-bridge/service-identity.mjs
+          node --check services/download-bridge/download-control-plane.mjs
+          node --check services/download-bridge/control-plane-server.mjs
+          node --check cloudflare/functions/api/downloads/service.js
+          node --check cloudflare/functions/api/downloads/file.js
           node --check scripts/my-downloads.js
           node --check scripts/title.js
           node --check functions/index.js
 
       - name: Build hybrid torrent bridge container
         run: docker build --tag vivid-download-bridge:ci services/download-bridge
+
+      - name: Build persistent download control-plane container
+        run: docker build --file services/download-bridge/Dockerfile.control-plane --tag vivid-download-control-plane:ci services/download-bridge
 
       - name: Build persistent download control-plane container
         run: docker build --file services/download-bridge/Dockerfile.control-plane --tag vivid-download-control-plane:ci services/download-bridge
@@ -112,4 +120,5 @@ jobs:
             tests/download-browser-hls-adapter.test.mjs \
             tests/cloudflare-pages-config.test.mjs \
             services/download-bridge/gopeed-client.test.mjs \
+            services/download-bridge/service-identity.test.mjs \
             services/download-bridge/service-identity.test.mjs
