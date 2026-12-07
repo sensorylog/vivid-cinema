@@ -644,11 +644,29 @@ async function runTitleDownloadSearch(mode, season = null, episode = null) {
     releases.forEach(release => {
       const card = document.createElement("article");
       card.className = "vivid-download-release";
+      const copy = document.createElement("div");
+      copy.className = "vivid-download-release-copy";
       const heading = document.createElement("strong");
-      heading.textContent = mode === "episode"
+      heading.textContent = String(release.title || (mode === "episode"
         ? String(mediaInfo.title || "Series") + " · S" + String(season).padStart(2, "0") + "E" + String(episode).padStart(2, "0")
-        : String(mediaInfo.title || "Movie");
-      const meta = document.createElement("p");
+        : String(mediaInfo.title || "Movie")));
+      const meta = document.createElement("div");
+      meta.className = "vivid-download-release-meta";
+      const quality = release.quality || parseReleaseQuality(release.title);
+      const size = release.size || (release.sizeBytes ? formatDownloadBytes(release.sizeBytes) : "");
+      const format = String(release.filename || release.title || "").match(/\\.([a-z0-9]{2,5})(?:$|[?#])/i)?.[1]?.toUpperCase() || "";
+      const addChip = (label, kind) => {
+        if (!label) return;
+        const chip = document.createElement("span");
+        chip.className = "vivid-download-chip" + (kind ? " vivid-download-chip--" + kind : "");
+        chip.textContent = label;
+        meta.appendChild(chip);
+      };
+      addChip(quality, "quality");
+      addChip(size, "size");
+      addChip(format, "format");
+      if (isDirectDownload(release)) addChip("DIRECT", "direct");
+      copy.append(heading, meta);
       const progress = document.createElement("progress");
       progress.className = "vivid-download-progress";
       progress.max = 100;
@@ -657,22 +675,17 @@ async function runTitleDownloadSearch(mode, season = null, episode = null) {
       const progressText = document.createElement("span");
       progressText.className = "vivid-download-progress-text";
       progressText.hidden = true;
-      const quality = release.quality || parseReleaseQuality(release.title);
-      meta.textContent = [
-        quality,
-        release.size || (release.sizeBytes ? formatDownloadBytes(release.sizeBytes) : ""),
-        release.provider || ""
-      ].filter(Boolean).join(" · ");
-      card.append(heading, meta, progress, progressText);
       const button = document.createElement("button");
       button.type = "button";
-      button.className = "vivid-button vivid-button--primary";
-      button.textContent = "Download";
+      button.className = "vivid-download-release-action";
+      button.setAttribute("aria-label", "Download " + String(quality || "selected release"));
+      button.innerHTML = '<i class="bi bi-download" aria-hidden="true"></i>';
       const cancel = document.createElement("button");
       cancel.type = "button";
-      cancel.className = "vivid-button vivid-button--ghost";
-      cancel.textContent = "Cancel";
+      cancel.className = "vivid-download-release-cancel";
+      cancel.textContent = "Cancel download";
       cancel.hidden = true;
+      card.append(copy, button, progress, progressText);
       button.addEventListener("click", async () => {
         button.disabled = true;
         button.textContent = "Preparing…";
@@ -766,13 +779,18 @@ function openTitleDownload() {
     .filter(item => Number.isInteger(Number(item.season_number)) && Number(item.season_number) >= 0 && Number(item.episode_count) > 0)
     .sort((a,b) => Number(a.season_number) === 0 ? 1 : Number(b.season_number) === 0 ? -1 : Number(a.season_number) - Number(b.season_number));
   const seasonOptions = seasons.map(item => '<option value="' + Number(item.season_number) + '">' + escapeHtml(item.name || ("Season " + item.season_number)) + '</option>').join("");
+  const backdrop = media.backdrop_path ? getImageUrl(media.backdrop_path, "w1280") : "";
+  const downloadHeading = media.media_type === "tv" ? "Find episode downloads" : "Find your download";
   modal.innerHTML = '<section class="vivid-title-download-dialog" role="dialog" aria-modal="true" aria-labelledby="title-download-heading">' +
-    '<header><div><span>VIVID OFFLINE</span><h2 id="title-download-heading">Download ' + escapeHtml(media.title) + '</h2></div><button type="button" id="title-download-close" aria-label="Close download"><i class="bi bi-x-lg"></i></button></header>' +
+    '<div class="vivid-download-hero">' + (backdrop ? '<img class="vivid-download-hero-art" src="' + escapeHtml(backdrop) + '" alt="" fetchpriority="high">' : '') +
+    '<div class="vivid-download-hero-copy"><span class="vivid-download-eyebrow">VIVID DOWNLOADS</span><h2 id="title-download-heading">' + escapeHtml(media.title) + '</h2><p>Choose your quality. We’ll handle the rest.</p></div></div>' +
+    '<button type="button" class="vivid-download-close" id="title-download-close" aria-label="Close download"><i class="bi bi-x-lg"></i></button>' +
+    '<div class="vivid-download-body"><div class="vivid-download-discovery">' +
     (media.media_type === "tv"
-      ? '<div class="vivid-title-download-controls"><label>Season<select id="title-download-season">' + seasonOptions + '</select></label><label>Episode<select id="title-download-episode"><option value="">Loading episodes…</option></select></label></div><div class="vivid-title-download-actions"><button class="vivid-button vivid-button--primary" type="button" id="title-download-episode-search">Find episode downloads</button></div>'
-      : '<p class="vivid-title-download-description">Search for this movie, then choose an available release and quality.</p><button class="vivid-button vivid-button--primary" type="button" id="title-download-movie-search">Search movie releases</button>') +
-    '<p id="title-download-status" class="vivid-title-download-status" role="status">Choose a version to download.</p><div id="title-download-results" class="vivid-title-download-results"></div>' +
-    '<p class="vivid-title-download-note">Vivid automatically chooses the best available way to download your selection.</p></section>';
+      ? '<div class="vivid-title-download-controls"><label>Season<select id="title-download-season">' + seasonOptions + '</select></label><label>Episode<select id="title-download-episode"><option value="">Loading episodes…</option></select></label></div><div class="vivid-title-download-actions"><button class="vivid-download-search-button" type="button" id="title-download-episode-search"><i class="bi bi-search" aria-hidden="true"></i> Find episode downloads</button></div>'
+      : '<p class="vivid-download-intro">Search across available releases and compare quality, file size and format before downloading.</p><div class="vivid-title-download-actions"><button class="vivid-download-search-button" type="button" id="title-download-movie-search"><i class="bi bi-search" aria-hidden="true"></i> Find download links</button></div>') +
+    '</div><p id="title-download-status" class="vivid-title-download-status" role="status" aria-live="polite">Ready when you are.</p><div id="title-download-results" class="vivid-title-download-results"></div>' +
+    '<p class="vivid-title-download-note">One movie or one episode per download · Saved through your browser’s normal download flow.</p></div></section>';
   document.body.appendChild(modal);
   document.body.classList.add("vivid-modal-open");
   if (window.vividDownloads?.available) {
