@@ -34,8 +34,8 @@ function validateMagnet(value) {
     .replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ")
     .replace(/\s+/g, " ").trim().replace(/^\.+/, "").slice(0, 160);
   if (displayName) safe.set("dn", displayName);
-  const supplied = parsed.searchParams.getAll("tr").filter(tracker => TRUSTED_TRACKERS.includes(tracker));
-  for (const tracker of [...new Set([...supplied, ...TRUSTED_TRACKERS])]) safe.append("tr", tracker);
+  const supplied = [...new Set(parsed.searchParams.getAll("tr").filter(tracker => TRUSTED_TRACKERS.includes(tracker)))];
+  for (const tracker of supplied) safe.append("tr", tracker);
   return "magnet:?" + safe.toString();
 }
 
