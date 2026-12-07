@@ -39,7 +39,7 @@ export class DownloadControlPlaneError extends Error {
 }
 
 export class DownloadControlPlane {
-  constructor({ db, gopeed, storageRoot, maxMoviePerDay = 1, maxEpisodesPerDay = 3, retentionHours = 6, maxFileBytes = 50 * 1024 * 1024 * 1024, minFreeDiskBytes = 1024 * 1024 * 1024 }) {
+  constructor({ db, gopeed, storageRoot, maxMoviePerDay = 1, maxEpisodesPerDay = 3, maxTotalPerDay = 4, retentionHours = 6, maxFileBytes = 50 * 1024 * 1024 * 1024, minFreeDiskBytes = 1024 * 1024 * 1024 }) {
     if (!db?.query || !gopeed || typeof storageRoot !== "string" || !path.isAbsolute(storageRoot)) {
       throw new Error("Database, Gopeed client, and an absolute persistent storage root are required.");
     }
@@ -48,6 +48,7 @@ export class DownloadControlPlane {
     this.storageRoot = path.resolve(storageRoot);
     this.maxMoviePerDay = Math.max(0, Number(maxMoviePerDay) || 1);
     this.maxEpisodesPerDay = Math.max(0, Number(maxEpisodesPerDay) || 3);
+    this.maxTotalPerDay = Math.max(1, Number(maxTotalPerDay) || 4);
     this.retentionHours = Math.max(1, Math.min(24, Number(retentionHours) || 6));
     this.maxFileBytes = Math.max(1, Number(maxFileBytes) || 50 * 1024 * 1024 * 1024);
     this.minFreeDiskBytes = Math.max(0, Number(minFreeDiskBytes) || 1024 * 1024 * 1024);
@@ -100,6 +101,13 @@ export class DownloadControlPlane {
       if (existing.rows[0]) {
         await client.query("COMMIT");
         return this.#publicJob(existing.rows[0]);
+      }
+      const totalCount = await client.query(
+        "SELECT COUNT(*)::int AS count FROM vivid_download_jobs WHERE owner_id = $1 AND created_at >= date_trunc('day', NOW()) AND state IN ('resolving','queued','downloading','verifying','ready','expired')",
+        [ownerId]
+      );
+      if (totalCount.rows[0].count >= this.maxTotalPerDay) {
+        throw new DownloadControlPlaneError("Your total daily download limit has been reached.", 429, "daily-total-quota-exceeded");
       }
       const quota = mediaKind === "movie" ? this.maxMoviePerDay : this.maxEpisodesPerDay;
       const count = await client.query(
