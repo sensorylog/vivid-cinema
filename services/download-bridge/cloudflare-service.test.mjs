@@ -117,7 +117,7 @@ test("rejects disabled Firebase accounts", async () => {
   }
 });
 
-test("forwards content ID and signed rights grant only after Firebase verification", async () => {
+test("forwards a normal single-file download request without any rights-grant fields", async () => {
   const originalFetch = globalThis.fetch;
   const calls = [];
   globalThis.fetch = async (url, init) => {
@@ -140,9 +140,7 @@ test("forwards content ID and signed rights grant only after Firebase verificati
         magnet: "magnet:?xt=urn:btih:" + "d".repeat(40),
         selectedFileIndex: 2,
         mediaKind: "episode",
-        idempotencyKey: "episode-job-99",
-        contentId: "series-42-episode-3",
-        rightsGrant: "server-signed-grant"
+        idempotencyKey: "episode-job-99"
       })
     });
     const response = await onRequest({
@@ -156,10 +154,14 @@ test("forwards content ID and signed rights grant only after Firebase verificati
     assert.equal(response.status, 202);
     assert.equal(calls.length, 2);
     const payload = JSON.parse(calls[1].init.body);
-    assert.equal(payload.contentId, "series-42-episode-3");
-    assert.equal(payload.rightsGrant, "server-signed-grant");
-    assert.equal(payload.selectedFileIndex, 2);
-    assert.equal(payload.mediaKind, "episode");
+    assert.deepEqual(payload, {
+      magnet: "magnet:?xt=urn:btih:" + "d".repeat(40),
+      selectedFileIndex: 2,
+      mediaKind: "episode",
+      idempotencyKey: "episode-job-99"
+    });
+    assert.equal("contentId" in payload, false);
+    assert.equal("rightsGrant" in payload, false);
   } finally {
     globalThis.fetch = originalFetch;
   }
