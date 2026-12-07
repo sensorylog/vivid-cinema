@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 
 function decodePart(value) {
   try { return Buffer.from(value, "base64url"); } catch { return Buffer.alloc(0); }
@@ -16,7 +16,7 @@ export function signServiceIdentity({ userId, secret, now = Date.now(), nonce })
     sub: subject,
     iat: Math.floor(now / 1000),
     exp: Math.floor(now / 1000) + 60,
-    jti: String(nonce || crypto.randomUUID())
+    jti: String(nonce || randomUUID())
   })).toString("base64url");
   const signature = createHmac("sha256", key).update(payload).digest("base64url");
   return payload + "." + signature;
