@@ -624,6 +624,46 @@ async function startVividGopeedDownload(release, downloadMedia, mode, season, ep
   }
 }
 
+async function startBrowserDownloadFallback(release, downloadMedia, controls, signal, primaryError) {
+  const provider = getBrowserDownloadProvider();
+  if (!provider || typeof provider.start !== "function") throw primaryError;
+  if (controls.status) controls.status.textContent = "Starting a browser-based download…";
+  if (controls.cancel) {
+    controls.cancel.hidden = false;
+    controls.cancel.disabled = false;
+    controls.cancel.onclick = () => titleDownloadAbortController?.abort();
+  }
+  const result = await provider.start(release, downloadMedia, {
+    signal,
+    onProgress(progress = {}) {
+      const percent = Math.max(0, Math.min(100, Number(progress.percent) || 0));
+      if (controls.progress) {
+        controls.progress.hidden = false;
+        controls.progress.max = 100;
+        controls.progress.value = percent;
+        controls.progress.setAttribute("aria-valuetext", Math.round(percent) + "% complete");
+      }
+      if (controls.progressText) {
+        controls.progressText.hidden = false;
+        const speed = Number(progress.speed) > 0 ? " · " + formatDownloadBytes(progress.speed) + "/s" : "";
+        controls.progressText.textContent = Math.round(percent) + "%" + speed;
+      }
+      if (controls.status && progress.status) {
+        const labels = { connecting: "Connecting to browser-compatible peers…", downloading: "Downloading directly in your browser…", complete: "Download saved by your browser." };
+        controls.status.textContent = labels[progress.status] || "Preparing browser download…";
+      }
+    }
+  });
+  if (controls.status) controls.status.textContent = "Download saved by your browser.";
+  if (controls.button) {
+    controls.button.innerHTML = '<i class="bi bi-check2" aria-hidden="true"></i>';
+    controls.button.setAttribute("aria-label", "Download complete");
+    controls.button.disabled = true;
+  }
+  if (controls.cancel) controls.cancel.hidden = true;
+  return result;
+}
+
 async function runTitleDownloadSearch(mode, season = null, episode = null) {
   const status = $("title-download-status");
   const results = $("title-download-results");
@@ -758,9 +798,14 @@ async function runTitleDownloadSearch(mode, season = null, episode = null) {
           progress.hidden = false;
           progressText.hidden = false;
           cancel.hidden = false;
-          await startVividGopeedDownload(release, downloadMedia, mode, season, episode, {
-            button, cancel, progress, progressText, status
-          }, activeSignal);
+          const controls = { button, cancel, progress, progressText, status };
+          try {
+            await startVividGopeedDownload(release, downloadMedia, mode, season, episode, controls, activeSignal);
+          } catch (serverError) {
+            if (activeSignal.aborted || serverError?.name === "AbortError") throw serverError;
+            console.warn("Vivid server download unavailable; trying browser transfer:", serverError);
+            await startBrowserDownloadFallback(release, downloadMedia, controls, activeSignal, serverError);
+          }
         } catch (error) {
           if (error?.name === "AbortError") {
             status.textContent = "Download request cancelled.";
