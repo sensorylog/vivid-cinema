@@ -228,7 +228,14 @@ export class DownloadControlPlane {
     this.#requireOwner(ownerId);
     const result = await this.db.query("SELECT * FROM vivid_download_jobs WHERE id=$1 AND owner_id=$2", [jobId, ownerId]);
     if (!result.rows[0]) throw new DownloadControlPlaneError("Download task not found.", 404, "task-not-found");
-    const row = await this.#refresh(result.rows[0]);
+    let row = await this.#refresh(result.rows[0]);
+    if (row.state === "ready" && !(await this.#verifiedFile(row))) {
+      const missing = await this.db.query(
+        "UPDATE vivid_download_jobs SET state='failed', error_code='ready-file-missing', error_message='The completed file is no longer available on persistent storage.', updated_at=NOW() WHERE id=$1 RETURNING *",
+        [row.id]
+      );
+      row = missing.rows[0];
+    }
     return this.#publicJob(row);
   }
 
@@ -254,6 +261,13 @@ export class DownloadControlPlane {
     const refreshed = await this.#refresh(row);
     if (refreshed.state !== "ready") {
       throw new DownloadControlPlaneError("The selected file is not ready yet.", 409, "download-not-ready");
+    }
+    if (!(await this.#verifiedFile(refreshed))) {
+      await this.db.query(
+        "UPDATE vivid_download_jobs SET state='failed', error_code='ready-file-missing', error_message='The completed file is no longer available on persistent storage.', updated_at=NOW() WHERE id=$1",
+        [jobId]
+      );
+      throw new DownloadControlPlaneError("The completed file is no longer available.", 409, "download-file-missing");
     }
     const token = randomBytes(32).toString("base64url");
     await this.db.query(
