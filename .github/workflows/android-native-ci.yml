@@ -326,6 +326,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Configure Firebase Android app
+        env:
+          VIVID_GOOGLE_SERVICES_JSON: ${{ secrets.VIVID_GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$VIVID_GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$VIVID_GOOGLE_SERVICES_JSON" > android-native/app/google-services.json
+          else
+            echo "::warning::Firebase Android config secret is not set; this test APK will use the setup-required fallback."
+          fi
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
