@@ -150,7 +150,7 @@ export class GopeedClient {
     }
     const taskId = await this.request("/api/v1/tasks", {
       method: "POST",
-      body: { rid: resolved.id, opts: { selectFiles: [index], path: outputDir } }
+      body: { rid: resolved.id, opts: { selectFiles: [index], path: outputDir, skipAutoCategorize: true } }
     });
     if (typeof taskId !== "string" || !taskId.trim()) {
       throw new GopeedApiError("Gopeed did not return a valid task identifier.");
@@ -160,7 +160,8 @@ export class GopeedClient {
       const task = await this.getTask(taskId);
       const actual = task?.meta?.opts?.selectFiles;
       if (!Array.isArray(actual) || actual.length !== 1 || actual[0] !== index ||
-          task?.meta?.opts?.path !== outputDir) {
+          task?.meta?.opts?.path !== outputDir ||
+          task?.meta?.opts?.skipAutoCategorize !== true) {
         throw new GopeedApiError("Gopeed did not confirm the exact single-file selection.", {
           status: 502,
           code: "file-selection-not-confirmed"
