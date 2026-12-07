@@ -153,12 +153,20 @@ export class DownloadControlPlane {
       );
       return this.#publicJob(updated.rows[0]);
     } catch (error) {
-      if (createdTaskId) await this.gopeed.deleteTask(createdTaskId).catch(() => {});
+      let taskCleanupConfirmed = !createdTaskId;
+      if (createdTaskId) {
+        try {
+          await this.gopeed.deleteTask(createdTaskId);
+          taskCleanupConfirmed = true;
+        } catch {
+          taskCleanupConfirmed = false;
+        }
+      }
       await this.db.query(
-        "UPDATE vivid_download_jobs SET state='failed', error_code=$2, error_message=$3, updated_at=NOW() WHERE id=$1",
-        [jobId, error.code || "task-create-failed", String(error.message || "Unable to create download task.").slice(0, 240)]
+        "UPDATE vivid_download_jobs SET state='failed', gopeed_task_id=$2, error_code=$3, error_message=$4, updated_at=NOW() WHERE id=$1",
+        [jobId, taskCleanupConfirmed ? null : createdTaskId, error.code || "task-create-failed", String(error.message || "Unable to create download task.").slice(0, 240)]
       );
-      await rm(createdRow.output_dir, { recursive: true, force: true }).catch(() => {});
+      if (taskCleanupConfirmed) await rm(createdRow.output_dir, { recursive: true, force: true }).catch(() => {});
       throw error;
     }
   }
@@ -176,9 +184,7 @@ export class DownloadControlPlane {
     const result = await this.db.query("SELECT * FROM vivid_download_jobs WHERE id=$1 AND owner_id=$2", [jobId, ownerId]);
     const row = result.rows[0];
     if (!row) throw new DownloadControlPlaneError("Download task not found.", 404, "task-not-found");
-    if (row.gopeed_task_id && ACTIVE_STATES.has(row.state)) {
-      await this.gopeed.deleteTask(row.gopeed_task_id).catch(() => {});
-    }
+    if (row.gopeed_task_id) await this.gopeed.deleteTask(row.gopeed_task_id);
     await rm(row.output_dir, { recursive: true, force: true }).catch(() => {});
     const updated = await this.db.query(
       "UPDATE vivid_download_jobs SET state='cancelled', delivery_token_hash=NULL, delivery_token_expires_at=NULL, updated_at=NOW() WHERE id=$1 RETURNING *",
@@ -223,7 +229,10 @@ export class DownloadControlPlane {
     );
     let cleaned = 0;
     for (const row of result.rows) {
-      if (row.gopeed_task_id) await this.gopeed.deleteTask(row.gopeed_task_id).catch(() => {});
+      if (row.gopeed_task_id) {
+        try { await this.gopeed.deleteTask(row.gopeed_task_id); }
+        catch { continue; }
+      }
       await rm(row.output_dir, { recursive: true, force: true }).catch(() => {});
       await this.db.query(
         "UPDATE vivid_download_jobs SET state='expired', delivery_token_hash=NULL, delivery_token_expires_at=NULL, updated_at=NOW() WHERE id=$1",
