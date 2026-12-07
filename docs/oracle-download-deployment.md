@@ -30,7 +30,7 @@ The 160 GB boot volume holds Ubuntu, Docker images, PostgreSQL, Gopeed state and
 
 Oracle's current Always Free allowance is 2 OCPUs and 12 GB RAM total for A1, 200 GB combined boot/block storage, and up to 10 TB/month outbound transfer. The boot volume counts toward the 200 GB total. Keep the instance at 1 OCPU / 6 GB and the boot volume at 160 GB; do not add paid resources or upgrade the tenancy. See Oracle's [Always Free resource limits](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm) and [block volume allowance](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm).
 
-Capacity in the selected home region is not guaranteed. If Oracle reports out of host capacity, wait and retry; do not switch to a paid shape.
+Capacity in the selected home region is not guaranteed. If Oracle reports out of host capacity, wait and retry; do not switch to a paid shape. Oracle may also reclaim an A1 instance it classifies as idle when CPU, network and (for A1) memory utilization all remain below its published thresholds over a seven-day period. This is a real availability risk for a low-traffic service; Always Free does not mean guaranteed capacity or uninterrupted hosting. Do not generate artificial traffic just to influence reclamation checks.
 
 ## Network boundary
 
