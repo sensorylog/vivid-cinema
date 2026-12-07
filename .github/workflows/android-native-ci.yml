@@ -25,8 +25,14 @@ on:
   pull_request:
     paths:
       - "android-native/**"
+      - "scripts/title.js"
+      - "styles/vivid-native-app.css"
+      - "tests/title-download-flow.test.mjs"
+      - "tests/android-native-polish.test.mjs"
       - "cloudflare/functions/**"
+      - "tests/download-authorization.test.mjs"
       - "automation/build-cloudflare-functions.mjs"
+      - "automation/build-static-dist.mjs"
       - "package.json"
       - "package-lock.json"
       - "cloudflare/package.json"
@@ -177,7 +183,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api-level: [36]
+        api-level: [28, 36]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -226,9 +232,23 @@ jobs:
           arch: x86_64
           profile: pixel_2
           emulator-boot-timeout: 900
-          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -no-snapshot
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -no-snapshot -memory 3072
           disable-animations: true
-          script: gradle -p android-native --no-daemon --console=plain --max-workers=2 :app:connectedDebugAndroidTest
+          script: |
+            adb wait-for-device
+            for attempt in $(seq 1 36); do
+              if adb shell service check package 2>/dev/null | grep -q "found"; then
+                break
+              fi
+              sleep 5
+            done
+            if ! adb shell service check package 2>/dev/null | grep -q "found"; then
+              echo "::error::Android package manager service did not become available."
+              adb shell getprop || true
+              adb logcat -d -b all -t 1200 | tail -n 250 || true
+              exit 1
+            fi
+            gradle -p android-native --no-daemon --console=plain --max-workers=2 :app:connectedDebugAndroidTest
 
       - name: Install NDK tools for native ELF alignment checks
         if: always() && matrix.api-level == 36
