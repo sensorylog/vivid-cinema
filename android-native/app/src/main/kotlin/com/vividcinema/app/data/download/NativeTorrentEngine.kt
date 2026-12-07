@@ -185,15 +185,29 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
     fun start() {
         if (closing || started) return
         Log.i("VividTorrent", "Starting libtorrent session")
-        session.addListener(lifecycleListener)
-        session.start()
-        // Conservative connection limits keep battery, RAM and radio usage bounded
-        // on entry-level Android hardware while allowing multiple releases to queue.
-        session.maxConnections(80)
-        session.maxActiveDownloads(2)
-        session.maxPeers(100)
-        started = true
-        Log.i("VividTorrent", "Libtorrent session started")
+        var listenerRegistered = false
+        var startAttempted = false
+        try {
+            session.addListener(lifecycleListener)
+            listenerRegistered = true
+            startAttempted = true
+            session.start()
+            // Conservative connection limits keep battery, RAM and radio usage bounded
+            // on entry-level Android hardware while allowing multiple releases to queue.
+            session.maxConnections(80)
+            session.maxActiveDownloads(2)
+            session.maxPeers(100)
+            started = true
+            Log.i("VividTorrent", "Libtorrent session started")
+        } catch (error: Exception) {
+            // Do not leave a half-started SessionManager/listener behind. A later
+            // explicit retry must begin from a clean session state.
+            if (startAttempted) runCatching { session.stop() }
+            if (listenerRegistered) runCatching { session.removeListener(lifecycleListener) }
+            started = false
+            Log.e("VividTorrent", "Libtorrent session startup failed", error)
+            throw error
+        }
     }
 
     /**
