@@ -43,7 +43,8 @@ async function verifiedFirebaseUser(request, env) {
   const response = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + encodeURIComponent(apiKey), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ idToken: token })
+    body: JSON.stringify({ idToken: token }),
+    cache: "no-store"
   }).catch(() => null);
   if (!response?.ok) return null;
   const payload = await response.json().catch(() => null);
@@ -123,8 +124,17 @@ export async function onRequest({ request, env }) {
       },
       ...(payload === null ? {} : { body: JSON.stringify(payload) }),
       redirect: "manual",
+      cache: "no-store",
       signal: request.signal
     });
+    if (body.action === "token" && upstream.ok) {
+      const payload = await upstream.json().catch(() => null);
+      if (!payload || typeof payload.token !== "string") {
+        return json(502, { error: "The download service returned an invalid delivery token." });
+      }
+      payload.url = "/api/downloads/file?token=" + encodeURIComponent(payload.token);
+      return new Response(JSON.stringify(payload), { status: upstream.status, headers: JSON_HEADERS });
+    }
     const headers = new Headers(JSON_HEADERS);
     const contentType = upstream.headers.get("Content-Type");
     if (contentType) headers.set("Content-Type", contentType);
