@@ -148,7 +148,10 @@ export class DownloadControlPlane {
     let createdTaskId = null;
     try {
       const resolved = await this.gopeed.resolveMagnet(magnet);
-      const selected = resolved.files[selectedFileIndex];
+      const selectable = resolved.files
+        .filter(file => VIDEO_EXTENSION.test(file.name) && file.size > 0 && safeRelativePath(file.path || file.name))
+        .slice(0, 500);
+      const selected = selectable.find(file => file.index === selectedFileIndex);
       const relative = safeRelativePath(selected?.path || selected?.name);
       if (!selected || !relative || !VIDEO_EXTENSION.test(selected.name) ||
           !Number.isSafeInteger(selected.size) || selected.size <= 0 || selected.size > this.maxFileBytes) {
