@@ -86,6 +86,7 @@ A current no-card VPS candidate advertises only 0.5 vCPU, 512 MB RAM, 1 GB swap,
 - [x] Add a private Gopeed REST adapter with exact one-file selection, per-job output path, and read-after-create metadata verification.
 - [x] Add PostgreSQL task ownership, per-account quotas/rate limits, one-time identity nonces, delivery-token hashing, cancellation, expiry cleanup, and restart reconciliation.
 - [x] Add a private control-plane HTTP service and a dedicated container build.
+- [x] Add a fail-closed one-time rights grant bound to user, title, media type, torrent hash, file index, and server-approved source ID. No torrent source is approved by default; Phase 3 must connect a trusted rights-grant issuer.
 - [x] Add HTTPS file delivery with HEAD, Content-Length, Content-Disposition, single byte ranges, 206 and 416 behavior.
 - [x] Add focused Gopeed client, identity assertion, and byte-range tests to the repository CI workflow.
 - [ ] Directly integrate or formally replace the CT-SaaS active Go engine. The Vivid control plane currently adapts CT-SaaS service patterns; it does not vendor or run the upstream CT-SaaS backend.
