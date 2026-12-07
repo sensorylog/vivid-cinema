@@ -68,6 +68,25 @@ async function authenticate(req) {
   return claims.userId;
 }
 
+async function enforceUserRateLimit(ownerId, action) {
+  const limits = { resolve: 12, create: 4, status: 60, cancel: 10, token: 10 };
+  const limit = limits[action];
+  if (!limit) return;
+  const now = Date.now();
+  const windowStart = new Date(now - (now % 60_000));
+  const result = await db.query(
+    `INSERT INTO vivid_download_rate_limits (owner_id, action, window_start, request_count)
+     VALUES ($1,$2,$3,1)
+     ON CONFLICT (owner_id, action, window_start)
+     DO UPDATE SET request_count = vivid_download_rate_limits.request_count + 1
+     RETURNING request_count`,
+    [ownerId, action, windowStart]
+  );
+  if (result.rows[0].request_count > limit) {
+    throw new DownloadControlPlaneError("Too many download requests. Please wait a moment.", 429, "rate-limit-exceeded");
+  }
+}
+
 function contentDisposition(name) {
   const safe = String(name || "Vivid-Cinema-download").replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_").slice(0, 160) || "Vivid-Cinema-download";
   const ascii = safe.replace(/[^\x20-\x7e]/g, "_").replace(/["\\]/g, "_");
@@ -140,6 +159,13 @@ async function handle(req, res) {
   if (fileMatch && ["GET", "HEAD"].includes(req.method)) return serveFile(req, res, fileMatch[1]);
 
   const ownerId = await authenticate(req);
+  let rateAction = null;
+  if (req.method === "POST" && url.pathname === "/v2/resolve") rateAction = "resolve";
+  if (req.method === "POST" && url.pathname === "/v2/downloads") rateAction = "create";
+  if (req.method === "GET" && /^\\/v2\\/downloads\\/[0-9a-f-]{36}$/i.test(url.pathname)) rateAction = "status";
+  if (req.method === "POST" && /^\\/v2\\/downloads\\/[0-9a-f-]{36}\\/cancel$/i.test(url.pathname)) rateAction = "cancel";
+  if (req.method === "POST" && /^\\/v2\\/downloads\\/[0-9a-f-]{36}\\/token$/i.test(url.pathname)) rateAction = "token";
+  if (rateAction) await enforceUserRateLimit(ownerId, rateAction);
   if (req.method === "POST" && url.pathname === "/v2/resolve") {
     const body = await readJson(req);
     return json(res, 200, await control.resolve(ownerId, body.magnet));
@@ -180,6 +206,7 @@ server.listen(PORT, "0.0.0.0", () => process.stdout.write("Vivid download contro
 
 const maintenance = setInterval(async () => {
   await db.query("DELETE FROM vivid_download_identity_nonces WHERE expires_at < NOW()").catch(() => {});
+  await db.query("DELETE FROM vivid_download_rate_limits WHERE window_start < NOW() - INTERVAL '2 days'").catch(() => {});
   await control.reconcileActiveJobs().catch(() => {});
   await control.cleanupExpiredJobs().catch(() => {});
 }, 30_000);
