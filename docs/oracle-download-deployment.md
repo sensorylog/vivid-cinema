@@ -58,10 +58,10 @@ The Cloudflare Pages Functions require `VIVID_DOWNLOAD_CONTROL_URL` to be an HTT
 
 Before starting the stack:
 
-1. Obtain a stable DNS hostname (a domain/subdomain you control, or a free DNS hostname that supports an A record).
-2. Point its A record to the Oracle VM's public IPv4.
+1. Obtain a stable DNS hostname (a domain/subdomain you control, or a free DNS hostname that supports an A record). For a zero-cost starting option, DuckDNS provides free `duckdns.org` subdomains and an HTTPS IP-update API: [DuckDNS FAQ](https://www.duckdns.org/faqs.jsp) and [API specification](https://www.duckdns.org/spec.jsp).
+2. Point its A record to the Oracle VM's public IPv4. The VM normally keeps its ephemeral address while it exists; update DuckDNS if the instance is replaced and the IP changes.
 3. Set that exact hostname as `DOWNLOAD_DOMAIN` in the server's `.env`.
-4. Allow TCP 80 and 443 to reach Caddy.
+4. Allow TCP 80 and 443 to reach Caddy so it can obtain and renew the certificate.
 
 The existing `vivid-cinema.pages.dev` address is the website hostname; it is not a DNS zone that can be pointed at the Oracle VM. Do not use plain HTTP, a self-signed certificate, or an ephemeral quick-tunnel URL for production. If a stable hostname is not available, stop here and resolve that prerequisite before deploying.
 
