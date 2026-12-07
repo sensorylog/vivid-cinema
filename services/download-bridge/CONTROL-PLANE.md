@@ -14,6 +14,8 @@ This is **not an unmodified CT-SaaS deployment** and it does not import CT-SaaS 
 - `service-identity.mjs`: short-lived HMAC identity assertions; one-time nonce enforcement is stored in PostgreSQL.
 - `migrations/001_download_jobs.sql`: task, nonce and rate-limit schema.
 - `Dockerfile.control-plane`: minimal control-plane container.
+- `Dockerfile.gopeed`: builds upstream Gopeed v2.0.0 from pinned commit `6f8cb78d404b39256afea22bf7981b58b92587cb` and includes its GPL-3.0 license notice.
+- `docker-compose.gopeed.yml`: persistent PostgreSQL, Gopeed and control-plane stack; Gopeed is private and the download volume is shared at the same absolute path.
 - `cloudflare/functions/api/downloads/service.js`: verifies Firebase ID tokens through Firebase Identity Toolkit and signs a short-lived service identity assertion.
 - `cloudflare/functions/api/downloads/file.js`: HTTPS proxy for the short-lived file token, including HEAD and Range forwarding.
 
@@ -64,7 +66,9 @@ Cloudflare Pages secrets:
 
 The control-plane container also supports `DATABASE_SSL=true` for PostgreSQL TLS.
 
-Gopeed v2.0.0 must have its TCP API enabled and an API token configured, then restarted. Its download directory must include the shared absolute path `/app/Downloads/vivid`. The Gopeed and control-plane containers must mount the same persistent volume at that exact path and use compatible file ownership/permissions. Do not publish Gopeed port 9999 publicly.
+The included Gopeed container is built from the pinned v2.0.0 source. Its TCP API is bound only to the private container network. Gopeed API tokens require a web username and password as well as the API token; the Compose stack passes all three at startup. Its download directory is restricted to the shared absolute path `/app/Downloads/vivid`. The Gopeed and control-plane containers must mount the same persistent volume at that exact path and use compatible file ownership/permissions. Do not publish Gopeed port 9999 publicly.
+
+The stack can be built from `services/download-bridge` using `docker-compose.gopeed.yml`. Supply `POSTGRES_PASSWORD`, `GOPEED_USERNAME`, `GOPEED_PASSWORD`, `GOPEED_API_TOKEN`, and `VIVID_DOWNLOAD_IDENTITY_SECRET` through the deployment environment. Use a URL-safe PostgreSQL password in the generated connection string. The Compose file intentionally publishes no database, Gopeed API, or control-plane host port; route the control plane through a private TLS ingress and keep Gopeed inaccessible from the public internet.
 
 PostgreSQL, Gopeed's own task storage, and the download volume all require durable persistent storage. The hosting provider must permit lawful BitTorrent traffic over outbound TCP/UDP and meet the project's no-payment-method requirement before production can be approved.
 
