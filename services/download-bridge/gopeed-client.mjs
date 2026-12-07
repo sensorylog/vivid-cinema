@@ -33,7 +33,7 @@ function validateMagnet(value) {
   safe.set("xt", "urn:btih:" + match[1].toLowerCase());
   const displayName = String(parsed.searchParams.get("dn") || "")
     .replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ")
-    .replace(/\s+/g, " ").trim().replace(/^\.+/, "").slice(0, 160);
+    .replace(/\s+/g, " ").trim().replace(/^\.+/, "").trim().slice(0, 160);
   if (displayName) safe.set("dn", displayName);
   const supplied = [...new Set(parsed.searchParams.getAll("tr").filter(tracker => TRUSTED_TRACKERS.includes(tracker)))];
   for (const tracker of supplied) safe.append("tr", tracker);
