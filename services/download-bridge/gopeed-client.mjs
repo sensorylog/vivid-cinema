@@ -16,6 +16,7 @@ export class GopeedApiError extends Error {
     this.name = "GopeedApiError";
     this.status = status;
     this.code = code;
+    this.apiCode = apiCode;
   }
 }
 
@@ -90,7 +91,11 @@ export class GopeedClient {
       if (!response.ok || !payload || Number(payload.code) !== 0) {
         throw new GopeedApiError(
           String(payload?.msg || "Gopeed rejected the request.").slice(0, 240),
-          { status: response.status >= 400 && response.status < 600 ? response.status : 502 }
+          {
+            status: response.status >= 400 && response.status < 600 ? response.status : 502,
+            code: Number(payload?.code) === 2001 ? "gopeed-task-not-found" : "gopeed-api-error",
+            apiCode: Number(payload?.code) || null
+          }
         );
       }
       return payload.data;
