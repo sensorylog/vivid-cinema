@@ -1,7 +1,8 @@
 const JSON_HEADERS = {
   "Content-Type": "application/json; charset=utf-8",
   "Cache-Control": "no-store",
-  "X-Content-Type-Options": "nosniff"
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer"
 };
 
 function json(status, payload) {
@@ -35,6 +36,7 @@ export async function onRequest({ request, env }) {
     }
     responseHeaders.set("Cache-Control", "private, no-store");
     responseHeaders.set("X-Content-Type-Options", "nosniff");
+    responseHeaders.set("Referrer-Policy", "no-referrer");
     return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
   } catch {
     return json(503, { error: "The download service is temporarily unavailable." });
