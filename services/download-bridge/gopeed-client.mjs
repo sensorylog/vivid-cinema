@@ -102,7 +102,7 @@ export class GopeedClient {
     };
   }
 
-  async createSingleFileTask(resolved, selectedFileIndex) {
+  async createSingleFileTask(resolved, selectedFileIndex, { outputDir } = {}) {
     if (!resolved || typeof resolved.id !== "string" || !Array.isArray(resolved.files)) {
       throw new GopeedApiError("A fresh Gopeed resolution is required.", { status: 400, code: "invalid-resolution" });
     }
@@ -112,9 +112,13 @@ export class GopeedClient {
       throw new GopeedApiError("The selected torrent file has invalid metadata.", { status: 400, code: "invalid-file-metadata" });
     }
 
+    if (typeof outputDir !== "string" || !outputDir.startsWith("/") || outputDir.includes("\0") ||
+        outputDir.split("/").some(part => part === "..")) {
+      throw new GopeedApiError("A private absolute output directory is required.", { status: 400, code: "invalid-output-directory" });
+    }
     const taskId = await this.request("/api/v1/tasks", {
       method: "POST",
-      body: { rid: resolved.id, opts: { selectFiles: [index] } }
+      body: { rid: resolved.id, opts: { selectFiles: [index], path: outputDir } }
     });
     if (typeof taskId !== "string" || !taskId.trim()) {
       throw new GopeedApiError("Gopeed did not return a valid task identifier.");
@@ -123,7 +127,8 @@ export class GopeedClient {
     try {
       const task = await this.getTask(taskId);
       const actual = task?.meta?.opts?.selectFiles;
-      if (!Array.isArray(actual) || actual.length !== 1 || actual[0] !== index) {
+      if (!Array.isArray(actual) || actual.length !== 1 || actual[0] !== index ||
+          task?.meta?.opts?.path !== outputDir) {
         throw new GopeedApiError("Gopeed did not confirm the exact single-file selection.", {
           status: 502,
           code: "file-selection-not-confirmed"
