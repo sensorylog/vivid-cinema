@@ -28,13 +28,13 @@ All task-management routes require the signed `X-Vivid-Identity` assertion. The 
 - `POST /v2/downloads/:id/token` — issue a ten-minute token only after the completed file passes path and exact-size verification.
 - `GET|HEAD /v2/file/:token` — serve the completed file with Content-Length, Content-Disposition, Accept-Ranges, 206 and 416 handling.
 
-The Cloudflare endpoints are `POST /api/downloads/service` and `GET|HEAD /api/downloads/file?token=...`. Phase 3 will connect these endpoints to the existing title-page modal.
+The Cloudflare endpoints are `POST /api/downloads/service` and `GET|HEAD /api/downloads/file?token=...`. The file proxy sets no-store headers; the delivery token is a bearer secret and should not be logged or shared. Phase 3 will connect these endpoints to the existing title-page modal.
 
 ## Security and resource rules
 
 - Firebase Identity Toolkit must validate the visitor's Firebase ID token before the edge signs the service assertion.
 - Assertions expire after 60 seconds and each nonce is accepted once.
-- The service enforces one movie per account per UTC day and three episodes per account per UTC day by default; request rate limits are also stored in PostgreSQL.
+- The service enforces one movie per account per UTC day and three episodes per account per UTC day by default. API limits are 12 resolves, 4 task creations, 60 status checks, and 10 cancel/token requests per account per minute; counters are stored in PostgreSQL.
 - Exactly one file index is accepted. No all-files fallback and no ZIP path exists in this control plane.
 - The selected file is constrained to a private per-job output directory. Delivery requires the resolved file to remain under that directory and match the expected byte size.
 - Gopeed must be reachable only on the private container network. Its API token is server-side only.
@@ -61,6 +61,8 @@ Cloudflare Pages secrets:
 - `FIREBASE_WEB_API_KEY` (or `FIREBASE_API_KEY`): Firebase project's Web API key for Identity Toolkit ID-token verification.
 - `VIVID_DOWNLOAD_CONTROL_URL`: HTTPS URL of the private control-plane ingress.
 - `VIVID_DOWNLOAD_IDENTITY_SECRET`: the same HMAC secret as the control-plane container.
+
+The control-plane container also supports `DATABASE_SSL=true` for PostgreSQL TLS.
 
 Gopeed v2.0.0 must have its TCP API enabled and an API token configured, then restarted. Its download directory must include the shared absolute path `/app/Downloads/vivid`. The Gopeed and control-plane containers must mount the same persistent volume at that exact path and use compatible file ownership/permissions. Do not publish Gopeed port 9999 publicly.
 
