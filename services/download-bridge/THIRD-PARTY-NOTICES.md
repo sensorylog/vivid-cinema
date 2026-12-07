@@ -7,7 +7,7 @@
 - Pinned source commit: `6f8cb78d404b39256afea22bf7981b58b92587cb`
 - Source: https://github.com/GopeedLab/gopeed/tree/6f8cb78d404b39256afea22bf7981b58b92587cb
 - License: GNU General Public License v3.0 (GPL-3.0)
-- The Gopeed container build copies the upstream `LICENSE` file into the runtime image as `GOPEED-LICENSE`.
+- The deployment Compose file uses the upstream `liwei2633/gopeed:v2.0.0` image, pinned by its multi-platform manifest digest. The upstream Gopeed source and license are available at the linked source repository.
 
 Vivid communicates with Gopeed through its documented private REST API. The Vivid Gopeed client does not import Gopeed code or link Gopeed libraries.
 
