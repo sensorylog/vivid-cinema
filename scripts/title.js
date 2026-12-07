@@ -866,7 +866,7 @@ function openTitleDownload() {
   // The Android APK owns its native release picker and transfer engine. Keep the
   // current website modal untouched for browsers and desktop app builds.
   if (typeof window.__vividNativeOpenCurrentTitleDownload === "function") {
-    window.__vividNativeOpenCurrentTitleDownload();
+    window.__vividNativeOpenCurrentTitleDownload(titleDownloadMedia());
     return;
   }
   // All new download selection remains on this title page for every platform.
