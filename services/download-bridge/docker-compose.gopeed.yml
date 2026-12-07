@@ -58,6 +58,7 @@ services:
       DOWNLOAD_STORAGE_ROOT: /app/Downloads/vivid
       MAX_MOVIES_PER_DAY: "1"
       MAX_EPISODES_PER_DAY: "3"
+      MAX_DOWNLOADS_PER_DAY: "4"
       DOWNLOAD_RETENTION_HOURS: "6"
     volumes:
       - vivid-downloads:/app/Downloads
