@@ -6,6 +6,7 @@ COPY gopeed-client.mjs service-identity.mjs download-control-plane.mjs control-p
 COPY migrations ./migrations
 ENV NODE_ENV=production
 ENV PORT=8788
+RUN mkdir -p /app/Downloads/vivid && chown -R node:node /app/Downloads
 EXPOSE 8788/tcp
 USER node
 CMD ["node", "control-plane-server.mjs"]
