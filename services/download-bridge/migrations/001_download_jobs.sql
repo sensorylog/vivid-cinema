@@ -1,5 +1,3 @@
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
-
 CREATE TABLE IF NOT EXISTS vivid_download_jobs (
   id UUID PRIMARY KEY,
   owner_id TEXT NOT NULL,
