@@ -168,7 +168,7 @@ internal object NativeTransferCrashGuard {
                 }
                 prefs.edit().putString(KEY_LAST_CRASH_REPORT, report).commit()
                 PreviousCrash(latestExit.reason, latestExit.timestamp, latestExit.description)
-            } else null
+            }
         }.onFailure {
             android.util.Log.w("VividDownloads", "Could not inspect the previous process exit reason", it)
         }.getOrNull()
