@@ -105,7 +105,7 @@ export class DownloadControlPlane {
         return this.#publicJob(existing.rows[0]);
       }
       const totalCount = await client.query(
-        "SELECT COUNT(*)::int AS count FROM vivid_download_jobs WHERE owner_id = $1 AND created_at >= date_trunc('day', NOW()) AND state IN ('resolving','queued','downloading','verifying','ready','expired')",
+        "SELECT COUNT(*)::int AS count FROM vivid_download_jobs WHERE owner_id = $1 AND created_at >= date_trunc('day', NOW()) AND (state IN ('resolving','queued','downloading','verifying','ready','expired') OR (state IN ('cancelled','failed') AND gopeed_task_id IS NOT NULL))",
         [ownerId]
       );
       if (totalCount.rows[0].count >= this.maxTotalPerDay) {
