@@ -70,6 +70,7 @@ jobs:
         run: |
           node --check scripts/downloads/browser-direct-adapter.js
           node --check scripts/downloads/browser-webtorrent-provider.js
+          node --check scripts/downloads/gopeed-download-selection.js
           node --check cloudflare/functions/api/downloads/search.js
           node --check cloudflare/functions/api/downloads/bridge.js
           node --check services/download-bridge/server.mjs
@@ -123,6 +124,7 @@ jobs:
             tests/downloads-page.test.mjs \
             tests/offline-playback.test.mjs \
             tests/title-download-flow.test.mjs \
+            tests/gopeed-download-selection.test.mjs \
             tests/title-download-discovery.test.mjs \
             tests/downloads-search-api.test.mjs \
             tests/downloads-bridge-api.test.mjs \
