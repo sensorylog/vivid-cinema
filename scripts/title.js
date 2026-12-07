@@ -502,9 +502,13 @@ function setDownloadProgress(progress, text, status, job) {
     progress.hidden = false;
     progress.max = 100;
     progress.value = percent;
+    progress.setAttribute("aria-label", "Download progress");
+    progress.setAttribute("aria-valuetext", percent + "% complete");
   }
   if (text) {
     text.hidden = false;
+    text.setAttribute("role", "status");
+    text.setAttribute("aria-live", "polite");
     const speed = job.downloadSpeed > 0 ? " · " + formatDownloadBytes(job.downloadSpeed) + "/s" : "";
     text.textContent = job.state === "ready" ? "100% · Ready" : percent + "%" + speed;
   }
@@ -602,7 +606,8 @@ async function startVividGopeedDownload(release, downloadMedia, mode, season, ep
       if (controls.status) controls.status.textContent = "Download cancelled.";
       if (controls.button) {
         controls.button.disabled = false;
-        controls.button.textContent = "Download";
+        controls.button.innerHTML = '<i class="bi bi-arrow-clockwise" aria-hidden="true"></i>';
+        controls.button.setAttribute("aria-label", "Download cancelled — try again");
       }
     } catch (error) {
       if (controls.status) controls.status.textContent = error.message || "Could not cancel this download.";
@@ -700,6 +705,7 @@ async function runTitleDownloadSearch(mode, season = null, episode = null) {
       progress.className = "vivid-download-progress";
       progress.max = 100;
       progress.value = 0;
+      progress.setAttribute("aria-label", "Download progress");
       progress.hidden = true;
       const progressText = document.createElement("span");
       progressText.className = "vivid-download-progress-text";
@@ -815,7 +821,6 @@ function openTitleDownload() {
   const seasonOptions = seasons.map(item => '<option value="' + Number(item.season_number) + '">' + escapeHtml(item.name || ("Season " + item.season_number)) + '</option>').join("");
   titleDownloadReturnFocus = document.activeElement;
   const backdrop = media.backdrop_path ? getImageUrl(media.backdrop_path, "w1280") : "";
-  const downloadHeading = media.media_type === "tv" ? "Find episode downloads" : "Find your download";
   modal.innerHTML = '<section class="vivid-title-download-dialog" role="dialog" aria-modal="true" aria-labelledby="title-download-heading">' +
     '<div class="vivid-download-hero">' + (backdrop ? '<img class="vivid-download-hero-art" src="' + escapeHtml(backdrop) + '" alt="" fetchpriority="high">' : '') +
     '<div class="vivid-download-hero-copy"><span class="vivid-download-eyebrow">VIVID DOWNLOADS</span><h2 id="title-download-heading">' + escapeHtml(media.title) + '</h2><p>Choose your quality. We’ll handle the rest.</p></div></div>' +
