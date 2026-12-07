@@ -35,7 +35,7 @@ The Cloudflare endpoints are `POST /api/downloads/service` and `GET|HEAD /api/do
 
 - Firebase Identity Toolkit must validate the visitor's Firebase ID token before the edge signs the service assertion.
 - Assertions expire after 60 seconds and each nonce is accepted once.
-- The service enforces one movie and three episodes per account per UTC day by default, plus a hard aggregate ceiling of four jobs per account per UTC day and a maximum of two active tasks per account. The Gopeed worker is configured for at most three running tasks globally. Disk capacity is reserved transactionally against active jobs before Gopeed starts a transfer, with a default 1 GB free-space safety margin. Transfers have a 48-hour maximum lifetime; the six-hour file-retention window starts only after the selected file is verified. The movie/episode split is supplied by the title-page caller, so Phase 3 must send the correct media type; the aggregate ceiling still caps total accepted jobs if a caller mislabels a title. API limits are 12 resolves, 4 task creations, 60 status checks, and 10 cancel/token requests per account per minute; counters are stored in PostgreSQL.
+- The service enforces one movie and three episodes per account per UTC day by default, plus a hard aggregate ceiling of four jobs per account per UTC day and a maximum of two active tasks per account. The Gopeed worker is configured for at most three running tasks globally. Every task also requires a one-time, short-lived HMAC rights grant bound to the verified Vivid user, content ID, media kind, torrent info hash, selected file index, and an explicitly allowlisted source ID. An empty source allowlist fails closed and prevents all transfers. Disk capacity is reserved transactionally against active jobs before Gopeed starts a transfer, with a default 1 GB free-space safety margin. Transfers have a 48-hour maximum lifetime; the six-hour file-retention window starts only after the selected file is verified. The movie/episode split is supplied by the title-page caller, so Phase 3 must send the correct media type; the aggregate ceiling still caps total accepted jobs if a caller mislabels a title. API limits are 12 resolves, 4 task creations, 60 status checks, and 10 cancel/token requests per account per minute; counters are stored in PostgreSQL.
 - Exactly one file index is accepted. No all-files fallback and no ZIP path exists in this control plane.
 - The selected file is constrained to a private per-job output directory. Delivery requires the resolved file to remain under that directory and match the expected byte size.
 - The service reserves expected file bytes under a PostgreSQL advisory lock before task creation, checks real free disk space, and keeps a 1 GB safety margin by default.
@@ -59,7 +59,9 @@ Control-plane container:
 - `MAX_DOWNLOADS_PER_DAY`: aggregate ceiling, default `4`.
 - `MAX_ACTIVE_DOWNLOADS_PER_USER`: per-account concurrent task ceiling, default `2`.
 - `MAX_ACTIVE_DOWNLOADS_GLOBAL`: global active task ceiling, default `3`.
-- `MAX_TASK_HOURS`: transfer timeout, default `48` (constructor setting).
+- `MAX_TASK_HOURS`: transfer timeout, default `48`.
+- `VIVID_DOWNLOAD_RIGHTS_SECRET`: separate HMAC secret, at least 32 bytes, used to verify server-issued rights grants.
+- `VIVID_AUTHORIZED_TORRENT_SOURCES`: comma-separated source IDs approved by Vivid. Empty means no torrent source is authorized and task creation is denied.
 - `DOWNLOAD_RETENTION_HOURS`: default `6`.
 
 Cloudflare Pages secrets:
