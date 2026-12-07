@@ -41,3 +41,13 @@ CREATE TABLE IF NOT EXISTS vivid_download_identity_nonces (
 );
 CREATE INDEX IF NOT EXISTS vivid_download_identity_nonces_expiry
   ON vivid_download_identity_nonces (expires_at);
+
+CREATE TABLE IF NOT EXISTS vivid_download_rate_limits (
+  owner_id TEXT NOT NULL,
+  action TEXT NOT NULL,
+  window_start TIMESTAMPTZ NOT NULL,
+  request_count INTEGER NOT NULL DEFAULT 0 CHECK (request_count >= 0),
+  PRIMARY KEY (owner_id, action, window_start)
+);
+CREATE INDEX IF NOT EXISTS vivid_download_rate_limits_window
+  ON vivid_download_rate_limits (window_start);
