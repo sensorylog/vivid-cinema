@@ -30,8 +30,8 @@ test("resolves a magnet and creates a task with exactly one selected file", asyn
         meta: {
           opts: { selectFiles: [1], path: "/app/Downloads/vivid/job-1" },
           res: { files: [
-            { name: "sample.txt", size: 100 },
-            { name: "episode-01.mkv", size: 200 }
+            { name: "sample.txt", path: "Example/sample.txt", size: 100 },
+            { name: "episode-01.mkv", path: "Example/episode-01.mkv", size: 200 }
           ] }
         }
       });
@@ -70,7 +70,7 @@ test("deletes a task when Gopeed does not confirm the exact selection", async ()
     const address = String(url);
     calls.push({ address, method: init.method || "GET" });
     if (address.endsWith("/api/v1/resolve")) {
-      return response({ id: "resolved-3", res: { files: [{ name: "movie.mkv", size: 50 }] } });
+      return response({ id: "resolved-3", res: { files: [{ name: "movie.mkv", path: "movie.mkv", size: 50 }] } });
     }
     if (address.endsWith("/api/v1/tasks") && init.method === "POST") return response("task-3");
     if (address.endsWith("/api/v1/tasks/task-3") && (init.method || "GET") === "GET") {
