@@ -76,6 +76,8 @@ jobs:
           node --check services/download-bridge/gopeed-client.mjs
           node --check services/download-bridge/service-identity.mjs
           node --check services/download-bridge/download-control-plane.mjs
+          node --check services/download-bridge/rights-grant.mjs
+          node --check services/download-bridge/rights-grant.test.mjs
           node --check services/download-bridge/download-control-plane.test.mjs
           node --check services/download-bridge/control-plane-server.mjs
           node --check services/download-bridge/http-range.mjs
@@ -105,6 +107,7 @@ jobs:
           GOPEED_PASSWORD: ci-password
           GOPEED_API_TOKEN: ci-gopeed-token
           VIVID_DOWNLOAD_IDENTITY_SECRET: ci-identity-secret-with-more-than-32-characters
+          VIVID_DOWNLOAD_RIGHTS_SECRET: ci-rights-secret-with-more-than-32-characters
         run: docker compose --file services/download-bridge/docker-compose.gopeed.yml config --quiet
 
       - name: Typecheck Cloudflare-native torrent worker
@@ -131,6 +134,7 @@ jobs:
             tests/cloudflare-pages-config.test.mjs \
             services/download-bridge/gopeed-client.test.mjs \
             services/download-bridge/download-control-plane.test.mjs \
+            services/download-bridge/rights-grant.test.mjs \
             services/download-bridge/service-identity.test.mjs \
             services/download-bridge/http-range.test.mjs \
             services/download-bridge/cloudflare-service.test.mjs \
