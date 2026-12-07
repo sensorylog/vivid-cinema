@@ -159,6 +159,7 @@ export class GopeedClient {
       const files = task?.meta?.res?.files;
       if (!Array.isArray(files) || !files[index] ||
           String(files[index].name || "") !== selected.name ||
+          String(files[index].path || "") !== selected.path ||
           Number(files[index].size) !== selected.size) {
         throw new GopeedApiError("Gopeed task metadata does not match the resolved selected file.", {
           status: 502,
