@@ -172,7 +172,7 @@ export class DownloadControlPlane {
         await reservationClient.query("BEGIN");
         await reservationClient.query("SELECT pg_advisory_xact_lock(hashtext($1))", ["vivid-download-storage"]);
         const reserved = await reservationClient.query(
-          "SELECT COALESCE(SUM(file_size),0)::text AS bytes FROM vivid_download_jobs WHERE id <> $1 AND (state IN ('resolving','queued','downloading','verifying') OR (state='failed' AND gopeed_task_id IS NOT NULL))",
+          "SELECT COALESCE(SUM(GREATEST(file_size - downloaded_bytes,0)),0)::text AS bytes FROM vivid_download_jobs WHERE id <> $1 AND (state IN ('resolving','queued','downloading','verifying') OR (state='failed' AND gopeed_task_id IS NOT NULL))",
           [jobId]
         );
         const disk = await statfs(this.storageRoot, { bigint: true });
