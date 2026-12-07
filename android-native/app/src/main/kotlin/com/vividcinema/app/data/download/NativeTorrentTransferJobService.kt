@@ -60,7 +60,7 @@ class NativeTorrentTransferJobService : JobService() {
             NativeTransferCrashGuard.arm(applicationContext)
             try {
                 engine.restore()
-            } catch (error: Exception) {
+            } catch (error: Throwable) {
                 NativeTransferCrashGuard.clear(applicationContext)
                 android.util.Log.e("VividDownloads", "JobService could not restore the native transfer queue", error)
                 activeJob = false
