@@ -13,6 +13,8 @@ const IDENTITY_SECRET = String(process.env.VIVID_DOWNLOAD_IDENTITY_SECRET || "")
 const STORAGE_ROOT = path.resolve(process.env.DOWNLOAD_STORAGE_ROOT || "/app/Downloads/vivid");
 const MAX_BODY_BYTES = 32 * 1024;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const MAX_ACTIVE_DELIVERY_STREAMS = Math.max(1, Math.min(8, Number(process.env.MAX_ACTIVE_DELIVERY_STREAMS) || 2));
+let activeDeliveryStreams = 0;
 
 if (IDENTITY_SECRET.length < 32) throw new Error("VIVID_DOWNLOAD_IDENTITY_SECRET must be at least 32 characters.");
 if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required.");
@@ -99,6 +101,9 @@ async function serveFile(req, res, token) {
   const found = await control.findDelivery(token);
   if (!found) return json(res, 404, { error: "Download link is invalid or expired." });
   const { row, file } = found;
+  if (req.method !== "HEAD" && activeDeliveryStreams >= MAX_ACTIVE_DELIVERY_STREAMS) {
+    return json(res, 429, { error: "The download service is serving its maximum number of files. Try again shortly." }, { "Retry-After": "10" });
+  }
   const range = parseByteRange(req.headers.range, file.size);
   if (range === false) {
     res.writeHead(416, {
@@ -123,6 +128,12 @@ async function serveFile(req, res, token) {
   });
   if (req.method === "HEAD") return res.end();
   const stream = createReadStream(file.path, { start, end });
+  activeDeliveryStreams += 1;
+  let released = false;
+  const release = () => { if (!released) { released = true; activeDeliveryStreams = Math.max(0, activeDeliveryStreams - 1); } };
+  stream.once("close", release);
+  stream.once("error", release);
+  res.once("finish", release);
   stream.on("error", () => { if (!res.headersSent) json(res, 500, { error: "Unable to read the completed download." }); else res.destroy(); });
   req.on("aborted", () => stream.destroy());
   res.on("close", () => stream.destroy());
