@@ -1,6 +1,5 @@
 // Vivid Cinema title renderer baseline restored from the last known-good implementation.
 import { tmdbApi } from "./tmdb.js";
-import { auth } from "./firebase.js";
 import { getImageUrl, getMediaUrl, isReleasedMedia, normalizeMedia, normalizeResults } from "./media.js";
 import { getRoute, buildWatchUrl } from "./routes.js";
 import { escapeHtml, getErrorMessage } from "./utils.js";
@@ -470,6 +469,9 @@ function formatDownloadBytes(value) {
 }
 
 async function vividDownloadRequest(action, payload = {}, signal) {
+  // Firebase initialization includes remote configuration loading. Keep it out
+  // of the title-page startup path; Auth is only needed after a visitor taps Download.
+  const { auth } = await import("./firebase.js");
   if (!auth.currentUser && typeof auth.authStateReady === "function") await auth.authStateReady();
   const user = auth.currentUser;
   if (!user) throw new Error("Sign in to Vivid to download this title.");
