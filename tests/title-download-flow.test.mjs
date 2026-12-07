@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-test("title download picker stays on the title page and reuses the native Windows engine", async () => {
+test("title download picker stays on the title page and sends browser torrents through the Gopeed backend", async () => {
   const script = await readFile(new URL("../scripts/title.js", import.meta.url), "utf8");
   const main = await readFile(new URL("../desktop/main.cjs", import.meta.url), "utf8");
   const mediaProtocol = await readFile(new URL("../desktop/media-protocol.cjs", import.meta.url), "utf8");
@@ -19,7 +19,7 @@ test("title download picker stays on the title page and reuses the native Window
   assert.doesNotMatch(script, /reported seeds|reported peers|Waiting for WebRTC peers|browser-compatible peers|standard BitTorrent peers|WebRTC peers|search multiple torrent sources/);
   assert.match(script, /Choose a version to download/);
   assert.match(script, /best available way to download/);
-  assert.match(script, /sent to Downloads/);
+  assert.match(script, /browser download has started/);
   assert.match(script, /currentDetails\?\.external_ids\?\.imdb_id/);
   assert.match(browserProvider, /webtorrent@3\.0\.21/);
   assert.match(browserProvider, /fsa-chunk-store@1\.3\.0/);
