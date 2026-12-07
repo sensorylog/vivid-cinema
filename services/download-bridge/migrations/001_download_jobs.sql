@@ -28,6 +28,11 @@ CREATE TABLE IF NOT EXISTS vivid_download_jobs (
 
 CREATE INDEX IF NOT EXISTS vivid_download_jobs_owner_created
   ON vivid_download_jobs (owner_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS vivid_download_jobs_owner_kind_created
+  ON vivid_download_jobs (owner_id, media_kind, created_at DESC);
+CREATE INDEX IF NOT EXISTS vivid_download_jobs_delivery_token
+  ON vivid_download_jobs (delivery_token_hash)
+  WHERE delivery_token_hash IS NOT NULL;
 CREATE INDEX IF NOT EXISTS vivid_download_jobs_state_updated
   ON vivid_download_jobs (state, updated_at);
 CREATE INDEX IF NOT EXISTS vivid_download_jobs_expiry
