@@ -28,7 +28,7 @@ test("resolves a magnet and creates a task with exactly one selected file", asyn
         id: "task-1",
         status: "running",
         meta: {
-          opts: { selectFiles: [1] },
+          opts: { selectFiles: [1], path: "/app/Downloads/vivid/job-1" },
           res: { files: [
             { name: "sample.txt", size: 100 },
             { name: "episode-01.mkv", size: 200 }
@@ -40,11 +40,11 @@ test("resolves a magnet and creates a task with exactly one selected file", asyn
   };
   const client = new GopeedClient({ baseUrl: "http://gopeed:9999", token: "private-token", fetchImpl });
   const resolved = await client.resolveMagnet("magnet:?xt=urn:btih:" + "a".repeat(40));
-  const created = await client.createSingleFileTask(resolved, 1);
+  const created = await client.createSingleFileTask(resolved, 1, { outputDir: "/app/Downloads/vivid/job-1" });
 
   assert.equal(created.id, "task-1");
   assert.equal(created.selectedFileIndex, 1);
-  assert.deepEqual(JSON.parse(calls[1].init.body), { rid: "resolved-1", opts: { selectFiles: [1] } });
+  assert.deepEqual(JSON.parse(calls[1].init.body), { rid: "resolved-1", opts: { selectFiles: [1], path: "/app/Downloads/vivid/job-1" } });
   assert.ok(calls.every(call => call.init.headers["X-Api-Token"] === "private-token"));
 });
 
@@ -74,7 +74,7 @@ test("deletes a task when Gopeed does not confirm the exact selection", async ()
     }
     if (address.endsWith("/api/v1/tasks") && init.method === "POST") return response("task-3");
     if (address.endsWith("/api/v1/tasks/task-3") && (init.method || "GET") === "GET") {
-      return response({ id: "task-3", meta: { opts: { selectFiles: [0, 1] }, res: { files: [{ name: "movie.mkv", size: 50 }] } } });
+      return response({ id: "task-3", meta: { opts: { selectFiles: [0, 1], path: "/app/Downloads/vivid/job-3" }, res: { files: [{ name: "movie.mkv", size: 50 }] } } });
     }
     if (address.endsWith("/api/v1/tasks/task-3") && init.method === "DELETE") return response(null);
     throw new Error("Unexpected URL " + address);
@@ -90,4 +90,20 @@ test("rejects non-magnet input", async () => {
   const client = new GopeedClient({ baseUrl: "http://gopeed:9999", token: "token", fetchImpl: async () => response({}) });
   await assert.rejects(() => client.resolveMagnet("https://example.com/file.torrent"), error =>
     error instanceof GopeedApiError && error.code === "invalid-magnet");
+});
+
+test("rejects an output path that attempts traversal", async () => {
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    calls.push(String(url));
+    if (String(url).endsWith("/api/v1/resolve")) {
+      return response({ id: "resolved-4", res: { files: [{ name: "movie.mkv", size: 80 }] } });
+    }
+    return response("unexpected");
+  };
+  const client = new GopeedClient({ baseUrl: "http://gopeed:9999", token: "token", fetchImpl });
+  const resolved = await client.resolveMagnet("magnet:?xt=urn:btih:" + "d".repeat(40));
+  await assert.rejects(() => client.createSingleFileTask(resolved, 0, { outputDir: "/app/Downloads/../outside" }), error =>
+    error instanceof GopeedApiError && error.code === "invalid-output-directory");
+  assert.equal(calls.filter(url => url.endsWith("/api/v1/tasks")).length, 0);
 });
