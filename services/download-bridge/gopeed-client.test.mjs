@@ -28,7 +28,7 @@ test("resolves a magnet and creates a task with exactly one selected file", asyn
         id: "task-1",
         status: "running",
         meta: {
-          opts: { selectFiles: [1], path: "/app/Downloads/vivid/job-1" },
+          opts: { selectFiles: [1], path: "/app/Downloads/vivid/job-1", skipAutoCategorize: true },
           res: { files: [
             { name: "sample.txt", path: "Example/sample.txt", size: 100 },
             { name: "episode-01.mkv", path: "Example/episode-01.mkv", size: 200 }
@@ -44,7 +44,7 @@ test("resolves a magnet and creates a task with exactly one selected file", asyn
 
   assert.equal(created.id, "task-1");
   assert.equal(created.selectedFileIndex, 1);
-  assert.deepEqual(JSON.parse(calls[1].init.body), { rid: "resolved-1", opts: { selectFiles: [1], path: "/app/Downloads/vivid/job-1" } });
+  assert.deepEqual(JSON.parse(calls[1].init.body), { rid: "resolved-1", opts: { selectFiles: [1], path: "/app/Downloads/vivid/job-1", skipAutoCategorize: true } });
   assert.ok(calls.every(call => call.init.headers["X-Api-Token"] === "private-token"));
 });
 
@@ -74,7 +74,7 @@ test("deletes a task when Gopeed does not confirm the exact selection", async ()
     }
     if (address.endsWith("/api/v1/tasks") && init.method === "POST") return response("task-3");
     if (address.endsWith("/api/v1/tasks/task-3") && (init.method || "GET") === "GET") {
-      return response({ id: "task-3", meta: { opts: { selectFiles: [0, 1], path: "/app/Downloads/vivid/job-3" }, res: { files: [{ name: "movie.mkv", size: 50 }] } } });
+      return response({ id: "task-3", meta: { opts: { selectFiles: [0, 1], path: "/app/Downloads/vivid/job-3", skipAutoCategorize: true }, res: { files: [{ name: "movie.mkv", size: 50 }] } } });
     }
     if (address.endsWith("/api/v1/tasks/task-3") && init.method === "DELETE") return response(null);
     throw new Error("Unexpected URL " + address);
