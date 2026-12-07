@@ -63,10 +63,10 @@ Gopeed's API is private and its credentials never reach the browser. CT-SaaS is 
 
 ## Current status
 
-The backend and title-page integration are implemented on the feature branch. GitHub Actions run `47893497212` passed with 142/142 tests, plus syntax, container-build, Gopeed-image, Compose, and Cloudflare typecheck steps. A green source-level test run does not prove a live torrent has completed successfully.
+The backend and title-page integration are implemented on the feature branch. The latest download CI run before the final Phase 5 polish passed with 146/146 tests, plus syntax, container-build, Gopeed-image, Compose, and Cloudflare typecheck steps. The final Phase 5 changes are being run through the same workflow. A green source-level test run does not prove a live torrent has completed successfully.
 
 Phase 4 source-level hardening now includes dependency-aware readiness checks for PostgreSQL, Gopeed, and persistent storage, safer recovery when Gopeed is temporarily offline, and graceful HTTP/database shutdown. The new readiness and recovery tests are included in download CI. Real transfer, exact-file output, restart recovery on the actual host, Firebase edge verification, browser delivery, byte-range resume, and host qualification still require owner-side runtime testing. See docs/phase-4-runtime-validation.md for the acceptance checklist.
 
-Phase 5 is in progress on the same feature branch. The first UI pass adds a cinematic title-art header, layered Liquid Glass modal materials, responsive mobile sheet behavior, refined release cards with quality/size/format badges, a working quality/file-size sort control, reduced-motion/reduced-transparency fallbacks, and light-theme styling. Further interaction/accessibility polish and visual QA remain before Phase 5 is complete.
+Phase 5 source implementation is complete on the same feature branch. It includes the cinematic title-art header, layered Liquid Glass modal, responsive mobile sheet, release cards with quality/size/format badges, quality/file-size sorting, progress and speed presentation, cancellation/completion states, keyboard accessibility, light-theme styling, and reduced-motion/reduced-transparency fallbacks. Real-device visual QA remains an owner-side acceptance check.
 
-No pull request has been opened, no merge has happened, and nothing has been deployed.
+The five phases are collected on one feature branch for one comprehensive pull request. Merge and deployment status is tracked separately; no production deployment is implied by CI.
