@@ -253,7 +253,7 @@ export class DownloadControlPlane {
 
   async cleanupExpiredJobs(limit = 50) {
     const result = await this.db.query(
-      "SELECT * FROM vivid_download_jobs WHERE expires_at <= NOW() AND state NOT IN ('expired','cancelled') ORDER BY expires_at ASC LIMIT $1",
+      "SELECT * FROM vivid_download_jobs WHERE (expires_at <= NOW() OR (state='failed' AND gopeed_task_id IS NOT NULL)) AND state NOT IN ('expired','cancelled') ORDER BY expires_at ASC LIMIT $1",
       [Math.max(1, Math.min(200, Number(limit) || 50))]
     );
     let cleaned = 0;
@@ -328,6 +328,7 @@ export class DownloadControlPlane {
           "UPDATE vivid_download_jobs SET state='failed', error_code='gopeed-task-missing', error_message='Transfer task was not found after service recovery.', updated_at=NOW() WHERE id=$1 RETURNING *",
           [row.id]
         );
+        await rm(row.output_dir, { recursive: true, force: true }).catch(() => {});
         return failed.rows[0];
       }
       throw error;
@@ -336,6 +337,10 @@ export class DownloadControlPlane {
     const downloaded = Math.max(0, Number(task?.progress?.downloaded) || 0);
     const speed = Math.max(0, Number(task?.progress?.speed) || 0);
     if (mapped === "failed") {
+      try {
+        await this.#deleteGopeedTask(row.gopeed_task_id);
+        await rm(row.output_dir, { recursive: true, force: true }).catch(() => {});
+      } catch {}
       const failed = await this.db.query(
         "UPDATE vivid_download_jobs SET state='failed', downloaded_bytes=$2, download_speed=0, error_code='gopeed-task-failed', error_message='Gopeed reported a transfer failure.', updated_at=NOW() WHERE id=$1 RETURNING *",
         [row.id, downloaded]
