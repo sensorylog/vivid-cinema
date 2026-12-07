@@ -151,9 +151,8 @@ test("title download picker stays on the title page and sends browser torrents t
 });
 
 
-test("direct-download result cards preserve the original source and rights link", async () => {
+test("curated direct-download entries still use Vivid browser delivery", async () => {
   const source = await readFile(new URL("../scripts/title.js", import.meta.url), "utf8");
-  assert.match(source, /sourceLink\.href\s*=\s*release\.sourcePage/);
-  assert.match(source, /sourceLink\.textContent\s*=\s*"View source and rights"/);
-  assert.match(source, /sourceLink\.rel\s*=\s*"noopener noreferrer"/);
+  assert.match(source, /directUrl\.searchParams\.set\("url", release\.downloadUrl\)/);
+  assert.match(source, /directUrl\.searchParams\.set\("filename"/);
 });
