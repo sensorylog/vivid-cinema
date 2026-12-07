@@ -85,6 +85,10 @@ test("title download picker stays on the title page and sends browser torrents t
   assert.match(script, /vividDownloadRequest\("create"/);
   assert.match(script, /vividDownloadRequest\("status"/);
   assert.match(script, /vividDownloadRequest\("token"/);
+  assert.match(script, /async function startBrowserDownloadFallback/);
+  assert.match(script, /provider\.start\(release, downloadMedia/);
+  assert.match(script, /serverError/);
+  assert.match(script, /browser transfer/);
   assert.match(script, /selectSingleVideoFile/);
   assert.doesNotMatch(script, /window\.location\.assign\("my-downloads\.html"\)/);
   assert.match(preload, /exposeInMainWorld\("vividDownloads"/);
