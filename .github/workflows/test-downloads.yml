@@ -90,6 +90,9 @@ jobs:
       - name: Build persistent download control-plane container
         run: docker build --file services/download-bridge/Dockerfile.control-plane --tag vivid-download-control-plane:ci services/download-bridge
 
+      - name: Build pinned Gopeed engine container
+        run: docker build --file services/download-bridge/Dockerfile.gopeed --tag vivid-gopeed:ci services/download-bridge
+
       - name: Typecheck Cloudflare-native torrent worker
         working-directory: services/durabletorrent
         run: |
