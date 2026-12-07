@@ -179,4 +179,7 @@ test("Phase 5 title download window uses the cinematic Liquid Glass surface", as
   assert.match(styles, /prefers-reduced-motion:reduce/);
   assert.match(styles, /prefers-reduced-transparency:reduce/);
   assert.match(styles, /data-vivid-theme="light"/);
+  assert.match(styles, /focus-visible/);
+  assert.match(script, /bi-check2/);
+  assert.match(script, /Try download again/);
 });
