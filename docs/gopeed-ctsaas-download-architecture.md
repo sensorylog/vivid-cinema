@@ -208,3 +208,20 @@ Phase 1 is considered complete when the architecture and constraints are documen
 - Hosting and licensing are explicit gates, not assumptions.
 
 This document satisfies the Phase 1 documentation deliverable. The remaining checkboxes are Phase 2 implementation preflight items, not reasons to silently start Phase 2.
+
+
+## 12. Phase 2 implementation refinement (2026-12-07)
+
+The source audit changed one implementation detail to avoid using an upstream engine that violates the single-file contract:
+
+- CT-SaaS's active backend engine calls `DownloadAll()` when it adds a torrent. The upstream CT-SaaS backend is therefore not deployed unchanged and its Go engine has not been modified or vendored into Vivid.
+- Vivid now has a dedicated PostgreSQL-backed control-plane implementation that adapts the relevant CT-SaaS service patterns (task ownership, quotas, token lifecycle, cleanup, and task persistence) while calling Gopeed through its private REST API. This is an explicit Vivid-side adaptation, not a claim that upstream CT-SaaS source is running.
+- Gopeed is pinned to v2.0.0 source commit `6f8cb78d404b39256afea22bf7981b58b92587cb`. Its REST API supports resolve, create with `opts.selectFiles`, task retrieval and deletion. Its BT fetcher uses the submitted selection to set per-file priorities and removes unselected files after completion.
+- The Gopeed container is built as a separate process and shares a persistent download volume with the Vivid control plane. Gopeed's API remains private; visitor delivery uses Vivid's own token-gated HTTPS endpoint.
+- The Cloudflare edge verifies Firebase ID tokens through Identity Toolkit and signs one-time, short-lived HMAC identity assertions. The Node service verifies and consumes each assertion nonce.
+- The backend now includes per-account daily quotas (one movie, three episodes, four total by default), two active jobs per account, three Gopeed jobs globally, API rate limits, a 50 GB per-file ceiling, disk headroom checks, a two-stream delivery cap, task recovery, and expiry cleanup.
+- The edge file proxy and private service implement HEAD and single byte-range semantics; source-level regression tests were added.
+
+**Verification boundary:** these are committed source changes, not a deployed or live-tested service. GitHub returned no workflow runs/status checks for the latest feature-branch commits. No real torrent has been downloaded through this Vivid integration. Shared-volume path behavior, Postgres restart recovery, Firebase edge verification, range delivery, and the actual container build still require a green CI run and a live host test. No hosting provider has passed the no-payment-method and lawful BitTorrent AUP gate.
+
+The remaining Phase 2 blockers are: (1) run and pass CI; (2) run a real authorized torrent against Gopeed v2.0.0 and verify the exact selected file on the shared volume; (3) verify database recovery and HTTP range delivery against live containers; and (4) qualify a persistent no-card host. The Phase 3 website integration must wait until these backend gates pass.
