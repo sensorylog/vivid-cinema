@@ -40,7 +40,7 @@ export class DownloadControlPlaneError extends Error {
 }
 
 export class DownloadControlPlane {
-  constructor({ db, gopeed, storageRoot, maxMoviePerDay = 1, maxEpisodesPerDay = 3, retentionHours = 6 }) {
+  constructor({ db, gopeed, storageRoot, maxMoviePerDay = 1, maxEpisodesPerDay = 3, retentionHours = 6, maxFileBytes = 50 * 1024 * 1024 * 1024 }) {
     if (!db?.query || !gopeed || typeof storageRoot !== "string" || !path.isAbsolute(storageRoot)) {
       throw new Error("Database, Gopeed client, and an absolute persistent storage root are required.");
     }
@@ -50,6 +50,7 @@ export class DownloadControlPlane {
     this.maxMoviePerDay = Math.max(0, Number(maxMoviePerDay) || 1);
     this.maxEpisodesPerDay = Math.max(0, Number(maxEpisodesPerDay) || 3);
     this.retentionHours = Math.max(1, Math.min(24, Number(retentionHours) || 6));
+    this.maxFileBytes = Math.max(1, Number(maxFileBytes) || 50 * 1024 * 1024 * 1024);
   }
 
   async initialize() {
@@ -102,7 +103,7 @@ export class DownloadControlPlane {
       }
       const quota = mediaKind === "movie" ? this.maxMoviePerDay : this.maxEpisodesPerDay;
       const count = await client.query(
-        "SELECT COUNT(*)::int AS count FROM vivid_download_jobs WHERE owner_id = $1 AND media_kind = $2 AND created_at >= date_trunc('day', NOW()) AND state <> 'cancelled'",
+        "SELECT COUNT(*)::int AS count FROM vivid_download_jobs WHERE owner_id = $1 AND media_kind = $2 AND created_at >= date_trunc('day', NOW()) AND state IN ('resolving','queued','downloading','verifying','ready')",
         [ownerId, mediaKind]
       );
       if (count.rows[0].count >= quota) {
@@ -127,12 +128,13 @@ export class DownloadControlPlane {
       client.release();
     }
 
+    let createdTaskId = null;
     try {
       const resolved = await this.gopeed.resolveMagnet(magnet);
       const selected = resolved.files[selectedFileIndex];
       const relative = safeRelativePath(selected?.path || selected?.name);
       if (!selected || !relative || !VIDEO_EXTENSION.test(selected.name) ||
-          !Number.isSafeInteger(selected.size) || selected.size <= 0) {
+          !Number.isSafeInteger(selected.size) || selected.size <= 0 || selected.size > this.maxFileBytes) {
         throw new DownloadControlPlaneError("The selected item is not a valid single video file.", 400, "invalid-file-selection");
       }
       if (mediaKind === "movie" && selected.size < 50 * 1024 * 1024) {
@@ -142,6 +144,7 @@ export class DownloadControlPlane {
       const task = await this.gopeed.createSingleFileTask(resolved, selectedFileIndex, {
         outputDir: createdRow.output_dir
       });
+      createdTaskId = task.id;
       const updated = await this.db.query(
         `UPDATE vivid_download_jobs SET info_hash=$2, gopeed_task_id=$3, file_name=$4,
           file_relative_path=$5, file_size=$6, state='queued', updated_at=NOW()
@@ -150,6 +153,7 @@ export class DownloadControlPlane {
       );
       return this.#publicJob(updated.rows[0]);
     } catch (error) {
+      if (createdTaskId) await this.gopeed.deleteTask(createdTaskId).catch(() => {});
       await this.db.query(
         "UPDATE vivid_download_jobs SET state='failed', error_code=$2, error_message=$3, updated_at=NOW() WHERE id=$1",
         [jobId, error.code || "task-create-failed", String(error.message || "Unable to create download task.").slice(0, 240)]
@@ -203,7 +207,7 @@ export class DownloadControlPlane {
   async findDelivery(token) {
     if (typeof token !== "string" || token.length < 32 || token.length > 128) return null;
     const result = await this.db.query(
-      "SELECT * FROM vivid_download_jobs WHERE delivery_token_hash=$1 AND delivery_token_expires_at > NOW() AND state='ready'",
+      "SELECT * FROM vivid_download_jobs WHERE delivery_token_hash=$1 AND delivery_token_expires_at > NOW() AND expires_at > NOW() AND state='ready'",
       [hashToken(token)]
     );
     const row = result.rows[0];
@@ -212,7 +216,28 @@ export class DownloadControlPlane {
     return file ? { row, file } : null;
   }
 
+  async cleanupExpiredJobs(limit = 50) {
+    const result = await this.db.query(
+      "SELECT * FROM vivid_download_jobs WHERE expires_at <= NOW() AND state NOT IN ('expired','cancelled') ORDER BY expires_at ASC LIMIT $1",
+      [Math.max(1, Math.min(200, Number(limit) || 50))]
+    );
+    let cleaned = 0;
+    for (const row of result.rows) {
+      if (row.gopeed_task_id) await this.gopeed.deleteTask(row.gopeed_task_id).catch(() => {});
+      await rm(row.output_dir, { recursive: true, force: true }).catch(() => {});
+      await this.db.query(
+        "UPDATE vivid_download_jobs SET state='expired', delivery_token_hash=NULL, delivery_token_expires_at=NULL, updated_at=NOW() WHERE id=$1",
+        [row.id]
+      );
+      cleaned += 1;
+    }
+    return cleaned;
+  }
+
   async reconcileActiveJobs() {
+    await this.db.query(
+      "UPDATE vivid_download_jobs SET state='failed', error_code='task-create-interrupted', error_message='Service restarted before the transfer task was recorded.', updated_at=NOW() WHERE state='resolving' AND gopeed_task_id IS NULL AND updated_at < NOW() - INTERVAL '2 minutes'"
+    );
     const result = await this.db.query(
       "SELECT * FROM vivid_download_jobs WHERE state = ANY($1::text[]) ORDER BY created_at ASC LIMIT 200",
       [[...ACTIVE_STATES]]
