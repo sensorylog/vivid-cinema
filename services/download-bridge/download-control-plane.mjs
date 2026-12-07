@@ -66,7 +66,8 @@ export class DownloadControlPlane {
     const resolved = await this.gopeed.resolveMagnet(magnet);
     const files = resolved.files
       .filter(file => VIDEO_EXTENSION.test(file.name) && file.size > 0 && safeRelativePath(file.path || file.name))
-      .map(({ index, name, path: filePath, size }) => ({ index, name, path: filePath || name, size }));
+      .map(({ index, name, path: filePath, size }) => ({ index, name, path: filePath || name, size }))
+      .slice(0, 500);
     return { name: resolved.name, hash: resolved.hash, files };
   }
 
