@@ -40,4 +40,4 @@ When the host is available, the owner can perform the acceptance table above fro
 
 ## Phase 5 boundary
 
-Phase 5 is reserved for the complete download-window UI/UX overhaul: layout, visual hierarchy, release cards, progress presentation, mobile behavior, states, and interaction polish. It is separate from Phase 4 runtime hardening and should be planned and approved as its own phase. The existing title-page download UI has not been visually overhauled as part of Phase 4.
+Phase 5 source implementation is complete on the feature branch. It delivers the cinematic Liquid Glass title-page download window, responsive mobile sheet, release cards and metadata, quality/file-size sorting, progress and speed presentation, cancellation and completion states, keyboard focus handling, light-theme styling, and reduced-motion/reduced-transparency fallbacks. Automated UI regression coverage runs with the download CI workflow. Real-device visual QA remains an owner-side check and is not represented as completed here.
