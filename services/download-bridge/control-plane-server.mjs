@@ -160,9 +160,9 @@ async function handle(req, res) {
   let rateAction = null;
   if (req.method === "POST" && url.pathname === "/v2/resolve") rateAction = "resolve";
   if (req.method === "POST" && url.pathname === "/v2/downloads") rateAction = "create";
-  if (req.method === "GET" && /^\\/v2\\/downloads\\/[0-9a-f-]{36}$/i.test(url.pathname)) rateAction = "status";
-  if (req.method === "POST" && /^\\/v2\\/downloads\\/[0-9a-f-]{36}\\/cancel$/i.test(url.pathname)) rateAction = "cancel";
-  if (req.method === "POST" && /^\\/v2\\/downloads\\/[0-9a-f-]{36}\\/token$/i.test(url.pathname)) rateAction = "token";
+  if (req.method === "GET" && /^\/v2\/downloads\/[0-9a-f-]{36}$/i.test(url.pathname)) rateAction = "status";
+  if (req.method === "POST" && /^\/v2\/downloads\/[0-9a-f-]{36}\\/cancel$/i.test(url.pathname)) rateAction = "cancel";
+  if (req.method === "POST" && /^\/v2\/downloads\/[0-9a-f-]{36}\\/token$/i.test(url.pathname)) rateAction = "token";
   if (rateAction) await enforceUserRateLimit(ownerId, rateAction);
   if (req.method === "POST" && url.pathname === "/v2/resolve") {
     const body = await readJson(req);
