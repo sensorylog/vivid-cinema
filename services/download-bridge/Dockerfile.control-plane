@@ -1,0 +1,11 @@
+FROM node:22-alpine
+WORKDIR /app
+COPY control-plane-package.json ./package.json
+RUN npm install --omit=dev --no-audit --no-fund
+COPY gopeed-client.mjs service-identity.mjs download-control-plane.mjs control-plane-server.mjs ./
+COPY migrations ./migrations
+ENV NODE_ENV=production
+ENV PORT=8788
+EXPOSE 8788/tcp
+USER node
+CMD ["node", "control-plane-server.mjs"]
