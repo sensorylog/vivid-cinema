@@ -318,7 +318,7 @@ class NativeTorrentEngineTest {
             val deadline = SystemClock.elapsedRealtime() + 5_000
             while (SystemClock.elapsedRealtime() < deadline) {
                 val current = engine.snapshots("profile-retry").firstOrNull { it.id == jobId }
-                if (current?.status in setOf("preparing", "verifying", "downloading")) break
+                if (current != null && current.status in setOf("preparing", "verifying", "downloading")) break
                 SystemClock.sleep(50)
             }
             assertTrue(
