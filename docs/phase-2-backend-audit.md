@@ -82,10 +82,16 @@ A current no-card VPS candidate advertises only 0.5 vCPU, 512 MB RAM, 1 GB swap,
 - [x] Identify the missing visitor-authentication check in the current bridge edge route.
 - [x] Confirm CT-SaaS active backend entry point and the `DownloadAll()` behavior.
 - [x] Confirm Gopeed resolve/create/task APIs and selected-file option support at source level.
-- [ ] Implement the Vivid-authenticated private service boundary.
-- [ ] Implement the CT-SaaS-to-Gopeed engine adapter.
-- [ ] Implement durable task mapping and restart reconciliation.
-- [ ] Run service unit/integration tests and an actual Gopeed selective-file test.
+- [x] Add a Firebase Identity Toolkit verification proxy and short-lived HMAC identity assertions at the Cloudflare edge (source implementation; deployed Firebase verification still untested).
+- [x] Add a private Gopeed REST adapter with exact one-file selection, per-job output path, and read-after-create metadata verification.
+- [x] Add PostgreSQL task ownership, per-account quotas/rate limits, one-time identity nonces, delivery-token hashing, cancellation, expiry cleanup, and restart reconciliation.
+- [x] Add a private control-plane HTTP service and a dedicated container build.
+- [x] Add HTTPS file delivery with HEAD, Content-Length, Content-Disposition, single byte ranges, 206 and 416 behavior.
+- [x] Add focused Gopeed client, identity assertion, and byte-range tests to the repository CI workflow.
+- [ ] Directly integrate or formally replace the CT-SaaS active Go engine. The Vivid control plane currently adapts CT-SaaS service patterns; it does not vendor or run the upstream CT-SaaS backend.
+- [ ] Execute the repository CI workflow and confirm a green run. The GitHub workflow-run lookup did not return a run for the latest commits, so tests are not reported as passed.
+- [ ] Run a live Gopeed v2.0.0 integration and an actual authorized single-file torrent test.
+- [ ] Verify PostgreSQL migrations, task recovery, shared-volume output paths, and delivery range behavior against running containers.
 - [ ] Qualify a persistent no-card host that permits the required lawful workload.
 
-Phase 2 remains in progress until the implementation and tests above are complete. No PR has been opened, and no merge or deployment has been performed.
+Phase 2 remains in progress. Source implementation is committed, but no live transfer or deployed environment has been verified. No PR has been opened, and no merge or deployment has been performed.
