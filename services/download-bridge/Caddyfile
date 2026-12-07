@@ -1,0 +1,15 @@
+{$DOWNLOAD_DOMAIN} {
+    encode zstd gzip
+
+    @health path /health
+    handle @health {
+        reverse_proxy control-plane:8788
+    }
+
+    @vividApi path /v2/*
+    handle @vividApi {
+        reverse_proxy control-plane:8788
+    }
+
+    respond 404
+}
