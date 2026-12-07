@@ -1,7 +1,6 @@
 import { randomBytes, randomUUID, createHash } from "node:crypto";
 import path from "node:path";
 import { mkdir, realpath, rm, stat } from "node:fs/promises";
-import { GopeedApiError } from "./gopeed-client.mjs";
 
 const ACTIVE_STATES = new Set(["resolving", "queued", "downloading", "verifying"]);
 const VIDEO_EXTENSION = /\.(?:mp4|m4v|mkv|webm|mov|ogv|avi|ts|m2ts|mpg|mpeg|flv|3gp)$/i;
@@ -137,9 +136,6 @@ export class DownloadControlPlane {
           !Number.isSafeInteger(selected.size) || selected.size <= 0 || selected.size > this.maxFileBytes) {
         throw new DownloadControlPlaneError("The selected item is not a valid single video file.", 400, "invalid-file-selection");
       }
-      if (mediaKind === "movie" && selected.size < 50 * 1024 * 1024) {
-        throw new DownloadControlPlaneError("The selected movie file is unexpectedly small.", 400, "invalid-movie-file");
-      }
       await mkdir(createdRow.output_dir, { recursive: true, mode: 0o700 });
       const task = await this.gopeed.createSingleFileTask(resolved, selectedFileIndex, {
         outputDir: createdRow.output_dir
@@ -189,9 +185,9 @@ export class DownloadControlPlane {
 
   async issueDeliveryToken(ownerId, jobId) {
     this.#requireOwner(ownerId);
-    const result = await this.db.query("SELECT * FROM vivid_download_jobs WHERE id=$1 AND owner_id=$2", [jobId, ownerId]);
+    const result = await this.db.query("SELECT * FROM vivid_download_jobs WHERE id=$1 AND owner_id=$2 AND expires_at > NOW()", [jobId, ownerId]);
     const row = result.rows[0];
-    if (!row) throw new DownloadControlPlaneError("Download task not found.", 404, "task-not-found");
+    if (!row) throw new DownloadControlPlaneError("Download task not found or expired.", 404, "task-not-found");
     const refreshed = await this.#refresh(row);
     if (refreshed.state !== "ready") {
       throw new DownloadControlPlaneError("The selected file is not ready yet.", 409, "download-not-ready");
