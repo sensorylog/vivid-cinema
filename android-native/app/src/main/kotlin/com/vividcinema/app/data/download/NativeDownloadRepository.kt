@@ -68,7 +68,15 @@ class NativeDownloadRepository(
     private val secrets = EncryptedDownloadSources(context)
     private val work = WorkManager.getInstance(context)
     private val torrentEngine = NativeTorrentEngineProvider.get(context)
-    private val torrentDiscovery = NativeTorrentDiscoveryRepository()
+    // Direct-file WorkManager workers use this repository only for storage/auth.
+    // Do not create a second Ktor/indexer client for every background worker.
+    private val torrentDiscoveryDelegate = lazy { NativeTorrentDiscoveryRepository() }
+    private val torrentDiscovery: NativeTorrentDiscoveryRepository
+        get() = torrentDiscoveryDelegate.value
+
+    fun close() {
+        if (torrentDiscoveryDelegate.isInitialized()) torrentDiscoveryDelegate.value.close()
+    }
 
     internal suspend fun availableOfflineReleases(
         contentId: String,
