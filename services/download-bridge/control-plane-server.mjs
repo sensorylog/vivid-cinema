@@ -6,6 +6,7 @@ import { Pool } from "pg";
 import { GopeedClient } from "./gopeed-client.mjs";
 import { DownloadControlPlane, DownloadControlPlaneError } from "./download-control-plane.mjs";
 import { verifyServiceIdentity } from "./service-identity.mjs";
+import { parseByteRange } from "./http-range.mjs";
 
 const PORT = Math.max(1, Math.min(65535, Number(process.env.PORT) || 8788));
 const IDENTITY_SECRET = String(process.env.VIVID_DOWNLOAD_IDENTITY_SECRET || "");
@@ -93,29 +94,12 @@ function contentDisposition(name) {
   return "attachment; filename=\"" + ascii + "\"; filename*=UTF-8''" + encodeURIComponent(safe);
 }
 
-function parseRange(value, size) {
-  if (!value) return null;
-  const match = /^bytes=(\d*)-(\d*)$/.exec(String(value).trim());
-  if (!match) return false;
-  let start, end;
-  if (!match[1]) {
-    const suffix = Number(match[2]);
-    if (!Number.isSafeInteger(suffix) || suffix <= 0) return false;
-    start = Math.max(0, size - suffix);
-    end = size - 1;
-  } else {
-    start = Number(match[1]);
-    end = match[2] ? Number(match[2]) : size - 1;
-  }
-  if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end < start || start >= size) return false;
-  return { start, end: Math.min(end, size - 1) };
-}
 
 async function serveFile(req, res, token) {
   const found = await control.findDelivery(token);
   if (!found) return json(res, 404, { error: "Download link is invalid or expired." });
   const { row, file } = found;
-  const range = parseRange(req.headers.range, file.size);
+  const range = parseByteRange(req.headers.range, file.size);
   if (range === false) {
     res.writeHead(416, {
       "Content-Range": "bytes */" + file.size,
