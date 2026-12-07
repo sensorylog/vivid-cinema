@@ -44,7 +44,8 @@ test("Firebase-authenticated token action returns the Vivid HTTPS file proxy URL
     assert.equal(verifyServiceIdentity(identity, secret)?.userId, "firebase-user-42");
     assert.equal(calls[1].init.headers.Authorization, undefined);
     assert.equal(calls[1].init.method, "POST");
-    assert.equal(JSON.parse(calls[1].init.body).jobId, "00000000-0000-4000-8000-000000000001");
+    assert.equal(calls[1].url, "https://private-download.example/v2/downloads/00000000-0000-4000-8000-000000000001/token");
+    assert.deepEqual(JSON.parse(calls[1].init.body), {});
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -72,7 +73,7 @@ test("rejects requests without a valid Firebase token before calling the service
       }
     });
     assert.equal(response.status, 401);
-    assert.equal(calls, 1);
+    assert.equal(calls, 0);
   } finally {
     globalThis.fetch = originalFetch;
   }
