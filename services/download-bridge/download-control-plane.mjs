@@ -321,7 +321,7 @@ export class DownloadControlPlane {
     try {
       task = await this.gopeed.getTask(row.gopeed_task_id);
     } catch (error) {
-      if (error.status === 404) {
+      if (error.status === 404 || error.code === "gopeed-task-not-found") {
         const failed = await this.db.query(
           "UPDATE vivid_download_jobs SET state='failed', error_code='gopeed-task-missing', error_message='Transfer task was not found after service recovery.', updated_at=NOW() WHERE id=$1 RETURNING *",
           [row.id]
@@ -380,7 +380,7 @@ export class DownloadControlPlane {
     try {
       await this.gopeed.deleteTask(taskId);
     } catch (error) {
-      if (error?.status !== 404) throw error;
+      if (error?.status !== 404 && error?.code !== "gopeed-task-not-found") throw error;
     }
   }
 
