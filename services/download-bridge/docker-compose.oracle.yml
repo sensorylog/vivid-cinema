@@ -1,0 +1,65 @@
+services:
+  database:
+    mem_limit: 768m
+    pids_limit: 128
+    stop_grace_period: 60s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  gopeed:
+    mem_limit: 3g
+    pids_limit: 256
+    stop_grace_period: 60s
+    environment:
+      GOPEED_DOWNLOADCONFIG: '{"maxRunning":2}'
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  control-plane:
+    mem_limit: 768m
+    pids_limit: 128
+    stop_grace_period: 30s
+    environment:
+      MAX_ACTIVE_DOWNLOADS_PER_USER: "1"
+      MAX_ACTIVE_DOWNLOADS_GLOBAL: "2"
+      MAX_FILE_BYTES: "53687091200"
+      MIN_FREE_DISK_BYTES: "10737418240"
+      MAX_ACTIVE_DELIVERY_STREAMS: "2"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  caddy:
+    image: caddy:2.10.2-alpine
+    restart: unless-stopped
+    environment:
+      DOWNLOAD_DOMAIN: ${DOWNLOAD_DOMAIN:?Set DOWNLOAD_DOMAIN to a DNS name pointing to the Oracle VM}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - vivid-caddy-data:/data
+      - vivid-caddy-config:/config
+    depends_on:
+      control-plane:
+        condition: service_healthy
+    mem_limit: 128m
+    pids_limit: 64
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  vivid-caddy-data:
+  vivid-caddy-config:
