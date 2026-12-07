@@ -109,6 +109,9 @@ jobs:
       - name: Verify Android download handoff and native lifecycle
         run: node --test tests/title-download-flow.test.mjs tests/android-native-polish.test.mjs
 
+      - name: Verify resolved AndroidX DataStore version
+        run: gradle -p android-native --no-daemon --console=plain --max-workers=2 :app:dependencyInsight --dependency androidx.datastore --configuration debugRuntimeClasspath
+
   instrumentation-compile:
     name: Compile instrumentation tests (no emulator)
     needs: debug-build
@@ -243,14 +246,18 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 -v 4 "$APK"
           TMP_DIR="$(mktemp -d)"
           unzip -q "$APK" -d "$TMP_DIR"
-          READELF="$(find "$ANDROID_HOME/ndk" \( -type f -o -type l \) -name llvm-readelf -print -quit)"
-          if [ -z "$READELF" ]; then
-            echo "::error::NDK llvm-readelf was not found; cannot verify packaged native libraries."
-            find "$ANDROID_HOME/ndk" -maxdepth 6 -name "llvm-readelf" -print || true
+          READELF="$ANDROID_HOME/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+          if [ ! -x "$READELF" ]; then
+            echo "::error::Pinned NDK 29 llvm-readelf was not found at $READELF"
             exit 1
           fi
-          echo "Using ELF inspection tool: $READELF"
-          mapfile -t LIBS < <(find "$TMP_DIR/lib" -type f -name '*.so' | sort)
+          echo "Using pinned ELF inspection tool: $READELF"
+          LIBS=()
+          for ABI in arm64-v8a x86_64; do
+            if [ -d "$TMP_DIR/lib/$ABI" ]; then
+              while IFS= read -r LIB; do LIBS+=("$LIB"); done < <(find "$TMP_DIR/lib/$ABI" -type f -name '*.so' | sort)
+            fi
+          done
           test "${#LIBS[@]}" -gt 0
           for LIB in "${LIBS[@]}"; do
             mapfile -t ALIGNMENTS < <("$READELF" -lW "$LIB" | awk '$1 == "LOAD" { print $NF }')
