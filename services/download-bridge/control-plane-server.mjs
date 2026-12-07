@@ -37,7 +37,10 @@ const control = new DownloadControlPlane({
   maxTotalPerDay: process.env.MAX_DOWNLOADS_PER_DAY || 4,
   maxActivePerUser: process.env.MAX_ACTIVE_DOWNLOADS_PER_USER || 2,
   maxActiveGlobal: process.env.MAX_ACTIVE_DOWNLOADS_GLOBAL || 3,
-  retentionHours: process.env.DOWNLOAD_RETENTION_HOURS || 6
+  retentionHours: process.env.DOWNLOAD_RETENTION_HOURS || 6,
+  maxTaskHours: process.env.MAX_TASK_HOURS || 48,
+  rightsSecret: process.env.VIVID_DOWNLOAD_RIGHTS_SECRET,
+  allowedSourceIds: String(process.env.VIVID_AUTHORIZED_TORRENT_SOURCES || "").split(",").map(value => value.trim()).filter(Boolean)
 });
 
 function json(res, status, body, headers = {}) {
@@ -205,6 +208,7 @@ server.listen(PORT, "0.0.0.0", () => process.stdout.write("Vivid download contro
 
 const maintenance = setInterval(async () => {
   await db.query("DELETE FROM vivid_download_identity_nonces WHERE expires_at < NOW()").catch(() => {});
+  await db.query("DELETE FROM vivid_download_rights_nonces WHERE expires_at < NOW()").catch(() => {});
   await db.query("DELETE FROM vivid_download_rate_limits WHERE window_start < NOW() - INTERVAL '2 days'").catch(() => {});
   await control.reconcileActiveJobs().catch(() => {});
   await control.cleanupExpiredJobs().catch(() => {});
