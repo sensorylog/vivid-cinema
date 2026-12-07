@@ -175,3 +175,24 @@ test("creates a single-file task without a rights-grant token or source allowlis
     await rm(storageRoot, { recursive: true, force: true });
   }
 });
+
+
+test("recovery remains available when Gopeed is temporarily unreachable", async () => {
+  const db = {
+    async query(sql) {
+      if (String(sql).includes("state='resolving'")) {
+        return { rows: [{ id: "job-recovering", updated_at: new Date(), output_dir: "/tmp/vivid/job", selected_file_index: 0, file_name: "pending", file_size: 1 }] };
+      }
+      return { rows: [] };
+    }
+  };
+  const gopeed = {
+    async listTasks() { throw new Error("Gopeed is restarting"); }
+  };
+  const control = new DownloadControlPlane({
+    db,
+    gopeed,
+    storageRoot: path.join(os.tmpdir(), "vivid-download-recovery-offline")
+  });
+  await assert.doesNotReject(() => control.reconcileActiveJobs());
+});
