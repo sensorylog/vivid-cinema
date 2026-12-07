@@ -90,10 +90,10 @@ class NativeDownloadRepository(
         val result = torrentDiscovery.take(releaseId)
         val magnet = result.magnetUrl?.takeIf { it.startsWith("magnet:?", ignoreCase = true) }
             ?: error("This search result does not contain a usable torrent link. Search again.")
-        armNativeTransferCrashGuard()
-        // libtorrent JNI session creation and magnet submission must stay off the
-        // WebView/Compose main thread; slow native startup must never freeze the UI.
+        // libtorrent JNI session creation, crash recovery and magnet submission stay
+        // off the WebView/Compose main thread.
         val id = withContext(Dispatchers.IO) {
+            armNativeTransferCrashGuard()
             torrentEngine.enqueue(NativeTorrentEngine.AuthorizedTransferSource(
                 profileId = profileId,
                 contentId = contentId,
@@ -124,8 +124,8 @@ class NativeDownloadRepository(
     suspend fun enqueueAuthorizedTorrent(grant: OfflineDownloadGrant, displayTitle: String? = null): String {
         val current = (authorization ?: error("Secure offline downloads are unavailable.")).revalidate(grant)
         require(current.sourceType == "magnet") { "This provider source is not a torrent release." }
-        armNativeTransferCrashGuard()
         val id = withContext(Dispatchers.IO) {
+            armNativeTransferCrashGuard()
             torrentEngine.enqueue(NativeTorrentEngine.AuthorizedTransferSource(
                 profileId = current.profileId,
                 contentId = current.contentId,
@@ -227,14 +227,10 @@ class NativeDownloadRepository(
         Thread({
             // A previous process died while entering libtorrent. Consume the one-shot
             // guard rather than replaying the same native restore on every app/job restart.
-            if (NativeTransferCrashGuard.shouldSkipAutomaticRestore(context)) {
-                runCatching { torrentEngine.markInterruptedTransfersForManualRetry() }
-                    .onSuccess {
-                        android.util.Log.e("VividDownloads", "Skipped one automatic native restore after an interrupted transfer start; queue marked resumable")
-                    }
-                    .onFailure {
-                        android.util.Log.e("VividDownloads", "Could not mark interrupted transfers for manual retry", it)
-                    }
+            if (NativeTransferCrashGuard.shouldSkipAutomaticRestore(context) {
+                    torrentEngine.markInterruptedTransfersForManualRetry()
+                }) {
+                android.util.Log.e("VividDownloads", "Skipped one automatic native restore after an interrupted transfer start; queue marked resumable")
                 return@Thread
             }
             if (!runCatching { torrentEngine.hasActiveTransfers() }.getOrDefault(false)) return@Thread
@@ -256,6 +252,9 @@ class NativeDownloadRepository(
     }
 
     private fun armNativeTransferCrashGuard() {
+        NativeTransferCrashGuard.prepareForExplicitRetry(context) {
+            torrentEngine.markInterruptedTransfersForManualRetry()
+        }
         NativeTransferCrashGuard.arm(context)
     }
 
