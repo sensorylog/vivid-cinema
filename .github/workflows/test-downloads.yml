@@ -117,7 +117,10 @@ jobs:
           GOPEED_PASSWORD: ci-password
           GOPEED_API_TOKEN: ci-gopeed-token
           VIVID_DOWNLOAD_IDENTITY_SECRET: ci-identity-secret-with-more-than-32-characters
-        run: docker compose --file services/download-bridge/docker-compose.gopeed.yml config --quiet
+          DOWNLOAD_DOMAIN: downloads.example.net
+        run: |
+          docker compose --file services/download-bridge/docker-compose.gopeed.yml --file services/download-bridge/docker-compose.oracle.yml config --quiet
+          docker run --rm --entrypoint caddy -e DOWNLOAD_DOMAIN=downloads.example.net -v "$PWD/services/download-bridge/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.10.2-alpine validate --config /etc/caddy/Caddyfile
 
       - name: Typecheck Cloudflare-native torrent worker
         working-directory: services/durabletorrent
