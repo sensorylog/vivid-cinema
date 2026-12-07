@@ -36,7 +36,7 @@ The Cloudflare endpoints are `POST /api/downloads/service` and `GET|HEAD /api/do
 
 - Firebase Identity Toolkit must validate the visitor's Firebase ID token before the edge signs the service assertion.
 - Assertions expire after 60 seconds and each nonce is accepted once.
-- The service enforces one movie and three episodes per account per UTC day by default, plus a hard aggregate ceiling of four jobs per account per UTC day. The movie/episode split is supplied by the title-page caller, so Phase 3 must send the correct media type; the aggregate ceiling still caps total accepted jobs if a caller mislabels a title. API limits are 12 resolves, 4 task creations, 60 status checks, and 10 cancel/token requests per account per minute; counters are stored in PostgreSQL.
+- The service enforces one movie and three episodes per account per UTC day by default, plus a hard aggregate ceiling of four jobs per account per UTC day and a maximum of two active tasks per account. The Gopeed worker is configured for at most three running tasks globally. The movie/episode split is supplied by the title-page caller, so Phase 3 must send the correct media type; the aggregate ceiling still caps total accepted jobs if a caller mislabels a title. API limits are 12 resolves, 4 task creations, 60 status checks, and 10 cancel/token requests per account per minute; counters are stored in PostgreSQL.
 - Exactly one file index is accepted. No all-files fallback and no ZIP path exists in this control plane.
 - The selected file is constrained to a private per-job output directory. Delivery requires the resolved file to remain under that directory and match the expected byte size.
 - Gopeed must be reachable only on the private container network. Its API token is server-side only.
@@ -57,6 +57,7 @@ Control-plane container:
 - `MAX_MOVIES_PER_DAY`: default `1`.
 - `MAX_EPISODES_PER_DAY`: default `3`.
 - `MAX_DOWNLOADS_PER_DAY`: aggregate ceiling, default `4`.
+- `MAX_ACTIVE_DOWNLOADS_PER_USER`: per-account concurrent task ceiling, default `2` (constructor setting).
 - `DOWNLOAD_RETENTION_HOURS`: default `6`.
 
 Cloudflare Pages secrets:
