@@ -694,15 +694,18 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
     openDownloadSearch(detail);
   };
   window.__vividNativeHandlePendingDownload = openPendingTitleDownload;
-  window.__vividNativeOpenCurrentTitleDownload = function () {
+  window.__vividNativeOpenCurrentTitleDownload = function (titleInfo) {
     var params = new URLSearchParams(location.search);
-    var id = params.get("id");
+    var id = titleInfo && titleInfo.id ? String(titleInfo.id) : params.get("id");
     if (!id || !/^\d+$/.test(id)) return;
-    var type = params.get("type") === "tv" ? "tv" : "movie";
+    var type = titleInfo && titleInfo.media_type === "tv" ? "tv" : (params.get("type") === "tv" ? "tv" : "movie");
     var heading = document.querySelector("h1");
-    var displayTitle = heading ? heading.textContent.trim() : document.title.replace(/\s*[·|—].*$/, "");
+    var displayTitle = titleInfo && titleInfo.title
+      ? String(titleInfo.title).trim()
+      : (heading ? heading.textContent.trim() : document.title.replace(/\s*[·|—].*$/, ""));
+    var isAnime = Boolean(titleInfo && titleInfo.isAnime === true) || params.get("anime") === "1";
     try { sessionStorage.removeItem("vivid:pending-desktop-download"); } catch (_) {}
-    pendingTitleDownload = {contentId:type + ":" + id, displayTitle:displayTitle || "Vivid Cinema title", searchTitle:displayTitle || "Vivid Cinema title", isAnime:params.get("anime") === "1"};
+    pendingTitleDownload = {contentId:type + ":" + id, displayTitle:displayTitle || "Vivid Cinema title", searchTitle:displayTitle || "Vivid Cinema title", isAnime:isAnime};
     window.__vividNativePendingDownload = pendingTitleDownload;
     openPendingTitleDownload();
   };
