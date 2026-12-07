@@ -6,6 +6,7 @@ on:
       - feat/automatic-movie-download-sources
       - feat/title-page-authorized-downloads
       - feat/vivid-gopeed-ctsaas-download
+      - fix/free-browser-download-fallback
     paths:
       - "scripts/downloads/**"
       - "cloudflare/functions/api/downloads/**"

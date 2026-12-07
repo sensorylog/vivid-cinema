@@ -11,7 +11,7 @@ The download experience stays inside the existing title page. There is no separa
 3. Vivid searches its existing release providers.
 4. Choose a release and quality.
 5. Tap **Download**.
-6. Vivid's server downloads the selected movie file. When it is ready, the browser receives it as a normal file download and saves it using the browser's default Downloads behavior.
+6. Vivid first attempts its Gopeed server transfer when that service is configured. If it is unavailable, Vivid falls back to downloading in the visitor's browser using WebTorrent/WebRTC. The completed file is saved through the browser's default Downloads behavior.
 
 ### TV episode
 
@@ -20,11 +20,11 @@ The download experience stays inside the existing title page. There is no separa
 3. Choose a season and one episode.
 4. Search for that episode's releases.
 5. Choose a release and quality, then tap **Download**.
-6. Vivid downloads only the selected episode file and hands it to the browser when complete.
+6. Vivid uses the Gopeed server when available, or the browser's WebTorrent/WebRTC fallback when it is not. Only the selected episode is saved.
 
 Season packs and ZIP downloads are not part of this system. There is no folder picker and visitors do not need Gopeed, CT-SaaS, TorBox, Real-Debrid, or another external account.
 
-The user uses the existing Vivid sign-in. There is no additional rights-grant prompt, source allowlist, or per-download approval step.
+The browser-based fallback does not require Vivid sign-in or an external account. The optional Gopeed server path currently uses the existing Vivid sign-in. There is no additional rights-grant prompt, source allowlist, or per-download approval step.
 
 ## What happens behind the button
 
@@ -63,9 +63,9 @@ Gopeed's API is private and its credentials never reach the browser. CT-SaaS is 
 
 ## Current status
 
-The backend and title-page integration are implemented on the feature branch. The latest download CI run before the final Phase 5 polish passed with 146/146 tests, plus syntax, container-build, Gopeed-image, Compose, and Cloudflare typecheck steps. The final Phase 5 changes are being run through the same workflow. A green source-level test run does not prove a live torrent has completed successfully.
+The Gopeed control plane and title-page integration are implemented in the repository, but the Gopeed stack is not running in the current Cloudflare Pages deployment. A no-cost browser WebTorrent fallback is now wired into the title-page flow. The latest download CI run before the final Phase 5 polish passed with 146/146 tests, plus syntax, container-build, Gopeed-image, Compose, and Cloudflare typecheck steps. The final Phase 5 changes are being run through the same workflow. A green source-level test run does not prove a live torrent has completed successfully.
 
-Phase 4 source-level hardening now includes dependency-aware readiness checks for PostgreSQL, Gopeed, and persistent storage, safer recovery when Gopeed is temporarily offline, and graceful HTTP/database shutdown. The new readiness and recovery tests are included in download CI. Real transfer, exact-file output, restart recovery on the actual host, Firebase edge verification, browser delivery, byte-range resume, and host qualification still require owner-side runtime testing. See docs/phase-4-runtime-validation.md for the acceptance checklist.
+Phase 4 source-level hardening now includes dependency-aware readiness checks for PostgreSQL, Gopeed, and persistent storage, safer recovery when Gopeed is temporarily offline, and graceful HTTP/database shutdown. The new readiness and recovery tests are included in download CI. The Gopeed server route still requires a running host and Cloudflare secrets; Cloudflare Workers Containers are not included on the Free plan. The browser fallback avoids paid hosting but relies on WebRTC-compatible peers and visitor browser resources. Real transfer behavior must still be tested on the user's Android browser. See docs/phase-4-runtime-validation.md for the acceptance checklist.
 
 Phase 5 source implementation is complete on the same feature branch. It includes the cinematic title-art header, layered Liquid Glass modal, responsive mobile sheet, release cards with quality/size/format badges, quality/file-size sorting, progress and speed presentation, cancellation/completion states, keyboard accessibility, light-theme styling, and reduced-motion/reduced-transparency fallbacks. Real-device visual QA remains an owner-side acceptance check.
 
