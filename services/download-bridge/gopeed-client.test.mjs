@@ -81,7 +81,7 @@ test("deletes a task when Gopeed does not confirm the exact selection", async ()
   };
   const client = new GopeedClient({ baseUrl: "http://gopeed:9999", token: "token", fetchImpl });
   const resolved = await client.resolveMagnet("magnet:?xt=urn:btih:" + "c".repeat(40));
-  await assert.rejects(() => client.createSingleFileTask(resolved, 0), error =>
+  await assert.rejects(() => client.createSingleFileTask(resolved, 0, { outputDir: "/app/Downloads/vivid/job-3" }), error =>
     error instanceof GopeedApiError && error.code === "file-selection-not-confirmed");
   assert.ok(calls.some(call => call.method === "DELETE"));
 });
