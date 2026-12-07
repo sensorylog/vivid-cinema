@@ -239,7 +239,8 @@ export class DownloadControlPlane {
       "SELECT * FROM vivid_download_jobs WHERE state='resolving' AND gopeed_task_id IS NULL ORDER BY created_at ASC LIMIT 100"
     );
     if (resolving.rows.length) {
-      const tasks = await this.gopeed.listTasks().catch(() => []);
+      let tasks = null;
+      try { tasks = await this.gopeed.listTasks(); } catch {}
       for (const row of resolving.rows) {
         const recovered = tasks.find(task =>
           task?.meta?.opts?.path === row.output_dir &&
@@ -254,7 +255,7 @@ export class DownloadControlPlane {
             "UPDATE vivid_download_jobs SET gopeed_task_id=$2, state=$3, updated_at=NOW() WHERE id=$1",
             [row.id, recovered.id, statusFor(recovered)]
           );
-        } else if (new Date(row.updated_at).getTime() < Date.now() - 120_000) {
+        } else if (tasks !== null && new Date(row.updated_at).getTime() < Date.now() - 120_000) {
           await this.db.query(
             "UPDATE vivid_download_jobs SET state='failed', error_code='task-create-interrupted', error_message='No matching Gopeed task was found during service recovery.', updated_at=NOW() WHERE id=$1",
             [row.id]
