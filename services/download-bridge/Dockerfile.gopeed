@@ -17,13 +17,13 @@ LABEL org.opencontainers.image.title="Gopeed for Vivid Cinema" \
       org.opencontainers.image.source="https://github.com/GopeedLab/gopeed/tree/6f8cb78d404b39256afea22bf7981b58b92587cb" \
       org.opencontainers.image.licenses="GPL-3.0"
 WORKDIR /app
-RUN apk add --no-cache su-exec
+RUN apk add --no-cache ca-certificates
 COPY --from=build /out/gopeed ./gopeed
-COPY --from=build /src/entrypoint.sh ./entrypoint.sh
 COPY --from=build /src/LICENSE ./GOPEED-LICENSE
-RUN chmod +x ./entrypoint.sh
+RUN mkdir -p /app/storage /app/Downloads/vivid \
+    && chown -R 1000:1000 /app/storage /app/Downloads
 VOLUME ["/app/storage", "/app/Downloads"]
-ENV PUID=1000 PGID=1000 UMASK=022
+ENV HOME=/app
 EXPOSE 9999
-ENTRYPOINT ["./entrypoint.sh"]
-CMD ["--address", "0.0.0.0", "--port", "9999", "--storage-dir", "/app/storage", "--white-download-dirs", "/app/Downloads/vivid"]
+USER 1000:1000
+CMD ["--address", "0.0.0.0", "--port", "9999", "--config", "/app/storage/config.json", "--storage-dir", "/app/storage", "--white-download-dirs", "/app/Downloads/vivid"]
