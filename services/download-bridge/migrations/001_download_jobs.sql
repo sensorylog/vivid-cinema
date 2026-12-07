@@ -56,3 +56,12 @@ CREATE TABLE IF NOT EXISTS vivid_download_rate_limits (
 );
 CREATE INDEX IF NOT EXISTS vivid_download_rate_limits_window
   ON vivid_download_rate_limits (window_start);
+
+CREATE TABLE IF NOT EXISTS vivid_download_rights_nonces (
+  jti TEXT PRIMARY KEY,
+  expires_at TIMESTAMPTZ NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS vivid_download_rights_nonces_expiry
+  ON vivid_download_rights_nonces (expires_at);
