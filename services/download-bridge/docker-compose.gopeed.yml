@@ -32,24 +32,15 @@ services:
     entrypoint: ["/app/gopeed"]
     restart: unless-stopped
     environment:
+      GOPEED_ADDRESS: "0.0.0.0"
+      GOPEED_PORT: "9999"
+      GOPEED_CONFIG: /app/storage/config.json
+      GOPEED_USERNAME: ${GOPEED_USERNAME:?Set GOPEED_USERNAME}
+      GOPEED_PASSWORD: ${GOPEED_PASSWORD:?Set GOPEED_PASSWORD}
+      GOPEED_APITOKEN: ${GOPEED_API_TOKEN:?Set GOPEED_API_TOKEN}
+      GOPEED_STORAGEDIR: /app/storage
+      GOPEED_WHITEDOWNLOADDIRS: /app/Downloads/vivid
       GOPEED_DOWNLOADCONFIG: '{"maxRunning":3}'
-    command:
-      - --address
-      - 0.0.0.0
-      - --port
-      - "9999"
-      - --config
-      - /app/storage/config.json
-      - --username
-      - ${GOPEED_USERNAME:?Set GOPEED_USERNAME}
-      - --password
-      - ${GOPEED_PASSWORD:?Set GOPEED_PASSWORD}
-      - --api-token
-      - ${GOPEED_API_TOKEN:?Set GOPEED_API_TOKEN}
-      - --storage-dir
-      - /app/storage
-      - --white-download-dirs
-      - /app/Downloads/vivid
     volumes:
       - vivid-gopeed-storage:/app/storage
       - vivid-downloads:/app/Downloads
