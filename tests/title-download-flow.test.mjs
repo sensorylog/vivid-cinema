@@ -170,6 +170,9 @@ test("Phase 5 title download window uses the cinematic Liquid Glass surface", as
   assert.match(script, /Sort download releases/);
   assert.match(script, /qualityScore/);
   assert.match(script, /dataset\.sizeBytes/);
+  assert.match(script, /event.key === "Escape"/);
+  assert.match(script, /event.key !== "Tab"/);
+  assert.match(script, /titleDownloadReturnFocus/);
   assert.match(styles, /backdrop-filter:blur\(44px\) saturate\(190%\)/);
   assert.match(styles, /env\(safe-area-inset-top/);
   assert.match(styles, /max-width:560px/);
