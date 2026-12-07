@@ -17,6 +17,7 @@ on:
       - "title.html"
       - "scripts/title.js"
       - "title.html"
+      - "styles/vivid-title-download.css"
       - "styles/vivid-title-download-premium.css"
       - "scripts/my-downloads.js"
       - "my-downloads.html"
