@@ -201,7 +201,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
             session.maxPeers(100)
             started = true
             Log.i("VividTorrent", "Libtorrent session started")
-        } catch (error: Exception) {
+        } catch (error: Throwable) {
             // Do not leave a half-started SessionManager/listener behind. A later
             // explicit retry must begin from a clean session state.
             if (startAttempted) runCatching { session.stop() }
@@ -367,7 +367,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
             Log.i("VividTorrent", "Submitting magnet to libtorrent for transfer $id")
             session.download(addFallbackTrackers(source.magnetUri), File(root, id), torrent_flags_t())
             Log.i("VividTorrent", "Magnet accepted by libtorrent for transfer $id")
-        } catch (error: Exception) {
+        } catch (error: Throwable) {
             synchronized(lock) {
                 records[id]?.apply {
                     addPending = false
@@ -570,7 +570,7 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
                 File(record.directory, "metadata.torrent.enc").delete()
                 session.download(addFallbackTrackers(record.magnetUri), record.directory, torrent_flags_t())
             }
-        } catch (error: Exception) {
+        } catch (error: Throwable) {
             synchronized(lock) {
                 record.addPending = false
                 record.status = "failed"
