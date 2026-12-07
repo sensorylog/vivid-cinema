@@ -89,7 +89,7 @@ The Oracle overlay applies these initial limits:
 
 These are conservative starting limits, not a performance guarantee. Keep the global job cap at two until real transfer tests show the VM has comfortable CPU, memory, disk and network headroom. Do not raise limits merely because the container starts.
 
-The control plane reserves disk space transactionally for active transfers and unexpired completed files. Completed files reserve their full size until cleanup; this prevents a series of finished downloads from silently consuming the space promised to later tasks.
+Before starting a transfer, the control plane reserves the expected remaining bytes for active jobs and checks the real free space on the download filesystem. Bytes already downloaded—including completed files still inside the six-hour retention window—are already reflected in the filesystem's free-space reading and are not counted a second time. The Oracle profile keeps an additional 10 GB free-space margin.
 
 ## Secrets
 
