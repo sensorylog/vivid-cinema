@@ -1,7 +1,7 @@
 export function parseByteRange(value, size) {
   if (!Number.isSafeInteger(size) || size <= 0) return false;
   if (!value) return null;
-  const match = /^bytes=(\\d*)-(\\d*)$/.exec(String(value).trim());
+  const match = /^bytes=(\d*)-(\d*)$/.exec(String(value).trim());
   if (!match) return false;
   let start, end;
   if (!match[1]) {
