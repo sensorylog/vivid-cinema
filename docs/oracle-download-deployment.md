@@ -124,8 +124,8 @@ The browser continues to call Vivid's same-origin `/api/downloads/service` and `
 
 ## Acceptance gate — no production claim before these pass
 
-1. Compose configuration validates and all four long-running services become healthy.
-2. Caddy obtains a valid public TLS certificate for `DOWNLOAD_DOMAIN`.
+1. Compose configuration validates; PostgreSQL, Gopeed and the control plane pass their health checks.
+2. Caddy starts, obtains a valid public TLS certificate for `DOWNLOAD_DOMAIN`, and successfully proxies `/health`.
 3. Cloudflare Pages can reach the service using its HTTPS URL and the signed identity assertion.
 4. A lawful test torrent completes; exactly the selected single file is saved in the expected private directory.
 5. PostgreSQL and Gopeed state survive container and VM restarts.
