@@ -641,6 +641,15 @@ async function runTitleDownloadSearch(mode, season = null, episode = null) {
       return;
     }
     status.textContent = releases.length + " versions found. Choose a quality.";
+    status.dataset.state = "ready";
+    const resultsHead = document.createElement("div");
+    resultsHead.className = "vivid-download-results-head";
+    const resultsTitle = document.createElement("strong");
+    resultsTitle.textContent = "Available releases";
+    const resultsCount = document.createElement("span");
+    resultsCount.textContent = releases.length + " found";
+    resultsHead.append(resultsTitle, resultsCount);
+    results.appendChild(resultsHead);
     releases.forEach(release => {
       const card = document.createElement("article");
       card.className = "vivid-download-release";
@@ -733,7 +742,7 @@ async function runTitleDownloadSearch(mode, season = null, episode = null) {
           cancel.hidden = true;
         }
       });
-      card.append(button, cancel);
+      card.append(cancel);
       results.appendChild(card);
     });
   } catch (error) {
