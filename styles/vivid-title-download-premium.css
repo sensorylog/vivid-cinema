@@ -142,3 +142,10 @@ html[data-vivid-theme="light"] .vivid-download-chip--format{color:#08749a;backgr
 html[data-vivid-theme="light"] .vivid-download-chip--direct{color:#087b4c;background:rgba(22,163,102,.08)}
 html[data-vivid-theme="light"] .vivid-download-sort button{color:#302640;border-color:rgba(50,38,72,.14);background:rgba(40,28,60,.05)}
 html[data-vivid-theme="light"] .vivid-download-sort>span,html[data-vivid-theme="light"] .vivid-title-download-note{color:rgba(28,22,40,.52)}
+
+.vivid-download-sort-select{max-width:150px;min-height:34px;margin-left:auto;padding:0 28px 0 11px;border:1px solid rgba(255,255,255,.16);border-radius:999px;background:rgba(255,255,255,.075);color:rgba(255,255,255,.88);font:inherit;font-size:.68rem;outline:none}
+.vivid-download-sort-select option{background:#171326;color:#fff}
+.vivid-download-sort-select:focus-visible{border-color:rgba(201,139,255,.8);box-shadow:0 0 0 3px rgba(173,91,255,.16)}
+html[data-vivid-theme="light"] .vivid-download-sort-select{color:#302640;background:rgba(255,255,255,.72);border-color:rgba(50,38,72,.16)}
+html[data-vivid-theme="light"] .vivid-download-sort-select option{background:#fff;color:#171321}
+@media(max-width:390px){.vivid-download-results-head{flex-wrap:wrap}.vivid-download-sort-select{max-width:138px}}
