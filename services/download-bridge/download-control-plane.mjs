@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID, createHash } from "node:crypto";
 import path from "node:path";
-import { mkdir, realpath, rm, stat } from "node:fs/promises";
+import { mkdir, realpath, rm, stat, statfs } from "node:fs/promises";
 
 const ACTIVE_STATES = new Set(["resolving", "queued", "downloading", "verifying"]);
 const VIDEO_EXTENSION = /\.(?:mp4|m4v|mkv|webm|mov|ogv|avi|ts|m2ts|mpg|mpeg|flv|3gp)$/i;
@@ -39,7 +39,7 @@ export class DownloadControlPlaneError extends Error {
 }
 
 export class DownloadControlPlane {
-  constructor({ db, gopeed, storageRoot, maxMoviePerDay = 1, maxEpisodesPerDay = 3, retentionHours = 6, maxFileBytes = 50 * 1024 * 1024 * 1024 }) {
+  constructor({ db, gopeed, storageRoot, maxMoviePerDay = 1, maxEpisodesPerDay = 3, retentionHours = 6, maxFileBytes = 50 * 1024 * 1024 * 1024, minFreeDiskBytes = 1024 * 1024 * 1024 }) {
     if (!db?.query || !gopeed || typeof storageRoot !== "string" || !path.isAbsolute(storageRoot)) {
       throw new Error("Database, Gopeed client, and an absolute persistent storage root are required.");
     }
@@ -50,6 +50,7 @@ export class DownloadControlPlane {
     this.maxEpisodesPerDay = Math.max(0, Number(maxEpisodesPerDay) || 3);
     this.retentionHours = Math.max(1, Math.min(24, Number(retentionHours) || 6));
     this.maxFileBytes = Math.max(1, Number(maxFileBytes) || 50 * 1024 * 1024 * 1024);
+    this.minFreeDiskBytes = Math.max(0, Number(minFreeDiskBytes) || 1024 * 1024 * 1024);
   }
 
   async initialize() {
@@ -135,6 +136,12 @@ export class DownloadControlPlane {
       if (!selected || !relative || !VIDEO_EXTENSION.test(selected.name) ||
           !Number.isSafeInteger(selected.size) || selected.size <= 0 || selected.size > this.maxFileBytes) {
         throw new DownloadControlPlaneError("The selected item is not a valid single video file.", 400, "invalid-file-selection");
+      }
+      const disk = await statfs(this.storageRoot, { bigint: true });
+      const freeBytes = disk.bavail * disk.bsize;
+      const requiredBytes = BigInt(selected.size) + BigInt(this.minFreeDiskBytes);
+      if (freeBytes < requiredBytes) {
+        throw new DownloadControlPlaneError("The download service does not have enough free storage for this file.", 507, "insufficient-storage");
       }
       await mkdir(createdRow.output_dir, { recursive: true, mode: 0o700 });
       await this.db.query(
