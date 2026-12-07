@@ -5,7 +5,7 @@
   "version": "1.0.0",
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test gopeed-client.test.mjs",
+    "test": "node --test *.test.mjs",
     "start:control-plane": "node control-plane-server.mjs"
   },
   "dependencies": {
