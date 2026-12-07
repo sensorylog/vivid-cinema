@@ -181,6 +181,7 @@ server.listen(PORT, "0.0.0.0", () => process.stdout.write("Vivid download contro
 const maintenance = setInterval(async () => {
   await db.query("DELETE FROM vivid_download_identity_nonces WHERE expires_at < NOW()").catch(() => {});
   await control.reconcileActiveJobs().catch(() => {});
+  await control.cleanupExpiredJobs().catch(() => {});
 }, 30_000);
 maintenance.unref();
 
