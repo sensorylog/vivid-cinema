@@ -297,6 +297,55 @@ class NativeTorrentEngineTest {
         }
     }
 
+    @Test(timeout = 15000)
+    fun selectingPausedIdenticalReleaseAgainResumesTheExistingTransfer() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val engine = NativeTorrentEngine(context)
+        val contentId = "retry-" + UUID.randomUUID().toString()
+        val source = NativeTorrentEngine.AuthorizedTransferSource(
+            profileId = "profile-retry",
+            contentId = contentId,
+            releaseId = "release-1080p",
+            displayTitle = "Retry fixture",
+            magnetUri = "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=RetryFixture",
+            explicitlyAuthorizedForOffline = true,
+            authorizationGrant = "instrumentation-retry-grant",
+            authorizationExpiresAtEpochMs = System.currentTimeMillis() + 60_000
+        )
+        var jobId: String? = null
+        try {
+            jobId = engine.enqueue(source)
+            val deadline = SystemClock.elapsedRealtime() + 5_000
+            while (SystemClock.elapsedRealtime() < deadline) {
+                val current = engine.snapshots("profile-retry").firstOrNull { it.id == jobId }
+                if (current?.status in setOf("preparing", "downloading")) break
+                SystemClock.sleep(50)
+            }
+            assertTrue(
+                "The initial magnet must be attached before simulating an interrupted transfer",
+                engine.snapshots("profile-retry").first { it.id == jobId }.status in setOf("preparing", "downloading")
+            )
+
+            engine.markInterruptedTransfersForManualRetry()
+            assertEquals("paused", engine.snapshots("profile-retry").first { it.id == jobId }.status)
+
+            val retriedId = engine.enqueue(source.copy(
+                releaseId = "release-1080p-reselected",
+                displayTitle = "Retry fixture selected again"
+            ))
+            assertEquals("The same info-hash must reuse its existing transfer row", jobId, retriedId)
+            val retried = engine.snapshots("profile-retry").first { it.id == jobId }
+            assertTrue(
+                "Selecting a paused release again must reactivate it, not leave it idle: ${retried.status}",
+                retried.status in setOf("queued", "preparing", "verifying", "downloading")
+            )
+            assertEquals("release-1080p-reselected", retried.releaseId)
+        } finally {
+            jobId?.let { engine.delete(it) }
+            engine.close()
+        }
+    }
+
     @Test
     fun authorizedTransferIsProfileScopedAndCanBePausedAndRemoved() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
