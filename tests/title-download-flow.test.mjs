@@ -193,4 +193,6 @@ test("title rendering does not statically wait for Firebase Auth initialization"
   assert.doesNotMatch(source, /^import\s+\{\s*auth\s*\}\s+from\s+["']\.\/firebase\.js["'];/m);
   assert.match(source, /const \{ auth \} = await import\(["']\.\/firebase\.js["']\)/);
   assert.match(source, /async function vividDownloadRequest/);
+  const page = await readFile(new URL("../title.html", import.meta.url), "utf8");
+  assert.match(page, /title-lazy-auth-8/);
 });
