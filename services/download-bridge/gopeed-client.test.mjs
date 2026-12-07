@@ -130,3 +130,19 @@ test("strips untrusted magnet trackers and external source URLs", async () => {
   assert.ok(submittedUrl.includes(encodeURIComponent("udp://tracker.opentrackr.org:1337/announce")));
   assert.ok(!submittedUrl.includes(".."));
 });
+
+test("maps Gopeed's task-not-found response code to a stable error", async () => {
+  const client = new GopeedClient({
+    baseUrl: "http://gopeed:9999",
+    token: "token",
+    fetchImpl: async () => new Response(JSON.stringify({ code: 2001, msg: "task not found", data: null }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" }
+    })
+  });
+  await assert.rejects(() => client.getTask("missing-task"), error =>
+    error instanceof GopeedApiError &&
+    error.code === "gopeed-task-not-found" &&
+    error.apiCode === 2001 &&
+    error.status === 502);
+});
