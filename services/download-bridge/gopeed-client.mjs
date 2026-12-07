@@ -11,7 +11,7 @@ const TRUSTED_TRACKERS = [
 ];
 
 export class GopeedApiError extends Error {
-  constructor(message, { status = 502, code = "gopeed-api-error" } = {}) {
+  constructor(message, { status = 502, code = "gopeed-api-error", apiCode = null } = {}) {
     super(message);
     this.name = "GopeedApiError";
     this.status = status;
