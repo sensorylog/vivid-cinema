@@ -186,3 +186,11 @@ test("Phase 5 title download window uses the cinematic Liquid Glass surface", as
   assert.match(script, /aria-live", "polite"/);
   assert.match(script, /Download cancelled — try again/);
 });
+
+
+test("title rendering does not statically wait for Firebase Auth initialization", async () => {
+  const source = await readFile(new URL("../scripts/title.js", import.meta.url), "utf8");
+  assert.doesNotMatch(source, /^import\s+\{\s*auth\s*\}\s+from\s+["']\.\/firebase\.js["'];/m);
+  assert.match(source, /const \{ auth \} = await import\(["']\.\/firebase\.js["']\)/);
+  assert.match(source, /async function vividDownloadRequest/);
+});
