@@ -89,8 +89,10 @@ import java.util.Locale
 @Composable
 fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: String, onPlay: (String, String) -> Unit) {
     val context = LocalContext.current
-    val crashReport = remember { NativeTransferCrashGuard.diagnosticReport(context) }
     var refresh by remember { mutableIntStateOf(0) }
+    // Recovery diagnostics can be captured asynchronously during app startup.
+    // Refresh this value with the same lightweight poll used for transfer status.
+    val crashReport = remember(refresh) { NativeTransferCrashGuard.diagnosticReport(context) }
     var exportMessage by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val runDownloadAction: (suspend () -> Unit) -> Unit = { action ->
