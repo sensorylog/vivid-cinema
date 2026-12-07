@@ -4,6 +4,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { DownloadControlPlane, DownloadControlPlaneError } from "./download-control-plane.mjs";
+import { signDownloadRightsGrant } from "./rights-grant.mjs";
 
 class FakeDatabase {
   constructor() {
@@ -85,6 +86,16 @@ class FakeDatabase {
 test("creates a durable job with a UUID, one selected file and a private output directory", async () => {
   const storageRoot = await mkdtemp(path.join(os.tmpdir(), "vivid-download-control-"));
   const db = new FakeDatabase();
+  const rightsSecret = "vivid-download-rights-test-secret-with-more-than-32-bytes";
+  const rightsGrant = signDownloadRightsGrant({
+    ownerId: "firebase-user-1",
+    contentId: "movie-123",
+    mediaKind: "movie",
+    infoHash: "a".repeat(40),
+    fileIndex: 0,
+    sourceId: "vivid-owned-library",
+    secret: rightsSecret
+  });
   let received;
   const gopeed = {
     async resolveMagnet() {
@@ -104,13 +115,18 @@ test("creates a durable job with a UUID, one selected file and a private output 
     async deleteTask() {}
   };
   try {
-    const control = new DownloadControlPlane({ db, gopeed, storageRoot, minFreeDiskBytes: 0 });
+    const control = new DownloadControlPlane({
+      db, gopeed, storageRoot, minFreeDiskBytes: 0,
+      rightsSecret, allowedSourceIds: ["vivid-owned-library"]
+    });
     await control.initialize();
     const job = await control.create("firebase-user-1", {
       magnet: "magnet:?xt=urn:btih:" + "a".repeat(40),
       selectedFileIndex: 0,
       mediaKind: "movie",
-      idempotencyKey: "movie-job-0001"
+      idempotencyKey: "movie-job-0001",
+      contentId: "movie-123",
+      rightsGrant
     });
 
     assert.match(job.id, /^[0-9a-f-]{36}$/i);
@@ -137,7 +153,8 @@ test("does not allow a different account to read another owner's task", async ()
     db,
     gopeed: {},
     storageRoot: path.join(os.tmpdir(), "vivid-download-control-owner-test"),
-    minFreeDiskBytes: 0
+    minFreeDiskBytes: 0,
+    rightsSecret: "vivid-download-rights-test-secret-with-more-than-32-bytes"
   });
   await assert.rejects(() => control.get("different-user", "00000000-0000-4000-8000-000000000001"), error =>
     error instanceof DownloadControlPlaneError && error.status === 404);
