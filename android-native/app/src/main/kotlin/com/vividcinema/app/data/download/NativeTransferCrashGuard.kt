@@ -113,6 +113,7 @@ internal object NativeTransferCrashGuard {
                     appendLine("app_version=$version")
                     appendLine("android_release=${Build.VERSION.RELEASE}")
                     appendLine("android_sdk=${Build.VERSION.SDK_INT}")
+                    appendLine("page_size_bytes=${runCatching { android.system.Os.sysconf(android.system.OsConstants._SC_PAGESIZE) }.getOrDefault(-1L)}")
                     appendLine("manufacturer=${Build.MANUFACTURER}")
                     appendLine("device_model=${Build.MODEL}")
                     appendLine("abis=${Build.SUPPORTED_ABIS.joinToString(",")}")
