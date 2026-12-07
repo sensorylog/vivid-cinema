@@ -50,7 +50,7 @@ export class DownloadControlPlane {
     this.db = db;
     this.gopeed = gopeed;
     this.rightsSecret = rightsSecret;
-    this.allowedSourceIds = [...new Set(allowedSourceIds.map(value => String(value).trim()).filter(Boolean))];
+    this.allowedSourceIds = [...new Set(allowedSourceIds.map(value => String(value).trim().toLowerCase()).filter(Boolean))];
     this.storageRoot = path.resolve(storageRoot);
     this.maxMoviePerDay = Math.max(0, Number(maxMoviePerDay) || 1);
     this.maxEpisodesPerDay = Math.max(0, Number(maxEpisodesPerDay) || 3);
