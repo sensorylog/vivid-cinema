@@ -118,7 +118,8 @@ async function serveFile(req, res, token) {
     "Accept-Ranges": "bytes",
     ...(range ? { "Content-Range": "bytes " + start + "-" + end + "/" + file.size } : {}),
     "Cache-Control": "private, no-store",
-    "X-Content-Type-Options": "nosniff"
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer"
   });
   if (req.method === "HEAD") return res.end();
   const stream = createReadStream(file.path, { start, end });
