@@ -621,6 +621,7 @@ async function runTitleDownloadSearch(mode, season = null, episode = null) {
   titleDownloadAbortController = new AbortController();
   const searchSignal = titleDownloadAbortController.signal;
   status.textContent = "Finding available versions…";
+  status.dataset.state = "loading";
   results.replaceChildren();
   try {
     const mediaInfo = titleDownloadMedia();
@@ -663,7 +664,7 @@ async function runTitleDownloadSearch(mode, season = null, episode = null) {
       meta.className = "vivid-download-release-meta";
       const quality = release.quality || parseReleaseQuality(release.title);
       const size = release.size || (release.sizeBytes ? formatDownloadBytes(release.sizeBytes) : "");
-      const format = String(release.filename || release.title || "").match(/\\.([a-z0-9]{2,5})(?:$|[?#])/i)?.[1]?.toUpperCase() || "";
+      const format = String(release.filename || release.title || "").match(/\.([a-z0-9]{2,5})(?:$|[?#])/i)?.[1]?.toUpperCase() || "";
       const addChip = (label, kind) => {
         if (!label) return;
         const chip = document.createElement("span");
