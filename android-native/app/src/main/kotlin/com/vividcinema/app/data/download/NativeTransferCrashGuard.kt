@@ -7,6 +7,11 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
+import java.io.ByteArrayOutputStream
+import java.text.SimpleDateFormat
+import java.util.Base64
+import java.util.Date
+import java.util.Locale
 import java.util.UUID
 
 /**
@@ -15,6 +20,10 @@ import java.util.UUID
  * A process death during JNI initialization must not cause the next process to
  * replay the same native operation indefinitely. Token-checking the delayed clear
  * prevents an older stability timer from clearing a newer restore attempt's guard.
+ *
+ * Android's ApplicationExitInfo is also captured on the next launch. The native
+ * trace is bounded and stored locally so the user can share real crash evidence
+ * instead of us guessing which JNI operation caused the process death.
  */
 internal object NativeTransferCrashGuard {
     private const val PREFERENCES = "native-download-recovery"
@@ -22,7 +31,9 @@ internal object NativeTransferCrashGuard {
     private const val KEY_TOKEN = "native_transfer_start_guard_token"
     private const val KEY_PROCESS_PID = "native_transfer_start_guard_pid"
     private const val KEY_LAST_HANDLED_EXIT = "native_transfer_last_handled_exit"
+    private const val KEY_LAST_CRASH_REPORT = "native_transfer_last_crash_report"
     private const val STABILITY_WINDOW_MS = 30_000L
+    private const val MAX_TRACE_BYTES = 24 * 1024
     private data class PreviousCrash(val reason: Int, val timestamp: Long, val description: String?)
     @Volatile private var skipAutomaticRestoreForProcess = false
 
@@ -54,9 +65,8 @@ internal object NativeTransferCrashGuard {
     }
 
     /**
-     * The short-lived marker protects the immediate startup window. ApplicationExitInfo
-     * extends protection to native/Java crashes that happen later during a transfer,
-     * without treating ordinary low-memory process death as a crash.
+     * Capture only crash/ANR exits. Ordinary low-memory process reclamation is not
+     * treated as a crash and does not suppress recovery.
      */
     private fun recentCrashExit(context: Context): PreviousCrash? {
         if (Build.VERSION.SDK_INT < 30) return null
@@ -65,17 +75,63 @@ internal object NativeTransferCrashGuard {
                 ?: return@runCatching null
             val latestExit = manager.getHistoricalProcessExitReasons(context.packageName, 0, 10)
                 .firstOrNull { it.processName == context.packageName } ?: return@runCatching null
-            val lastHandled = preferences(context).getLong(KEY_LAST_HANDLED_EXIT, 0L)
+            val prefs = preferences(context)
+            val lastHandled = prefs.getLong(KEY_LAST_HANDLED_EXIT, 0L)
             if (latestExit.timestamp <= lastHandled) return@runCatching null
             if (latestExit.reason == ApplicationExitInfo.REASON_CRASH ||
                 latestExit.reason == ApplicationExitInfo.REASON_CRASH_NATIVE ||
                 latestExit.reason == ApplicationExitInfo.REASON_ANR) {
+                val trace = runCatching {
+                    latestExit.traceInputStream?.use { input ->
+                        val output = ByteArrayOutputStream()
+                        val buffer = ByteArray(4096)
+                        var remaining = MAX_TRACE_BYTES
+                        while (remaining > 0) {
+                            val count = input.read(buffer, 0, minOf(buffer.size, remaining))
+                            if (count <= 0) break
+                            output.write(buffer, 0, count)
+                            remaining -= count
+                        }
+                        output.toByteArray()
+                    }
+                }.getOrNull()
+                val reasonLabel = when (latestExit.reason) {
+                    ApplicationExitInfo.REASON_CRASH_NATIVE -> "native_crash"
+                    ApplicationExitInfo.REASON_CRASH -> "java_crash"
+                    ApplicationExitInfo.REASON_ANR -> "anr"
+                    else -> "other"
+                }
+                val version = runCatching {
+                    context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
+                }.getOrDefault("unknown")
+                val report = buildString {
+                    appendLine("Vivid Cinema Android crash diagnostics")
+                    appendLine("reason=$reasonLabel")
+                    appendLine("reason_code=${latestExit.reason}")
+                    appendLine("timestamp_utc=${SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).format(Date(latestExit.timestamp))}")
+                    appendLine("description=${latestExit.description.orEmpty().replace('\n', ' ').take(2000)}")
+                    appendLine("app_version=$version")
+                    appendLine("android_release=${Build.VERSION.RELEASE}")
+                    appendLine("android_sdk=${Build.VERSION.SDK_INT}")
+                    appendLine("manufacturer=${Build.MANUFACTURER}")
+                    appendLine("device_model=${Build.MODEL}")
+                    appendLine("abis=${Build.SUPPORTED_ABIS.joinToString(",")}")
+                    appendLine("pid=${latestExit.pid}")
+                    appendLine("trace_bytes=${trace?.size ?: 0}")
+                    appendLine("trace_encoding=base64")
+                    append("trace_base64=")
+                    append(trace?.takeIf { it.isNotEmpty() }?.let { Base64.getEncoder().encodeToString(it) } ?: "unavailable")
+                }
+                prefs.edit().putString(KEY_LAST_CRASH_REPORT, report).commit()
                 PreviousCrash(latestExit.reason, latestExit.timestamp, latestExit.description)
             } else null
         }.onFailure {
             android.util.Log.w("VividDownloads", "Could not inspect the previous process exit reason", it)
         }.getOrNull()
     }
+
+    fun diagnosticReport(context: Context): String? =
+        preferences(context).getString(KEY_LAST_CRASH_REPORT, null)
 
     @Synchronized
     fun arm(context: Context) {
