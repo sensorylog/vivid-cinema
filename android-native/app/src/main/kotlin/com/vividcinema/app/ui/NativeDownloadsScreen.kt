@@ -2,6 +2,7 @@ package com.vividcinema.app.ui
 
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.view.ViewGroup
@@ -75,6 +76,7 @@ import androidx.media3.ui.TrackSelectionDialogBuilder
 import com.vividcinema.app.data.download.NativeDownloadJob
 import com.vividcinema.app.data.download.NativeDownloadRepository
 import com.vividcinema.app.data.download.NativeTorrentEngine
+import com.vividcinema.app.data.download.NativeTransferCrashGuard
 import com.vividcinema.app.data.download.adaptiveCacheKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -86,6 +88,8 @@ import java.util.Locale
 @OptIn(UnstableApi::class)
 @Composable
 fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: String, onPlay: (String, String) -> Unit) {
+    val context = LocalContext.current
+    val crashReport = remember { NativeTransferCrashGuard.diagnosticReport(context) }
     var refresh by remember { mutableIntStateOf(0) }
     var exportMessage by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
@@ -143,6 +147,25 @@ fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: Strin
         }
         Text("Saved to " + (repository.destination()?.lastPathSegment ?: "Vivid device storage"),
             color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+        if (!crashReport.isNullOrBlank()) {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = .35f)),
+                shape = RoundedCornerShape(16.dp)) {
+                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Previous app interruption detected", fontWeight = FontWeight.SemiBold)
+                    Text("A diagnostic report is available to help identify the exact Android crash. Review it before sharing.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    OutlinedButton(onClick = {
+                        val send = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_SUBJECT, "Vivid Cinema Android crash diagnostics")
+                            putExtra(Intent.EXTRA_TEXT, crashReport)
+                        }
+                        runCatching { context.startActivity(Intent.createChooser(send, "Share crash diagnostics")) }
+                            .onFailure { exportMessage = it.message ?: "Could not open the share sheet." }
+                    }) { Text("Share crash diagnostics") }
+                }
+            }
+        }
         exportMessage?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall) }
         if (jobs.isEmpty() && torrentJobs.isEmpty() && adaptiveJobs.isEmpty()) {
             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
