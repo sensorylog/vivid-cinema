@@ -641,6 +641,7 @@ async function runTitleDownloadSearch(mode, season = null, episode = null) {
       ? (await window.vividDownloads.search(buildTitleDownloadQuery(request))).filter(release => matchesTitleDownloadSelection(request, release))
       : await searchTitleDownloadReleases(getBrowserDownloadProvider(), request);
     if (!releases.length) {
+      status.dataset.state = "empty";
       status.textContent = "No versions found. Try another quality or come back later.";
       return;
     }
@@ -765,6 +766,7 @@ async function runTitleDownloadSearch(mode, season = null, episode = null) {
     });
   } catch (error) {
     if (error?.name === "AbortError") return;
+    status.dataset.state = "error";
     console.warn("Vivid download search failed:", error);
     status.textContent = error?.message || "We couldn't search for downloads right now. Please try again.";
   }
