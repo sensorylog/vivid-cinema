@@ -1,0 +1,80 @@
+services:
+  database:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: vivid_downloads
+      POSTGRES_USER: vivid_downloads
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the deployment environment}
+    volumes:
+      - vivid-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vivid_downloads -d vivid_downloads"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  gopeed:
+    build:
+      context: .
+      dockerfile: Dockerfile.gopeed
+    restart: unless-stopped
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      UMASK: "022"
+    command:
+      - --address
+      - 0.0.0.0
+      - --port
+      - "9999"
+      - --username
+      - ${GOPEED_USERNAME:?Set GOPEED_USERNAME}
+      - --password
+      - ${GOPEED_PASSWORD:?Set GOPEED_PASSWORD}
+      - --api-token
+      - ${GOPEED_API_TOKEN:?Set GOPEED_API_TOKEN}
+      - --storage-dir
+      - /app/storage
+      - --white-download-dirs
+      - /app/Downloads/vivid
+    volumes:
+      - vivid-gopeed-storage:/app/storage
+      - vivid-downloads:/app/Downloads
+    expose:
+      - "9999"
+
+  control-plane:
+    build:
+      context: .
+      dockerfile: Dockerfile.control-plane
+    restart: unless-stopped
+    environment:
+      PORT: "8788"
+      DATABASE_URL: postgres://vivid_downloads:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@database:5432/vivid_downloads
+      GOPEED_API_URL: http://gopeed:9999
+      GOPEED_API_TOKEN: ${GOPEED_API_TOKEN:?Set GOPEED_API_TOKEN}
+      VIVID_DOWNLOAD_IDENTITY_SECRET: ${VIVID_DOWNLOAD_IDENTITY_SECRET:?Set VIVID_DOWNLOAD_IDENTITY_SECRET}
+      DOWNLOAD_STORAGE_ROOT: /app/Downloads/vivid
+      MAX_MOVIES_PER_DAY: "1"
+      MAX_EPISODES_PER_DAY: "3"
+      DOWNLOAD_RETENTION_HOURS: "6"
+    volumes:
+      - vivid-downloads:/app/Downloads
+    depends_on:
+      database:
+        condition: service_healthy
+      gopeed:
+        condition: service_started
+    expose:
+      - "8788"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8788/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  vivid-postgres:
+  vivid-gopeed-storage:
+  vivid-downloads:
