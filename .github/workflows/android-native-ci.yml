@@ -121,7 +121,7 @@ jobs:
   instrumentation-compile:
     name: Compile instrumentation tests (no emulator)
     needs: debug-build
-    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_device_tests)
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && (inputs.run_device_tests || inputs.build_test_apk))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -313,11 +313,13 @@ jobs:
           done
 
   android-test-apk:
-    name: Assemble APK only after Android device tests pass
+    name: Assemble test APK only after Android device tests pass
     needs:
       - debug-build
+      - instrumentation-compile
+      - android-16-and-minimum-sdk-emulators
       - cloudflare-functions
-    if: (github.event_name == 'workflow_dispatch' && inputs.build_test_apk) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-test-apk]'))
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.build_test_apk)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
