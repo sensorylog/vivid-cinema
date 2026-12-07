@@ -47,7 +47,7 @@ export function signDownloadRightsGrant({
     mediaKind,
     infoHash: infoHash.toLowerCase(),
     fileIndex,
-    sourceId,
+    sourceId: sourceId.toLowerCase(),
     scope: "download",
     iat: issuedAt,
     exp: issuedAt + ttl,
@@ -79,7 +79,7 @@ export function verifyDownloadRightsGrant(token, {
   catch { return null; }
 
   const nowSeconds = Math.floor(now / 1000);
-  const allowed = new Set(allowedSourceIds.map(value => String(value).trim()).filter(Boolean));
+  const allowed = new Set(allowedSourceIds.map(value => String(value).trim().toLowerCase()).filter(Boolean));
   if (claims?.iss !== ISSUER || claims?.aud !== AUDIENCE || claims?.scope !== "download") return null;
   if (claims.sub !== ownerId || claims.contentId !== contentId || claims.mediaKind !== mediaKind) return null;
   if (typeof infoHash !== "string" || claims.infoHash !== infoHash.toLowerCase() || claims.fileIndex !== fileIndex) return null;
