@@ -156,7 +156,7 @@ export class DownloadControlPlane {
       let taskCleanupConfirmed = !createdTaskId;
       if (createdTaskId) {
         try {
-          await this.gopeed.deleteTask(createdTaskId);
+          await this.#deleteGopeedTask(createdTaskId);
           taskCleanupConfirmed = true;
         } catch {
           taskCleanupConfirmed = false;
@@ -184,7 +184,7 @@ export class DownloadControlPlane {
     const result = await this.db.query("SELECT * FROM vivid_download_jobs WHERE id=$1 AND owner_id=$2", [jobId, ownerId]);
     const row = result.rows[0];
     if (!row) throw new DownloadControlPlaneError("Download task not found.", 404, "task-not-found");
-    if (row.gopeed_task_id) await this.gopeed.deleteTask(row.gopeed_task_id);
+    if (row.gopeed_task_id) await this.#deleteGopeedTask(row.gopeed_task_id);
     await rm(row.output_dir, { recursive: true, force: true }).catch(() => {});
     const updated = await this.db.query(
       "UPDATE vivid_download_jobs SET state='cancelled', delivery_token_hash=NULL, delivery_token_expires_at=NULL, updated_at=NOW() WHERE id=$1 RETURNING *",
@@ -230,7 +230,7 @@ export class DownloadControlPlane {
     let cleaned = 0;
     for (const row of result.rows) {
       if (row.gopeed_task_id) {
-        try { await this.gopeed.deleteTask(row.gopeed_task_id); }
+        try { await this.#deleteGopeedTask(row.gopeed_task_id); }
         catch { continue; }
       }
       await rm(row.output_dir, { recursive: true, force: true }).catch(() => {});
@@ -347,6 +347,14 @@ export class DownloadControlPlane {
     const info = await stat(actual).catch(() => null);
     if (!info?.isFile() || info.size !== Number(row.file_size)) return null;
     return { path: actual, size: info.size };
+  }
+
+  async #deleteGopeedTask(taskId) {
+    try {
+      await this.gopeed.deleteTask(taskId);
+    } catch (error) {
+      if (error?.status !== 404) throw error;
+    }
   }
 
   #publicJob(row) {
