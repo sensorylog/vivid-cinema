@@ -249,7 +249,19 @@ class NativeTorrentEngine(context: Context) : AutoCloseable {
             }
         }
         if (pending.isEmpty()) return
-        start()
+        try {
+            start()
+        } catch (error: Throwable) {
+            synchronized(lock) {
+                pending.forEach { record ->
+                    record.addPending = false
+                    record.status = "failed"
+                    record.error = error.message ?: "The native transfer engine could not be restored."
+                }
+                persistIndexLocked()
+            }
+            throw error
+        }
         pending.forEach { record ->
             runCatching {
                 // A concurrent restore/enqueue may have attached the record while
