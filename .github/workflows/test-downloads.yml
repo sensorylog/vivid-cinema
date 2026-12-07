@@ -5,6 +5,7 @@ on:
     branches:
       - feat/automatic-movie-download-sources
       - feat/title-page-authorized-downloads
+      - feat/vivid-gopeed-ctsaas-download
     paths:
       - "scripts/downloads/**"
       - "cloudflare/functions/api/downloads/**"
