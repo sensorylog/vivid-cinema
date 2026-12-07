@@ -35,6 +35,7 @@ const control = new DownloadControlPlane({
   maxMoviePerDay: process.env.MAX_MOVIES_PER_DAY || 1,
   maxEpisodesPerDay: process.env.MAX_EPISODES_PER_DAY || 3,
   maxTotalPerDay: process.env.MAX_DOWNLOADS_PER_DAY || 4,
+  maxActivePerUser: process.env.MAX_ACTIVE_DOWNLOADS_PER_USER || 2,
   retentionHours: process.env.DOWNLOAD_RETENTION_HOURS || 6
 });
 
