@@ -156,3 +156,21 @@ test("curated direct-download entries still use Vivid browser delivery", async (
   assert.match(source, /directUrl\.searchParams\.set\("url", release\.downloadUrl\)/);
   assert.match(source, /directUrl\.searchParams\.set\("filename"/);
 });
+
+
+test("Phase 5 title download window uses the cinematic Liquid Glass surface", async () => {
+  const script = await readFile(new URL("../scripts/title.js", import.meta.url), "utf8");
+  const page = await readFile(new URL("../title.html", import.meta.url), "utf8");
+  const styles = await readFile(new URL("../styles/vivid-title-download-premium.css", import.meta.url), "utf8");
+  assert.match(page, /vivid-title-download-premium\.css/);
+  assert.match(script, /vivid-download-hero/);
+  assert.match(script, /vivid-download-release-meta/);
+  assert.match(script, /vivid-download-results-head/);
+  assert.match(script, /vivid-download-release-action/);
+  assert.match(styles, /backdrop-filter:blur\(44px\) saturate\(190%\)/);
+  assert.match(styles, /env\(safe-area-inset-top/);
+  assert.match(styles, /max-width:560px/);
+  assert.match(styles, /prefers-reduced-motion:reduce/);
+  assert.match(styles, /prefers-reduced-transparency:reduce/);
+  assert.match(styles, /data-vivid-theme="light"/);
+});
