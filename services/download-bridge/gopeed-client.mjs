@@ -80,8 +80,13 @@ export class GopeedClient {
         ...(body === undefined ? {} : { body: JSON.stringify(body) })
       });
       let payload;
-      try { payload = await response.json(); }
-      catch { throw new GopeedApiError("Gopeed returned an invalid API response."); }
+      try {
+        const raw = await response.text();
+        if (raw.length > 4 * 1024 * 1024) throw new Error("response too large");
+        payload = JSON.parse(raw);
+      } catch {
+        throw new GopeedApiError("Gopeed returned an invalid or oversized API response.");
+      }
       if (!response.ok || !payload || Number(payload.code) !== 0) {
         throw new GopeedApiError(
           String(payload?.msg || "Gopeed rejected the request.").slice(0, 240),
@@ -107,7 +112,7 @@ export class GopeedClient {
       body: { req: { url: magnet } }
     });
     const files = result?.res?.files;
-    if (!result?.id || !Array.isArray(files) || files.length === 0) {
+    if (!result?.id || !Array.isArray(files) || files.length === 0 || files.length > 5000) {
       throw new GopeedApiError("Gopeed did not return usable torrent file metadata.");
     }
     return {
