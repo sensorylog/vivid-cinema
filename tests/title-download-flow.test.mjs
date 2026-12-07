@@ -17,7 +17,7 @@ test("title download picker stays on the title page and sends browser torrents t
   assert.match(script, /browser-webtorrent-provider/);
   assert.match(script, /Finding available versions/);
   assert.doesNotMatch(script, /reported seeds|reported peers|Waiting for WebRTC peers|browser-compatible peers|standard BitTorrent peers|WebRTC peers|search multiple torrent sources/);
-  assert.match(script, /Choose a version to download/);
+  assert.match(script, /Ready when you are/);
   assert.match(script, /best available way to download/);
   assert.match(script, /browser download has started/);
   assert.match(script, /currentDetails\?\.external_ids\?\.imdb_id/);
