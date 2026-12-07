@@ -135,7 +135,7 @@ export class DownloadControlPlane {
          VALUES ($1,$2,$3,'pending',$4,$5,'pending','pending',1,$6,'resolving',
            NOW() + ($7::int * INTERVAL '1 hour'))
          RETURNING *`,
-        [jobId, ownerId, idem, selectedFileIndex, mediaKind, path.join(this.storageRoot, jobId), this.retentionHours]
+        [jobId, ownerId, idem, selectedFileIndex, mediaKind, path.join(this.storageRoot, jobId), this.maxTaskHours]
       );
       createdRow = resolving.rows[0];
       await client.query("COMMIT");
