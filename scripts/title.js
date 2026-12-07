@@ -649,7 +649,7 @@ async function startBrowserDownloadFallback(release, downloadMedia, controls, si
         controls.progressText.textContent = Math.round(percent) + "%" + speed;
       }
       if (controls.status && progress.status) {
-        const labels = { connecting: "Connecting to browser-compatible peers…", downloading: "Downloading directly in your browser…", complete: "Download saved by your browser." };
+        const labels = { connecting: "Connecting to peers…", downloading: "Downloading directly in your browser…", complete: "Download saved by your browser." };
         controls.status.textContent = labels[progress.status] || "Preparing browser download…";
       }
     }
