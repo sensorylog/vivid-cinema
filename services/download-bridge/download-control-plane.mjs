@@ -1,7 +1,6 @@
 import { randomBytes, randomUUID, createHash } from "node:crypto";
 import path from "node:path";
 import { mkdir, realpath, rm, stat, statfs } from "node:fs/promises";
-import { verifyDownloadRightsGrant } from "./rights-grant.mjs";
 
 const ACTIVE_STATES = new Set(["resolving", "queued", "downloading", "verifying"]);
 const VIDEO_EXTENSION = /\.(?:mp4|m4v|mkv|webm|mov|ogv|avi|ts|m2ts|mpg|mpeg|flv|3gp)$/i;
@@ -40,17 +39,12 @@ export class DownloadControlPlaneError extends Error {
 }
 
 export class DownloadControlPlane {
-  constructor({ db, gopeed, storageRoot, maxMoviePerDay = 1, maxEpisodesPerDay = 3, maxTotalPerDay = 4, maxActivePerUser = 2, maxActiveGlobal = 3, retentionHours = 6, maxFileBytes = 50 * 1024 * 1024 * 1024, minFreeDiskBytes = 1024 * 1024 * 1024, maxTaskHours = 48, rightsSecret, allowedSourceIds = [] }) {
+  constructor({ db, gopeed, storageRoot, maxMoviePerDay = 1, maxEpisodesPerDay = 3, maxTotalPerDay = 4, maxActivePerUser = 2, maxActiveGlobal = 3, retentionHours = 6, maxFileBytes = 50 * 1024 * 1024 * 1024, minFreeDiskBytes = 1024 * 1024 * 1024, maxTaskHours = 48 }) {
     if (!db?.query || !gopeed || typeof storageRoot !== "string" || !path.isAbsolute(storageRoot)) {
       throw new Error("Database, Gopeed client, and an absolute persistent storage root are required.");
     }
-    if (typeof rightsSecret !== "string" || Buffer.byteLength(rightsSecret, "utf8") < 32) {
-      throw new Error("VIVID_DOWNLOAD_RIGHTS_SECRET must be at least 32 bytes.");
-    }
     this.db = db;
     this.gopeed = gopeed;
-    this.rightsSecret = rightsSecret;
-    this.allowedSourceIds = [...new Set(allowedSourceIds.map(value => String(value).trim().toLowerCase()).filter(Boolean))];
     this.storageRoot = path.resolve(storageRoot);
     this.maxMoviePerDay = Math.max(0, Number(maxMoviePerDay) || 1);
     this.maxEpisodesPerDay = Math.max(0, Number(maxEpisodesPerDay) || 3);
@@ -80,7 +74,7 @@ export class DownloadControlPlane {
     return { name: resolved.name, hash: resolved.hash, files };
   }
 
-  async create(ownerId, { magnet, selectedFileIndex, mediaKind, idempotencyKey, contentId, rightsGrant }) {
+  async create(ownerId, { magnet, selectedFileIndex, mediaKind, idempotencyKey }) {
     this.#requireOwner(ownerId);
     if (!["movie", "episode"].includes(mediaKind)) {
       throw new DownloadControlPlaneError("Choose a movie or a single episode.", 400, "invalid-media-kind");
@@ -89,10 +83,6 @@ export class DownloadControlPlane {
       throw new DownloadControlPlaneError("Choose exactly one valid file.", 400, "invalid-file-selection");
     }
     const idem = String(idempotencyKey || "");
-    const normalizedContentId = String(contentId || "").trim();
-    if (!normalizedContentId || normalizedContentId.length > 128) {
-      throw new DownloadControlPlaneError("A valid Vivid content ID is required.", 400, "invalid-content-id");
-    }
     if (!/^[A-Za-z0-9_-]{8,128}$/.test(idem)) {
       throw new DownloadControlPlaneError("A valid idempotency key is required.", 400, "invalid-idempotency-key");
     }
@@ -177,26 +167,10 @@ export class DownloadControlPlane {
           !Number.isSafeInteger(selected.size) || selected.size <= 0 || selected.size > this.maxFileBytes) {
         throw new DownloadControlPlaneError("The selected item is not a valid single video file.", 400, "invalid-file-selection");
       }
-      const rightsClaims = verifyDownloadRightsGrant(rightsGrant, {
-        ownerId,
-        contentId: normalizedContentId,
-        mediaKind,
-        infoHash: resolved.hash,
-        fileIndex: selectedFileIndex,
-        secret: this.rightsSecret,
-        allowedSourceIds: this.allowedSourceIds
-      });
-      if (!rightsClaims) {
-        throw new DownloadControlPlaneError("A valid server-issued authorization for this exact title, source, torrent and file is required.", 403, "download-rights-not-authorized");
-      }
       const reservationClient = await this.db.connect();
       try {
         await reservationClient.query("BEGIN");
         await reservationClient.query("SELECT pg_advisory_xact_lock(hashtext($1))", ["vivid-download-storage"]);
-        await reservationClient.query(
-          "INSERT INTO vivid_download_rights_nonces (jti, expires_at) VALUES ($1, to_timestamp($2))",
-          [rightsClaims.jti, rightsClaims.exp]
-        );
         const reserved = await reservationClient.query(
           "SELECT COALESCE(SUM(GREATEST(file_size - downloaded_bytes,0)),0)::text AS bytes FROM vivid_download_jobs WHERE id <> $1 AND (state IN ('resolving','queued','downloading','verifying') OR (state='failed' AND gopeed_task_id IS NOT NULL))",
           [jobId]
