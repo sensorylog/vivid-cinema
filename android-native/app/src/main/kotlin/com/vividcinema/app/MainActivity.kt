@@ -18,6 +18,7 @@ import com.vividcinema.app.ui.VividNativeTheme
 
 class MainActivity : ComponentActivity() {
     private var appUpdater: AndroidAppUpdater? = null
+    private var nativeDownloads: NativeDownloadRepository? = null
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -42,6 +43,7 @@ class MainActivity : ComponentActivity() {
         val webSession = WebSessionState()
         firebaseRuntime.downloadAuthorizationRepository?.setExternalIdTokenProvider { webSession.idToken }
         val downloadRepository = NativeDownloadRepository(applicationContext, firebaseRuntime.downloadAuthorizationRepository)
+        nativeDownloads = downloadRepository
         downloadRepository.restoreTorrentTransfers()
 
         setContent {
@@ -75,6 +77,8 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         appUpdater?.dispose()
         appUpdater = null
+        nativeDownloads?.close()
+        nativeDownloads = null
         super.onDestroy()
     }
 }
