@@ -14,10 +14,22 @@ services:
       timeout: 5s
       retries: 10
 
+  volume-permissions:
+    image: alpine:3.23
+    user: "0:0"
+    restart: "no"
+    command:
+      - sh
+      - -c
+      - mkdir -p /downloads/vivid /storage && chown 1000:1000 /downloads /downloads/vivid /storage
+    volumes:
+      - vivid-downloads:/downloads
+      - vivid-gopeed-storage:/storage
+
   gopeed:
-    build:
-      context: .
-      dockerfile: Dockerfile.gopeed
+    image: liwei2633/gopeed:v2.0.0@sha256:f56c1943709b0e7219f5a802cbce0ae23fdddc601c4864f86aa54d9038af1f22
+    user: "1000:1000"
+    entrypoint: ["/app/gopeed"]
     restart: unless-stopped
     environment:
       GOPEED_DOWNLOADCONFIG: '{"maxRunning":3}'
@@ -41,6 +53,9 @@ services:
     volumes:
       - vivid-gopeed-storage:/app/storage
       - vivid-downloads:/app/Downloads
+    depends_on:
+      volume-permissions:
+        condition: service_completed_successfully
     expose:
       - "9999"
 
@@ -68,6 +83,8 @@ services:
     depends_on:
       database:
         condition: service_healthy
+      volume-permissions:
+        condition: service_completed_successfully
       gopeed:
         condition: service_started
     expose:
