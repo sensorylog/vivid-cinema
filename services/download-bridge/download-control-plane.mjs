@@ -39,7 +39,7 @@ export class DownloadControlPlaneError extends Error {
 }
 
 export class DownloadControlPlane {
-  constructor({ db, gopeed, storageRoot, maxMoviePerDay = 1, maxEpisodesPerDay = 3, maxTotalPerDay = 4, retentionHours = 6, maxFileBytes = 50 * 1024 * 1024 * 1024, minFreeDiskBytes = 1024 * 1024 * 1024 }) {
+  constructor({ db, gopeed, storageRoot, maxMoviePerDay = 1, maxEpisodesPerDay = 3, maxTotalPerDay = 4, maxActivePerUser = 2, retentionHours = 6, maxFileBytes = 50 * 1024 * 1024 * 1024, minFreeDiskBytes = 1024 * 1024 * 1024 }) {
     if (!db?.query || !gopeed || typeof storageRoot !== "string" || !path.isAbsolute(storageRoot)) {
       throw new Error("Database, Gopeed client, and an absolute persistent storage root are required.");
     }
@@ -49,6 +49,7 @@ export class DownloadControlPlane {
     this.maxMoviePerDay = Math.max(0, Number(maxMoviePerDay) || 1);
     this.maxEpisodesPerDay = Math.max(0, Number(maxEpisodesPerDay) || 3);
     this.maxTotalPerDay = Math.max(1, Number(maxTotalPerDay) || 4);
+    this.maxActivePerUser = Math.max(1, Number(maxActivePerUser) || 2);
     this.retentionHours = Math.max(1, Math.min(24, Number(retentionHours) || 6));
     this.maxFileBytes = Math.max(1, Number(maxFileBytes) || 50 * 1024 * 1024 * 1024);
     this.minFreeDiskBytes = Math.max(0, Number(minFreeDiskBytes) || 1024 * 1024 * 1024);
@@ -108,6 +109,13 @@ export class DownloadControlPlane {
       );
       if (totalCount.rows[0].count >= this.maxTotalPerDay) {
         throw new DownloadControlPlaneError("Your total daily download limit has been reached.", 429, "daily-total-quota-exceeded");
+      }
+      const activeCount = await client.query(
+        "SELECT COUNT(*)::int AS count FROM vivid_download_jobs WHERE owner_id=$1 AND state IN ('resolving','queued','downloading','verifying')",
+        [ownerId]
+      );
+      if (activeCount.rows[0].count >= this.maxActivePerUser) {
+        throw new DownloadControlPlaneError("You already have the maximum number of active downloads.", 429, "active-download-limit");
       }
       const quota = mediaKind === "movie" ? this.maxMoviePerDay : this.maxEpisodesPerDay;
       const count = await client.query(
