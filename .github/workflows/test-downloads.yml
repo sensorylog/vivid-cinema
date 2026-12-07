@@ -76,6 +76,7 @@ jobs:
           node --check services/download-bridge/gopeed-client.mjs
           node --check services/download-bridge/service-identity.mjs
           node --check services/download-bridge/download-control-plane.mjs
+          node --check services/download-bridge/download-control-plane.test.mjs
           node --check services/download-bridge/control-plane-server.mjs
           node --check services/download-bridge/http-range.mjs
           node --check cloudflare/functions/api/downloads/service.js
@@ -127,6 +128,7 @@ jobs:
             tests/download-browser-hls-adapter.test.mjs \
             tests/cloudflare-pages-config.test.mjs \
             services/download-bridge/gopeed-client.test.mjs \
+            services/download-bridge/download-control-plane.test.mjs \
             services/download-bridge/service-identity.test.mjs \
             services/download-bridge/http-range.test.mjs \
             services/download-bridge/cloudflare-service.test.mjs \
