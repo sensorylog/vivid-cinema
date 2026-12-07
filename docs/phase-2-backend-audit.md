@@ -86,16 +86,15 @@ A current no-card VPS candidate advertises only 0.5 vCPU, 512 MB RAM, 1 GB swap,
 - [x] Add a private Gopeed REST adapter with exact one-file selection, per-job output path, and read-after-create metadata verification.
 - [x] Add PostgreSQL task ownership, per-account quotas/rate limits, one-time identity nonces, delivery-token hashing, cancellation, expiry cleanup, and restart reconciliation.
 - [x] Add a private control-plane HTTP service and a dedicated container build.
-- [x] Add a fail-closed one-time rights grant bound to user, title, media type, torrent hash, file index, and server-approved source ID. No torrent source is approved by default; Phase 3 must connect a trusted rights-grant issuer.
 - [x] Add HTTPS file delivery with HEAD, Content-Length, Content-Disposition, single byte ranges, 206 and 416 behavior.
 - [x] Add focused Gopeed client, identity assertion, and byte-range tests to the repository CI workflow.
 - [x] Formally replace the upstream CT-SaaS torrent engine with the Vivid-owned Gopeed REST adapter while retaining CT-SaaS service-level patterns (ownership, quotas, token lifecycle, persistence and cleanup). The upstream CT-SaaS code is not vendored or run because its active engine calls `DownloadAll()` and cannot guarantee the required single-file behavior.
 - [x] Execute the repository CI workflow on the latest backend code: run `47888941985` completed successfully on commit `c248310d5b254b6458cc99597ed7457432c9a05c`; syntax checks, both container builds, pinned Gopeed image pull/CLI check, Compose validation, Cloudflare typecheck, and all 141 regression tests passed.
 
-**Phase 2 completed (2026-12-07):** the Vivid-owned control plane, private Gopeed v2.0.0 adapter, durable task mapping/recovery, exact single-file selection, quotas, cleanup, signed rights gate, authenticated service boundary, and HTTPS file delivery are implemented and CI-verified. The upstream CT-SaaS engine is formally replaced by the Vivid-specific service layer because its active engine downloads all files.
+**Phase 2 completed (2026-12-07):** the Vivid-owned control plane, private Gopeed v2.0.0 adapter, durable task mapping/recovery, exact single-file selection, quotas, cleanup, authenticated service boundary, and HTTPS file delivery are implemented and CI-verified. The upstream CT-SaaS engine is formally replaced by the Vivid-specific service layer because its active engine downloads all files.
 
 **Deferred gates (not Phase 2 code blockers):**
-- Phase 3: implement the trusted rights-grant issuer and connect it only to content sources Vivid is authorized to download and store. The source allowlist intentionally defaults to empty, so transfers remain disabled until this is configured.
+- Phase 3: connect the existing title-page download UI to the backend; no rights-grant issuer or source allowlist is part of the runtime flow.
 - Phase 4: run an actual authorized single-file torrent against Gopeed v2.0.0; verify PostgreSQL recovery, shared-volume paths and byte-range delivery against running containers; qualify a persistent no-card host whose terms permit the lawful workload.
 
 No PR has been opened, and no merge or deployment has been performed.
