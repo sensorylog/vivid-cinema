@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { selectSingleVideoFile } from "../../scripts/downloads/gopeed-download-selection.js";
+import { selectSingleVideoFile } from "../scripts/downloads/gopeed-download-selection.js";
 
 test("selects the exact requested episode from a multi-episode torrent", () => {
   const files = [
