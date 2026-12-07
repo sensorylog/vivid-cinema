@@ -20,7 +20,7 @@ test("title download picker stays on the title page and sends browser torrents t
   assert.match(script, /Ready when you are/);
   assert.match(script, /We’ll handle the rest/);
   assert.match(script, /if \(typeof window\.__vividNativeOpenCurrentTitleDownload === "function"\)/);
-  assert.match(script, /window\\.__vividNativeOpenCurrentTitleDownload\(\);/);
+  assert.match(script, /window\.__vividNativeOpenCurrentTitleDownload\(\);/);
   assert.match(script, /browser download has started/);
   assert.match(script, /currentDetails\?\.external_ids\?\.imdb_id/);
   assert.match(browserProvider, /webtorrent@3\.0\.21/);
