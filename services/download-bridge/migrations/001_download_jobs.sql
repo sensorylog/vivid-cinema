@@ -65,3 +65,6 @@ CREATE TABLE IF NOT EXISTS vivid_download_rights_nonces (
 
 CREATE INDEX IF NOT EXISTS vivid_download_rights_nonces_expiry
   ON vivid_download_rights_nonces (expires_at);
+
+-- Remove the obsolete nonce store used only by the retired rights-grant gate.
+DROP TABLE IF EXISTS vivid_download_rights_nonces;
