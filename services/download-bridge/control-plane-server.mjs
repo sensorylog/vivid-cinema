@@ -155,16 +155,16 @@ async function handle(req, res) {
     });
   }
 
-  const fileMatch = /^\/v2\/file\\/([A-Za-z0-9_-]{32,128})$/.exec(url.pathname);
+  const fileMatch = /^\/v2\/file\/([A-Za-z0-9_-]{32,128})$/.exec(url.pathname);
   if (fileMatch && ["GET", "HEAD"].includes(req.method)) return serveFile(req, res, fileMatch[1]);
 
   const ownerId = await authenticate(req);
   let rateAction = null;
   if (req.method === "POST" && url.pathname === "/v2/resolve") rateAction = "resolve";
   if (req.method === "POST" && url.pathname === "/v2/downloads") rateAction = "create";
-  if (req.method === "GET" && /^\/v2\/downloads\\/[0-9a-f-]{36}$/i.test(url.pathname)) rateAction = "status";
-  if (req.method === "POST" && /^\/v2\/downloads\\/[0-9a-f-]{36}\\/cancel$/i.test(url.pathname)) rateAction = "cancel";
-  if (req.method === "POST" && /^\/v2\/downloads\\/[0-9a-f-]{36}\\/token$/i.test(url.pathname)) rateAction = "token";
+  if (req.method === "GET" && /^\/v2\/downloads\/[0-9a-f-]{36}$/i.test(url.pathname)) rateAction = "status";
+  if (req.method === "POST" && /^\/v2\/downloads\/[0-9a-f-]{36}\/cancel$/i.test(url.pathname)) rateAction = "cancel";
+  if (req.method === "POST" && /^\/v2\/downloads\/[0-9a-f-]{36}\/token$/i.test(url.pathname)) rateAction = "token";
   if (rateAction) await enforceUserRateLimit(ownerId, rateAction);
   if (req.method === "POST" && url.pathname === "/v2/resolve") {
     const body = await readJson(req);
@@ -175,7 +175,7 @@ async function handle(req, res) {
     const job = await control.create(ownerId, body);
     return json(res, 202, job);
   }
-  const match = /^\/v2\/downloads\\/([0-9a-f-]{36})(?:\\/(cancel|token))?$/.exec(url.pathname);
+  const match = /^\/v2\/downloads\/([0-9a-f-]{36})(?:\/(cancel|token))?$/.exec(url.pathname);
   if (match && UUID.test(match[1])) {
     const [, id, action] = match;
     if (req.method === "GET" && !action) return json(res, 200, await control.get(ownerId, id));
