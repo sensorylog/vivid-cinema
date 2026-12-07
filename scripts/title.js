@@ -23,6 +23,7 @@ let trailerReturnFocus = null;
 let seasonLoadSequence = 0;
 let titleDownloadUnsubscribers = [];
 let titleDownloadAbortController = null;
+let titleDownloadReturnFocus = null;
 const activeTitleDownloadIds = new Set();
 const PROVIDER_COUNTRIES = [
   ["US", "United States"],
@@ -442,6 +443,8 @@ function closeTitleDownload() {
   titleDownloadUnsubscribers = [];
   activeTitleDownloadIds.clear();
   document.body.classList.remove("vivid-modal-open");
+  if (titleDownloadReturnFocus?.isConnected && typeof titleDownloadReturnFocus.focus === "function") titleDownloadReturnFocus.focus();
+  titleDownloadReturnFocus = null;
 }
 
 function titleDownloadMedia() {
@@ -803,6 +806,7 @@ function openTitleDownload() {
     .filter(item => Number.isInteger(Number(item.season_number)) && Number(item.season_number) >= 0 && Number(item.episode_count) > 0)
     .sort((a,b) => Number(a.season_number) === 0 ? 1 : Number(b.season_number) === 0 ? -1 : Number(a.season_number) - Number(b.season_number));
   const seasonOptions = seasons.map(item => '<option value="' + Number(item.season_number) + '">' + escapeHtml(item.name || ("Season " + item.season_number)) + '</option>').join("");
+  titleDownloadReturnFocus = document.activeElement;
   const backdrop = media.backdrop_path ? getImageUrl(media.backdrop_path, "w1280") : "";
   const downloadHeading = media.media_type === "tv" ? "Find episode downloads" : "Find your download";
   modal.innerHTML = '<section class="vivid-title-download-dialog" role="dialog" aria-modal="true" aria-labelledby="title-download-heading">' +
@@ -837,6 +841,26 @@ function openTitleDownload() {
     titleDownloadUnsubscribers = [onProgress, onComplete, onError].filter(value => typeof value === "function");
   }
   modal.addEventListener("click", event => { if (event.target === modal) closeTitleDownload(); });
+  modal.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeTitleDownload();
+      return;
+    }
+    if (event.key !== "Tab") return;
+    const focusable = [...modal.querySelectorAll('button:not([disabled]):not([hidden]),select:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])')]
+      .filter(element => element.getClientRects().length);
+    if (!focusable.length) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
   $("title-download-close").addEventListener("click", closeTitleDownload);
   $("title-download-movie-search")?.addEventListener("click", () => runTitleDownloadSearch("title"));
   $("title-download-season")?.addEventListener("change", loadTitleDownloadEpisodes);
