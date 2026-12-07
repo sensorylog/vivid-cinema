@@ -159,3 +159,41 @@ test("does not allow a different account to read another owner's task", async ()
   await assert.rejects(() => control.get("different-user", "00000000-0000-4000-8000-000000000001"), error =>
     error instanceof DownloadControlPlaneError && error.status === 404);
 });
+
+test("fails closed when a download has no server-issued rights grant", async () => {
+  const storageRoot = await mkdtemp(path.join(os.tmpdir(), "vivid-download-rights-"));
+  const db = new FakeDatabase();
+  let taskCreated = false;
+  const gopeed = {
+    async resolveMagnet() {
+      return {
+        id: "resolve-rights",
+        hash: "c".repeat(40),
+        files: [{ index: 0, name: "movie.mkv", path: "Movie/movie.mkv", size: 1024 }]
+      };
+    },
+    async createSingleFileTask() { taskCreated = true; return { id: "should-not-exist" }; }
+  };
+  try {
+    const control = new DownloadControlPlane({
+      db,
+      gopeed,
+      storageRoot,
+      minFreeDiskBytes: 0,
+      rightsSecret: "vivid-download-rights-test-secret-with-more-than-32-bytes",
+      allowedSourceIds: ["vivid-owned-library"]
+    });
+    await control.initialize();
+    await assert.rejects(() => control.create("firebase-user-1", {
+      magnet: "magnet:?xt=urn:btih:" + "c".repeat(40),
+      selectedFileIndex: 0,
+      mediaKind: "movie",
+      idempotencyKey: "movie-job-unauthorized",
+      contentId: "movie-123"
+    }), error => error instanceof DownloadControlPlaneError &&
+      error.status === 403 && error.code === "download-rights-not-authorized");
+    assert.equal(taskCreated, false);
+  } finally {
+    await rm(storageRoot, { recursive: true, force: true });
+  }
+});
