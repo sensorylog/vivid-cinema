@@ -1,6 +1,6 @@
 # Vivid Cinema — Gopeed + CT-SaaS download architecture
 
-**Status:** Phases 1–2 complete; Phase 3 website integration in progress. Source changes are not deployed, and no live torrent transfer has yet been verified.
+**Status:** Phases 1–3 complete at source/CI level; Phase 4 runtime validation remains. Source changes are not deployed, and no live torrent transfer has yet been verified.
 **Scope:** Movie downloads and individual TV-episode downloads only. Season packs, ZIP packaging, and visitor-owned third-party accounts are out of scope.
 **Delivery model:** One comprehensive pull request containing all four implementation phases, developed behind phase-by-phase approval gates.
 
@@ -224,7 +224,7 @@ The source audit changed one implementation detail to avoid using an upstream en
 
 **Verification boundary:** these are committed source changes, not a deployed or live-tested service. GitHub Actions run `47888941985` passed on commit `c248310d5b254b6458cc99597ed7457432c9a05c`: both container builds, pinned Gopeed image pull and CLI check, Compose validation, Cloudflare typecheck, and all 141 regression tests passed. No real torrent has been downloaded through this Vivid integration. Shared-volume path behavior, Postgres restart recovery, Firebase edge verification, range delivery, and actual torrent transfer still require a live host test. No hosting provider has passed the no-payment-method and lawful BitTorrent AUP gate.
 
-Phase 2 is complete at source/CI level. Phase 3 connects the existing title-page modal to the backend; source selection is not blocked by a separate rights-grant mechanism. Phase 4 must run a real authorized torrent against Gopeed v2.0.0, verify the exact selected file, database recovery and HTTP range delivery against live containers, and qualify a persistent no-card host. No live transfer or deployment has been verified.
+Phases 2 and 3 are complete at source/CI level. Phase 4 must validate the service against a real host; source selection is not blocked by a separate rights-grant mechanism. Phase 4 must run a real authorized torrent against Gopeed v2.0.0, verify the exact selected file, database recovery and HTTP range delivery against live containers, and qualify a persistent no-card host. No live transfer or deployment has been verified.
 
 
 ## 13. Phase 3 website integration (2026-12-07)
@@ -241,4 +241,4 @@ The title-page modal remains the only download interface. The browser release se
 
 The TV picker exposes individual episodes only; the former complete-season search button is removed. Direct-download entries from Vivid's existing curated direct-file provider continue to use the existing direct-file path. The new Gopeed path is the primary torrent transfer path for the website.
 
-**Phase 3 verification boundary:** frontend source and regression tests are being connected to the service API. A successful CI run does not prove that the configured host is reachable, that a live torrent transfers, or that the browser saves the final file; those are Phase 4 runtime checks. No PR, merge, or deployment has occurred.
+**Phase 3 verification:** title-page integration and regression tests are complete. GitHub Actions run `47893497212` passed on commit `5cbc586957022a5143486a4a0e06a236ae8484ad`: 142 tests passed, zero failed; syntax checks, both container builds, pinned Gopeed image verification, Compose validation, and Cloudflare typecheck also passed. This is source/CI verification only; it does not prove that the configured host is reachable, that a live torrent transfers, or that the browser saves the final file. Those remain Phase 4 runtime checks. No PR, merge, or deployment has occurred.
