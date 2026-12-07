@@ -33,6 +33,7 @@ on:
       - "scripts/downloads/**"
       - "cloudflare/functions/api/downloads/**"
       - "services/durabletorrent/**"
+      - "services/download-bridge/**"
       - "scripts/title.js"
       - "scripts/my-downloads.js"
       - "my-downloads.html"
@@ -71,6 +72,7 @@ jobs:
           node --check cloudflare/functions/api/downloads/search.js
           node --check cloudflare/functions/api/downloads/bridge.js
           node --check services/download-bridge/server.mjs
+          node --check services/download-bridge/gopeed-client.mjs
           node --check scripts/my-downloads.js
           node --check scripts/title.js
           node --check functions/index.js
@@ -99,4 +101,5 @@ jobs:
             tests/downloads-bridge-api.test.mjs \
             tests/download-source-identity.test.mjs \
             tests/download-browser-hls-adapter.test.mjs \
-            tests/cloudflare-pages-config.test.mjs
+            tests/cloudflare-pages-config.test.mjs \
+            services/download-bridge/gopeed-client.test.mjs
