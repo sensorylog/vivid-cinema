@@ -1,6 +1,6 @@
 # Vivid Cinema — Gopeed + CT-SaaS download architecture
 
-**Status:** Phase 1 architecture baseline. No runtime implementation or deployment has been performed.
+**Status:** Phases 1–2 complete; Phase 3 website integration in progress. Source changes are not deployed, and no live torrent transfer has yet been verified.
 **Scope:** Movie downloads and individual TV-episode downloads only. Season packs, ZIP packaging, and visitor-owned third-party accounts are out of scope.
 **Delivery model:** One comprehensive pull request containing all four implementation phases, developed behind phase-by-phase approval gates.
 
@@ -173,7 +173,7 @@ Cloudflare Pages/Workers alone are not the Gopeed host. The previous R2 activati
 - Prefer clean service/API integration over copying source files between projects.
 - Keep notices, source links, and required corresponding source availability in the eventual PR/release process.
 - Obtain legal review if needed; this document is an engineering plan, not legal advice.
-- Torrent discovery results do not establish rights to download, store, or redistribute a title. Production sources must be authorized for the intended use.
+- Torrent discovery results are metadata returned by Vivid's configured search providers. The runtime does not require a separate rights-grant issuer or source-approval list.
 
 ## 10. Phase gates and one-PR delivery
 
@@ -190,10 +190,10 @@ Cloudflare Pages/Workers alone are not the Gopeed host. The previous R2 activati
 Implement the CT-SaaS service adapter, Gopeed client, persistent task mapping, exact single-file selection, quota enforcement, and cleanup.
 
 ### Phase 3 — Vivid website
-Connect the existing title modal to the service API and add status/progress plus secure browser delivery without introducing a separate dashboard.
+Connect the existing title modal to the service API and add status/progress plus browser delivery without introducing a separate dashboard. The intended user journey is: open a movie or series title, choose a season and one episode when applicable, search available releases, choose a release/quality, tap Download, and let the Gopeed-backed service transfer the selected file before Vivid hands it to the browser as a normal attachment. There is no separate rights-grant prompt, source allowlist, visitor Gopeed account, folder picker, season-pack download, ZIP, or separate download dashboard.
 
 ### Phase 4 — Validation and hardening
-Run automated tests and authorized real-torrent integration tests; verify single-file behavior, restart recovery, range delivery, security isolation, quotas, cleanup, and rollback.
+Run automated tests and a real single-file torrent integration test using a test payload suitable for the intended use; verify single-file behavior, restart recovery, range delivery, account isolation, quotas, cleanup, and rollback.
 
 All phases are to be accumulated on one feature branch and submitted as one comprehensive PR only after all four phases are complete and the user has approved each phase. Do not merge or deploy without separate explicit approval.
 
@@ -219,9 +219,26 @@ The source audit changed one implementation detail to avoid using an upstream en
 - Gopeed is pinned to v2.0.0 source commit `6f8cb78d404b39256afea22bf7981b58b92587cb`. Its REST API supports resolve, create with `opts.selectFiles`, task retrieval and deletion. Its BT fetcher uses the submitted selection to set per-file priorities and removes unselected files after completion.
 - The upstream Gopeed v2.0.0 container is pinned by digest, runs as a non-root process on the private container network, and shares a persistent download volume with the Vivid control plane. Gopeed's API remains private; visitor delivery uses Vivid's own token-gated HTTPS endpoint.
 - The Cloudflare edge verifies Firebase ID tokens through Identity Toolkit and signs one-time, short-lived HMAC identity assertions. The Node service verifies and consumes each assertion nonce.
-- The backend now includes per-account daily quotas (one movie, three episodes, four total by default), two active jobs per account, three Gopeed jobs globally, API rate limits, a 50 GB per-file ceiling, disk headroom checks, a two-stream delivery cap, task recovery, and expiry cleanup. The former one-time rights-grant requirement and source allowlist have been removed. Task creation now relies on Vivid account authentication plus the backend's existing magnet, exact-file, quota, size, storage, and ownership checks.
+- The backend now includes per-account daily quotas (one movie, three episodes, four total by default), two active jobs per account, three Gopeed jobs globally, API rate limits, a 50 GB per-file ceiling, disk headroom checks, a two-stream delivery cap, task recovery, and expiry cleanup. The former one-time rights-grant requirement and source allowlist have been removed. Task creation relies on Vivid account identity plus the backend's magnet, exact-file, quota, size, storage, and ownership checks.
 - The edge file proxy and private service implement HEAD and single byte-range semantics; source-level regression tests were added.
 
 **Verification boundary:** these are committed source changes, not a deployed or live-tested service. GitHub Actions run `47888941985` passed on commit `c248310d5b254b6458cc99597ed7457432c9a05c`: both container builds, pinned Gopeed image pull and CLI check, Compose validation, Cloudflare typecheck, and all 141 regression tests passed. No real torrent has been downloaded through this Vivid integration. Shared-volume path behavior, Postgres restart recovery, Firebase edge verification, range delivery, and actual torrent transfer still require a live host test. No hosting provider has passed the no-payment-method and lawful BitTorrent AUP gate.
 
 Phase 2 is complete at source/CI level. Phase 3 connects the existing title-page modal to the backend; source selection is not blocked by a separate rights-grant mechanism. Phase 4 must run a real authorized torrent against Gopeed v2.0.0, verify the exact selected file, database recovery and HTTP range delivery against live containers, and qualify a persistent no-card host. No live transfer or deployment has been verified.
+
+
+## 13. Phase 3 website integration (2026-12-07)
+
+The title-page modal remains the only download interface. The browser release search remains in Vivid's existing discovery layer; selecting a torrent release now hands its magnet to the authenticated Vivid download endpoint instead of starting a browser WebTorrent/WebRTC transfer.
+
+1. Firebase's existing signed-in Vivid user supplies its ID token to `POST /api/downloads/service`.
+2. Cloudflare verifies that token and signs the internal service identity assertion; the browser never receives Gopeed credentials.
+3. Vivid resolves the selected magnet through Gopeed and receives the exact torrent file list.
+4. Vivid automatically selects one movie file or the requested episode file. Movie selection excludes samples/bonus clips and chooses the largest remaining video. Episode selection matches season/episode coordinates; ambiguous multi-episode torrents are rejected so the user can choose another release.
+5. Vivid creates one Gopeed task with exactly one selected file, then polls the task status and displays percentage/speed in the title modal.
+6. When the file is verified and ready, Vivid requests a short-lived delivery token and starts a normal browser attachment download from `/api/downloads/file`. No folder picker or external account is required.
+7. The user can cancel the active task from the same release card. Closing the modal does not cancel a task already running on the backend.
+
+The TV picker exposes individual episodes only; the former complete-season search button is removed. Direct-download entries from Vivid's existing curated direct-file provider continue to use the existing direct-file path. The new Gopeed path is the primary torrent transfer path for the website.
+
+**Phase 3 verification boundary:** frontend source and regression tests are being connected to the service API. A successful CI run does not prove that the configured host is reachable, that a live torrent transfers, or that the browser saves the final file; those are Phase 4 runtime checks. No PR, merge, or deployment has occurred.
