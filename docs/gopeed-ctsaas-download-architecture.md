@@ -1,0 +1,210 @@
+# Vivid Cinema — Gopeed + CT-SaaS download architecture
+
+**Status:** Phase 1 architecture baseline. No runtime implementation or deployment has been performed.
+**Scope:** Authorized movie downloads and individual TV-episode downloads only. Season packs, ZIP packaging, and visitor-owned third-party accounts are out of scope.
+**Delivery model:** One comprehensive pull request containing all four implementation phases, developed behind phase-by-phase approval gates.
+
+## 1. Product requirements
+
+1. Visitors use their existing Vivid account; they never register with Gopeed or CT-SaaS.
+2. The existing title-page modal remains the only download UI.
+3. Movies resolve to one selected movie file. TV downloads resolve to one selected episode file.
+4. A selection must never silently expand to all files in a torrent.
+5. Vivid owns authentication, quotas, task ownership, user-facing status, temporary download authorization, and cleanup policy.
+6. Gopeed is the only BitTorrent transfer engine in the new path.
+7. CT-SaaS supplies the service/backend foundation and lifecycle patterns, but its independent visitor frontend, login, subscription billing, and torrent engine are not exposed or used as a second transfer engine.
+8. No deployment, merge, or production traffic shift occurs until the user explicitly approves it.
+9. Only sources that the service is legally authorized to download and deliver may be supported. Indexer results alone do not establish distribution rights.
+
+## 2. Component responsibilities
+
+### Vivid website and Cloudflare edge
+
+- Keep the existing title-page search and movie/season/episode selection.
+- Authenticate the Vivid session before any task is created or inspected.
+- Pass a server-verified Vivid user identity to the private CT-SaaS service.
+- Never expose Gopeed API tokens, CT-SaaS service credentials, storage paths, or internal task IDs as authorization.
+- Keep existing download functionality available as a rollback path until the replacement passes acceptance tests.
+
+### CT-SaaS-derived service backend
+
+Use the CT-SaaS Go backend and service concepts as the Vivid download control plane:
+
+- Own the authoritative task record and user ownership.
+- Enforce per-user quotas, active-task limits, selected-file limits, size limits, and retention.
+- Store a mapping from a Vivid task ID to the Gopeed task ID and selected file identity.
+- Translate Gopeed states into a small stable Vivid state machine.
+- Issue random, short-lived, single-purpose delivery tokens after an authorized file is ready.
+- Verify ownership and token expiry on every status, cancel, and delivery request.
+- Clean up expired files and corresponding Gopeed tasks.
+- Do not use CT-SaaS's independent JWT visitor accounts or subscription tiers as Vivid's user system.
+
+### Gopeed
+
+- Run as a private, persistent service on the same trusted network as the CT-SaaS backend.
+- Receive magnet/torrent requests only from the service backend.
+- Resolve metadata and expose file metadata for selection.
+- Download only the one selected file index for a movie or episode.
+- Persist its task state and download data on durable storage.
+- Provide task state/progress to the service backend through its authenticated REST API.
+- Never be directly reachable from the public browser.
+
+## 3. Proposed request lifecycle
+
+1. The browser submits the selected release and media identity to a Vivid authenticated endpoint.
+2. Vivid verifies the session and forwards a server-authenticated user identity to CT-SaaS. The browser cannot choose or spoof the effective user ID.
+3. CT-SaaS validates the request, checks quotas and idempotency, and creates a Vivid task record.
+4. CT-SaaS asks Gopeed to resolve the magnet and fetch torrent metadata.
+5. The service validates the returned file list and requires exactly one explicit file selection. It rejects empty, invalid, ambiguous, or out-of-range indexes.
+6. CT-SaaS creates the Gopeed task using the selected file only. The exact Gopeed request/options shape must be confirmed with integration tests against the pinned Gopeed release before coding against it.
+7. CT-SaaS records the Gopeed task ID and returns a Vivid task ID to the browser.
+8. The browser polls the Vivid task-status endpoint. CT-SaaS obtains status from Gopeed and returns only safe, user-facing fields.
+9. When the selected file is complete and validated, CT-SaaS marks the task ready and issues a short-lived download token.
+10. The browser follows a Vivid HTTPS delivery URL. The Vivid delivery service authorizes the token and streams the selected file from the private shared storage volume.
+11. Expiry or user cancellation revokes the token, deletes the file/task according to retention policy, and releases quota reservations.
+
+## 4. Internal service contract (proposed)
+
+These are Vivid-owned routes, not claims about existing CT-SaaS or Gopeed endpoints. Exact route names may be adjusted to match the existing backend after its Phase 2 implementation audit.
+
+| Method | Internal route | Purpose |
+|---|---|---|
+| POST | `/internal/v1/downloads` | Create a task for one selected magnet and media item |
+| GET | `/internal/v1/downloads/:id` | Return owner-scoped status and progress |
+| POST | `/internal/v1/downloads/:id/cancel` | Cancel an owned task |
+| POST | `/internal/v1/downloads/:id/token` | Issue/reissue a short-lived delivery token when ready |
+| GET | `/download/:token` | Validate token and stream the authorized file |
+| GET | `/internal/v1/health` | Private dependency/readiness check |
+
+### Create request (conceptual)
+
+```json
+{
+  "media": {
+    "type": "movie",
+    "id": "vivid-media-id",
+    "title": "Example title"
+  },
+  "release": {
+    "magnet": "magnet:?xt=urn:btih:...",
+    "fileIndex": 0,
+    "expectedFileName": "Example.Title.1080p.mkv",
+    "expectedSize": 123456789
+  },
+  "idempotencyKey": "client-generated-unique-value"
+}
+```
+
+For TV, `media.type` is `episode` and includes the Vivid series ID, season number, and episode number. The selected release still identifies exactly one torrent file.
+
+The authenticated user ID is derived by the server and is deliberately absent from the browser-controlled request body.
+
+### Task state model
+
+- `queued`: accepted and waiting for engine capacity
+- `resolving`: obtaining torrent metadata
+- `downloading`: selected file is transferring
+- `verifying`: engine reports completion; file existence, size and integrity are checked
+- `ready`: file can be delivered
+- `failed`: terminal error with a safe user-facing reason
+- `cancelled`: cancelled by the owner or system
+- `expired`: retention window ended and delivery authorization is revoked
+
+Progress fields should include selected file name, selected file size, downloaded bytes, percentage, speed, and a safe error code. Do not return raw magnet trackers, internal file paths, service credentials, or Gopeed internals to the browser.
+
+## 5. File selection and safety invariants
+
+- Exactly one file index is accepted for each movie/episode job.
+- Validate the index against the metadata response for that same resolved torrent; never trust a browser-supplied index by itself.
+- Verify expected filename/size against the selected metadata and apply media-type and maximum-size policy.
+- Reject directory traversal, absolute paths, symlinks escaping the download root, and paths outside the configured storage volume.
+- Do not select every video file as a fallback.
+- Do not create ZIP archives or multi-file season jobs.
+- Re-resolve or invalidate stale metadata if the magnet changes.
+- Deduplicate by owner + torrent infohash + selected file identity, without allowing one user's task to expose another user's task or token.
+
+## 6. Storage and HTTPS delivery decision
+
+Gopeed and the CT-SaaS service should share a private persistent filesystem volume (or another storage adapter proven to support the same semantics). The browser must not access that volume directly.
+
+The Vivid delivery handler should stream from the private file path and implement:
+- `Content-Disposition: attachment` with a sanitized filename
+- `Content-Type: application/octet-stream` unless a verified safe media type is available
+- `Content-Length`
+- `HEAD`
+- single and suffix byte-range requests (`206`, `Content-Range`, `Accept-Ranges`)
+- correct `416` handling for invalid ranges
+- no-store caching and nosniff headers
+- disconnect cancellation and bounded concurrent streams
+
+Do not rely on Gopeed's private UI/file-serving routes as a public delivery contract. The service adapter should serve from the shared volume or a separately verified supported file API. Range behavior must be covered by integration tests before claiming resumable downloads.
+
+## 7. Security and operational boundaries
+
+- Gopeed API and CT-SaaS internal API are private-network-only.
+- Use separate high-entropy service credentials, rotate them, and keep them only in server-side secrets.
+- Vivid's edge authenticates the visitor; backend-to-backend identity assertions are signed or mutually authenticated and short-lived.
+- Enforce owner checks for every task operation and delivery token.
+- Tokens are random, stored hashed, short-lived, revocable, and scoped to one file/task.
+- Apply request rate limits, per-user quotas, active job caps, global concurrency caps, maximum file size, disk watermarks, and bandwidth monitoring.
+- Validate magnets and reject unsupported schemes; do not accept arbitrary user-supplied fetch URLs that could create SSRF.
+- Avoid logging full magnets, tokens, credentials, or private filesystem paths.
+- Cleanup must be idempotent and must not delete a file while an authorized stream is active.
+- Add health checks for the API, database, Gopeed, writable persistent storage, and available disk capacity.
+- Configure restart recovery by reconciling CT-SaaS task records against Gopeed's persisted task list.
+
+## 8. Hosting qualification gate
+
+No hosting provider is approved yet. Before Phase 2 implementation is considered deployable, the candidate must be verified for all of the following:
+
+- Persistent Docker/container process (no scale-to-zero for the torrent worker).
+- Durable storage with enough capacity for concurrent files and temporary overhead.
+- Outbound TCP and UDP suitable for BitTorrent peer discovery and transfer; inbound listening support is desirable and must be documented.
+- Sufficient CPU, RAM, disk I/O, and sustained outbound bandwidth.
+- Public HTTPS ingress for Vivid's delivery endpoint, while Gopeed and internal CT-SaaS APIs remain private.
+- Provider acceptable-use terms explicitly permit the intended lawful BitTorrent workload.
+- No mandatory payment method or billing activation, per the current project constraint; if no qualifying option exists, report the blocker rather than silently switching to a paid service.
+
+Cloudflare Pages/Workers alone are not the Gopeed host. The previous R2 activation failure remains a hard constraint; this design does not depend on R2.
+
+## 9. Licensing and provenance gate
+
+- CT-SaaS is AGPL-3.0; Gopeed is GPL-3.0. Before combining, modifying, distributing, or offering a modified network service, review the exact license texts and obligations for the intended deployment and distribution model.
+- Prefer clean service/API integration over copying source files between projects.
+- Keep notices, source links, and required corresponding source availability in the eventual PR/release process.
+- Obtain legal review if needed; this document is an engineering plan, not legal advice.
+- Torrent discovery results do not establish rights to download, store, or redistribute a title. Production sources must be authorized for the intended use.
+
+## 10. Phase gates and one-PR delivery
+
+### Phase 1 — Foundation (this document)
+- [x] Define component responsibilities and request lifecycle.
+- [x] Define proposed internal service contract and state model.
+- [x] Lock one-file selection and exclude season packs/ZIP.
+- [x] Define storage, delivery, security, hosting, and licensing gates.
+- [ ] Confirm exact existing Vivid authentication integration point during Phase 2 preflight.
+- [ ] Pin exact Gopeed version and verify selective-file API options in a live integration test.
+- [ ] Verify CT-SaaS active engine entrypoint and isolate the DownloadAll behavior for replacement.
+
+### Phase 2 — Backend
+Implement the CT-SaaS service adapter, Gopeed client, persistent task mapping, exact single-file selection, quota enforcement, and cleanup.
+
+### Phase 3 — Vivid website
+Connect the existing title modal to the service API and add status/progress plus secure browser delivery without introducing a separate dashboard.
+
+### Phase 4 — Validation and hardening
+Run automated tests and authorized real-torrent integration tests; verify single-file behavior, restart recovery, range delivery, security isolation, quotas, cleanup, and rollback.
+
+All phases are to be accumulated on one feature branch and submitted as one comprehensive PR only after all four phases are complete and the user has approved each phase. Do not merge or deploy without separate explicit approval.
+
+## 11. Phase 1 exit criteria
+
+Phase 1 is considered complete when the architecture and constraints are documented and the following non-negotiable decisions are accepted:
+- Gopeed is the only transfer engine.
+- CT-SaaS is the Vivid control-plane foundation, not a second public product.
+- Vivid identity remains authoritative.
+- One selected file per job; no season packs or ZIP.
+- Private shared persistent storage plus Vivid-owned HTTPS delivery.
+- Hosting and licensing are explicit gates, not assumptions.
+
+This document satisfies the Phase 1 documentation deliverable. The remaining checkboxes are Phase 2 implementation preflight items, not reasons to silently start Phase 2.
