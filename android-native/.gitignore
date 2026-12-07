@@ -1,0 +1,14 @@
+# Generated Android build output
+.gradle/
+build/
+**/build/
+local.properties
+.idea/
+*.iml
+
+# Firebase app registration is supplied privately per developer/CI environment.
+app/google-services.json
+
+# Never commit local signing material.
+*.jks
+*.keystore

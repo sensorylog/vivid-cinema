@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="download_channel_name">Vivid downloads</string>
+    <string name="download_channel_description">Progress and status for offline movies and episodes</string>
+</resources>

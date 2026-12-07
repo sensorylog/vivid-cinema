@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="VividAppTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowSplashScreenBackground">#030509</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/vivid_logo</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#030509</item>
+        <item name="android:windowSplashScreenAnimationDuration">700</item>
+        <item name="android:windowBackground">#030509</item>
+        <item name="android:statusBarColor">#030509</item>
+        <item name="android:navigationBarColor">#030509</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+</resources>
