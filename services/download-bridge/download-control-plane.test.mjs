@@ -4,7 +4,6 @@ import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { DownloadControlPlane, DownloadControlPlaneError } from "./download-control-plane.mjs";
-import { signDownloadRightsGrant } from "./rights-grant.mjs";
 
 class FakeDatabase {
   constructor() {
@@ -86,16 +85,6 @@ class FakeDatabase {
 test("creates a durable job with a UUID, one selected file and a private output directory", async () => {
   const storageRoot = await mkdtemp(path.join(os.tmpdir(), "vivid-download-control-"));
   const db = new FakeDatabase();
-  const rightsSecret = "vivid-download-rights-test-secret-with-more-than-32-bytes";
-  const rightsGrant = signDownloadRightsGrant({
-    ownerId: "firebase-user-1",
-    contentId: "movie-123",
-    mediaKind: "movie",
-    infoHash: "a".repeat(40),
-    fileIndex: 0,
-    sourceId: "vivid-owned-library",
-    secret: rightsSecret
-  });
   let received;
   const gopeed = {
     async resolveMagnet() {
@@ -117,7 +106,6 @@ test("creates a durable job with a UUID, one selected file and a private output 
   try {
     const control = new DownloadControlPlane({
       db, gopeed, storageRoot, minFreeDiskBytes: 0,
-      rightsSecret, allowedSourceIds: ["vivid-owned-library"]
     });
     await control.initialize();
     const job = await control.create("firebase-user-1", {
@@ -125,8 +113,6 @@ test("creates a durable job with a UUID, one selected file and a private output 
       selectedFileIndex: 0,
       mediaKind: "movie",
       idempotencyKey: "movie-job-0001",
-      contentId: "movie-123",
-      rightsGrant
     });
 
     assert.match(job.id, /^[0-9a-f-]{36}$/i);
@@ -154,45 +140,37 @@ test("does not allow a different account to read another owner's task", async ()
     gopeed: {},
     storageRoot: path.join(os.tmpdir(), "vivid-download-control-owner-test"),
     minFreeDiskBytes: 0,
-    rightsSecret: "vivid-download-rights-test-secret-with-more-than-32-bytes"
   });
   await assert.rejects(() => control.get("different-user", "00000000-0000-4000-8000-000000000001"), error =>
     error instanceof DownloadControlPlaneError && error.status === 404);
 });
 
-test("fails closed when a download has no server-issued rights grant", async () => {
-  const storageRoot = await mkdtemp(path.join(os.tmpdir(), "vivid-download-rights-"));
+test("creates a single-file task without a rights-grant token or source allowlist", async () => {
+  const storageRoot = await mkdtemp(path.join(os.tmpdir(), "vivid-download-no-rights-gate-"));
   const db = new FakeDatabase();
   let taskCreated = false;
   const gopeed = {
     async resolveMagnet() {
       return {
-        id: "resolve-rights",
+        id: "resolve-no-rights-gate",
         hash: "c".repeat(40),
-        files: [{ index: 0, name: "movie.mkv", path: "Movie/movie.mkv", size: 1024 }]
+        files: [{ index: 0, name: "episode.mkv", path: "Show/episode.mkv", size: 1024 }]
       };
     },
-    async createSingleFileTask() { taskCreated = true; return { id: "should-not-exist" }; }
+    async createSingleFileTask() { taskCreated = true; return { id: "gopeed-task-no-rights-gate" }; }
   };
   try {
-    const control = new DownloadControlPlane({
-      db,
-      gopeed,
-      storageRoot,
-      minFreeDiskBytes: 0,
-      rightsSecret: "vivid-download-rights-test-secret-with-more-than-32-bytes",
-      allowedSourceIds: ["vivid-owned-library"]
-    });
+    const control = new DownloadControlPlane({ db, gopeed, storageRoot, minFreeDiskBytes: 0 });
     await control.initialize();
-    await assert.rejects(() => control.create("firebase-user-1", {
+    const job = await control.create("firebase-user-1", {
       magnet: "magnet:?xt=urn:btih:" + "c".repeat(40),
       selectedFileIndex: 0,
-      mediaKind: "movie",
-      idempotencyKey: "movie-job-unauthorized",
-      contentId: "movie-123"
-    }), error => error instanceof DownloadControlPlaneError &&
-      error.status === 403 && error.code === "download-rights-not-authorized");
-    assert.equal(taskCreated, false);
+      mediaKind: "episode",
+      idempotencyKey: "episode-job-0001"
+    });
+    assert.equal(taskCreated, true);
+    assert.equal(job.state, "queued");
+    assert.equal(job.fileName, "episode.mkv");
   } finally {
     await rm(storageRoot, { recursive: true, force: true });
   }
