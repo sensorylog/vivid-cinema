@@ -108,7 +108,7 @@ internal object NativeTransferCrashGuard {
                     appendLine("Vivid Cinema Android crash diagnostics")
                     appendLine("reason=$reasonLabel")
                     appendLine("reason_code=${latestExit.reason}")
-                    appendLine("timestamp_utc=${SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).format(Date(latestExit.timestamp))}")
+                    appendLine("timestamp_local=${SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS", Locale.US).format(Date(latestExit.timestamp))}")
                     appendLine("description=${latestExit.description.orEmpty().replace('\n', ' ').take(2000)}")
                     appendLine("app_version=$version")
                     appendLine("android_release=${Build.VERSION.RELEASE}")
