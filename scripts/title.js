@@ -618,6 +618,12 @@ async function startVividGopeedDownload(release, downloadMedia, mode, season, ep
   };
   try {
     await monitorGopeedDownload(job, controls, monitor.signal);
+  } catch (error) {
+    error.vividGopeedJobCreated = true;
+    if (!monitor.signal.aborted) {
+      await vividDownloadRequest("cancel", { jobId: job.id }).catch(() => {});
+    }
+    throw error;
   } finally {
     controls.cancel.hidden = true;
     controls.cancel.disabled = false;
@@ -802,7 +808,7 @@ async function runTitleDownloadSearch(mode, season = null, episode = null) {
           try {
             await startVividGopeedDownload(release, downloadMedia, mode, season, episode, controls, activeSignal);
           } catch (serverError) {
-            if (activeSignal.aborted || serverError?.name === "AbortError") throw serverError;
+            if (activeSignal.aborted || serverError?.name === "AbortError" || serverError?.vividGopeedJobCreated) throw serverError;
             console.warn("Vivid server download unavailable; trying browser transfer:", serverError);
             await startBrowserDownloadFallback(release, downloadMedia, controls, activeSignal, serverError);
           }
