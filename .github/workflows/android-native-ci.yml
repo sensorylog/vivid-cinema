@@ -386,8 +386,11 @@ jobs:
       - name: Build static site and Cloudflare Pages Functions
         run: npm run build:web
 
-      - name: Validate native API endpoint syntax
+      - name: Validate existing Vivid API endpoint syntax
         run: |
-          node --check cloudflare/functions/api/send-verification.js
-          node --check cloudflare/functions/api/download-authorization.js
-          node --test tests/download-authorization.test.mjs
+          node --check api/send-verification.js
+          node --check cloudflare/functions/api/app-check.js
+          node --check cloudflare/functions/api/downloads/search.js
+          node --check cloudflare/functions/api/downloads/direct.js
+          node --check cloudflare/functions/api/downloads/bridge.js
+          node --test tests/auth-verification.test.mjs tests/downloads-search-api.test.mjs tests/downloads-direct-api.test.mjs tests/downloads-bridge-api.test.mjs
