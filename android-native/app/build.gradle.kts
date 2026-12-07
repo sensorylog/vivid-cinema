@@ -197,6 +197,18 @@ tasks.matching { it.name == "assembleRelease" }.configureEach {
     dependsOn(validateReleaseConfiguration)
 }
 
+// AndroidX DataStore 1.2.0 packages libdatastore_shared_counter.so with a
+// misaligned 64-bit GNU_RELRO segment. Pin every DataStore module to 1.2.1,
+// which carries the 16 KB-compatible native artifact, without changing APIs.
+configurations.configureEach {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "androidx.datastore" && requested.version != "1.2.1") {
+            useVersion("1.2.1")
+            because("DataStore 1.2.1 fixes the 16 KB GNU_RELRO alignment regression")
+        }
+    }
+}
+
 kotlin {
     compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
 }
