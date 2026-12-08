@@ -845,8 +845,13 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
       button.addEventListener("click", action);
       parent.appendChild(button);
     };
-    var download = function (contentId, displayTitle, searchTitle) {
-      openDownloadSearch({contentId:contentId, displayTitle:displayTitle, searchTitle:searchTitle || displayTitle});
+    var download = function (contentId, displayTitle, searchTitle, isAnime) {
+      openDownloadSearch({
+        contentId:contentId,
+        displayTitle:displayTitle,
+        searchTitle:searchTitle || displayTitle,
+        isAnime:isAnime === true
+      });
     };
     var installActions = function () {
       var params = new URLSearchParams(location.search);
@@ -854,12 +859,15 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
       var type = params.get("type") === "tv" ? "tv" : "movie";
       var titleHeading = document.querySelector("h1");
       var titleName = titleHeading ? titleHeading.textContent.trim() : document.title.replace(/\s*[·|—].*$/, "");
+      var titleMetadata = typeof window.__vividNativeGetTitleMedia === "function"
+        ? window.__vividNativeGetTitleMedia() : null;
+      var isAnime = Boolean(titleMetadata && titleMetadata.isAnime === true) || params.get("anime") === "1";
       if (document.body.dataset.vividPage === "title" && id && /^\d+$/.test(id)) {
         var actions = document.querySelector(".vivid-title-library-actions");
         var seasonSelect = document.getElementById("season-select");
         if (seasonSelect) {
           addButton(seasonSelect.closest(".vivid-section-heading"), "↓ Download season", function () {
-            download("tv:" + id + ":s" + seasonSelect.value, titleName + " · Season " + seasonSelect.value, titleName);
+            download("tv:" + id + ":s" + seasonSelect.value, titleName + " · Season " + seasonSelect.value, titleName, isAnime);
           });
         }
         document.querySelectorAll(".vivid-episode").forEach(function (episode) {
@@ -870,7 +878,7 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
           if (!match || !seasonSelect) return;
           var number = Number(match[1]), season = Number(seasonSelect.value);
           addButton(copy, "↓ Download episode", function () {
-            download("tv:" + id + ":s" + season + ":e" + number, titleName + " · S" + String(season).padStart(2,"0") + " E" + String(number).padStart(2,"0") + (heading ? " · " + heading.textContent.trim() : ""), titleName);
+            download("tv:" + id + ":s" + season + ":e" + number, titleName + " · S" + String(season).padStart(2,"0") + " E" + String(number).padStart(2,"0") + (heading ? " · " + heading.textContent.trim() : ""), titleName, isAnime);
           });
         });
       }
