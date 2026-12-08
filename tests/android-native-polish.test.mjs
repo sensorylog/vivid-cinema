@@ -20,18 +20,28 @@ const [builder, nativeCss, shellCss, capacitorConfig, nativeConfigurator, appShe
   readFile(new URL("../native/android/VividWebChromeClient.java", import.meta.url), "utf8")
 ]);
 
-const [nativeDownloads, hybridAndroidShell, nativeUpdater, nativeReleaseWorkflow, nativeGradle] = await Promise.all([
+const [nativeDownloads, hybridAndroidShell, nativeUpdater, nativeReleaseWorkflow, nativeGradle, torrentDiscovery, downloadRepository] = await Promise.all([
   readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/ui/NativeDownloadsScreen.kt", import.meta.url), "utf8"),
   readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/ui/HybridVividApp.kt", import.meta.url), "utf8"),
   readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/data/update/AndroidAppUpdater.kt", import.meta.url), "utf8"),
   readFile(new URL("../.github/workflows/android-native-release.yml", import.meta.url), "utf8"),
-  readFile(new URL("../android-native/app/build.gradle.kts", import.meta.url), "utf8")
+  readFile(new URL("../android-native/app/build.gradle.kts", import.meta.url), "utf8"),
+  readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/data/download/NativeTorrentDiscoveryRepository.kt", import.meta.url), "utf8"),
+  readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/data/download/NativeDownloadRepository.kt", import.meta.url), "utf8")
 ]);
 
 test("native APK bundles the current checked-out Vivid website assets", () => {
   assert.ok(nativeGradle.includes('commandLine("npm", "run", "build:static")'));
   assert.ok(nativeGradle.includes('from(webRepositoryRoot.resolve("dist"))'));
   assert.ok(nativeGradle.includes("into(nativeWebAssets)"));
+});
+
+test("Android torrent discovery and transfer stay device-local, including anime providers", () => {
+  assert.ok(torrentDiscovery.includes('enableProvider(name = "nyaa"'));
+  assert.ok(torrentDiscovery.includes("isAnime -> Category.ANIME"));
+  assert.ok(downloadRepository.includes("locallyDiscovered = true"));
+  assert.ok(downloadRepository.includes("explicitlyAuthorizedForOffline = false"));
+  assert.ok(downloadRepository.includes("torrentEngine.enqueue"));
 });
 
 test("native Downloads is a first-class glass surface with an explicit return path", () => {
