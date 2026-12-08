@@ -28,6 +28,12 @@ const [nativeDownloads, hybridAndroidShell, nativeUpdater, nativeReleaseWorkflow
   readFile(new URL("../android-native/app/build.gradle.kts", import.meta.url), "utf8")
 ]);
 
+test("native APK bundles the current checked-out Vivid website assets", () => {
+  assert.ok(nativeGradle.includes('commandLine("npm", "run", "build:static")'));
+  assert.ok(nativeGradle.includes('from(webRepositoryRoot.resolve("dist"))'));
+  assert.ok(nativeGradle.includes("into(nativeWebAssets)"));
+});
+
 test("native Downloads is a first-class glass surface with an explicit return path", () => {
   assert.ok(nativeDownloads.includes("onBack: () -> Unit"));
   assert.ok(nativeDownloads.includes('Text("ON DEVICE"'));
