@@ -37,11 +37,6 @@ import { estimateTaskCost, freeRetentionHours } from "../lib/pricing";
 import { mimeForPath } from "../lib/mime";
 import { makePeerId } from "../lib/peer-id";
 import {
-  manifestObjectKey,
-  outputObjectKey,
-  stagingPieceKey,
-  stagingPrefix,
-  torrentObjectKey,
 } from "../storage/keys";
 import {
   buildOutputRanges,
@@ -237,8 +232,8 @@ export class TorrentSession extends DurableObject<Env> {
     const body = (await request.json()) as InitRequest;
     const id = String(body.id ?? "").toLowerCase();
     if (!/^[0-9a-f]{40}$/.test(id)) throw new Error("invalid info hash");
-    if (body.torrentKey !== torrentObjectKey(id)) {
-      throw new Error("torrentKey does not match the advertised info hash");
+    if (body.torrentKey !== `sqlite:${id}`) {
+      throw new Error("torrent metadata key does not match the advertised info hash");
     }
 
     const existing = getTask(this.sql);
