@@ -239,7 +239,12 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
                     onDownload = requestDownload,
                     onPlay = { selectedTitle = it })
                 CinemaTab.LIBRARY -> LibraryContent(library, profile, refresh)
-                CinemaTab.DOWNLOADS -> NativeDownloadsScreen(downloads, profile.id) { uri, title -> selectedOffline = Triple(uri, title, profile.id) }
+                CinemaTab.DOWNLOADS -> NativeDownloadsScreen(
+                    repository = downloads,
+                    profileId = profile.id,
+                    onPlay = { uri, title -> selectedOffline = Triple(uri, title, profile.id) },
+                    onBack = { tab = CinemaTab.HOME }
+                )
                 CinemaTab.PREMIUM -> PremiumContent(premium)
                 CinemaTab.PROFILE -> ProfileManagementScreen(profile, profileRepository, onProfileChanged, onSignOut)
             }
