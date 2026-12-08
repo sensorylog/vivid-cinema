@@ -36,6 +36,8 @@ class AndroidAppUpdater(private val activity: Activity) {
     companion object {
         private const val RELEASES_URL =
             "https://api.github.com/repos/sensorylog/vivid-cinema/releases?per_page=100"
+        private const val UPDATE_CHECK_COOLDOWN_MS = 6 * 60 * 60 * 1000L
+        private const val UPDATE_PREFERENCES = "vivid_android_update_feed"
         private const val EXPECTED_APK_PREFIX =
             "/sensorylog/vivid-cinema/releases/download/"
         private val ANDROID_TAG = Regex("^android-v(\\d+)\\.(\\d+)\\.(\\d+)$", RegexOption.IGNORE_CASE)
@@ -127,25 +129,37 @@ class AndroidAppUpdater(private val activity: Activity) {
         activity.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
     private var activeDownloadId: Long? = null
     private var receiver: BroadcastReceiver? = null
+    private val updatePreferences = activity.getSharedPreferences(UPDATE_PREFERENCES, Context.MODE_PRIVATE)
+
+    fun dismiss(versionCode: Int) {
+        updatePreferences.edit().putInt("dismissed_version_code", versionCode).apply()
+    }
 
     fun checkForUpdate(onAvailable: (AndroidUpdateInfo) -> Unit) {
+        val now = System.currentTimeMillis()
+        val lastChecked = updatePreferences.getLong("checked_at", 0L)
+        if (now - lastChecked in 0 until UPDATE_CHECK_COOLDOWN_MS) return
         val request = Request.Builder()
             .url(RELEASES_URL)
             .header("Accept", "application/vnd.github+json")
+            .header("X-GitHub-Api-Version", "2022-11-28")
             .header("User-Agent", "Vivid-Cinema-Android")
             .get()
             .build()
 
         http.newCall(request).enqueue(object : okhttp3.Callback {
-            override fun onFailure(call: okhttp3.Call, e: java.io.IOException) = Unit
+            override fun onFailure(call: okhttp3.Call, e: java.io.IOException) {
+                updatePreferences.edit().putLong("checked_at", System.currentTimeMillis()).apply()
+            }
 
             override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) {
+                updatePreferences.edit().putLong("checked_at", System.currentTimeMillis()).apply()
                 val releasesBody = response.use {
                     if (!it.isSuccessful) return
                     it.body?.string() ?: return
                 }
                 val info = runCatching { fetchLatestAndroidUpdate(releasesBody) }.getOrNull()
-                if (info != null) activity.runOnUiThread {
+                if (info != null && info.versionCode > updatePreferences.getInt("dismissed_version_code", 0)) activity.runOnUiThread {
                     if (!activity.isFinishing && !activity.isDestroyed) onAvailable(info)
                 }
             }
