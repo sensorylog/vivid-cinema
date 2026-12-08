@@ -20,6 +20,7 @@ import { hexBitmapHasBit } from "./lib/bitmap";
 import { UI_HTML } from "./ui";
 
 export { TorrentSession } from "./do/TorrentSession";
+export { StorageQuota } from "./do/StorageQuota";
 
 interface TorrentStatus {
   id: string;
