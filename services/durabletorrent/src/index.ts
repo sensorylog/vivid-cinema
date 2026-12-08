@@ -82,8 +82,8 @@ export default {
         .fetch("https://quota.internal/self-test", { method: "POST" });
       const pieceProbe = await env.TORRENT_SESSION.getByName("__sqlite-runtime-probe__")
         .fetch("https://do.internal/self-test", { method: "POST" });
-      const quota = await quotaProbe.json().catch(() => ({ ok: false }));
-      const piece = await pieceProbe.json().catch(() => ({ ok: false }));
+      const quota = await quotaProbe.json().catch(() => ({ ok: false })) as { ok?: boolean };
+      const piece = await pieceProbe.json().catch(() => ({ ok: false })) as { ok?: boolean };
       const ok = quotaProbe.ok && pieceProbe.ok && quota.ok === true && piece.ok === true;
       return json({ ok, quota, piece }, ok ? 200 : 500);
     }
