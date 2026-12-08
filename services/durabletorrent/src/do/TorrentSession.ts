@@ -57,7 +57,6 @@ import {
   type TrackerRow,
 } from "./schema";
 
-const MAX_R2_PART_SIZE = 64 * 1024 * 1024;
 const MIN_WAVE_BYTES = 8 * 1024 * 1024;
 const MAX_WAVE_BYTES = 256 * 1024 * 1024;
 
@@ -92,8 +91,8 @@ interface WaveState {
  * One Durable Object == one torrent session. The object owns:
  *  - the SQLite state machine and piece bitfield,
  *  - the alarm-driven download waves (at most 6 outbound TCP peers),
- *  - R2 staging of verified pieces,
- *  - the resumable R2 multipart assembly.
+ *  - SQLite persistence of verified pieces,
+ *  - direct range delivery from verified SQLite piece BLOBs.
  *
  * It never accepts inbound connections and never unchokes a peer, so it cannot
  * seed. `uploaded` is always reported as 0 to trackers.
@@ -251,11 +250,8 @@ export class TorrentSession extends DurableObject<Env> {
 
     const selection = body.selection ?? {};
     const resolved = resolveSelection(meta, selection);
-    const maxOutputBytes = LIMITS.maxR2Parts * this.r2PartSize;
-    if (resolved.outputBytes > maxOutputBytes) {
-      throw new Error(
-        `selection is ${resolved.outputBytes} bytes; with ${this.r2PartSize}-byte R2 parts the PoC limit is ${maxOutputBytes} bytes (10000 parts)`,
-      );
+    if (resolved.wantedBytes > FREE_LIMITS.maxBucketBytes) {
+      throw new Error(`selected torrent data exceeds the SQLite safety limit of ${FREE_LIMITS.maxBucketBytes} bytes`);
     }
 
     const freeOnly = body.freeOnly !== false;
@@ -904,7 +900,7 @@ export class TorrentSession extends DurableObject<Env> {
   }
 
   // ---------------------------------------------------------------------------
-  // Resumable R2 multipart assembly
+  // SQLite completion
   // ---------------------------------------------------------------------------
 
   private async runFinalize(task: TaskRow): Promise<void> {
@@ -1018,27 +1014,6 @@ export class TorrentSession extends DurableObject<Env> {
     );
   }
 
-  private async deletePrefix(_prefix: string): Promise<void> {
-    // Verified pieces are stored in the Durable Object SQLite database.
-  }
-
-  private async r2UsageBytes(): Promise<number> {
-    const row = queryOne<{ bytes: number } & Record<string, SqlRowValue>>(
-      this.sql,
-      "SELECT COALESCE(SUM(length), 0) AS bytes FROM piece WHERE payload IS NOT NULL",
-    );
-    return Number(row?.bytes ?? 0);
-  }
-
-  private async r2Quota(_excludeStaging: boolean): Promise<{
-    bytes: number;
-    accruedGbMonth: number;
-    remainingGbMonth: number;
-  }> {
-    const bytes = await this.r2UsageBytes();
-    return { bytes, accruedGbMonth: 0, remainingGbMonth: 0 };
-  }
-
   private async cleanupStaging(task: TaskRow): Promise<void> {
     this.sql.exec("UPDATE task SET staging_cleaned=1, updated_at=? WHERE id=?", Date.now(), task.id);
   }
@@ -1124,7 +1099,7 @@ export class TorrentSession extends DurableObject<Env> {
     ).map((row) => row.url);
     const outputStoredBytes =
       task.status === "completed" && task.output_key ? task.output_bytes : 0;
-    const manifestBytes = task.status === "completed" && task.manifest_key ? 2048 : 0;
+    const manifestBytes = 0;
     const effectiveRetainHours =
       task.expires_at && task.completed_at
         ? Math.max(0, (task.expires_at - task.completed_at) / 3_600_000)
@@ -1162,8 +1137,8 @@ export class TorrentSession extends DurableObject<Env> {
       doRequests: task.do_requests,
       alarmCount: task.alarm_count,
       waveDurationMs: task.wave_duration_ms,
-      r2PutOps: task.r2_put_ops,
-      r2GetOps: task.r2_get_ops,
+      r2PutOps: 0,
+      r2GetOps: 0,
       trackerRequests: task.tracker_requests,
       peerConnections: task.peer_connections,
       wantedPieces: task.wanted_pieces,
@@ -1236,13 +1211,7 @@ export class TorrentSession extends DurableObject<Env> {
     );
   }
 
-  private get r2PartSize(): number {
-    return clamp(
-      parsePositiveInt(this.env.R2_PART_SIZE, LIMITS.defaultR2PartSize),
-      LIMITS.minR2PartSize,
-      MAX_R2_PART_SIZE,
-    );
-  }
+
 }
 
 // -----------------------------------------------------------------------------
@@ -1255,26 +1224,6 @@ function chooseOutputName(meta: TorrentMeta, resolved: ResolvedSelection): strin
     resolved.ranges[0].start === 0 &&
     resolved.ranges[0].length === meta.totalLength;
   return wholeTorrent && meta.files.length === 1 ? meta.name : `${meta.name}.subset.bin`;
-}
-
-function parseParts(value: string | null): R2UploadedPart[] {
-  if (!value) return [];
-  const parsed = JSON.parse(value) as unknown;
-  if (!Array.isArray(parsed)) return [];
-
-  const byNumber = new Map<number, R2UploadedPart>();
-  for (const part of parsed) {
-    if (
-      part &&
-      typeof part === "object" &&
-      typeof (part as R2UploadedPart).partNumber === "number" &&
-      typeof (part as R2UploadedPart).etag === "string"
-    ) {
-      const uploaded = part as R2UploadedPart;
-      byNumber.set(uploaded.partNumber, uploaded);
-    }
-  }
-  return [...byNumber.values()].sort((a, b) => a.partNumber - b.partNumber);
 }
 
 function backoffMs(failures: number): number {
