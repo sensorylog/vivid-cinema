@@ -29,33 +29,33 @@ const [nativeDownloads, hybridAndroidShell, nativeUpdater, nativeReleaseWorkflow
 ]);
 
 test("native Downloads is a first-class glass surface with an explicit return path", () => {
-  assert.match(nativeDownloads, /onBack: \\(\\) -> Unit/);
-  assert.match(nativeDownloads, /Text\\("ON DEVICE"/);
-  assert.match(nativeDownloads, /BorderStroke\\(1\\.dp, Brush\\.linearGradient/);
-  assert.match(hybridAndroidShell, /onBack = \\{ showDownloads\\.value = false \\}/);
-  assert.match(hybridAndroidShell, /NativeOfflinePlayerScreen/);
+  assert.ok(nativeDownloads.includes("onBack: () -> Unit"));
+  assert.ok(nativeDownloads.includes('Text("ON DEVICE"'));
+  assert.ok(nativeDownloads.includes("BorderStroke(1.dp, Brush.linearGradient"));
+  assert.ok(hybridAndroidShell.includes("onBack = { showDownloads.value = false }"));
+  assert.ok(hybridAndroidShell.includes("NativeOfflinePlayerScreen"));
 });
 
 test("native updater follows Android-only releases without changing the Windows latest release", () => {
-  assert.match(nativeUpdater, /api\\.github\\.com\\/repos\\/sensorylog\\/vivid-cinema\\/releases\\?per_page=100/);
-  assert.match(nativeUpdater, /android-v/);
-  assert.doesNotMatch(nativeUpdater, /releases\\/latest\\/download/);
-  assert.match(nativeUpdater, /packageName != BuildConfig\\.APPLICATION_ID/);
-  assert.match(nativeUpdater, /sha256\\.matches/);
-  assert.match(nativeUpdater, /UPDATE_CHECK_COOLDOWN_MS/);
-  assert.match(nativeUpdater, /dismissed_version_code/);
+  assert.ok(nativeUpdater.includes("https://api.github.com/repos/sensorylog/vivid-cinema/releases?per_page=100"));
+  assert.ok(nativeUpdater.includes("android-v"));
+  assert.ok(!nativeUpdater.includes("releases/latest/download"));
+  assert.ok(nativeUpdater.includes("packageName != BuildConfig.APPLICATION_ID"));
+  assert.ok(nativeUpdater.includes("sha256.matches"));
+  assert.ok(nativeUpdater.includes("UPDATE_CHECK_COOLDOWN_MS"));
+  assert.ok(nativeUpdater.includes("dismissed_version_code"));
 });
 
 test("native release metadata is read from the built APK and preserves installed-app compatibility", () => {
-  assert.match(nativeReleaseWorkflow, /android-update\\.json/);
-  assert.match(nativeReleaseWorkflow, /VIVID_ANDROID_VERSION_CODE/);
-  assert.match(nativeReleaseWorkflow, /NEW_CODE.*OLD_CODE/);
-  assert.match(nativeReleaseWorkflow, /certificate SHA-256 digest/);
-  assert.match(nativeReleaseWorkflow, /make_latest=false/);
-  assert.match(nativeReleaseWorkflow, /packageName.*com\\.vividcinema\\.app/);
-  assert.match(nativeReleaseWorkflow, /aapt.*dump badging/);
-  assert.match(nativeGradle, /androidVersionCode > 2_100_000/);
-  assert.doesNotMatch(nativeReleaseWorkflow, /grep -E .*versionCode.*android-native\\/app\\/build\\.gradle/);
+  assert.ok(nativeReleaseWorkflow.includes("android-update.json"));
+  assert.ok(nativeReleaseWorkflow.includes("VIVID_ANDROID_VERSION_CODE"));
+  assert.ok(nativeReleaseWorkflow.includes('test "$NEW_CODE" -gt "$OLD_CODE"'));
+  assert.ok(nativeReleaseWorkflow.includes("certificate SHA-256 digest"));
+  assert.ok(nativeReleaseWorkflow.includes("make_latest=false"));
+  assert.ok(nativeReleaseWorkflow.includes('"packageName": "com.vividcinema.app"'));
+  assert.ok(nativeReleaseWorkflow.includes('dump badging "$APK"'));
+  assert.ok(nativeGradle.includes("androidVersionCode > 2_100_000"));
+  assert.ok(!/grep -E .*versionCode.*android-native\/app\/build\.gradle/.test(nativeReleaseWorkflow));
 });
 
 test("native-only styling is injected into the generated bundle, not source HTML", () => {
