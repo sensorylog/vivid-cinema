@@ -245,8 +245,8 @@ export class TorrentSession extends DurableObject<Env> {
     for (let index = 0; index < meta.pieceCount; index++) {
       if (resolved.wantedPieces.get(index)) pieceStorageBytes += pieceLengthAt(meta, index);
     }
-    if (pieceStorageBytes + raw.byteLength > FREE_LIMITS.maxBucketBytes) {
-      throw new Error(`selected pieces require ${pieceStorageBytes + raw.byteLength} SQLite bytes, above the per-session safety ceiling of ${FREE_LIMITS.maxBucketBytes}`);
+    if (pieceStorageBytes + raw.byteLength > FREE_LIMITS.maxSessionStorageBytes) {
+      throw new Error(`selected pieces require ${pieceStorageBytes + raw.byteLength} SQLite bytes, above the per-session safety ceiling of ${FREE_LIMITS.maxSessionStorageBytes}`);
     }
     const freeOnly = body.freeOnly !== false;
     const retainHours = clamp(Math.floor(Number(body.retainHours) || 720), 1, 720);
