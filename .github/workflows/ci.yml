@@ -32,6 +32,9 @@ jobs:
       - name: Type-check DurableTorrent Worker
         run: npm run --prefix services/durabletorrent typecheck
 
+      - name: Validate SQLite-only DurableTorrent deployment bundle
+        run: services/durabletorrent/node_modules/.bin/wrangler deploy --dry-run --outdir /tmp/vivid-durabletorrent-build --config services/durabletorrent/wrangler.toml
+
       - name: Test DurableTorrent SQLite piece storage
         run: npm run --prefix services/durabletorrent test:sqlite-store
 
