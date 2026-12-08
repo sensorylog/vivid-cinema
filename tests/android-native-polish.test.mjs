@@ -20,6 +20,44 @@ const [builder, nativeCss, shellCss, capacitorConfig, nativeConfigurator, appShe
   readFile(new URL("../native/android/VividWebChromeClient.java", import.meta.url), "utf8")
 ]);
 
+const [nativeDownloads, hybridAndroidShell, nativeUpdater, nativeReleaseWorkflow, nativeGradle] = await Promise.all([
+  readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/ui/NativeDownloadsScreen.kt", import.meta.url), "utf8"),
+  readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/ui/HybridVividApp.kt", import.meta.url), "utf8"),
+  readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/data/update/AndroidAppUpdater.kt", import.meta.url), "utf8"),
+  readFile(new URL("../.github/workflows/android-native-release.yml", import.meta.url), "utf8"),
+  readFile(new URL("../android-native/app/build.gradle.kts", import.meta.url), "utf8")
+]);
+
+test("native Downloads is a first-class glass surface with an explicit return path", () => {
+  assert.match(nativeDownloads, /onBack: \\(\\) -> Unit/);
+  assert.match(nativeDownloads, /Text\\("ON DEVICE"/);
+  assert.match(nativeDownloads, /BorderStroke\\(1\\.dp, Brush\\.linearGradient/);
+  assert.match(hybridAndroidShell, /onBack = \\{ showDownloads\\.value = false \\}/);
+  assert.match(hybridAndroidShell, /NativeOfflinePlayerScreen/);
+});
+
+test("native updater follows Android-only releases without changing the Windows latest release", () => {
+  assert.match(nativeUpdater, /api\\.github\\.com\\/repos\\/sensorylog\\/vivid-cinema\\/releases\\?per_page=100/);
+  assert.match(nativeUpdater, /android-v/);
+  assert.doesNotMatch(nativeUpdater, /releases\\/latest\\/download/);
+  assert.match(nativeUpdater, /packageName != BuildConfig\\.APPLICATION_ID/);
+  assert.match(nativeUpdater, /sha256\\.matches/);
+  assert.match(nativeUpdater, /UPDATE_CHECK_COOLDOWN_MS/);
+  assert.match(nativeUpdater, /dismissed_version_code/);
+});
+
+test("native release metadata is read from the built APK and preserves installed-app compatibility", () => {
+  assert.match(nativeReleaseWorkflow, /android-update\\.json/);
+  assert.match(nativeReleaseWorkflow, /VIVID_ANDROID_VERSION_CODE/);
+  assert.match(nativeReleaseWorkflow, /NEW_CODE.*OLD_CODE/);
+  assert.match(nativeReleaseWorkflow, /certificate SHA-256 digest/);
+  assert.match(nativeReleaseWorkflow, /make_latest=false/);
+  assert.match(nativeReleaseWorkflow, /packageName.*com\\.vividcinema\\.app/);
+  assert.match(nativeReleaseWorkflow, /aapt.*dump badging/);
+  assert.match(nativeGradle, /androidVersionCode > 2_100_000/);
+  assert.doesNotMatch(nativeReleaseWorkflow, /grep -E .*versionCode.*android-native\\/app\\/build\\.gradle/);
+});
+
 test("native-only styling is injected into the generated bundle, not source HTML", () => {
   assert.match(builder, /addNativeEnhancements\(output\)/);
   assert.match(builder, /window\.Capacitor\?\.isNativePlatform\?\.\(\)/);
