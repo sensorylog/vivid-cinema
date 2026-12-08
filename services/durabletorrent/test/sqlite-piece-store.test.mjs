@@ -124,8 +124,11 @@ test("live DurableTorrent transfer path stores and serves pieces from SQLite wit
   assert.match(session, /UPDATE piece SET payload=\?, state='verified'/);
   assert.match(session, /STORAGE_QUOTA\.getByName\("account"\)/);
   assert.match(session, /private handlePiece\(/);
+  assert.match(session, /private async selfTest\(/);
+  assert.match(session, /sqlite-piece-write-read-delivery-delete/);
   assert.doesNotMatch(session, /this\.env\.BLOBS|R2Bucket/);
   assert.match(worker, /do\.internal\/piece\?index=/);
+  assert.match(worker, /sqlite-runtime-probe/);
   assert.doesNotMatch(worker, /env\.BLOBS|R2Bucket/);
   assert.doesNotMatch(env, /BLOBS|R2Bucket|R2_PART_SIZE/);
   assert.doesNotMatch(wrangler, /\[\[r2_buckets\]\]|binding = "BLOBS"/);
