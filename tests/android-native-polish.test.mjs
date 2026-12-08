@@ -61,6 +61,9 @@ test("native Downloads is a first-class glass surface with an explicit return pa
   assert.ok(nativeDownloads.includes("BorderStroke(1.dp, Brush.linearGradient"));
   assert.ok(hybridAndroidShell.includes("onBack = { showDownloads.value = false }"));
   assert.ok(hybridAndroidShell.includes("NativeOfflinePlayerScreen"));
+  assert.ok(hybridAndroidShell.includes("backdrop-filter:blur(44px) saturate(190%)"));
+  assert.ok(hybridAndroidShell.includes(".vivid-download-option{"));
+  assert.ok(hybridAndroidShell.includes("prefers-reduced-transparency:reduce"));
 });
 
 test("native updater follows Android-only releases without changing the Windows latest release", () => {
