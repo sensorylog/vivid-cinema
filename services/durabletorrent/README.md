@@ -29,6 +29,23 @@ The Worker supports HTTP(S) tracker discovery, outbound TCP peer connections, BE
 - Do not deploy until the current branch passes CI and a real small test torrent has been completed and downloaded through the deployed Worker.
 - No deployment is triggered by this PR. Merge and deployment remain separate actions.
 
+## Deployment wiring (after the PRs are merged)
+
+1. From `services/durabletorrent`, deploy with Wrangler using
+   `wrangler deploy --config wrangler.toml`. The configuration creates the
+   `TorrentSession` and `StorageQuota` SQLite Durable Object migrations; it
+   does not provision or bind R2.
+2. Set the Worker secret `API_TOKEN` with `wrangler secret put API_TOKEN`.
+3. In Cloudflare Pages project settings, set the server-side variables:
+   - `VIVID_DURABLE_TORRENT_URL`: the deployed Worker HTTPS origin
+   - `VIVID_DURABLE_TORRENT_TOKEN`: the same value used for Worker `API_TOKEN`
+4. Redeploy Pages after saving the variables. The existing same-origin
+   `/api/downloads/bridge` function then forwards anonymous website download
+   actions to this Worker; the token stays server-side.
+
+Do not paste the Worker token into browser code. The Worker health endpoint
+reports `apiReady: true` only when `API_TOKEN` is configured.
+
 ## Verification
 
 - `npm run typecheck` checks the Worker TypeScript.
