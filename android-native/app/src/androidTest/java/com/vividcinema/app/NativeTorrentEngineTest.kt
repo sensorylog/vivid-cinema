@@ -38,7 +38,7 @@ class NativeTorrentEngineTest {
         NativeTransferCrashGuard.arm(context)
         try {
             assertFalse("A renderer/activity restart in the same app process must not trip the process-death guard",
-                NativeTransferCrashGuard.shouldSkipAutomaticRestore(context))
+                NativeTransferCrashGuard.shouldSkipAutomaticRestore(context) {} {})
             NativeTransferCrashGuard.clear(context)
             prefs.edit()
                 .putBoolean("native_transfer_start_guard", true)
@@ -47,13 +47,13 @@ class NativeTorrentEngineTest {
                 .commit()
 
             assertTrue("The first automatic restore must consume the interrupted-start marker",
-                NativeTransferCrashGuard.shouldSkipAutomaticRestore(context))
+                NativeTransferCrashGuard.shouldSkipAutomaticRestore(context) {})
             assertTrue("A second automatic entry point in the same process must also skip",
-                NativeTransferCrashGuard.shouldSkipAutomaticRestore(context))
+                NativeTransferCrashGuard.shouldSkipAutomaticRestore(context) {})
 
+            assertTrue("Explicit retry preparation must consume the interrupted-start state",
+                NativeTransferCrashGuard.prepareForExplicitRetry(context) {})
             NativeTransferCrashGuard.arm(context)
-            assertFalse("An explicit user retry must be allowed to start the native engine",
-                NativeTransferCrashGuard.shouldSkipAutomaticRestore(context))
         } finally {
             NativeTransferCrashGuard.clear(context)
         }
