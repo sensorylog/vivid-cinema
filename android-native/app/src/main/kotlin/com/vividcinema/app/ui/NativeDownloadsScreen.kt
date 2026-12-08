@@ -9,6 +9,7 @@ import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -87,7 +88,7 @@ import java.util.Locale
 
 @OptIn(UnstableApi::class)
 @Composable
-fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: String, onPlay: (String, String) -> Unit) {
+fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: String, onPlay: (String, String) -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     var refresh by remember { mutableIntStateOf(0) }
     // Recovery diagnostics can be captured asynchronously during app startup.
@@ -129,19 +130,24 @@ fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: Strin
         torrentJobs.count { it.status in setOf("downloading", "queued", "preparing", "verifying") } + adaptiveJobs.count { it.state == Download.STATE_DOWNLOADING || it.state == Download.STATE_QUEUED || it.state == Download.STATE_RESTARTING }
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Column {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedButton(onClick = onBack, modifier = Modifier.height(42.dp)) { Text("Back") }
+            Column(Modifier.weight(1f)) {
                 Text("My Downloads", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 Text("$completed saved · $active in progress", color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.labelMedium)
             }
-            Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.surfaceVariant) {
-                Text("OFFLINE", modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                    style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+            Surface(shape = RoundedCornerShape(50), color = Color.White.copy(alpha = .075f),
+                border = BorderStroke(1.dp, Color.White.copy(alpha = .13f))) {
+                Text("ON DEVICE", modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                    style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary)
             }
         }
-        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .55f)),
-            shape = RoundedCornerShape(16.dp)) {
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF171D26).copy(alpha = .84f)),
+            shape = RoundedCornerShape(22.dp),
+            border = BorderStroke(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = .22f), Color.White.copy(alpha = .045f), Color.White.copy(alpha = .12f)))),
+            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)) {
             Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { folderPicker.launch(repository.destination()) }) { Text("Choose folder") }
                 OutlinedButton(onClick = { runDownloadAction { repository.usePrivateStorage() } }) { Text("Device storage") }
@@ -236,8 +242,10 @@ private fun TorrentDownloadRow(
     showExport: Boolean,
     onExport: (Int) -> Unit
 ) {
-    Card(shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .38f))) {
+    Card(shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF171D26).copy(alpha = .82f)),
+        border = BorderStroke(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = .2f), Color.White.copy(alpha = .035f), Color.White.copy(alpha = .1f)))),
+        elevation = CardDefaults.cardElevation(defaultElevation = 9.dp)) {
         Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Surface(Modifier.width(54.dp).height(72.dp), shape = RoundedCornerShape(10.dp),
