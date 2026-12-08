@@ -20,14 +20,15 @@ const [builder, nativeCss, shellCss, capacitorConfig, nativeConfigurator, appShe
   readFile(new URL("../native/android/VividWebChromeClient.java", import.meta.url), "utf8")
 ]);
 
-const [nativeDownloads, hybridAndroidShell, nativeUpdater, nativeReleaseWorkflow, nativeGradle, torrentDiscovery, downloadRepository] = await Promise.all([
+const [nativeDownloads, hybridAndroidShell, nativeUpdater, nativeReleaseWorkflow, nativeGradle, torrentDiscovery, downloadRepository, legacyDirectReleaseWorkflow] = await Promise.all([
   readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/ui/NativeDownloadsScreen.kt", import.meta.url), "utf8"),
   readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/ui/HybridVividApp.kt", import.meta.url), "utf8"),
   readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/data/update/AndroidAppUpdater.kt", import.meta.url), "utf8"),
   readFile(new URL("../.github/workflows/android-native-release.yml", import.meta.url), "utf8"),
   readFile(new URL("../android-native/app/build.gradle.kts", import.meta.url), "utf8"),
   readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/data/download/NativeTorrentDiscoveryRepository.kt", import.meta.url), "utf8"),
-  readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/data/download/NativeDownloadRepository.kt", import.meta.url), "utf8")
+  readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/data/download/NativeDownloadRepository.kt", import.meta.url), "utf8"),
+  readFile(new URL("../.github/workflows/android-direct-release.yml", import.meta.url), "utf8")
 ]);
 
 test("native APK bundles the current checked-out Vivid website assets", () => {
@@ -62,6 +63,10 @@ test("native updater follows Android-only releases without changing the Windows 
   assert.ok(nativeUpdater.includes("sha256.matches"));
   assert.ok(nativeUpdater.includes("UPDATE_CHECK_COOLDOWN_MS"));
   assert.ok(nativeUpdater.includes("dismissed_version_code"));
+});
+
+test("the superseded Capacitor APK publisher cannot create a conflicting release channel", () => {
+  assert.match(legacyDirectReleaseWorkflow, /release-guard:\\s*\\n\\s*if: false/);
 });
 
 test("native release metadata is read from the built APK and preserves installed-app compatibility", () => {
