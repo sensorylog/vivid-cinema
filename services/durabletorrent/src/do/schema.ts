@@ -155,7 +155,8 @@ export function ensureSchema(sql: SqlStorage): void {
       state TEXT NOT NULL DEFAULT 'missing',
       attempts INTEGER NOT NULL DEFAULT 0,
       peer TEXT,
-      verified_at INTEGER
+      verified_at INTEGER,
+      payload BLOB
     );
     CREATE INDEX IF NOT EXISTS piece_state_idx ON piece(state);
 
@@ -183,7 +184,8 @@ export function ensureSchema(sql: SqlStorage): void {
 
     CREATE TABLE IF NOT EXISTS meta (
       key TEXT PRIMARY KEY,
-      value TEXT NOT NULL
+      value TEXT NOT NULL DEFAULT '',
+      blob_value BLOB
     );
   `);
 
@@ -195,6 +197,11 @@ export function ensureSchema(sql: SqlStorage): void {
       .toArray()
       .map((row) => String(row.name)),
   );
+  const pieceColumns = new Set(sql.exec<{ name: string }>("PRAGMA table_info(piece)").toArray().map((row) => String(row.name)));
+  if (!pieceColumns.has("payload")) sql.exec("ALTER TABLE piece ADD COLUMN payload BLOB");
+  const metaColumns = new Set(sql.exec<{ name: string }>("PRAGMA table_info(meta)").toArray().map((row) => String(row.name)));
+  if (!metaColumns.has("blob_value")) sql.exec("ALTER TABLE meta ADD COLUMN blob_value BLOB");
+
   const additions: Record<string, string> = {
     free_only: "INTEGER NOT NULL DEFAULT 1",
     retain_hours: "INTEGER NOT NULL DEFAULT 720",

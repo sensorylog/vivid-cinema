@@ -112,3 +112,24 @@ test("legacy R2 worker is not exposed through a package deploy command", async (
   const readme = await readFile(new URL("../README.md", import.meta.url), "utf8");
   assert.match(readme, /must not deploy|do not deploy/i);
 });
+
+
+test("live DurableTorrent transfer path stores and serves pieces from SQLite without R2", async () => {
+  const session = await readFile(new URL("../src/do/TorrentSession.ts", import.meta.url), "utf8");
+  const worker = await readFile(new URL("../src/index.ts", import.meta.url), "utf8");
+  const env = await readFile(new URL("../src/env.ts", import.meta.url), "utf8");
+  const wrangler = await readFile(new URL("../wrangler.toml", import.meta.url), "utf8");
+
+  assert.match(session, /bytesEqual\(expected, actual\)/);
+  assert.match(session, /UPDATE piece SET payload=\?, state='verified'/);
+  assert.match(session, /STORAGE_QUOTA\.getByName\("account"\)/);
+  assert.match(session, /private handlePiece\(/);
+  assert.match(session, /private async selfTest\(/);
+  assert.match(session, /sqlite-piece-write-read-delivery-delete/);
+  assert.doesNotMatch(session, /this\.env\.BLOBS|R2Bucket/);
+  assert.match(worker, /do\.internal\/piece\?index=/);
+  assert.match(worker, /sqlite-runtime-probe/);
+  assert.doesNotMatch(worker, /env\.BLOBS|R2Bucket/);
+  assert.doesNotMatch(env, /BLOBS|R2Bucket|R2_PART_SIZE/);
+  assert.doesNotMatch(wrangler, /\[\[r2_buckets\]\]|binding = "BLOBS"/);
+});
