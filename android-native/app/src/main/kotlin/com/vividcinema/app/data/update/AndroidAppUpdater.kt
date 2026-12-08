@@ -80,8 +80,9 @@ class AndroidAppUpdater(private val activity: Activity) {
                 }
                 if (!hasApk || manifestUrl.isBlank()) continue
                 val manifestUri = runCatching { Uri.parse(manifestUrl) }.getOrNull() ?: continue
+                val expectedManifestPath = EXPECTED_APK_PREFIX + tag + "/android-update.json"
                 if (manifestUri.scheme != "https" || manifestUri.host != "github.com" ||
-                    !manifestUri.path.orEmpty().startsWith(EXPECTED_APK_PREFIX + tag + "/")) continue
+                    manifestUri.path != expectedManifestPath) continue
                 candidates += ReleaseCandidate(
                     tag = tag,
                     major = match.groupValues[1].toInt(),
