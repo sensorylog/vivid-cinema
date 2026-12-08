@@ -138,7 +138,7 @@ class AndroidAppUpdater(private val activity: Activity) {
     fun checkForUpdate(onAvailable: (AndroidUpdateInfo) -> Unit) {
         val now = System.currentTimeMillis()
         val lastChecked = updatePreferences.getLong("checked_at", 0L)
-        if (now - lastChecked in 0 until UPDATE_CHECK_COOLDOWN_MS) return
+        if (lastChecked > 0L && now >= lastChecked && now - lastChecked < UPDATE_CHECK_COOLDOWN_MS) return
         val request = Request.Builder()
             .url(RELEASES_URL)
             .header("Accept", "application/vnd.github+json")
