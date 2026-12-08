@@ -14,6 +14,7 @@ import androidx.core.content.ContextCompat
 import com.vividcinema.app.BuildConfig
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import org.json.JSONArray
 import org.json.JSONObject
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
@@ -33,15 +34,104 @@ data class AndroidUpdateInfo(
  */
 class AndroidAppUpdater(private val activity: Activity) {
     companion object {
-        private const val MANIFEST_URL =
-            "https://github.com/sensorylog/vivid-cinema/releases/latest/download/android-update.json"
+        private const val RELEASES_URL =
+            "https://api.github.com/repos/sensorylog/vivid-cinema/releases?per_page=100"
         private const val EXPECTED_APK_PREFIX =
-            "https://github.com/sensorylog/vivid-cinema/releases/download/"
+            "/sensorylog/vivid-cinema/releases/download/"
+        private val ANDROID_TAG = Regex("^android-v(\\d+)\\.(\\d+)\\.(\\d+)$", RegexOption.IGNORE_CASE)
         private val http = OkHttpClient.Builder()
             .connectTimeout(8, TimeUnit.SECONDS)
             .readTimeout(8, TimeUnit.SECONDS)
-            .callTimeout(12, TimeUnit.SECONDS)
+            .callTimeout(20, TimeUnit.SECONDS)
             .build()
+
+        private data class ReleaseCandidate(
+            val tag: String,
+            val major: Int,
+            val minor: Int,
+            val patch: Int,
+            val manifestUrl: String
+        )
+
+        /**
+         * Android releases deliberately use android-v* tags so the desktop
+         * latest-release pointer remains owned by Windows. Select the highest
+         * Android semantic version, then validate its signed APK manifest.
+         */
+        private fun fetchLatestAndroidUpdate(): AndroidUpdateInfo? {
+            val releasesRequest = Request.Builder()
+                .url(RELEASES_URL)
+                .header("Accept", "application/vnd.github+json")
+                .header("X-GitHub-Api-Version", "2022-11-28")
+                .header("User-Agent", "Vivid-Cinema-Android")
+                .get()
+                .build()
+            val releasesBody = http.newCall(releasesRequest).execute().use { response ->
+                if (!response.isSuccessful) return null
+                response.body?.string() ?: return null
+            }
+            val releases = JSONArray(releasesBody)
+            val candidates = mutableListOf<ReleaseCandidate>()
+            for (index in 0 until releases.length()) {
+                val release = releases.optJSONObject(index) ?: continue
+                if (release.optBoolean("draft", false) || release.optBoolean("prerelease", false)) continue
+                val tag = release.optString("tag_name")
+                val match = ANDROID_TAG.matchEntire(tag) ?: continue
+                val assets = release.optJSONArray("assets") ?: continue
+                var manifestUrl = ""
+                var hasApk = false
+                for (assetIndex in 0 until assets.length()) {
+                    val asset = assets.optJSONObject(assetIndex) ?: continue
+                    when (asset.optString("name")) {
+                        "android-update.json" -> manifestUrl = asset.optString("browser_download_url")
+                        "Vivid-Cinema-Android.apk" -> hasApk = true
+                    }
+                }
+                if (!hasApk || manifestUrl.isBlank()) continue
+                val manifestUri = runCatching { Uri.parse(manifestUrl) }.getOrNull() ?: continue
+                if (manifestUri.scheme != "https" || manifestUri.host != "github.com" ||
+                    !manifestUri.path.orEmpty().startsWith(EXPECTED_APK_PREFIX + tag + "/")) continue
+                candidates += ReleaseCandidate(
+                    tag = tag,
+                    major = match.groupValues[1].toInt(),
+                    minor = match.groupValues[2].toInt(),
+                    patch = match.groupValues[3].toInt(),
+                    manifestUrl = manifestUrl
+                )
+            }
+            val latest = candidates.sortedWith(
+                compareByDescending<ReleaseCandidate> { it.major }
+                    .thenByDescending { it.minor }
+                    .thenByDescending { it.patch }
+            ).firstOrNull() ?: return null
+
+            val manifestRequest = Request.Builder()
+                .url(latest.manifestUrl)
+                .header("Accept", "application/json")
+                .header("User-Agent", "Vivid-Cinema-Android")
+                .get()
+                .build()
+            val manifestBody = http.newCall(manifestRequest).execute().use { response ->
+                if (!response.isSuccessful) return null
+                response.body?.string() ?: return null
+            }
+            val manifest = JSONObject(manifestBody)
+            val versionCode = manifest.optInt("versionCode", 0)
+            val versionName = manifest.optString("versionName")
+            val packageName = manifest.optString("packageName")
+            val apkUrl = manifest.optString("apkUrl")
+            val sha256 = manifest.optString("sha256").lowercase()
+            val apkUri = runCatching { Uri.parse(apkUrl) }.getOrNull() ?: return null
+            val expectedVersion = "${latest.major}.${latest.minor}.${latest.patch}"
+            val expectedApkPath = EXPECTED_APK_PREFIX + latest.tag + "/Vivid-Cinema-Android.apk"
+            if (versionCode <= 0 || versionName != expectedVersion ||
+                packageName != BuildConfig.APPLICATION_ID ||
+                apkUri.scheme != "https" || apkUri.host != "github.com" ||
+                apkUri.path != expectedApkPath ||
+                !sha256.matches(Regex("^[a-f0-9]{64}$"))) return null
+            if (versionCode <= BuildConfig.VERSION_CODE) return null
+            return AndroidUpdateInfo(versionCode, versionName, apkUrl, sha256)
+        }
     }
 
     private val downloadManager =
@@ -51,8 +141,8 @@ class AndroidAppUpdater(private val activity: Activity) {
 
     fun checkForUpdate(onAvailable: (AndroidUpdateInfo) -> Unit) {
         val request = Request.Builder()
-            .url(MANIFEST_URL)
-            .header("Accept", "application/json")
+            .url(RELEASES_URL)
+            .header("Accept", "application/vnd.github+json")
             .header("User-Agent", "Vivid-Cinema-Android")
             .get()
             .build()
@@ -61,23 +151,8 @@ class AndroidAppUpdater(private val activity: Activity) {
             override fun onFailure(call: okhttp3.Call, e: java.io.IOException) = Unit
 
             override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) {
-                val info = response.use {
-                    if (!it.isSuccessful) return@use null
-                    val json = it.body?.string()?.let { body -> runCatching { JSONObject(body) }.getOrNull() }
-                        ?: return@use null
-                    val versionCode = json.optInt("versionCode", 0)
-                    val versionName = json.optString("versionName").take(32)
-                    val apkUrl = json.optString("apkUrl")
-                    val sha256 = json.optString("sha256").lowercase()
-                    val uri = runCatching { Uri.parse(apkUrl) }.getOrNull()
-                    if (versionCode <= BuildConfig.VERSION_CODE ||
-                        versionName.isBlank() ||
-                        uri == null || uri.scheme != "https" ||
-                        uri.host != "github.com" ||
-                        !apkUrl.startsWith(EXPECTED_APK_PREFIX) ||
-                        !sha256.matches(Regex("^[a-f0-9]{64}$"))
-                    ) null else AndroidUpdateInfo(versionCode, versionName, apkUrl, sha256)
-                }
+                response.close()
+                val info = runCatching { fetchLatestAndroidUpdate() }.getOrNull()
                 if (info != null) activity.runOnUiThread {
                     if (!activity.isFinishing && !activity.isDestroyed) onAvailable(info)
                 }
