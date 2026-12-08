@@ -223,6 +223,7 @@ jobs:
           TAG_NAME: ${{ github.ref_name }}
           REPOSITORY: ${{ github.repository }}
         run: |
+          set -euo pipefail
           mkdir -p release-assets
           cp android-native/app/build/outputs/apk/release/app-release.apk release-assets/Vivid-Cinema-Android.apk
           APK_SHA256="$(sha256sum release-assets/Vivid-Cinema-Android.apk | awk '{print $1}')"
@@ -249,6 +250,7 @@ jobs:
           REPOSITORY: ${{ github.repository }}
           VERSION_NAME: ${{ steps.assets.outputs.version_name }}
         run: |
+          set -euo pipefail
           if gh release view "$TAG_NAME" --repo "$REPOSITORY" --json isDraft --jq '.isDraft' >/dev/null 2>&1; then
             release_id="$(gh api "repos/$REPOSITORY/releases/tags/$TAG_NAME" --jq '.id')"
             is_draft="$(gh api "repos/$REPOSITORY/releases/$release_id" --jq '.draft')"
