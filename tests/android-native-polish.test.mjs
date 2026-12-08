@@ -39,7 +39,7 @@ test("native APK bundles the current checked-out Vivid website assets", () => {
 });
 
 test("unsupported grant-based downloads stay disabled instead of calling a missing API", () => {
-  assert.ok(firebaseBootstrap.includes("val downloadAuthorizationRepository = null"));
+  assert.ok(firebaseBootstrap.includes("val downloadAuthorizationRepository: DownloadAuthorizationRepository? = null"));
   assert.ok(firebaseBootstrap.includes("authorization endpoint is not deployed"));
   assert.ok(!firebaseBootstrap.includes("DownloadAuthorizationRepository(auth, appCheck)"));
   assert.ok(downloadRepository.includes("older grant-based download path is disabled"));
