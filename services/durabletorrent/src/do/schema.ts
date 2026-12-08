@@ -73,7 +73,6 @@ export interface PieceRow extends Record<string, SqlRowValue> {
   attempts: number;
   peer: string | null;
   verified_at: number | null;
-  payload: ArrayBuffer | null;
 }
 
 export interface PeerRow extends Record<string, SqlRowValue> {
@@ -156,8 +155,7 @@ export function ensureSchema(sql: SqlStorage): void {
       state TEXT NOT NULL DEFAULT 'missing',
       attempts INTEGER NOT NULL DEFAULT 0,
       peer TEXT,
-      verified_at INTEGER,
-      payload BLOB
+      verified_at INTEGER
     );
     CREATE INDEX IF NOT EXISTS piece_state_idx ON piece(state);
 
@@ -197,7 +195,7 @@ export function ensureSchema(sql: SqlStorage): void {
       .toArray()
       .map((row) => String(row.name)),
   );
-  const pieceColumns = new Set(\n    sql.exec<{ name: string }>("PRAGMA table_info(piece)").toArray().map((row) => String(row.name)),\n  );\n  if (!pieceColumns.has("payload")) sql.exec("ALTER TABLE piece ADD COLUMN payload BLOB");\n\n  const additions: Record<string, string> = {
+  const additions: Record<string, string> = {
     free_only: "INTEGER NOT NULL DEFAULT 1",
     retain_hours: "INTEGER NOT NULL DEFAULT 720",
     expires_at: "INTEGER",
