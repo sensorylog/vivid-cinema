@@ -8,13 +8,13 @@ import {
   resolveSelection,
   type SelectionInput,
 } from "./bittorrent/selection";
-import { stagingPieceKey, torrentObjectKey } from "./storage/keys";
+
 import { parseMagnet } from "./bittorrent/magnet";
 import { fetchMetadata } from "./bittorrent/metadata";
 import { buildTorrentFromInfo } from "./bittorrent/torrent-builder";
 import { normalizeTrackerUrls } from "./bittorrent/tracker-url";
 import { makePeerId } from "./lib/peer-id";
-import { estimateR2Storage, PRICING_AS_OF } from "./lib/pricing";
+
 import { parseByteRange } from "./lib/range";
 import { hexBitmapHasBit } from "./lib/bitmap";
 import { UI_HTML } from "./ui";
@@ -350,19 +350,11 @@ async function prepareMagnet(body: MagnetRequest, env: Env) {
     throw new Error("magnet metadata does not match the requested info hash");
   }
 
-  await env.BLOBS.put(torrentKey, torrent, {
-    httpMetadata: { contentType: "application/x-bittorrent" },
-    customMetadata: {
-      infoHash: meta.infoHashHex,
-      name: meta.name,
-      source: "magnet",
-    },
-  });
-
   return {
     magnet,
     trackers: normalizeTrackerUrls([...meta.trackers, ...trackers]),
     meta,
+    torrent,
     fetched: true,
     metadataPeer: `${metadata.peerHost}:${metadata.peerPort}`,
     metadataPeers: metadata.peerCount,
