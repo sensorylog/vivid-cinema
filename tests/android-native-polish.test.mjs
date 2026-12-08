@@ -68,6 +68,7 @@ test("native updater follows Android-only releases without changing the Windows 
   assert.ok(nativeUpdater.includes("android-v"));
   assert.ok(!nativeUpdater.includes("releases/latest/download"));
   assert.ok(nativeUpdater.includes("packageName != BuildConfig.APPLICATION_ID"));
+  assert.ok(nativeUpdater.includes("manifestUri.path != expectedManifestPath"));
   assert.ok(nativeUpdater.includes("sha256.matches"));
   assert.ok(nativeUpdater.includes("UPDATE_CHECK_COOLDOWN_MS"));
   assert.ok(nativeUpdater.includes("dismissed_version_code"));
