@@ -32,6 +32,7 @@ export class StorageQuota extends DurableObject<Env> {
     try {
       const url = new URL(request.url);
       if (request.method === "GET" && url.pathname === "/status") return this.status();
+      if (request.method === "POST" && url.pathname === "/self-test") return this.selfTest();
       if (request.method === "POST" && url.pathname === "/reserve") {
         return this.reserve((await request.json()) as Reservation);
       }
@@ -43,6 +44,51 @@ export class StorageQuota extends DurableObject<Env> {
     } catch (error) {
       return json({ error: error instanceof Error ? error.message : String(error) }, 400);
     }
+  }
+
+
+  /**
+   * Safe live-runtime probe for the deployed SQLite Durable Object binding.
+   * Writes four bytes, reads them back, and deletes the probe row atomically.
+   * It does not touch download tasks or reserve account storage.
+   */
+  private selfTest(): Response {
+    const probeId = "runtime-self-test";
+    const expected = new Uint8Array([0x56, 0x49, 0x56, 0x49]);
+    let actual: Uint8Array | null = null;
+
+    this.ctx.storage.transactionSync(() => {
+      this.sql.exec(`
+        CREATE TABLE IF NOT EXISTS sqlite_runtime_probe (
+          id TEXT PRIMARY KEY,
+          payload BLOB NOT NULL
+        )
+      `);
+      const payload = expected.slice().buffer;
+      this.sql.exec(
+        "INSERT OR REPLACE INTO sqlite_runtime_probe (id, payload) VALUES (?, ?)",
+        probeId,
+        payload,
+      );
+      const row = this.sql.exec<{ payload: ArrayBuffer }>(
+        "SELECT payload FROM sqlite_runtime_probe WHERE id = ?",
+        probeId,
+      ).toArray()[0];
+      if (row?.payload) actual = new Uint8Array(row.payload).slice();
+      this.sql.exec("DELETE FROM sqlite_runtime_probe WHERE id = ?", probeId);
+    });
+
+    const passed = actual !== null &&
+      actual.length === expected.length &&
+      actual.every((byte, index) => byte === expected[index]);
+    return json({
+      ok: passed,
+      test: "durable-object-sqlite-write-read-delete",
+      bytesWritten: expected.length,
+      bytesRead: actual?.length ?? 0,
+      cleanedUp: true,
+      note: "This verifies the deployed SQLite binding only; it does not verify torrent downloads.",
+    }, passed ? 200 : 500);
   }
 
   private reserve(input: Reservation): Response {
