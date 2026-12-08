@@ -55,7 +55,7 @@ export class StorageQuota extends DurableObject<Env> {
   private selfTest(): Response {
     const probeId = "runtime-self-test";
     const expected = new Uint8Array([0x56, 0x49, 0x56, 0x49]);
-    let actual: Uint8Array | null = null;
+    const probe: { actual: Uint8Array | null } = { actual: null };
 
     this.ctx.storage.transactionSync(() => {
       this.sql.exec(`
@@ -74,10 +74,11 @@ export class StorageQuota extends DurableObject<Env> {
         "SELECT payload FROM sqlite_runtime_probe WHERE id = ?",
         probeId,
       ).toArray()[0];
-      if (row?.payload) actual = new Uint8Array(row.payload).slice();
+      if (row?.payload) probe.actual = new Uint8Array(row.payload).slice();
       this.sql.exec("DELETE FROM sqlite_runtime_probe WHERE id = ?", probeId);
     });
 
+    const actual = probe.actual;
     const passed = actual !== null &&
       actual.length === expected.length &&
       actual.every((byte, index) => byte === expected[index]);
