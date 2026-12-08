@@ -476,10 +476,17 @@ export class TorrentSession extends DurableObject<Env> {
 
   private async handleDelete(): Promise<Response> {
     if (this.busy) return json({ error: "session is busy" }, 409);
+    const task = getTask(this.sql);
     await this.ctx.storage.deleteAlarm().catch(() => undefined);
     await this.ctx.storage.deleteAll();
     ensureSchema(this.sql);
-    await this.env.STORAGE_QUOTA.getByName("account").fetch("https://quota.internal/release", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: task?.id ?? "" }) });
+    if (task) {
+      await this.env.STORAGE_QUOTA.getByName("account").fetch("https://quota.internal/release", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ id: task.id }),
+      });
+    }
     return json({ deleted: true, storage: "sqlite" });
   }
 
