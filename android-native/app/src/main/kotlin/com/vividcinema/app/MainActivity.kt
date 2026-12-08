@@ -66,7 +66,7 @@ class MainActivity : ComponentActivity() {
                     AlertDialog.Builder(this)
                         .setTitle("Vivid Cinema update")
                         .setMessage("Version ${update.versionName} is ready. Update now to get the latest improvements.")
-                        .setNegativeButton("Later", null)
+                        .setNegativeButton("Later") { _, _ -> appUpdater?.dismiss(update.versionCode) }
                         .setPositiveButton("Update") { _, _ -> appUpdater?.downloadAndInstall(update) }
                         .show()
                 }
