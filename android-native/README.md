@@ -25,7 +25,7 @@ Implemented in the universal branch:
 
 - The Gradle Android build generates the website bundle from the same checked-out Vivid repository revision and packages those current static assets into the APK.
 - The current title-page Download action passes title ID, media type, title and anime identity to the native release picker; browser and desktop download behavior remains unchanged.
-- Native Downloads displays torrent/direct/adaptive transfer snapshots, progress, file selection, pause/retry/remove/export actions, and opens completed media in the in-app Media3 Offline player.
+- Native Downloads displays torrent/direct/adaptive transfer snapshots, progress, file selection, pause/retry/remove/export actions, and All / In progress / Offline filters. Completed media opens in the in-app Media3 Offline player.
 - Downloads has an explicit return path and layered glass-style surfaces; offline playback retains position, speed and subtitle preferences.
 - Android updates are discovered from published `android-vMAJOR.MINOR.PATCH` releases, independently of the Windows latest-release pointer. The updater validates package identity, release tag, version code and APK SHA-256, and caches checks to avoid repeated API calls.
 - The release workflow derives metadata from the built APK, advances versionCode beyond the last published Android APK, and compares the new signing certificate with the existing installed-app certificate before publishing.
