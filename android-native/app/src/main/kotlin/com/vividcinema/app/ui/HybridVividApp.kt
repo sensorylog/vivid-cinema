@@ -535,10 +535,15 @@ fun HybridVividApp(
                 if (showDownloads.value && profileId.value != null) {
                     Box(Modifier.fillMaxSize()) {
                         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                            NativeDownloadsScreen(downloads, profileId.value!!) { uri, title ->
-                                offline.value = Triple(uri, title, profileId.value!!)
-                                showDownloads.value = false
-                            }
+                            NativeDownloadsScreen(
+                                repository = downloads,
+                                profileId = profileId.value!!,
+                                onPlay = { uri, title ->
+                                    offline.value = Triple(uri, title, profileId.value!!)
+                                    showDownloads.value = false
+                                },
+                                onBack = { showDownloads.value = false }
+                            )
                         }
                     }
                 }
