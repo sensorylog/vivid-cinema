@@ -76,5 +76,5 @@ export const FREE_LIMITS = {
   maxPieceLength: 2 * 1024 ** 2,
   maxPeers: 4,
   maxWaveBytes: 4 * 1024 ** 2,
-  maxBucketBytes: 9 * 1024 ** 3,
+  maxSessionStorageBytes: 3_500_000_000,
 } as const;
