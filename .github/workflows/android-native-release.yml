@@ -230,6 +230,11 @@ jobs:
           code, name, url, digest = sys.argv[1:]
           print(json.dumps({"packageName": "com.vividcinema.app", "versionCode": int(code), "versionName": name, "apkUrl": url, "sha256": digest}, indent=2))
           PY
+          python3 - "$VERSION_CODE" "$VERSION_NAME" > "release-assets/Vivid-Cinema-Android-build-$VERSION_CODE.json" <<'PY'
+          import json, sys
+          code, name = sys.argv[1:]
+          print(json.dumps({"packageName": "com.vividcinema.app", "versionCode": int(code), "version": name, "build": int(code)}, indent=2))
+          PY
           echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
           echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
 
@@ -247,6 +252,8 @@ jobs:
             -f "draft=false" -f "prerelease=false" -f "make_latest=false" > "$RUNNER_TEMP/vivid-android-release.json"
           gh release upload "$TAG_NAME" \
             release-assets/Vivid-Cinema-Android.apk \
-            release-assets/android-update.json
+            release-assets/android-update.json \
+            "release-assets/Vivid-Cinema-Android-build-$VIVID_ANDROID_VERSION_CODE.json"
           gh release view "$TAG_NAME" --repo "$REPOSITORY" --json assets --jq '.assets[].name' | grep -Fx "Vivid-Cinema-Android.apk"
           gh release view "$TAG_NAME" --repo "$REPOSITORY" --json assets --jq '.assets[].name' | grep -Fx "android-update.json"
+          gh release view "$TAG_NAME" --repo "$REPOSITORY" --json assets --jq '.assets[].name' | grep -Fx "Vivid-Cinema-Android-build-$VIVID_ANDROID_VERSION_CODE.json"
