@@ -563,7 +563,7 @@ function apiDescription(env: Env): Record<string, unknown> {
       "POST /api/magnets":
         "JSON body { magnet, trackers?, files?, ranges? } — resolves BEP 9 metadata",
       "POST /api/magnets/inspect": "resolve magnet metadata and return its files for selection",
-      "GET /api/torrents/:infoHash": "task status (includes estimatedCost)",
+      "GET /api/torrents/:infoHash": "task status and SQLite storage usage",
       "GET /api/torrents/:infoHash?bits=1": "status plus the verified piece bitfield",
       "POST /api/torrents/:infoHash/start": "resume a paused/queued task",
       "POST /api/torrents/:infoHash/pause": "pause scheduling",
