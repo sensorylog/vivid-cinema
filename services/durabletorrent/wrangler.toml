@@ -1,5 +1,4 @@
-# Transitional Phase 2 config: R2 remains bound until all transfer paths are migrated.
-# Do not deploy this Worker until the R2-free lifecycle and integration tests pass.
+# SQLite-backed transfer engine. No R2 bucket is required.
 name = "vivid-durabletorrent"
 main = "src/index.ts"
 compatibility_date = "2026-12-06"
@@ -8,7 +7,6 @@ workers_dev = true
 
 [vars]
 MAX_PEERS = "4"
-R2_PART_SIZE = "8388608"
 MAX_WAVE_BYTES = "4194304"
 
 [[durable_objects.bindings]]
@@ -27,6 +25,3 @@ new_sqlite_classes = ["TorrentSession"]
 tag = "v2"
 new_sqlite_classes = ["StorageQuota"]
 
-[[r2_buckets]]
-binding = "BLOBS"
-bucket_name = "vivid-durabletorrent-blobs"
