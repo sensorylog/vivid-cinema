@@ -29,6 +29,7 @@ test("title download picker stays on the title page and sends browser torrents t
   assert.ok(nativeBridge.includes("isAnime:isAnime === true || isAnimeTitle"));
   assert.ok(nativeBridge.includes("isAnime:isAnime};"), "primary native download action must preserve the detected anime flag");
   assert.ok(nativeBridge.includes("titleName, isAnime"), "season and episode downloads must preserve anime provider identity");
+  assert.ok(nativeBridge.indexOf("var addButton") < nativeBridge.indexOf('import("/scripts/firebase.js")'), "season and episode actions must not depend on Firebase initialization");
   assert.match(script, /browser download has started/);
   assert.match(script, /currentDetails\?\.external_ids\?\.imdb_id/);
   assert.match(browserProvider, /webtorrent@3\.0\.21/);
