@@ -88,6 +88,11 @@ export default {
       });
     }
 
+    if (url.pathname === "/health/sqlite" && request.method === "GET") {
+      const probe = env.STORAGE_QUOTA.getByName("account");
+      return await probe.fetch("https://quota.internal/self-test", { method: "POST" });
+    }
+
     if (url.pathname === "/health") {
       return json({ ok: true, apiReady: Boolean(env.API_TOKEN) });
     }
