@@ -782,7 +782,10 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
     var type = params.get("type") === "tv" ? "tv" : "movie";
     var heading = document.querySelector("h1");
     var displayTitle = heading ? heading.textContent.trim() : document.title.replace(/\s*[·|—].*$/, "");
-    pendingTitleDownload = {contentId:type + ":" + id, displayTitle:displayTitle || "Vivid Cinema title", searchTitle:displayTitle || "Vivid Cinema title", isAnime:params.get("anime") === "1"};
+    var titleMetadata = typeof window.__vividNativeGetTitleMedia === "function"
+      ? window.__vividNativeGetTitleMedia() : null;
+    var isAnime = Boolean(titleMetadata && titleMetadata.isAnime === true) || params.get("anime") === "1";
+    pendingTitleDownload = {contentId:type + ":" + id, displayTitle:displayTitle || "Vivid Cinema title", searchTitle:displayTitle || "Vivid Cinema title", isAnime:isAnime};
     window.__vividNativePendingDownload = pendingTitleDownload;
     openPendingTitleDownload();
   }, true);
