@@ -58,18 +58,7 @@ class AndroidAppUpdater(private val activity: Activity) {
          * latest-release pointer remains owned by Windows. Select the highest
          * Android semantic version, then validate its signed APK manifest.
          */
-        private fun fetchLatestAndroidUpdate(): AndroidUpdateInfo? {
-            val releasesRequest = Request.Builder()
-                .url(RELEASES_URL)
-                .header("Accept", "application/vnd.github+json")
-                .header("X-GitHub-Api-Version", "2022-11-28")
-                .header("User-Agent", "Vivid-Cinema-Android")
-                .get()
-                .build()
-            val releasesBody = http.newCall(releasesRequest).execute().use { response ->
-                if (!response.isSuccessful) return null
-                response.body?.string() ?: return null
-            }
+        private fun fetchLatestAndroidUpdate(releasesBody: String): AndroidUpdateInfo? {
             val releases = JSONArray(releasesBody)
             val candidates = mutableListOf<ReleaseCandidate>()
             for (index in 0 until releases.length()) {
@@ -151,8 +140,11 @@ class AndroidAppUpdater(private val activity: Activity) {
             override fun onFailure(call: okhttp3.Call, e: java.io.IOException) = Unit
 
             override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) {
-                response.close()
-                val info = runCatching { fetchLatestAndroidUpdate() }.getOrNull()
+                val releasesBody = response.use {
+                    if (!it.isSuccessful) return
+                    it.body?.string() ?: return
+                }
+                val info = runCatching { fetchLatestAndroidUpdate(releasesBody) }.getOrNull()
                 if (info != null) activity.runOnUiThread {
                     if (!activity.isFinishing && !activity.isDestroyed) onAvailable(info)
                 }
