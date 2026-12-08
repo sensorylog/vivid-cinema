@@ -69,7 +69,7 @@ The debug APK uses the separate `com.vividcinema.app.dev` application ID so it c
 
 Firebase options are supplied through ignored local Gradle properties or GitHub Actions secrets. Do not commit `google-services.json`, signing keys, keystore passwords, service-account credentials or API secrets.
 
-The native production release workflow uses private signing secrets and verifies the generated APK against the established installed-app signing certificate before publishing. The former workflow that signed a release APK with a publicly downloadable debug keystore has been removed. The older root Capacitor APK workflows remain disabled and are not the production release path for this native app.
+The native production release workflow uses private signing secrets and verifies the generated APK against the established installed-app signing certificate before publishing. Required GitHub Actions secrets are `VIVID_RELEASE_KEYSTORE_BASE64`, `VIVID_RELEASE_STORE_PASSWORD`, `VIVID_RELEASE_KEY_ALIAS`, `VIVID_RELEASE_KEY_PASSWORD`, and `VIVID_GOOGLE_SERVICES_JSON`. The former workflow that signed a release APK with a publicly downloadable debug keystore has been removed. The older root Capacitor APK workflows remain disabled and are not the production release path for this native app.
 
 ## Verification
 
