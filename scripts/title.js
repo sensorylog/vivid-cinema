@@ -460,6 +460,11 @@ function titleDownloadMedia() {
   };
 }
 
+// The native Android bridge is injected into a WebView while this file is an ES
+// module. Export the live metadata getter explicitly so episode/season actions
+// preserve anime identity as well as the main title download action.
+window.__vividNativeGetTitleMedia = titleDownloadMedia;
+
 function formatDownloadBytes(value) {
   let bytes = Math.max(0, Number(value) || 0);
   const units = ["B", "KB", "MB", "GB", "TB"];
