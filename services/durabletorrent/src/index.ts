@@ -154,7 +154,7 @@ export default {
       }
 
       if (request.method === "GET" && route.action === "download") {
-        return await downloadObject(stub, env);
+        return await downloadObject(stub, request);
       }
 
       if (request.method === "GET" && route.action === "stream") {
@@ -373,198 +373,125 @@ async function prepareMagnet(body: MagnetRequest, env: Env) {
 // Task output
 // -----------------------------------------------------------------------------
 
-async function downloadObject(stub: DurableObjectStub, env: Env): Promise<Response> {
+async function downloadObject(stub: DurableObjectStub, request: Request): Promise<Response> {
   const status = await readStatus(stub);
   if (!status || status.status !== "completed") {
-    return json(
-      { error: "torrent is not completed yet", status: status?.status ?? "unknown" },
-      409,
-    );
+    return json({ error: "torrent is not completed yet", status: status?.status ?? "unknown" }, 409);
   }
-  if (status.outputDeleted || !status.outputKey) {
-    return json({ error: "the output files expired and were deleted" }, 410);
-  }
-
-  const object = await env.BLOBS.get(status.outputKey);
-  if (!object) return json({ error: "completed object is missing from R2" }, 404);
-
-  const headers = new Headers();
-  object.writeHttpMetadata(headers);
-  headers.set("etag", object.httpEtag);
-  headers.set("content-length", String(object.size));
-  headers.set("content-disposition", contentDisposition(status.name));
-  return new Response(object.body, { headers });
+  if (status.outputDeleted || !status.outputKey) return json({ error: "the output files expired and were deleted" }, 410);
+  return sqliteOutputResponse(stub, status, request, false);
 }
 
-async function streamObject(
-  stub: DurableObjectStub,
-  env: Env,
-  request: Request,
-): Promise<Response> {
-  let status = await readStatus(stub, true);
+async function streamObject(stub: DurableObjectStub, _env: Env, request: Request): Promise<Response> {
+  const status = await readStatus(stub);
   if (!status) return json({ error: "torrent session not found" }, 404);
   if (!status.media?.playable || !status.media.mime) {
     return json({ error: "selection is not a single complete video or audio file" }, 409);
   }
-  if (status.outputDeleted) {
-    return json({ error: "the output files expired and were deleted" }, 410);
-  }
-  if (status.status === "paused" || status.status === "failed") {
-    return json({ error: "transfer is not active", status: status.status }, 409);
-  }
-  if (status.status !== "completed" && status.verifiedBytes === 0) {
-    return json(
-      {
-        error: "no verified pieces yet; playback starts after the first pieces are downloaded",
-        status: status.status,
-      },
-      409,
-    );
-  }
+  if (status.status === "paused" || status.status === "failed") return json({ error: "transfer is not active", status: status.status }, 409);
+  return sqliteOutputResponse(stub, status, request, true);
+}
 
-  const parsed = parseByteRange(request.headers.get("range"), status.outputBytes);
-  if (parsed.invalid) {
-    return new Response(null, {
-      status: 416,
-      headers: { "content-range": `bytes */${status.outputBytes}` },
-    });
-  }
-
+async function sqliteOutputResponse(
+  stub: DurableObjectStub,
+  status: TorrentStatus,
+  request: Request,
+  inline: boolean,
+): Promise<Response> {
+  const ranges = status.selection?.ranges ?? [];
+  if (!ranges.length) return json({ error: "selected output ranges are missing" }, 409);
+  const total = status.outputBytes;
+  const parsed = parseByteRange(request.headers.get("range"), total);
+  if (parsed.invalid) return new Response(null, { status: 416, headers: { "content-range": `bytes */${total}` } });
   const range = parsed.range;
   const start = range?.start ?? 0;
-  const length = range?.length ?? status.outputBytes;
+  const length = range?.length ?? total;
   const end = start + length;
-  const fileStart = status.selection?.ranges[0]?.start ?? 0;
-  const pieceLength = status.pieceLength;
-  const pieceCount = status.pieceCount;
-  const totalLength = status.totalLength;
   let cursor = start;
-  let lastStatusCheck = 0;
-
-  const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-  const readChunk = async (): Promise<Uint8Array> => {
-    const want = Math.min(4 * 1024 * 1024, end - cursor);
-    if (want <= 0) throw new Error("stream is complete");
-    const absolute = fileStart + cursor;
-    const pieceIndex = Math.floor(absolute / pieceLength);
-    const inPiece = absolute - pieceIndex * pieceLength;
-    const pieceSize = Math.min(pieceLength, totalLength - pieceIndex * pieceLength);
-    const take = Math.min(want, pieceSize - inPiece);
-    const key = stagingPieceKey(status!.id, pieceIndex, pieceCount);
-    // Bound each gap, not the whole response: a long video must be able to
-    // stream for hours without hitting a single global deadline.
-    const waitUntil = Date.now() + 30_000;
-
+  let pending: Uint8Array | null = null;
+  const sourceChunk = async (outputOffset: number): Promise<Uint8Array> => {
+    let base = 0;
+    let sourceOffset = -1;
+    let available = 0;
+    for (const selected of ranges) {
+      if (outputOffset >= base && outputOffset < base + selected.length) {
+        sourceOffset = selected.start + (outputOffset - base);
+        available = selected.length - (outputOffset - base);
+        break;
+      }
+      base += selected.length;
+    }
+    if (sourceOffset < 0) throw new Error("output offset is outside selected ranges");
+    const pieceIndex = Math.floor(sourceOffset / status.pieceLength);
+    const withinPiece = sourceOffset - pieceIndex * status.pieceLength;
+    const take = Math.min(1024 * 1024, available, status.pieceLength - withinPiece);
+    const response = await stub.fetch(`https://do.internal/piece?index=${pieceIndex}`);
+    if (!response.ok) throw new Error(response.status === 404 ? "selected piece is not yet available" : "SQLite piece read failed");
+    const piece = new Uint8Array(await response.arrayBuffer());
+    return piece.slice(withinPiece, withinPiece + take);
+  };
+  const readWithWait = async (offset: number): Promise<Uint8Array> => {
+    const deadline = Date.now() + (status.status === "completed" ? 5000 : 30_000);
     while (true) {
-      if (Date.now() > waitUntil) {
-        throw new Error("timed out waiting for the next piece");
+      try { return await sourceChunk(offset); }
+      catch (error) {
+        if (status.status === "completed" || Date.now() >= deadline) throw error;
+        await new Promise(resolve => setTimeout(resolve, 300));
       }
-      if (status!.outputDeleted) throw new Error("the output files expired");
-      if (status!.status === "paused" || status!.status === "failed") {
-        throw new Error("transfer is no longer active");
-      }
-
-      // Once complete, read the assembled object directly. Staging may
-      // already be gone, so probing it first would only generate 404s.
-      if (status!.status === "completed" && status!.outputKey) {
-        const output = await env.BLOBS.get(status!.outputKey, {
-          range: { offset: cursor, length: take },
-        });
-        if (output) return new Uint8Array(await output.arrayBuffer());
-        throw new Error("completed output is missing from R2");
-      }
-
-      // The DO bitmap is flushed every few pieces, so it can lag briefly.
-      // Only skip the R2 probe when the bitmap explicitly says "not verified";
-      // a missing bitmap still falls back to probing.
-      const verified = hexBitmapHasBit(status!.verifiedBitmap, pieceIndex);
-      if (verified !== false) {
-        const staged = await env.BLOBS.get(key, {
-          range: { offset: inPiece, length: take },
-        });
-        if (staged) return new Uint8Array(await staged.arrayBuffer());
-      }
-
-      if (Date.now() - lastStatusCheck > 1000) {
-        lastStatusCheck = Date.now();
-        status = (await readStatus(stub, true)) ?? status;
-      }
-      await sleep(350);
     }
   };
-
-  // Fetch the first chunk before sending headers. If the requested range is
-  // not downloaded yet, return a clean 409 instead of a 206 whose body later
-  // errors after the player has already committed.
-  let firstChunk: Uint8Array;
   try {
-    firstChunk = await readChunk();
+    pending = await readWithWait(cursor);
   } catch (error) {
     return json({ error: error instanceof Error ? error.message : String(error) }, 409);
   }
-  cursor += firstChunk.length;
-
-  let pending: Uint8Array | null = firstChunk;
+  const first = pending;
+  cursor += first.length;
   const body = new ReadableStream<Uint8Array>({
     async pull(controller) {
       if (pending) {
-        const chunk = pending;
-        pending = null;
-        controller.enqueue(chunk);
-        return;
+        const chunk = pending; pending = null; controller.enqueue(chunk); return;
       }
-      if (cursor >= end) {
-        controller.close();
-        return;
-      }
+      if (cursor >= end) { controller.close(); return; }
       try {
-        const chunk = await readChunk();
-        controller.enqueue(chunk);
+        const chunk = await readWithWait(cursor);
+        if (!chunk.length) throw new Error("SQLite returned an empty piece slice");
         cursor += chunk.length;
-      } catch (error) {
-        controller.error(error);
-      }
+        controller.enqueue(chunk);
+      } catch (error) { controller.error(error); }
     },
   });
-
-  const headers = new Headers();
-  headers.set("content-type", status.media.mime);
-  headers.set("accept-ranges", "bytes");
-  headers.set("cache-control", "private, max-age=0, must-revalidate");
-  headers.set("content-disposition", inlineContentDisposition(status.media.path ?? status.name));
-  if (range) {
-    headers.set("content-range", `bytes ${range.start}-${range.end}/${status.outputBytes}`);
-    headers.set("content-length", String(range.length));
-  } else {
-    headers.set("content-length", String(status.outputBytes));
-  }
+  const headers = new Headers({
+    "content-type": inline && status.media?.mime ? status.media.mime : "application/octet-stream",
+    "accept-ranges": "bytes",
+    "cache-control": "private, no-store",
+    "content-disposition": inline
+      ? inlineContentDisposition(status.media?.path ?? status.name)
+      : contentDisposition(status.name),
+  });
+  headers.set("content-length", String(length));
+  if (range) headers.set("content-range", `bytes ${range.start}-${range.end}/${total}`);
   return new Response(body, { status: range ? 206 : 200, headers });
 }
 
-async function downloadManifest(stub: DurableObjectStub, env: Env): Promise<Response> {
+async function downloadManifest(stub: DurableObjectStub, _env: Env): Promise<Response> {
   const status = await readStatus(stub);
-  if (!status?.manifestKey) {
-    return json(
-      {
-        error: status?.outputDeleted
-          ? "the output files expired and were deleted"
-          : "manifest is not available yet",
-        status: status?.status ?? "unknown",
-      },
-      status?.outputDeleted ? 410 : 409,
-    );
-  }
-
-  const object = await env.BLOBS.get(status.manifestKey);
-  if (!object) return json({ error: "manifest is missing from R2" }, 404);
-
-  const headers = new Headers();
-  object.writeHttpMetadata(headers);
-  headers.set("etag", object.httpEtag);
-  headers.set("content-length", String(object.size));
-  headers.set("content-disposition", `attachment; filename="${status.id}.manifest.json"`);
-  return new Response(object.body, { headers });
+  if (!status) return json({ error: "torrent session not found" }, 404);
+  const manifest = {
+    infoHash: status.id,
+    name: status.name,
+    status: status.status,
+    outputBytes: status.outputBytes,
+    storage: "Durable Object SQLite verified pieces",
+    selection: status.selection?.ranges ?? [],
+  };
+  return new Response(JSON.stringify(manifest, null, 2), {
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "content-disposition": `attachment; filename="${status.id}.manifest.json"`,
+      "cache-control": "no-store",
+    },
+  });
 }
 
 async function readStatus(
