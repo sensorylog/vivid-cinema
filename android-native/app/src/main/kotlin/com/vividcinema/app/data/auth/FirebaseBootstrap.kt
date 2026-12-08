@@ -83,7 +83,7 @@ object FirebaseBootstrap {
                 // Grant-based direct/adaptive downloads are intentionally not enabled:
                 // the matching server-side authorization endpoint is not deployed.
                 // The active on-device libtorrent flow needs no download server or grant.
-                val downloadAuthorizationRepository = null
+                val downloadAuthorizationRepository: DownloadAuthorizationRepository? = null
                 FirebaseRuntime(authRepository, profileRepository, catalogRepository, libraryRepository, premiumRepository, downloadAuthorizationRepository, null)
             }
         } catch (error: Exception) {
