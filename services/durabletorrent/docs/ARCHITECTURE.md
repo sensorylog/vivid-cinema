@@ -71,5 +71,4 @@ outbound-only and cannot seed.
 - Run SQLite storage tests.
 - Run Wrangler deployment dry-run.
 - Run a real small test torrent against a deployed Worker before production use.
-- `GET /health/sqlite` checks only the Durable Object SQLite binding; it is not
-  a torrent end-to-end test.
+- `GET /health/sqlite` checks quota SQLite and the internal piece delivery route; it is not a torrent end-to-end test.
