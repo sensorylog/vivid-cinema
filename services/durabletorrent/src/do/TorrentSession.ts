@@ -32,7 +32,6 @@ import {
 } from "../bittorrent/peer-download";
 import { announceTracker } from "../bittorrent/tracker";
 import { normalizeTrackerUrls } from "../bittorrent/tracker-url";
-import { estimateTaskCost } from "../lib/pricing";
 import { mimeForPath } from "../lib/mime";
 import { makePeerId } from "../lib/peer-id";
 import {
@@ -1190,14 +1189,12 @@ export class TorrentSession extends DurableObject<Env> {
       doRequests: task.do_requests,
       alarmCount: task.alarm_count,
       waveDurationMs: task.wave_duration_ms,
-      r2PutOps: 0,
-      r2GetOps: 0,
       trackerRequests: task.tracker_requests,
       peerConnections: task.peer_connections,
       wantedPieces: task.wanted_pieces,
       verifiedPieces: task.verified_pieces,
     };
-    const estimatedCost = estimateTaskCost(usage);
+    const estimatedCost = null;
 
     return {
       id: task.id,
@@ -1247,7 +1244,6 @@ export class TorrentSession extends DurableObject<Env> {
         storedBytes: task.torrent_bytes + usage.stagingBytes + outputStoredBytes + manifestBytes,
       },
       estimatedCost,
-      pricingAsOf: estimatedCost.pricingAsOf,
       ...(includeBits ? { verifiedBitmap: toHex(toUint8Array(task.verified_bitmap)) } : {}),
     };
   }
