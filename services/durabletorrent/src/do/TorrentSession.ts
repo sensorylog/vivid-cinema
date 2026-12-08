@@ -18,7 +18,6 @@ import {
 } from "../bittorrent/torrent";
 import {
   resolveSelection,
-  type ResolvedSelection,
   type SelectionInput,
   type SelectionRange,
 } from "../bittorrent/selection";
@@ -51,8 +50,6 @@ import {
 
 const MIN_WAVE_BYTES = 8 * 1024 * 1024;
 const MAX_WAVE_BYTES = 256 * 1024 * 1024;
-
-interface OutputRange extends SelectionRange { outputStart: number; }
 
 interface InitRequest {
   id: string;
@@ -285,7 +282,6 @@ export class TorrentSession extends DurableObject<Env> {
     }
 
     const peerId = makePeerId();
-    const outputName = chooseOutputName(meta, resolved);
     const outputKey = `sqlite:${id}`;
     const manifestKey = null;
     const allTrackers = normalizeTrackerUrls([
@@ -954,15 +950,6 @@ export class TorrentSession extends DurableObject<Env> {
     console.log(JSON.stringify({ event: "torrent_completed_sqlite", id: task.id, bytes: task.wanted_bytes }));
   }
 
-  private async writeManifest(
-    _task: TaskRow,
-    _ranges: OutputRange[],
-    _outputKey: string,
-  ): Promise<void> {
-    // SQLite-backed downloads are served directly from verified piece rows.
-    // No duplicate assembled output or manifest object is created.
-  }
-
   private insertPieces(meta: TorrentMeta, wanted: BitField): void {
     const indices: number[] = [];
     for (let index = 0; index < meta.pieceCount; index++) {
@@ -1241,14 +1228,6 @@ export class TorrentSession extends DurableObject<Env> {
 // -----------------------------------------------------------------------------
 // Small utilities
 // -----------------------------------------------------------------------------
-
-function chooseOutputName(meta: TorrentMeta, resolved: ResolvedSelection): string {
-  const wholeTorrent =
-    resolved.ranges.length === 1 &&
-    resolved.ranges[0].start === 0 &&
-    resolved.ranges[0].length === meta.totalLength;
-  return wholeTorrent && meta.files.length === 1 ? meta.name : `${meta.name}.subset.bin`;
-}
 
 function backoffMs(failures: number): number {
   return Math.min(15 * 60_000, 30_000 * 2 ** Math.min(Math.max(0, failures - 1), 5));
