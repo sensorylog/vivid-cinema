@@ -111,6 +111,8 @@ export class TorrentSession extends DurableObject<Env> {
       const route = `${request.method.toUpperCase()} ${url.pathname}`;
 
       switch (route) {
+        case "POST /self-test":
+          return await this.selfTest();
         case "POST /metadata":
           return await this.handleMetadata(request);
         case "GET /piece":
@@ -185,6 +187,42 @@ export class TorrentSession extends DurableObject<Env> {
   // ---------------------------------------------------------------------------
   // HTTP surface (called only by the Worker through a DO stub)
   // ---------------------------------------------------------------------------
+
+  private async selfTest(): Promise<Response> {
+    const index = 2_147_483_647;
+    const expected = new Uint8Array([0x56, 0x49, 0x56, 0x49, 0x44]);
+    this.ctx.storage.transactionSync(() => {
+      this.sql.exec(
+        "INSERT OR REPLACE INTO piece (idx, hash, length, state, attempts, payload) VALUES (?, ?, ?, 'verified', 0, ?)",
+        index,
+        exactArrayBuffer(new Uint8Array(20)),
+        expected.length,
+        exactArrayBuffer(expected),
+      );
+    });
+    let actual = new Uint8Array();
+    let cleanedUp = false;
+    try {
+      const response = this.handlePiece(new URL(`https://do.internal/piece?index=${index}`));
+      if (!response.ok) throw new Error("SQLite piece delivery route rejected its test row");
+      actual = new Uint8Array(await response.arrayBuffer());
+    } finally {
+      this.ctx.storage.transactionSync(() => {
+        this.sql.exec("DELETE FROM piece WHERE idx = ?", index);
+      });
+      cleanedUp = true;
+    }
+    const passed = actual.length === expected.length &&
+      actual.every((byte, offset) => byte === expected[offset]);
+    return json({
+      ok: passed && cleanedUp,
+      test: "sqlite-piece-write-read-delivery-delete",
+      bytesWritten: expected.length,
+      bytesRead: actual.length,
+      cleanedUp,
+      note: "This validates the SQLite piece BLOB and internal delivery route, not peer discovery or a real torrent transfer.",
+    }, passed && cleanedUp ? 200 : 500);
+  }
 
   private async handleMetadata(request: Request): Promise<Response> {
     const bytes = new Uint8Array(await request.arrayBuffer());
