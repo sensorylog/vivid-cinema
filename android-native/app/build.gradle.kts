@@ -115,7 +115,12 @@ val releaseKeyPassword = providers.gradleProperty("VIVID_RELEASE_KEY_PASSWORD")
 android {
     sourceSets.getByName("main").assets.srcDir(nativeWebAssets)
     namespace = "com.vividcinema.app"
-    compileSdk = 36
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
+    buildToolsVersion = "37.0.0"
 
     defaultConfig {
         applicationId = "com.vividcinema.app"

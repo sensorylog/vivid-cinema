@@ -20,7 +20,7 @@ const [builder, nativeCss, shellCss, capacitorConfig, nativeConfigurator, appShe
   readFile(new URL("../native/android/VividWebChromeClient.java", import.meta.url), "utf8")
 ]);
 
-const [nativeDownloads, hybridAndroidShell, nativeUpdater, nativeReleaseWorkflow, nativeGradle, torrentDiscovery, downloadRepository, legacyDirectReleaseWorkflow, firebaseBootstrap] = await Promise.all([
+const [nativeDownloads, hybridAndroidShell, nativeUpdater, nativeReleaseWorkflow, nativeGradle, torrentDiscovery, downloadRepository, legacyDirectReleaseWorkflow, firebaseBootstrap, nativeCiWorkflow] = await Promise.all([
   readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/ui/NativeDownloadsScreen.kt", import.meta.url), "utf8"),
   readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/ui/HybridVividApp.kt", import.meta.url), "utf8"),
   readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/data/update/AndroidAppUpdater.kt", import.meta.url), "utf8"),
@@ -29,8 +29,20 @@ const [nativeDownloads, hybridAndroidShell, nativeUpdater, nativeReleaseWorkflow
   readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/data/download/NativeTorrentDiscoveryRepository.kt", import.meta.url), "utf8"),
   readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/data/download/NativeDownloadRepository.kt", import.meta.url), "utf8"),
   readFile(new URL("../.github/workflows/android-direct-release.yml", import.meta.url), "utf8"),
-  readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/data/auth/FirebaseBootstrap.kt", import.meta.url), "utf8")
+  readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/data/auth/FirebaseBootstrap.kt", import.meta.url), "utf8"),
+  readFile(new URL("../.github/workflows/android-native-ci.yml", import.meta.url), "utf8")
 ]);
+
+test("native build compiles against Android 37.1 without opting into Android 17 runtime behavior", () => {
+  assert.ok(nativeGradle.includes("version = release(37)"));
+  assert.ok(nativeGradle.includes("minorApiLevel = 1"));
+  assert.ok(nativeGradle.includes('buildToolsVersion = "37.0.0"'));
+  assert.ok(nativeGradle.includes("targetSdk = 36"));
+  assert.ok(nativeCiWorkflow.includes('"platforms;android-37.1"'));
+  assert.ok(nativeCiWorkflow.includes('"build-tools;37.0.0"'));
+  assert.ok(nativeReleaseWorkflow.includes('"platforms;android-37.1"'));
+  assert.ok(nativeReleaseWorkflow.includes("build-tools/37.0.0/aapt"));
+});
 
 test("native APK bundles the current checked-out Vivid website assets", () => {
   assert.ok(nativeGradle.includes('commandLine("npm", "run", "build:static")'));

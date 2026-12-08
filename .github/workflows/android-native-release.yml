@@ -60,8 +60,8 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
 
-      - name: Install Android SDK 36
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.14206865"
+      - name: Install compile SDK 37.1 and Android 16 release toolchain
+        run: sdkmanager "platforms;android-36" "platforms;android-37.1" "build-tools;36.0.0" "build-tools;37.0.0" "ndk;29.0.14206865"
 
       - name: Resolve Android version and preserve in-place update compatibility
         env:
@@ -111,7 +111,7 @@ jobs:
           gh release download "$legacy_tag" --repo "$GITHUB_REPOSITORY" --pattern "Vivid-Cinema-Android.apk" --dir "$RUNNER_TEMP/vivid-legacy"
           LEGACY_APK="$RUNNER_TEMP/vivid-legacy/Vivid-Cinema-Android.apk"
           test -s "$LEGACY_APK"
-          AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          AAPT="$ANDROID_HOME/build-tools/37.0.0/aapt"
           LEGACY_BADGING="$("$AAPT" dump badging "$LEGACY_APK" | head -n 1)"
           LEGACY_PACKAGE="$(sed -n "s/.*package: name='\([^']*\)'.*/\1/p" <<< "$LEGACY_BADGING")"
           LEGACY_CODE="$(sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" <<< "$LEGACY_BADGING")"
@@ -150,8 +150,8 @@ jobs:
           set -euo pipefail
           APK="android-native/app/build/outputs/apk/release/app-release.apk"
           LEGACY_APK="$RUNNER_TEMP/vivid-legacy/Vivid-Cinema-Android.apk"
-          AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
-          APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          AAPT="$ANDROID_HOME/build-tools/37.0.0/aapt"
+          APKSIGNER="$ANDROID_HOME/build-tools/37.0.0/apksigner"
           NEW_BADGING="$("$AAPT" dump badging "$APK" | head -n 1)"
           OLD_BADGING="$("$AAPT" dump badging "$LEGACY_APK" | head -n 1)"
           NEW_PACKAGE="$(sed -n "s/.*package: name='\([^']*\)'.*/\1/p" <<< "$NEW_BADGING")"
@@ -177,7 +177,7 @@ jobs:
         run: |
           set -euo pipefail
           APK="android-native/app/build/outputs/apk/release/app-release.apk"
-          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 -v 4 "$APK"
+          "$ANDROID_HOME/build-tools/37.0.0/zipalign" -c -P 16 -v 4 "$APK"
           TMP_DIR="$(mktemp -d)"
           unzip -q "$APK" -d "$TMP_DIR"
           READELF="$ANDROID_HOME/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"

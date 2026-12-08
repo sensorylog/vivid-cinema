@@ -21,6 +21,8 @@ A passing emulator test is not proof of a real peer-to-peer transfer on a physic
 
 ### Phase 2 — integration and production readiness
 
+The Android app compiles against Android SDK 37.1 because the pinned AndroidX/Compose artifacts require it, while `targetSdk` remains 36 so Android 17 runtime behavior changes are not opted into. CI still tests on Android 16 (API 36) and the minimum supported API level.
+
 Implemented in the universal branch:
 
 - The Gradle Android build generates the website bundle from the same checked-out Vivid repository revision and packages those current static assets into the APK.
