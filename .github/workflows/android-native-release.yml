@@ -63,6 +63,42 @@ jobs:
       - name: Install Android SDK 36
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.14206865"
 
+      - name: Resolve Android version and preserve in-place update compatibility
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#android-v}"
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Release tag must use android-vMAJOR.MINOR.PATCH."
+            exit 1
+          fi
+          legacy_tag="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[] | select(.draft == false and .prerelease == false) | select(any(.assets[]?; .name == "Vivid-Cinema-Android.apk"))] | sort_by(.published_at) | last | .tag_name')"
+          if [ -z "$legacy_tag" ] || [ "$legacy_tag" = "null" ]; then
+            echo "::error::Could not locate the last published Vivid Android APK; refusing to guess an upgrade version."
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/vivid-legacy"
+          gh release download "$legacy_tag" --repo "$GITHUB_REPOSITORY" --pattern "Vivid-Cinema-Android.apk" --dir "$RUNNER_TEMP/vivid-legacy"
+          LEGACY_APK="$RUNNER_TEMP/vivid-legacy/Vivid-Cinema-Android.apk"
+          test -s "$LEGACY_APK"
+          AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          LEGACY_BADGING="$("$AAPT" dump badging "$LEGACY_APK" | head -n 1)"
+          LEGACY_PACKAGE="$(sed -n "s/.*package: name='\([^']*\)'.*/\1/p" <<< "$LEGACY_BADGING")"
+          LEGACY_CODE="$(sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" <<< "$LEGACY_BADGING")"
+          if [ "$LEGACY_PACKAGE" != "com.vividcinema.app" ] || [ -z "$LEGACY_CODE" ]; then
+            echo "::error::The previous Android APK identity could not be verified."
+            exit 1
+          fi
+          candidate_code=$((2100000 + GITHUB_RUN_NUMBER))
+          if (( candidate_code > LEGACY_CODE )); then version_code="$candidate_code"; else version_code=$((LEGACY_CODE + 1)); fi
+          echo "VIVID_ANDROID_VERSION_NAME=$version" >> "$GITHUB_ENV"
+          echo "VIVID_ANDROID_VERSION_CODE=$version_code" >> "$GITHUB_ENV"
+          echo "VIVID_ANDROID_TAG=$GITHUB_REF_NAME" >> "$GITHUB_ENV"
+          echo "VIVID_ANDROID_BUILT_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
+          echo "Android update: $version (versionCode $version_code), upgrading $legacy_tag ($LEGACY_CODE)."
+
       - name: Set up Gradle 9.5.0
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -75,6 +111,34 @@ jobs:
           VIVID_RELEASE_KEY_ALIAS: ${{ secrets.VIVID_RELEASE_KEY_ALIAS }}
           VIVID_RELEASE_KEY_PASSWORD: ${{ secrets.VIVID_RELEASE_KEY_PASSWORD }}
         run: gradle -p android-native --no-daemon --console=plain --max-workers=2 :app:assembleRelease
+
+      - name: Verify package identity, version monotonicity and signing continuity
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="android-native/app/build/outputs/apk/release/app-release.apk"
+          LEGACY_APK="$RUNNER_TEMP/vivid-legacy/Vivid-Cinema-Android.apk"
+          AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          NEW_BADGING="$("$AAPT" dump badging "$APK" | head -n 1)"
+          OLD_BADGING="$("$AAPT" dump badging "$LEGACY_APK" | head -n 1)"
+          NEW_PACKAGE="$(sed -n "s/.*package: name='\([^']*\)'.*/\1/p" <<< "$NEW_BADGING")"
+          OLD_PACKAGE="$(sed -n "s/.*package: name='\([^']*\)'.*/\1/p" <<< "$OLD_BADGING")"
+          NEW_CODE="$(sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" <<< "$NEW_BADGING")"
+          OLD_CODE="$(sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" <<< "$OLD_BADGING")"
+          NEW_NAME="$(sed -n "s/.*versionName='\([^']*\)'.*/\1/p" <<< "$NEW_BADGING")"
+          test "$NEW_PACKAGE" = "com.vividcinema.app"
+          test "$OLD_PACKAGE" = "$NEW_PACKAGE"
+          test "$NEW_CODE" = "$VIVID_ANDROID_VERSION_CODE"
+          test "$NEW_CODE" -gt "$OLD_CODE"
+          test "$NEW_NAME" = "$VIVID_ANDROID_VERSION_NAME"
+          NEW_CERT="$("$APKSIGNER" verify --print-certs "$APK" | sed -n 's/.*certificate SHA-256 digest: //p' | head -n 1)"
+          OLD_CERT="$("$APKSIGNER" verify --print-certs "$LEGACY_APK" | sed -n 's/.*certificate SHA-256 digest: //p' | head -n 1)"
+          if [ -z "$NEW_CERT" ] || [ "$NEW_CERT" != "$OLD_CERT" ]; then
+            echo "::error::The release APK is not signed by the established Vivid Android certificate; in-place updates would fail."
+            exit 1
+          fi
+          echo "Verified in-place update: $NEW_PACKAGE $NEW_NAME ($NEW_CODE), matching signing certificate."
 
       - name: Verify 16 KB APK and native ELF alignment
         shell: bash
@@ -135,13 +199,13 @@ jobs:
           mkdir -p release-assets
           cp android-native/app/build/outputs/apk/release/app-release.apk release-assets/Vivid-Cinema-Android.apk
           APK_SHA256="$(sha256sum release-assets/Vivid-Cinema-Android.apk | awk '{print $1}')"
-          VERSION_CODE="$(grep -E '^[[:space:]]*versionCode[[:space:]]*=' android-native/app/build.gradle.kts | head -1 | sed -E 's/.*=[[:space:]]*([0-9]+).*/\1/')"
-          VERSION_NAME="$(grep -E '^[[:space:]]*versionName[[:space:]]*=' android-native/app/build.gradle.kts | head -1 | sed -E 's/.*=[[:space:]]*"([^"]+)".*/\1/')"
+          VERSION_CODE="$VIVID_ANDROID_VERSION_CODE"
+          VERSION_NAME="$VIVID_ANDROID_VERSION_NAME"
           APK_URL="https://github.com/${REPOSITORY}/releases/download/${TAG_NAME}/Vivid-Cinema-Android.apk"
           python3 - "$VERSION_CODE" "$VERSION_NAME" "$APK_URL" "$APK_SHA256" > release-assets/android-update.json <<'PY'
           import json, sys
           code, name, url, digest = sys.argv[1:]
-          print(json.dumps({"versionCode": int(code), "versionName": name, "apkUrl": url, "sha256": digest}, indent=2))
+          print(json.dumps({"packageName": "com.vividcinema.app", "versionCode": int(code), "versionName": name, "apkUrl": url, "sha256": digest}, indent=2))
           PY
           echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
           echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
@@ -152,8 +216,13 @@ jobs:
           TAG_NAME: ${{ github.ref_name }}
           VERSION_NAME: ${{ steps.assets.outputs.version_name }}
         run: |
-          gh release create "$TAG_NAME" \
+          gh api "repos/$GITHUB_REPOSITORY/releases" --method POST \
+            -f "tag_name=$TAG_NAME" \
+            -f "name=Vivid Cinema Android $VERSION_NAME" \
+            -f "body=Signed Vivid Cinema Android direct-distribution release. This Android-specific release feed does not change the Windows latest-release pointer." \
+            -f "draft=false" -f "prerelease=false" -f "make_latest=false" > "$RUNNER_TEMP/vivid-android-release.json"
+          gh release upload "$TAG_NAME" \
             release-assets/Vivid-Cinema-Android.apk \
-            release-assets/android-update.json \
-            --title "Vivid Cinema Android $VERSION_NAME" \
-            --generate-notes
+            release-assets/android-update.json
+          gh release view "$TAG_NAME" --repo "$REPOSITORY" --json assets --jq '.assets[].name' | grep -Fx "Vivid-Cinema-Android.apk"
+          gh release view "$TAG_NAME" --repo "$REPOSITORY" --json assets --jq '.assets[].name' | grep -Fx "android-update.json"
