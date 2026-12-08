@@ -126,6 +126,10 @@ export class TorrentSession extends DurableObject<Env> {
       const route = `${request.method.toUpperCase()} ${url.pathname}`;
 
       switch (route) {
+        case "POST /metadata":
+          return await this.handleMetadata(request);
+        case "GET /piece":
+          return this.handlePiece(url);
         case "POST /init":
           return await this.handleInit(request);
         case "GET /status":
@@ -197,6 +201,38 @@ export class TorrentSession extends DurableObject<Env> {
   // HTTP surface (called only by the Worker through a DO stub)
   // ---------------------------------------------------------------------------
 
+  private async handleMetadata(request: Request): Promise<Response> {
+    const bytes = new Uint8Array(await request.arrayBuffer());
+    if (bytes.length === 0 || bytes.length > LIMITS.maxTorrentBytes) {
+      return json({ error: "torrent metadata is empty or exceeds the configured size limit" }, 413);
+    }
+    const parsed = await parseTorrent(bytes);
+    const existing = queryOne<{ blob_value: ArrayBuffer | null } & Record<string, SqlRowValue>>(
+      this.sql, "SELECT blob_value FROM meta WHERE key = ?", "torrent",
+    );
+    if (getTask(this.sql)) return json({ error: "torrent session already exists" }, 409);
+    if (existing?.blob_value) {
+      const current = await parseTorrent(toUint8Array(existing.blob_value));
+      if (current.infoHashHex !== parsed.infoHashHex) return json({ error: "metadata slot already contains another torrent" }, 409);
+    }
+    this.sql.exec(
+      "INSERT INTO meta (key, value, blob_value) VALUES (?, '', ?) ON CONFLICT(key) DO UPDATE SET blob_value=excluded.blob_value",
+      "torrent",
+      exactArrayBuffer(bytes),
+    );
+    return json({ stored: true, infoHash: parsed.infoHashHex, bytes: bytes.length });
+  }
+
+  private handlePiece(url: URL): Response {
+    const index = Number(url.searchParams.get("index"));
+    if (!Number.isSafeInteger(index) || index < 0) return json({ error: "invalid piece index" }, 400);
+    const row = queryOne<{ payload: ArrayBuffer | null; state: string } & Record<string, SqlRowValue>>(
+      this.sql, "SELECT payload, state FROM piece WHERE idx = ?", index,
+    );
+    if (!row || row.state !== "verified" || !row.payload) return json({ error: "verified piece is not available", index }, 404);
+    return new Response(row.payload, { headers: { "content-type": "application/octet-stream", "cache-control": "no-store" } });
+  }
+
   private async handleInit(request: Request): Promise<Response> {
     const body = (await request.json()) as InitRequest;
     const id = String(body.id ?? "").toLowerCase();
@@ -208,9 +244,13 @@ export class TorrentSession extends DurableObject<Env> {
     const existing = getTask(this.sql);
     if (existing) return json(this.statusJson(existing));
 
-    const object = await this.env.BLOBS.get(body.torrentKey);
-    if (!object) throw new Error("torrent object is missing from R2");
-    const raw = new Uint8Array(await object.arrayBuffer());
+    const metadataRow = queryOne<{ blob_value: ArrayBuffer | null } & Record<string, SqlRowValue>>(
+      this.sql,
+      "SELECT blob_value FROM meta WHERE key = ?",
+      "torrent",
+    );
+    if (!metadataRow?.blob_value) throw new Error("torrent metadata is missing from SQLite; upload metadata before init");
+    const raw = toUint8Array(metadataRow.blob_value);
     const meta = await parseTorrent(raw);
     if (meta.infoHashHex !== id) throw new Error("info hash does not match the .torrent");
 
@@ -242,20 +282,15 @@ export class TorrentSession extends DurableObject<Env> {
           `free-only mode allows piece lengths up to ${FREE_LIMITS.maxPieceLength} bytes, this torrent uses ${meta.pieceLength}`,
         );
       }
-      const bucketUsage = await this.r2UsageBytes();
-      // Staging and the final output can coexist until cleanup, so reserve two
-      // copies of the output inside the safety budget.
-      if (bucketUsage + resolved.outputBytes * 2 + 2048 > FREE_LIMITS.maxBucketBytes) {
-        throw new Error(
-          `free-only mode keeps this bucket under ${FREE_LIMITS.maxBucketBytes} bytes; current usage is ${bucketUsage}, this output needs about ${resolved.outputBytes * 2} bytes including staging`,
-        );
+      if (resolved.wantedBytes > FREE_LIMITS.maxBucketBytes) {
+        throw new Error(`SQLite download exceeds the per-session storage safety limit of ${FREE_LIMITS.maxBucketBytes} bytes`);
       }
     }
 
     const peerId = makePeerId();
     const outputName = chooseOutputName(meta, resolved);
-    const outputKey = outputObjectKey(id, outputName);
-    const manifestKey = manifestObjectKey(id);
+    const outputKey = `sqlite:${id}`;
+    const manifestKey = null;
     const allTrackers = normalizeTrackerUrls([
       ...meta.trackers,
       ...normalizeTrackerUrls(body.extraTrackers),
@@ -338,7 +373,6 @@ export class TorrentSession extends DurableObject<Env> {
     });
 
     if (status === "downloading") await this.schedule(now + 100);
-    this.sql.exec("UPDATE task SET r2_get_ops=r2_get_ops+1 WHERE id=?", id);
     return json(this.statusJson(getTask(this.sql)!));
   }
 
@@ -615,42 +649,24 @@ export class TorrentSession extends DurableObject<Env> {
           return "hash-mismatch";
         }
 
-        const key = stagingPieceKey(task.id, index, task.piece_count);
-        let stored = false;
-        for (let attempt = 0; attempt < 2 && !stored; attempt++) {
-          try {
-            await this.env.BLOBS.put(key, data, {
-              customMetadata: {
-                infoHash: task.id,
-                piece: String(index),
-                sha1: toHex(actual),
-              },
-            });
-            stored = true;
-          } catch (error) {
-            if (attempt === 0) await sleep(200);
-            else console.warn("R2 staging put failed", task.id, index, messageOf(error));
-          }
-        }
-
-        if (!stored) {
-          // A storage failure is not the peer's fault and must not consume the
-          // piece's bad-data attempt budget.
+        const now = Date.now();
+        try {
+          this.ctx.storage.transactionSync(() => {
+            this.sql.exec(
+              "UPDATE piece SET payload=?, state='verified', verified_at=?, peer=? WHERE idx=?",
+              exactArrayBuffer(data),
+              now,
+              peer,
+              index,
+            );
+          });
+        } catch (error) {
+          console.warn("SQLite piece write failed", task.id, index, messageOf(error));
           this.sql.exec("UPDATE piece SET state='missing', peer=NULL WHERE idx=?", index);
           claimed.delete(index);
           queue.release(index);
           return "storage-error";
         }
-
-        this.sql.exec("UPDATE task SET r2_put_ops=r2_put_ops+1 WHERE id=?", task.id);
-
-        const now = Date.now();
-        this.sql.exec(
-          "UPDATE piece SET state='verified', verified_at=?, peer=? WHERE idx=?",
-          now,
-          peer,
-          index,
-        );
         verifiedBits.set(index);
         verifiedBytes += data.length;
         verifiedPieces++;
