@@ -66,7 +66,7 @@ test("native updater follows Android-only releases without changing the Windows 
 });
 
 test("the superseded Capacitor APK publisher cannot create a conflicting release channel", () => {
-  assert.match(legacyDirectReleaseWorkflow, /release-guard:\\s*\\n\\s*if: false/);
+  assert.ok(legacyDirectReleaseWorkflow.includes("release-guard:\\n    if: false"));
 });
 
 test("native release metadata is read from the built APK and preserves installed-app compatibility", () => {
