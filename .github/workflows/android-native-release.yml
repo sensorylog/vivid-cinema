@@ -74,6 +74,25 @@ jobs:
             echo "::error::Release tag must use android-vMAJOR.MINOR.PATCH."
             exit 1
           fi
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::Android release $GITHUB_REF_NAME already exists."
+            exit 1
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$RUNNER_TEMP/vivid-releases.json"
+          python3 - "$version" "$RUNNER_TEMP/vivid-releases.json" <<'PY'
+          import json, re, sys
+          requested = tuple(map(int, sys.argv[1].split(".")))
+          releases = json.load(open(sys.argv[2], encoding="utf-8"))
+          existing = []
+          for release in releases:
+              if release.get("draft") or release.get("prerelease"):
+                  continue
+              match = re.fullmatch(r"android-v(\\d+)\\.(\\d+)\\.(\\d+)", release.get("tag_name", ""))
+              if match:
+                  existing.append(tuple(map(int, match.groups())))
+          if existing and requested <= max(existing):
+              raise SystemExit("::error::Android release versions must increase; a newer or equal Android tag already exists.")
+          PY
           legacy_tag="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[] | select(.draft == false and .prerelease == false) | select(any(.assets[]?; .name == "Vivid-Cinema-Android.apk"))] | sort_by(.published_at) | last | .tag_name')"
           if [ -z "$legacy_tag" ] || [ "$legacy_tag" = "null" ]; then
             echo "::error::Could not locate the last published Vivid Android APK; refusing to guess an upgrade version."
@@ -93,6 +112,10 @@ jobs:
           fi
           candidate_code=$((2100000 + GITHUB_RUN_NUMBER))
           if (( candidate_code > LEGACY_CODE )); then version_code="$candidate_code"; else version_code=$((LEGACY_CODE + 1)); fi
+          if (( version_code >= 2100000000 )); then
+            echo "::error::Android versionCode reached the platform limit."
+            exit 1
+          fi
           echo "VIVID_ANDROID_VERSION_NAME=$version" >> "$GITHUB_ENV"
           echo "VIVID_ANDROID_VERSION_CODE=$version_code" >> "$GITHUB_ENV"
           echo "VIVID_ANDROID_TAG=$GITHUB_REF_NAME" >> "$GITHUB_ENV"
