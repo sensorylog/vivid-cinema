@@ -59,6 +59,8 @@ test("native release metadata is read from the built APK and preserves installed
   assert.ok(nativeReleaseWorkflow.includes('test "$NEW_CODE" -gt "$OLD_CODE"'));
   assert.ok(nativeReleaseWorkflow.includes("certificate SHA-256 digest"));
   assert.ok(nativeReleaseWorkflow.includes("make_latest=false"));
+  assert.ok(nativeReleaseWorkflow.includes('get("package_name")=="com.vividcinema.app"'));
+  assert.ok(nativeReleaseWorkflow.includes("Android release versions must increase"));
   assert.ok(nativeReleaseWorkflow.includes('"packageName": "com.vividcinema.app"'));
   assert.ok(nativeReleaseWorkflow.includes('dump badging "$APK"'));
   assert.ok(nativeGradle.includes("androidVersionCode > 2_100_000"));
