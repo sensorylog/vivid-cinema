@@ -45,7 +45,7 @@ Do not merge this PR until both phases and the required device checks are comple
 - Torrent transfer runs on-device through `libtorrent4j`; it does not require an Oracle, AWS or other separate VPS.
 - Android 14+ uses a user-initiated data-transfer JobService where supported. Older Android versions use the foreground-service path.
 - App-managed download data stays in app-private storage. Export uses Android's Storage Access Framework; broad all-files storage access is not required.
-- Direct-file and adaptive-stream downloads use the native authorization client. Its endpoint contract still needs reconciliation with the Cloudflare functions on current `main` in Phase 2.
+- The active title-page torrent path is device-local and does not call a server-side download authorization endpoint. The older grant-based direct/adaptive helpers still target `/api/download-authorization`, which is not present in the current Cloudflare Pages Functions; keep those helpers dormant until a real authorization contract is implemented. This does not affect native libtorrent discovery or transfer.
 - Download only media you are authorized to access.
 
 ## Build requirements
@@ -69,7 +69,7 @@ The debug APK uses the separate `com.vividcinema.app.dev` application ID so it c
 
 Firebase options are supplied through ignored local Gradle properties or GitHub Actions secrets. Do not commit `google-services.json`, signing keys, keystore passwords, service-account credentials or API secrets.
 
-The production release workflow uses private signing secrets. The former workflow that signed a release APK with a publicly downloadable debug keystore has been removed. The root Capacitor release workflow and native release version/signing identity still need to be unified in Phase 2; do not use the old Capacitor workflow as the production native APK release path.
+The native production release workflow uses private signing secrets and verifies the generated APK against the established installed-app signing certificate before publishing. The former workflow that signed a release APK with a publicly downloadable debug keystore has been removed. The older root Capacitor APK workflows remain disabled and are not the production release path for this native app.
 
 ## Verification
 
