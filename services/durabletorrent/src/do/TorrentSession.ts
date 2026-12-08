@@ -241,10 +241,13 @@ export class TorrentSession extends DurableObject<Env> {
 
     const selection = body.selection ?? {};
     const resolved = resolveSelection(meta, selection);
-    if (resolved.wantedBytes > FREE_LIMITS.maxBucketBytes) {
-      throw new Error(`selected torrent data exceeds the SQLite safety limit of ${FREE_LIMITS.maxBucketBytes} bytes`);
+    let pieceStorageBytes = 0;
+    for (let index = 0; index < meta.pieceCount; index++) {
+      if (resolved.wantedPieces.get(index)) pieceStorageBytes += pieceLengthAt(meta, index);
     }
-
+    if (pieceStorageBytes + raw.byteLength > FREE_LIMITS.maxBucketBytes) {
+      throw new Error(`selected pieces require ${pieceStorageBytes + raw.byteLength} SQLite bytes, above the per-session safety ceiling of ${FREE_LIMITS.maxBucketBytes}`);
+    }
     const freeOnly = body.freeOnly !== false;
     const retainHours = clamp(Math.floor(Number(body.retainHours) || 720), 1, 720);
     const wantedPieces = resolved.wantedPieces.count();
@@ -264,12 +267,9 @@ export class TorrentSession extends DurableObject<Env> {
           `free-only mode allows piece lengths up to ${FREE_LIMITS.maxPieceLength} bytes, this torrent uses ${meta.pieceLength}`,
         );
       }
-      if (resolved.wantedBytes > FREE_LIMITS.maxBucketBytes) {
-        throw new Error(`SQLite download exceeds the per-session storage safety limit of ${FREE_LIMITS.maxBucketBytes} bytes`);
-      }
     }
 
-    const reservationBytes = resolved.wantedBytes + raw.byteLength;
+    const reservationBytes = pieceStorageBytes + raw.byteLength;
     const quota = this.env.STORAGE_QUOTA.getByName("account");
     const reservation = await quota.fetch("https://quota.internal/reserve", {
       method: "POST",
@@ -1109,7 +1109,11 @@ export class TorrentSession extends DurableObject<Env> {
       this.sql,
       "SELECT url FROM tracker ORDER BY tier ASC, url ASC",
     ).map((row) => row.url);
-    const outputStoredBytes = task.output_key ? task.wanted_bytes : 0;
+    const storedPieceBytes = Number(queryOne<{ bytes: number } & Record<string, SqlRowValue>>(
+      this.sql,
+      "SELECT COALESCE(SUM(length), 0) AS bytes FROM piece WHERE payload IS NOT NULL",
+    )?.bytes ?? 0);
+    const outputStoredBytes = task.output_key ? storedPieceBytes : 0;
     const manifestBytes = 0;
     const effectiveRetainHours =
       task.expires_at && task.completed_at
