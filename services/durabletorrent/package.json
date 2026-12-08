@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:sqlite-store": "node --test test/sqlite-piece-store.test.mjs"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20261203.1",
