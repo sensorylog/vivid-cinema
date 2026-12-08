@@ -302,7 +302,8 @@ export class TorrentSession extends DurableObject<Env> {
       outputBytes: resolved.outputBytes,
     } satisfies StoredSelection);
 
-    this.ctx.storage.transactionSync(() => {
+    try {
+      this.ctx.storage.transactionSync(() => {
       this.sql.exec(
         `INSERT INTO task (
           id, info_hash, name, status, free_only, retain_hours, expires_at, torrent_key, output_key, manifest_key,
@@ -367,7 +368,15 @@ export class TorrentSession extends DurableObject<Env> {
       allTrackers.forEach((url, tier) => {
         this.sql.exec("INSERT OR IGNORE INTO tracker (url, tier) VALUES (?, ?)", url, tier);
       });
-    });
+      });
+    } catch (error) {
+      await quota.fetch("https://quota.internal/release", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+      throw error;
+    }
 
     if (status === "downloading") await this.schedule(now + 100);
     return json(this.statusJson(getTask(this.sql)!));
