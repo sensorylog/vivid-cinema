@@ -278,6 +278,18 @@ export class TorrentSession extends DurableObject<Env> {
       }
     }
 
+    const reservationBytes = resolved.wantedBytes + raw.byteLength;
+    const quota = this.env.STORAGE_QUOTA.getByName("account");
+    const reservation = await quota.fetch("https://quota.internal/reserve", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ id, bytes: reservationBytes }),
+    });
+    if (!reservation.ok) {
+      const detail = await reservation.text();
+      throw new Error(`SQLite account quota rejected this download: ${detail}`);
+    }
+
     const peerId = makePeerId();
     const outputName = chooseOutputName(meta, resolved);
     const outputKey = `sqlite:${id}`;
@@ -473,6 +485,7 @@ export class TorrentSession extends DurableObject<Env> {
     await this.ctx.storage.deleteAlarm().catch(() => undefined);
     await this.ctx.storage.deleteAll();
     ensureSchema(this.sql);
+    await this.env.STORAGE_QUOTA.getByName("account").fetch("https://quota.internal/release", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: task?.id ?? "" }) });
     return json({ deleted: true, storage: "sqlite" });
   }
 
@@ -1020,6 +1033,8 @@ export class TorrentSession extends DurableObject<Env> {
 
   private async expireOutput(task: TaskRow): Promise<void> {
     this.sql.exec("UPDATE piece SET payload=NULL, state='missing', verified_at=NULL, peer=NULL WHERE payload IS NOT NULL");
+    this.sql.exec("DELETE FROM meta WHERE key = ?", "torrent");
+    void this.env.STORAGE_QUOTA.getByName("account").fetch("https://quota.internal/release", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: task.id }) });
     this.sql.exec(
       "UPDATE task SET output_key=NULL, manifest_key=NULL, verified_bytes=0, verified_pieces=0, verified_bitmap=?, updated_at=? WHERE id=?",
       exactArrayBuffer(new Uint8Array(Math.ceil(task.piece_count / 8))),
