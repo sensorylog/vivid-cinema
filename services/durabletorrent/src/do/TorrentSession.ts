@@ -33,7 +33,7 @@ import {
 } from "../bittorrent/peer-download";
 import { announceTracker } from "../bittorrent/tracker";
 import { normalizeTrackerUrls } from "../bittorrent/tracker-url";
-import { estimateTaskCost, freeRetentionHours } from "../lib/pricing";
+import { estimateTaskCost } from "../lib/pricing";
 import { mimeForPath } from "../lib/mime";
 import { makePeerId } from "../lib/peer-id";
 import {
@@ -1097,8 +1097,7 @@ export class TorrentSession extends DurableObject<Env> {
       this.sql,
       "SELECT url FROM tracker ORDER BY tier ASC, url ASC",
     ).map((row) => row.url);
-    const outputStoredBytes =
-      task.status === "completed" && task.output_key ? task.output_bytes : 0;
+    const outputStoredBytes = task.output_key ? task.wanted_bytes : 0;
     const manifestBytes = 0;
     const effectiveRetainHours =
       task.expires_at && task.completed_at
@@ -1132,7 +1131,7 @@ export class TorrentSession extends DurableObject<Env> {
 
     const usage = {
       torrentBytes: task.torrent_bytes,
-      stagingBytes: task.staging_cleaned ? 0 : task.verified_bytes,
+      stagingBytes: 0,
       outputBytes: outputStoredBytes,
       doRequests: task.do_requests,
       alarmCount: task.alarm_count,
