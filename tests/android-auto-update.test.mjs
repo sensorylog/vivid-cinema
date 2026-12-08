@@ -190,7 +190,8 @@ test("fresh Android v1 workflow builds and publishes an independent APK release"
   assert.ok(independentWorkflow.includes("gh release download v1.0.46"));
   assert.ok(independentWorkflow.includes("adb install -r"));
   assert.ok(independentWorkflow.includes("Vivid-Cinema-Android-$ANDROID_VERSION_INPUT-build-$VIVID_ANDROID_BUILD.apk"));
-  assert.ok(independentWorkflow.includes("release-guard:"));\n  assert.ok(independentWorkflow.includes("if: false"), "the superseded Capacitor publisher must remain disabled");
+  assert.ok(independentWorkflow.includes("release-guard:"));
+  assert.ok(independentWorkflow.includes("if: false"), "the superseded Capacitor publisher must remain disabled");
   assert.ok(configure.includes("process.env.VIVID_ANDROID_VERSION || packageJson.version"));
 });
 
