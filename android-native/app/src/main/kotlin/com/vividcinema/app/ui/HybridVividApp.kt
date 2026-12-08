@@ -790,54 +790,6 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
     openPendingTitleDownload();
   }, true);
 
-  Promise.all([
-    import("/scripts/firebase.js"),
-    import("/scripts/profiles.js"),
-    import("https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js")
-  ]).then(function (modules) {
-    var auth = modules[0].auth;
-    var authSdk = modules[2];
-    // Wait until the website has completed restoreProfileSession and profile validation.
-    // If the gate already completed before this bridge was injected, sync immediately.
-    if (window.vividProfileGateReady === true) {
-      syncSession(auth.currentUser);
-    } else {
-      window.addEventListener("vivid:profile-gate-ready", function () {
-        syncSession(auth.currentUser);
-      }, { once:true });
-    }
-    authSdk.onIdTokenChanged(auth, function (user) {
-      if (window.vividProfileGateReady === true) syncSession(user);
-    });
-    window.addEventListener("vivid:native-google-token", async function (event) {
-      try {
-        var credential = authSdk.GoogleAuthProvider.credential(event.detail.idToken);
-        await authSdk.signInWithCredential(auth, credential);
-      } catch (error) {
-        notify(error && error.message ? error.message : "Google sign-in could not be completed.");
-      }
-    });
-    window.addEventListener("vivid:native-google-error", function (event) {
-      notify(event.detail && event.detail.message ? event.detail.message : "Google sign-in could not be completed.");
-    });
-    document.addEventListener("click", function (event) {
-      var googleButton = event.target.closest && event.target.closest("[data-google-auth]");
-      if (googleButton) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        send({type:"googleSignIn"});
-        return;
-      }
-      var external = event.target.closest && event.target.closest("a[target='_blank'][href]");
-      if (external) {
-        var target;
-        try { target = new URL(external.href, location.href); } catch (_) { return; }
-        if (target.origin !== location.origin && ["https:", "http:"].includes(target.protocol)) {
-          event.preventDefault();
-          send({type:"openExternal", url:target.href});
-        }
-      }
-    }, true);
     var addButton = function (parent, label, action) {
       if (!parent || parent.querySelector("[data-vivid-native-action]")) return;
       var button = document.createElement("button");
@@ -892,6 +844,56 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
     };
     installActions();
     new MutationObserver(installActions).observe(document.body, {childList:true, subtree:true});
+
+  Promise.all([
+    import("/scripts/firebase.js"),
+    import("/scripts/profiles.js"),
+    import("https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js")
+  ]).then(function (modules) {
+    var auth = modules[0].auth;
+    var authSdk = modules[2];
+    // Wait until the website has completed restoreProfileSession and profile validation.
+    // If the gate already completed before this bridge was injected, sync immediately.
+    if (window.vividProfileGateReady === true) {
+      syncSession(auth.currentUser);
+    } else {
+      window.addEventListener("vivid:profile-gate-ready", function () {
+        syncSession(auth.currentUser);
+      }, { once:true });
+    }
+    authSdk.onIdTokenChanged(auth, function (user) {
+      if (window.vividProfileGateReady === true) syncSession(user);
+    });
+    window.addEventListener("vivid:native-google-token", async function (event) {
+      try {
+        var credential = authSdk.GoogleAuthProvider.credential(event.detail.idToken);
+        await authSdk.signInWithCredential(auth, credential);
+      } catch (error) {
+        notify(error && error.message ? error.message : "Google sign-in could not be completed.");
+      }
+    });
+    window.addEventListener("vivid:native-google-error", function (event) {
+      notify(event.detail && event.detail.message ? event.detail.message : "Google sign-in could not be completed.");
+    });
+    document.addEventListener("click", function (event) {
+      var googleButton = event.target.closest && event.target.closest("[data-google-auth]");
+      if (googleButton) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        send({type:"googleSignIn"});
+        return;
+      }
+      var external = event.target.closest && event.target.closest("a[target='_blank'][href]");
+      if (external) {
+        var target;
+        try { target = new URL(external.href, location.href); } catch (_) { return; }
+        if (target.origin !== location.origin && ["https:", "http:"].includes(target.protocol)) {
+          event.preventDefault();
+          send({type:"openExternal", url:target.href});
+        }
+      }
+    }, true);
+
   }).catch(function () {
     // The website remains usable if an optional native integration cannot initialize.
   });
