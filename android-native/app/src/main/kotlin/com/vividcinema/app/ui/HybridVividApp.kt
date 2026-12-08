@@ -849,11 +849,15 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
       parent.appendChild(button);
     };
     var download = function (contentId, displayTitle, searchTitle, isAnime) {
+      var currentTitleMetadata = typeof window.__vividNativeGetTitleMedia === "function"
+        ? window.__vividNativeGetTitleMedia() : null;
+      var isAnimeTitle = Boolean(currentTitleMetadata && currentTitleMetadata.isAnime === true) ||
+        new URLSearchParams(location.search).get("anime") === "1";
       openDownloadSearch({
         contentId:contentId,
         displayTitle:displayTitle,
         searchTitle:searchTitle || displayTitle,
-        isAnime:isAnime === true
+        isAnime:isAnime === true || isAnimeTitle
       });
     };
     var installActions = function () {
