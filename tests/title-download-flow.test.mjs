@@ -26,7 +26,7 @@ test("title download picker stays on the title page and sends browser torrents t
   assert.match(nativeBridge, /titleInfo && titleInfo\.isAnime === true/);
   assert.ok(script.includes("window.__vividNativeGetTitleMedia = titleDownloadMedia"));
   assert.ok(nativeBridge.includes("window.__vividNativeGetTitleMedia"));
-  assert.ok(nativeBridge.includes("isAnime:isAnime === true"));
+  assert.ok(nativeBridge.includes("isAnime:isAnime === true || isAnimeTitle"));
   assert.ok(nativeBridge.includes("isAnime:isAnime};"), "primary native download action must preserve the detected anime flag");
   assert.ok(nativeBridge.includes("titleName, isAnime"), "season and episode downloads must preserve anime provider identity");
   assert.match(script, /browser download has started/);
