@@ -8,7 +8,6 @@ import com.google.firebase.appcheck.AppCheckProviderFactory
 import com.google.firebase.appcheck.FirebaseAppCheck
 import com.vividcinema.app.data.catalog.NativeCatalogRepository
 import com.vividcinema.app.data.library.NativeLibraryRepository
-import com.vividcinema.app.data.download.DownloadAuthorizationRepository
 import com.vividcinema.app.data.premium.NativePremiumRepository
 import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
 import com.google.firebase.auth.FirebaseAuth
@@ -80,7 +79,10 @@ object FirebaseBootstrap {
                 val catalogRepository = NativeCatalogRepository(BuildConfig.TMDB_API_KEY)
                 val libraryRepository = NativeLibraryRepository(auth, firestore)
                 val premiumRepository = NativePremiumRepository(auth, appCheck)
-                val downloadAuthorizationRepository = DownloadAuthorizationRepository(auth, appCheck)
+                // Grant-based direct/adaptive downloads are intentionally not enabled:
+                // the matching server-side authorization endpoint is not deployed.
+                // The active on-device libtorrent flow needs no download server or grant.
+                val downloadAuthorizationRepository = null
                 FirebaseRuntime(authRepository, profileRepository, catalogRepository, libraryRepository, premiumRepository, downloadAuthorizationRepository, null)
             }
         } catch (error: Exception) {
