@@ -40,6 +40,7 @@ test("native build compiles against Android 37.1 without opting into Android 17 
   assert.ok(nativeGradle.includes("targetSdk = 36"));
   assert.ok(nativeCiWorkflow.includes('"platforms;android-37.1"'));
   assert.ok(nativeCiWorkflow.includes('"build-tools;37.0.0"'));
+  assert.equal((nativeCiWorkflow.match(/platforms;android-37\\.1/g) || []).length, 4, "each isolated Android CI job must install compile SDK 37.1");
   assert.ok(nativeReleaseWorkflow.includes('"platforms;android-37.1"'));
   assert.ok(nativeReleaseWorkflow.includes("build-tools/37.0.0/aapt"));
 });
