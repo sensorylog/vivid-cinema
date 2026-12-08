@@ -1,4 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
+import type { Env } from "../env";
 
 const ACCOUNT_STORAGE_BUDGET_BYTES = 4_000_000_000;
 
@@ -12,7 +13,7 @@ interface Reservation {
  * A single Durable Object is the consistency boundary: concurrent reservations
  * cannot each observe the same free capacity and over-commit the account.
  */
-export class StorageQuota extends DurableObject {
+export class StorageQuota extends DurableObject<Env> {
   private readonly sql: SqlStorage;
 
   constructor(ctx: DurableObjectState, env: unknown) {
