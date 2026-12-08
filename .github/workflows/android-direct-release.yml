@@ -27,7 +27,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Superseded by android-native-release.yml. Keep the historical workflow
+  # definition for reference, but never publish a second Capacitor APK channel.
   release-guard:
+    if: false
     runs-on: ubuntu-latest
     outputs:
       should_build: ${{ steps.guard.outputs.should_build }}
