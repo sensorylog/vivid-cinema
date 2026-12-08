@@ -69,6 +69,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          merge_status="$(gh api "repos/$GITHUB_REPOSITORY/compare/$GITHUB_SHA...main" --jq '.status')"
+          if [[ "$merge_status" != "ahead" && "$merge_status" != "identical" ]]; then
+            echo "::error::Android releases can only be published from a commit already merged into main (compare status: $merge_status)."
+            exit 1
+          fi
           version="${GITHUB_REF_NAME#android-v}"
           if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error::Release tag must use android-vMAJOR.MINOR.PATCH."
