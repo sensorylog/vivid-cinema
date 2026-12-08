@@ -89,10 +89,10 @@ val firebaseReleaseGoogleWebClientId = providers.gradleProperty("VIVID_GOOGLE_WE
 val androidVersionCode = providers.gradleProperty("VIVID_ANDROID_VERSION_CODE")
     .orElse(providers.environmentVariable("VIVID_ANDROID_VERSION_CODE"))
     .map { it.toInt() }
-    .getOrElse(110050)
+    .getOrElse(2100051)
 val androidVersionName = providers.gradleProperty("VIVID_ANDROID_VERSION_NAME")
     .orElse(providers.environmentVariable("VIVID_ANDROID_VERSION_NAME"))
-    .getOrElse("1.0.50")
+    .getOrElse("1.0.51")
 val firebaseProjectIdFromFileOrPublic = (firebaseProjectInfo?.get("project_id") as? String)
     ?.takeIf { it.isNotBlank() }
     ?: (firebasePublicConfig?.get("projectId") as? String).orEmpty()
@@ -175,6 +175,12 @@ tasks.named("preBuild").configure { dependsOn(copyNativeWebStyles, copyNativeWeb
 
 val validateReleaseConfiguration = tasks.register("validateReleaseConfiguration") {
     doLast {
+        require(androidVersionCode > 2_100_000) {
+            "Android release versionCode must exceed the legacy direct-distribution APK range."
+        }
+        require(androidVersionName.matches(Regex("[0-9]+\\.[0-9]+\\.[0-9]+"))) {
+            "Android release versionName must use MAJOR.MINOR.PATCH."
+        }
         require(firebaseReleaseAppId.isNotBlank()) {
             "A Firebase Android registration for com.vividcinema.app is required before building an installable release APK."
         }
