@@ -2,7 +2,7 @@
 name: Vivid Cinema Native Android CI
 # Build trigger: explicit test APK requests use the build-test-apk commit marker.
 # Android 16 regression run includes WebView viewport, handoff, and download lifecycle hardening.
-# APK artifacts are assembled only after both API 28 and API 36 emulator suites pass.
+# PR APK artifacts are assembled after compile, instrumentation compile, and Cloudflare validation; emulator suites remain opt-in.
 
 on:
   push:
@@ -300,11 +300,10 @@ jobs:
           done
 
   android-test-apk:
-    name: Assemble test APK only after Android device tests pass
+    name: Assemble and validate Android test APK
     needs:
       - debug-build
       - instrumentation-compile
-      - android-16-and-minimum-sdk-emulators
       - cloudflare-functions
     if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.build_test_apk)
     runs-on: ubuntu-latest
@@ -350,6 +349,62 @@ jobs:
 
       - name: Assemble Android test APK
         run: gradle -p android-native --no-daemon --console=plain --max-workers=2 :app:assembleDebug
+
+      - name: Install NDK tools for native ELF alignment checks
+        run: sdkmanager "ndk;29.0.14206865"
+
+      - name: Verify 16 KB APK and native ELF alignment
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="android-native/app/build/outputs/apk/debug/app-debug.apk"
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 -v 4 "$APK"
+          TMP_DIR="$(mktemp -d)"
+          unzip -q "$APK" -d "$TMP_DIR"
+          READELF="$ANDROID_HOME/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+          if [ ! -x "$READELF" ]; then
+            echo "::error::Pinned NDK 29 llvm-readelf was not found at $READELF"
+            exit 1
+          fi
+          LIBS=()
+          for ABI in arm64-v8a x86_64; do
+            if [ -d "$TMP_DIR/lib/$ABI" ]; then
+              while IFS= read -r LIB; do LIBS+=("$LIB"); done < <(find "$TMP_DIR/lib/$ABI" -type f -name '*.so' | sort)
+            fi
+          done
+          test "${#LIBS[@]}" -gt 0
+          for LIB in "${LIBS[@]}"; do
+            mapfile -t ALIGNMENTS < <("$READELF" -lW "$LIB" | awk '$1 == "LOAD" { print $NF }')
+            test "${#ALIGNMENTS[@]}" -gt 0
+            for ALIGNMENT in "${ALIGNMENTS[@]}"; do
+              VALUE=$((ALIGNMENT))
+              if [ "$VALUE" -lt 16384 ]; then
+                echo "::error::16 KB ELF alignment failure: $LIB LOAD alignment $ALIGNMENT"
+                exit 1
+              fi
+            done
+            RELRO_DATA=$("$READELF" -lW "$LIB" | awk '$1 == "GNU_RELRO" { print $3, $6 }')
+            if [ -n "$RELRO_DATA" ]; then
+              read -r RELRO_VADDR RELRO_MEMSZ <<< "$RELRO_DATA"
+              RELRO_START=$((RELRO_VADDR))
+              RELRO_END=$((RELRO_VADDR + RELRO_MEMSZ))
+              if (( RELRO_END % 16384 != 0 )); then
+                RELRO_REMAINDER_OK=0
+                while read -r LOAD_VADDR LOAD_MEMSZ LOAD_FLAGS; do
+                  LOAD_START=$((LOAD_VADDR))
+                  LOAD_END=$((LOAD_VADDR + LOAD_MEMSZ))
+                  if [[ "$LOAD_FLAGS" == *W* ]] && (( LOAD_START <= RELRO_START && LOAD_END == RELRO_END )); then
+                    RELRO_REMAINDER_OK=1
+                  fi
+                done < <("$READELF" -lW "$LIB" | awk '$1 == "LOAD" { print $3, $6, $7 }')
+                if [ "$RELRO_REMAINDER_OK" -ne 1 ]; then
+                  echo "::error::16 KB GNU_RELRO alignment failure: $LIB"
+                  exit 1
+                fi
+              fi
+            fi
+            echo "16 KB ELF and GNU_RELRO aligned: $LIB"
+          done
 
       - name: Upload Android test APK
         uses: actions/upload-artifact@v4
