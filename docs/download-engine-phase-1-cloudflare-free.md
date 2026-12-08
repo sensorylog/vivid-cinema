@@ -1,98 +1,106 @@
 # Vivid Download Engine — Phase 1 Cloudflare-first audit
 
-Status: **Phase 1 investigation and storage prototype**  
+Status: **Phase 1 architecture audit and SQLite storage prototype**  
 Scope: **Website only** (vivid-cinema.pages.dev). Android is explicitly out of scope.
 
 ## Product requirements locked for this work
 
-- A visitor may inspect, create, and fetch a download without signing into Vivid.
-- Vivid sign-in is optional and must not be introduced as a prerequisite for the anonymous torrent path.
-- No daily movie/episode product quotas are part of Phase 1 or Phase 2's initial acceptance. Those are a later product decision.
-- Infrastructure safety limits are still required: free-plan storage, request, connection, and abuse-protection ceilings must be enforced. They are not user subscription quotas.
-- No paid VPS, paid API, R2 subscription, paid Cloudflare plan, credit-card setup, or surprise-billing dependency may be required.
-- Keep Pages as the website host. Do not change playback, discovery, or Android.
+- A visitor may inspect, create, monitor, resume, and fetch a download without signing into Vivid.
+- Vivid sign-in remains optional. It is not a prerequisite for the anonymous transfer path.
+- No daily movie/episode product quotas in this phase. Those are a later product decision.
+- Infrastructure safety limits are mandatory: free-plan storage, request, connection, and abuse-protection ceilings must be enforced. These are not subscription quotas.
+- No paid VPS, paid API, R2 subscription/checkout, Workers Paid plan, credit-card setup, or surprise-billing dependency.
+- Keep Cloudflare Pages as the website host. Do not change playback, discovery, or Android.
 - One pull request per phase. Do not merge or deploy without owner approval.
 
 ## Repository audit: what already exists
 
-The current main branch already contains services/durabletorrent, a Cloudflare Worker + SQLite Durable Object proof of concept. It is not necessary to invent a browser TCP emulator.
+The repository already contains `services/durabletorrent`, a Cloudflare Worker + SQLite Durable Object proof of concept. A browser TCP emulator is not needed: the peer-wire protocol already runs server-side.
 
-The existing service already implements a useful BitTorrent subset:
+Existing capabilities:
 
-- HTTP/HTTPS tracker announces and IPv4 peer lists.
-- Outbound TCP peer handshakes using Cloudflare's cloudflare:sockets API.
+- HTTP/HTTPS tracker announces and IPv4 peer discovery.
+- Outbound TCP peer handshakes using Cloudflare's `cloudflare:sockets` API.
 - BEP 9 metadata exchange over the peer-wire protocol.
 - Piece requests, SHA-1 verification, retry handling, and alarm-driven transfer waves.
 - Durable Object SQLite task state.
-- R2-backed piece staging, output assembly, and file delivery.
 
-This is a real protocol implementation running server-side. It is fundamentally different from browser WebTorrent: WebTorrent in a browser uses WebRTC and cannot directly connect to ordinary TCP/UDP BitTorrent peers. See the [WebTorrent project documentation](https://github.com/webtorrent/webtorrent#readme).
+Existing protocol limitations:
 
-### Existing protocol limitations
+- No DHT, UDP trackers, uTP, PEX, MSE/PE encryption, IPv6 compact peers, web seeds, or seeding/upload.
+- A magnet needs a reachable HTTP(S) tracker in its metadata or supplied separately.
+- This is a deliberately limited TCP/HTTP-tracker client, not a complete native-client replacement. A WebRTC-to-TCP bridge or WASM build does not create missing transports or peer discovery.
 
-The current DurableTorrent implementation does **not** implement DHT, UDP trackers, uTP, PEX, MSE/PE encryption, IPv6 compact peers, web seeds, or seeding/upload. A magnet must contain a reachable HTTP(S) tracker or have one supplied separately. This means it is a deliberately limited TCP/HTTP-tracker client, not a complete native-client replacement.
+## Confirmed R2 blocker
 
-These limitations must be communicated accurately. A WebRTC-to-TCP bridge or WASM build does not magically create UDP or DHT support; the runtime still needs an actual transport and reachable peer addresses.
+The current Worker still uses R2 for torrent metadata, verified-piece staging, final output assembly, manifests, and range delivery. R2 onboarding in the user's Cloudflare account requires a billing/subscription checkout, so it is excluded from the accepted no-card architecture.
 
-## The blocker against the no-card requirement
+Official reference: [Cloudflare R2 — Get started](https://developers.cloudflare.com/r2/get-started/).
 
-The current DurableTorrent worker binds an R2 bucket for torrent metadata, verified-piece staging, final output, and range delivery. R2 is not eligible for this project under the user's requirement: Cloudflare's official setup guide says an R2 subscription must be added through a checkout flow before using the service, even though the product has included free monthly usage.
+**The current R2-backed Worker must not be deployed.** This PR removes the manual deployment workflow that previously attempted to create the R2 bucket. The R2 binding remains in the legacy Worker source until the replacement implementation is completed; removing only the binding now would break its build and runtime.
 
-Official source: [Cloudflare R2 — Get started](https://developers.cloudflare.com/r2/get-started/).
+## Cloudflare-native replacement candidate
 
-Therefore **do not deploy the existing R2-backed DurableTorrent configuration as the required free/no-card production path**.
+Cloudflare's official documentation currently lists these Free-plan constraints:
 
-## Cloudflare-native path that remains eligible for investigation
-
-Cloudflare's current documentation establishes these relevant platform capabilities:
-
-| Capability | Documented limit / behavior | Design consequence |
+| Capability | Free limit / behavior | Design consequence |
 |---|---|---|
-| Workers Free | 100,000 requests/day; 10 ms CPU per ordinary Worker HTTP request; 128 MB memory | Keep the Pages/Worker request handler thin. |
-| Durable Objects, SQLite backend | Available on Free; 5 GB storage per account; 10 GB per object; 8 MB maximum SQL BLOB/row; 30 seconds CPU per DO request by default | Use one DO per torrent session and store verified pieces as bounded SQLite BLOBs. |
-| Outbound TCP sockets | connect() supports outbound TCP; six simultaneous outgoing connections per request | The existing peer-wire transport is viable in principle; cap concurrent peers at or below six. |
-| R2 | Requires an R2 subscription checkout | Excluded from the no-card path. |
+| Workers | 100,000 requests/day; 10 ms CPU per ordinary Worker HTTP request; 128 MB memory | Keep Pages/Worker HTTP handlers thin. |
+| SQLite Durable Objects | 5 GB total stored data per account; 100,000 requests/day; 13,000 GB-s/day; 100,000 SQL rows written/day | Store verified pieces in SQLite, but enforce an account-wide reservation budget with headroom. |
+| Durable Object request CPU | 30 seconds by default | Run bounded transfer/finalization work in alarm/request slices. |
+| SQLite BLOB / table row | 8 MB maximum | Use piece payloads below the hard limit; prototype currently caps a piece at 4 MiB. |
+| Outbound connections | Six simultaneous outgoing connection attempts per invocation | Cap peer concurrency at or below six. |
+| R2 | User's account requires subscription checkout | Excluded. |
 
 Official sources:
 - [Workers limits](https://developers.cloudflare.com/workers/platform/limits/)
+- [Durable Objects pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/)
 - [Durable Objects limits](https://developers.cloudflare.com/durable-objects/platform/limits/)
+- [SQLite-backed Durable Object Storage](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/)
 - [TCP sockets](https://developers.cloudflare.com/workers/runtime-apis/tcp-sockets/)
 - [R2 setup](https://developers.cloudflare.com/r2/get-started/)
 
-Important CPU distinction: the 10 ms Workers Free limit is the ordinary Worker HTTP-request budget. Durable Objects document a separate 30-second default CPU budget per DO request/alarm. The current repository's statement that all torrent parsing and SHA-1 work necessarily needs Workers Paid is too broad and must be revisited against the actual invocation path before production deployment. Do not increase cpu_ms beyond the Free default in the no-paid design.
+Important distinction: the 10 ms CPU limit applies to ordinary Workers HTTP invocations. Durable Objects have a separate 30-second default CPU budget per request/alarm. This does not remove daily request, duration, or SQL row limits.
 
-## Phase 1 prototype delivered in this PR
+Free-plan operations fail when their free limits are exhausted; they do not silently become paid operations. Nonetheless, Vivid must not deploy until the account's plan and current resource usage are confirmed.
 
-This PR adds an isolated SqlitePieceStore prototype:
+## Phase 1 changes delivered in this PR
 
-- Stores each verified piece as one SQLite BLOB row in the existing torrent-session Durable Object.
-- Enforces a caller-supplied byte budget before writing.
-- Supports idempotent replacement, read-back, deletion, and byte accounting.
-- Rejects unsafe indexes, empty payloads, and pieces larger than the current 4 MiB piece ceiling.
-- Includes deterministic tests for quota accounting and data integrity.
+- Add an isolated `SqlitePieceStore` adapter using a Durable Object's existing `ctx.storage.sql`.
+- Store one verified piece per SQLite BLOB row.
+- Enforce a caller-supplied per-object byte budget before writes.
+- Support defensive read-back, idempotent replacement, deletion, clear, and byte accounting.
+- Reject unsafe indexes, empty payloads, and piece payloads larger than the prototype's 4 MiB ceiling.
+- Add deterministic tests for round-trip integrity, defensive copies, replacement, quota rejection, invalid values, and cleanup.
+- Add an anonymous Pages bridge regression test; no visitor Authorization header or Vivid/Firebase session is required for the torrent bridge route. The service-to-service token remains server-side.
+- Remove the manual deployment workflow that provisioned the R2 bucket.
+- Update the service README so nobody mistakes the legacy R2 implementation for the approved no-card production path.
+- Add this architecture and platform audit.
 
-The prototype is deliberately **not wired into production transfer routes yet**. It proves the storage adapter's contract and provides a safe seam for Phase 2; it does not claim a live Cloudflare deployment or a successful real torrent transfer.
+The SQLite adapter is deliberately **not wired into production transfer routes in Phase 1**. It proves a bounded storage component and establishes the integration seam. It does not claim a live Cloudflare deployment or successful real torrent transfer.
 
-## Phase 2 implementation direction
+## Phase 2 integration direction
 
-If Phase 1 review accepts the direction, Phase 2 should:
-
-1. Add a global Durable Object quota coordinator so the aggregate of all torrent sessions stays below a conservative account-wide SQLite budget (initial target: no more than 4 GiB of the documented 5 GB free account allowance, subject to Cloudflare's accounting units and existing DO usage).
-2. Store torrent metadata and verified pieces in DO SQLite, eliminating R2 from the anonymous download path.
-3. Stream the selected file from verified piece BLOBs using real HTTP Range semantics; avoid assembling a second full copy of each file.
-4. Persist task state and resume by requesting only missing/unverified pieces after an alarm or runtime restart.
-5. Keep the Pages bridge anonymous for visitors while retaining a server-side service secret between Pages Functions and the Worker.
-6. Preserve HTTP tracker discovery and outbound TCP peer transfer; report unsupported UDP/DHT-only magnets clearly rather than showing an indefinite "Connecting to peers..." state.
-7. Keep optional Vivid sign-in separate from the transfer engine. Do not add daily movie/episode quotas in this phase.
-8. Test a complete authorized test torrent through the real deployed path before claiming production readiness.
+1. Add a global Durable Object quota coordinator. Each session reserves bytes before accepting a task and releases reservations on cleanup/expiry. The initial account-wide ceiling should be no more than 4,000,000,000 bytes, including the coordinator and other Vivid SQLite usage, subject to a live account-usage check.
+2. Persist torrent metadata and verified pieces in Durable Object SQLite, removing R2 from the anonymous download path.
+3. Stream selected file ranges directly from verified piece BLOBs; avoid assembling a second full copy.
+4. Persist task state and resume after an alarm/runtime restart by requesting only missing or unverified pieces.
+5. Preserve anonymous Pages inspect/create/status/fetch while keeping the Worker service secret server-side.
+6. Preserve HTTP tracker discovery and outbound TCP peer transfer. Return actionable errors for UDP/DHT-only magnets instead of an indefinite "Connecting to peers..." state.
+7. Keep optional Vivid sign-in separate from the transfer engine. Do not add daily product quotas.
+8. Add real Cloudflare Free integration tests for quota exhaustion, cleanup, pause/resume, restart recovery, and HTTP Range delivery.
+9. Verify one complete authorized test torrent through the real deployed path before calling the engine production-ready.
 
 ## Acceptance gates
 
-- No R2 binding, R2 bucket, VPS, Container, Workers Paid plan, paid API, or billing checkout is required.
-- Anonymous inspect/create/status/fetch is covered by regression tests; server credentials never reach browser JavaScript.
-- SQLite piece storage refuses writes beyond its configured budget and never reports unverified bytes as complete.
-- A local/CI test suite passes.
-- A real Cloudflare test deployment and a real authorized test torrent are still required before the engine can be called proven in production.
+Phase 1 is complete only when its code, documentation, and CI are reviewed and green. The live production replacement is **not** complete at the end of Phase 1.
+
+Before production enablement:
+- No R2 binding, R2 bucket, VPS, Container, Workers Paid plan, paid API, or billing checkout in the production path.
+- Account-wide SQLite reservations prevent concurrent tasks from exceeding the configured storage budget.
+- Anonymous inspect/create/status/fetch works without a Vivid account.
+- Verified data only is ever exposed as downloadable output.
+- CI passes, and a real Cloudflare Free deployment plus authorized test torrent passes end-to-end.
 
 ## Explicit non-goals
 
