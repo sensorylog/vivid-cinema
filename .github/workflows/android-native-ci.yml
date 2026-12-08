@@ -8,6 +8,7 @@ on:
   push:
     branches:
       - rebuild/android-native-v1
+      - android/universal-release
     paths:
       - "android-native/**"
       - "scripts/title.js"
