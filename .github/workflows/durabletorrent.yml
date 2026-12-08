@@ -1,0 +1,38 @@
+name: DurableTorrent Worker
+
+on:
+  pull_request:
+    paths:
+      - "services/durabletorrent/**"
+      - ".github/workflows/durabletorrent.yml"
+  push:
+    branches: ["main"]
+    paths:
+      - "services/durabletorrent/**"
+      - ".github/workflows/durabletorrent.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  typecheck-and-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: services/durabletorrent
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: services/durabletorrent/package.json
+      - name: Install Worker dependencies
+        run: npm install --no-audit --no-fund
+      - name: Type-check Cloudflare Worker and Durable Objects
+        run: npm run typecheck
+      - name: Test SQLite piece storage
+        run: npm run test:sqlite-store
