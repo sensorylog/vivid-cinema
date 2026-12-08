@@ -24,6 +24,10 @@ test("title download picker stays on the title page and sends browser torrents t
   assert.match(script, /window\.__vividNativeOpenCurrentTitleDownload\(titleDownloadMedia\(\)\);/);
   assert.match(nativeBridge, /window\.__vividNativeOpenCurrentTitleDownload = function \(titleInfo\)/);
   assert.match(nativeBridge, /titleInfo && titleInfo\.isAnime === true/);
+  assert.ok(script.includes("window.__vividNativeGetTitleMedia = titleDownloadMedia"));
+  assert.ok(nativeBridge.includes("window.__vividNativeGetTitleMedia"));
+  assert.ok(nativeBridge.includes("isAnime:isAnime === true"));
+  assert.ok(nativeBridge.includes("titleName, isAnime"), "season and episode downloads must preserve anime provider identity");
   assert.match(script, /browser download has started/);
   assert.match(script, /currentDetails\?\.external_ids\?\.imdb_id/);
   assert.match(browserProvider, /webtorrent@3\.0\.21/);
