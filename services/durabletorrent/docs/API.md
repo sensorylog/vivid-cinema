@@ -48,9 +48,9 @@ DELETE /api/torrents/:infoHash
    No second assembled output file is created.
 6. Expiry/deletion clear piece and metadata BLOBs and release the reservation.
 
-`GET /health/sqlite` performs a harmless four-byte SQLite write/read/delete
-smoke test. It does not prove that a torrent can be discovered, transferred, or
-downloaded.
+`GET /health/sqlite` performs a harmless quota write/read/delete test and a five-byte piece BLOB
+write/read/delivery/delete test through the same internal piece route used by
+download delivery. It does not prove peer discovery or a complete torrent transfer.
 
 ## Protocol limits
 
