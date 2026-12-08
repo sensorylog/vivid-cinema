@@ -137,8 +137,7 @@ jobs:
             printf '%s' "$FIREBASE_CONFIG_JSON" > android-native/app/google-services.json
             echo "Firebase Android registration file configured."
           else
-            echo "::error::VIVID_GOOGLE_SERVICES_JSON is required for Android instrumentation compilation."
-            exit 1
+            echo "Firebase secret is optional for instrumentation compilation; Gradle will use repository/local debug configuration."
           fi
 
       - name: Set up Node.js
