@@ -47,6 +47,8 @@ test("Android torrent discovery and transfer stay device-local, including anime 
 test("native Downloads is a first-class glass surface with an explicit return path", () => {
   assert.ok(nativeDownloads.includes("onBack: () -> Unit"));
   assert.ok(nativeDownloads.includes('Text("ON DEVICE"'));
+  assert.ok(nativeDownloads.includes('Text("Offline")'));
+  assert.ok(nativeDownloads.includes('"offline" -> torrentJobs.filter { it.status == "completed" }'));
   assert.ok(nativeDownloads.includes("BorderStroke(1.dp, Brush.linearGradient"));
   assert.ok(hybridAndroidShell.includes("onBack = { showDownloads.value = false }"));
   assert.ok(hybridAndroidShell.includes("NativeOfflinePlayerScreen"));
