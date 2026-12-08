@@ -105,3 +105,10 @@ test("delete and clear release stored-byte accounting", async () => {
   assert.equal(store.usedBytes, 0);
   assert.equal(store.pieceCount, 0);
 });
+
+test("legacy R2 worker is not exposed through a package deploy command", async () => {
+  const packageJson = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
+  assert.equal(packageJson.scripts.deploy, undefined);
+  const readme = await readFile(new URL("../README.md", import.meta.url), "utf8");
+  assert.match(readme, /must not deploy|do not deploy/i);
+});
