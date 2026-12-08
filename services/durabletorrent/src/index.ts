@@ -240,13 +240,10 @@ async function createTorrent(request: Request, env: Env, url: URL): Promise<Resp
   resolveSelection(meta, selection);
 
   const extraTrackers = normalizeTrackerUrls(url.searchParams.get("trackers"));
-  const torrentKey = torrentObjectKey(meta.infoHashHex);
-  await env.BLOBS.put(torrentKey, bytes, {
-    httpMetadata: { contentType: "application/x-bittorrent" },
-    customMetadata: { infoHash: meta.infoHashHex, name: meta.name },
-  });
-
+  const torrentKey = `sqlite:${meta.infoHashHex}`;
   const stub = env.TORRENT_SESSION.getByName(meta.infoHashHex);
+  const stored = await stub.fetch("https://do.internal/metadata", { method: "POST", body: bytes });
+  if (!stored.ok && stored.status !== 409) return stored;
   return await stub.fetch("https://do.internal/init", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -273,8 +270,10 @@ async function createMagnet(request: Request, env: Env): Promise<Response> {
   };
   resolveSelection(meta, selection);
 
-  const torrentKey = torrentObjectKey(meta.infoHashHex);
+  const torrentKey = `sqlite:${meta.infoHashHex}`;
   const stub = env.TORRENT_SESSION.getByName(meta.infoHashHex);
+  const stored = await stub.fetch("https://do.internal/metadata", { method: "POST", body: prepared.torrent });
+  if (!stored.ok && stored.status !== 409) return stored;
   const initialized = await stub.fetch("https://do.internal/init", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -336,24 +335,6 @@ async function prepareMagnet(body: MagnetRequest, env: Env) {
     throw new Error(
       "magnet has no HTTP(S) tracker; DHT is not available on Workers, so add a tracker URL explicitly",
     );
-  }
-
-  const torrentKey = torrentObjectKey(magnet.infoHashHex);
-  const existing = await env.BLOBS.get(torrentKey);
-  if (existing) {
-    const torrent = new Uint8Array(await existing.arrayBuffer());
-    const meta = await parseTorrent(torrent);
-    if (meta.infoHashHex !== magnet.infoHashHex) {
-      throw new Error("stored magnet torrent does not match the requested info hash");
-    }
-    return {
-      magnet,
-      trackers: normalizeTrackerUrls([...meta.trackers, ...trackers]),
-      meta,
-      fetched: false,
-      metadataPeer: undefined,
-      metadataPeers: undefined,
-    };
   }
 
   const metadata = await fetchMetadata({
