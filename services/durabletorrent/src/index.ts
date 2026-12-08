@@ -530,16 +530,6 @@ function authorized(request: Request, env: Env): boolean {
   );
 }
 
-function keyAllowed(key: string): boolean {
-  if (key.includes("\u0000")) return false;
-  return ALLOWED_PREFIXES.some((prefix) => key.startsWith(prefix));
-}
-
-function prefixAllowed(prefix: string): boolean {
-  if (prefix === "") return true;
-  return ALLOWED_PREFIXES.some((allowed) => allowed.startsWith(prefix));
-}
-
 function inlineContentDisposition(name: string): string {
   const ascii = name.replace(/[^\x20-\x7e]/g, "_").replace(/["\\]/g, "_");
   return `inline; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name)}`;
