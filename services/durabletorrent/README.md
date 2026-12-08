@@ -1,85 +1,54 @@
 # Vivid DurableTorrent transfer service
 
-This directory contains a Cloudflare Worker + SQLite Durable Object BitTorrent proof of concept for the Vivid Cinema **website**. It is not used by the Android app.
+This directory contains the Cloudflare Worker + SQLite Durable Object BitTorrent service for the Vivid Cinema **website**. It is not used by the Android app.
 
-## Current status — do not deploy this legacy Worker yet
+## Storage architecture
 
-The transfer engine currently uses Cloudflare R2 for torrent metadata, verified-piece staging, final output assembly, and range delivery. R2 onboarding requires a billing/subscription checkout in the Cloudflare account. That conflicts with Vivid's confirmed no-card requirement.
+The transfer lifecycle is now implemented without an R2 binding:
 
-**The R2-backed Worker is not the approved production download path.** Its deployment workflow has been removed from this branch so it cannot accidentally provision an R2 bucket. Do not run `wrangler deploy`, configure Pages secrets for this Worker, or enable the old R2 route.
+- Uploaded `.torrent` metadata is stored as a SQLite BLOB in the torrent session Durable Object.
+- Magnet metadata is resolved through the existing HTTP(S)-tracker / BEP 9 flow and then stored in the same SQLite metadata row.
+- A piece is SHA-1 verified before its payload is committed to the SQLite `piece` row.
+- The account-wide `StorageQuota` Durable Object serializes storage reservations across sessions.
+- Completed downloads and HTTP byte ranges are streamed directly from verified SQLite piece BLOBs. The engine does not assemble a second full output copy.
+- Expiry and deletion remove SQLite payloads and release the account reservation.
+- `wrangler.toml` has no R2 bucket binding and the Worker environment has no R2 bucket type or secret.
 
-Phase 1 adds and tests an isolated SQLite piece-store adapter and documents the Cloudflare Free architecture. The adapter is not yet connected to the live transfer lifecycle. Passing its unit tests does not mean that downloads now work through SQLite.
+The Worker exposes `GET /health/sqlite` as a small live Durable Object SQLite write/read/delete smoke test. It does not simulate a torrent transfer.
 
-## Phase 1 scope
+## Current protocol limits
+
+The Worker supports HTTP(S) tracker discovery, outbound TCP peer connections, BEP 9 metadata exchange, piece requests, SHA-1 verification, retries, Durable Object alarms, and range delivery. DHT and UDP trackers, uTP, PEX, MSE/PE, IPv6 compact peers, web seeds, and seeding/upload are not implemented. A magnet without a usable HTTP(S) tracker is rejected with a clear error.
+
+## Safety and deployment
 
 - Website only; no Android changes.
-- Visitors can inspect and start downloads without a Vivid account. Sign-in remains optional.
-- No daily movie/episode limits yet; those are a later product decision.
-- No paid VPS, paid API, R2, Workers Paid, card entry, or surprise billing.
-- No automatic deployment. A production deployment must be explicitly approved after the no-R2 integration is complete and tested.
+- Vivid sign-in is not required by the transfer engine.
+- No R2, paid VPS, paid API, or credit-card-backed storage service is required by this Worker.
+- The account-wide SQLite reservation ceiling is deliberately conservative and is not a user-facing subscription quota.
+- Do not deploy until the current branch passes CI and a real small test torrent has been completed and downloaded through the deployed Worker.
+- No deployment is triggered by this PR. Merge and deployment remain separate actions.
 
-## Existing BitTorrent implementation
+## Deployment wiring (after the PRs are merged)
 
-The existing service already contains a server-side BitTorrent subset:
+1. From `services/durabletorrent`, deploy with Wrangler using
+   `wrangler deploy --config wrangler.toml`. The configuration creates the
+   `TorrentSession` and `StorageQuota` SQLite Durable Object migrations; it
+   does not provision or bind R2.
+2. Set the Worker secret `API_TOKEN` with `wrangler secret put API_TOKEN`.
+3. In Cloudflare Pages project settings, set the server-side variables:
+   - `VIVID_DURABLE_TORRENT_URL`: the deployed Worker HTTPS origin
+   - `VIVID_DURABLE_TORRENT_TOKEN`: the same value used for Worker `API_TOKEN`
+4. Redeploy Pages after saving the variables. The existing same-origin
+   `/api/downloads/bridge` function then forwards anonymous website download
+   actions to this Worker; the token stays server-side.
 
-- HTTP/HTTPS tracker announces and IPv4 peer discovery.
-- Outbound TCP peer connections using Cloudflare's `cloudflare:sockets` API.
-- BEP 9 metadata exchange.
-- Piece requests, SHA-1 verification, retries, and Durable Object alarms.
-- SQLite task state and resumable transfer scheduling.
+Do not paste the Worker token into browser code. The Worker health endpoint
+reports `apiReady: true` only when `API_TOKEN` is configured.
 
-It does not implement DHT, UDP trackers, uTP, PEX, MSE/PE, IPv6 compact peers, web seeds, or seeding/upload. A magnet must provide a reachable HTTP(S) tracker (or one must be supplied separately). This is not a complete native-client replacement, and not every magnet will work.
+## Verification
 
-## SQLite replacement direction
-
-The Phase 1 `SqlitePieceStore` prototype stores individual verified-piece payloads in SQLite BLOB rows, enforces a configurable byte budget, and supports defensive reads, replacement, deletion, and byte accounting.
-
-The next phase must integrate this adapter into the torrent lifecycle and remove every R2 dependency from the actual Worker path, including:
-
-- .torrent metadata persistence;
-- verified-piece staging;
-- final output assembly and delivery;
-- HTTP Range and streaming reads;
-- manifests, cleanup, expiry, and delete-all operations;
-- UI/API status and storage accounting;
-- deployment configuration and workflow.
-
-A single Durable Object's SQLite database is private to that object. Per-session byte limits alone do **not** enforce the account-wide 5 GB Free allowance. The integrated design therefore needs a serialized global reservation coordinator, conservative headroom, expiry/cleanup, and explicit failure handling for quota exhaustion.
-
-## Cloudflare Free constraints to design against
-
-These are account-level platform limits, not a promise of unlimited free downloads:
-
-- Workers Free: 100,000 requests/day and 10 ms CPU per ordinary Worker HTTP invocation.
-- SQLite Durable Objects Free: 100,000 requests/day, 13,000 GB-seconds/day, 5 GB total SQLite stored data per account, and 100,000 SQL rows written/day.
-- Durable Object request CPU: 30 seconds by default.
-- SQLite SQL BLOB/table-row maximum: 8 MB.
-- Simultaneous outgoing connection attempts: six per Worker invocation.
-
-The storage coordinator must reserve well below the account maximum (initial design target: 4,000,000,000 bytes total, including coordinator and other Vivid Durable Object storage). Actual account usage must be checked before enabling the service. Free-tier operations can fail when daily limits are exhausted; there is no hidden fallback to paid usage on the Free plan.
-
-Official references:
-- [Workers limits](https://developers.cloudflare.com/workers/platform/limits/)
-- [Durable Objects pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/)
-- [Durable Objects limits](https://developers.cloudflare.com/durable-objects/platform/limits/)
-- [SQLite-backed Durable Object Storage](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/)
-- [TCP sockets](https://developers.cloudflare.com/workers/runtime-apis/tcp-sockets/)
-- [R2 onboarding](https://developers.cloudflare.com/r2/get-started/)
-
-## Local checks
-
-From this directory:
-
-```bash
-npm install
-npm run typecheck
-npm run test:sqlite-store
-```
-
-These checks validate TypeScript and the isolated SQLite adapter tests. They do not prove a live Cloudflare deployment or a complete torrent transfer.
-
-## Production readiness gate
-
-Do not call the website download system production-ready until the R2-free integration has passed a real Cloudflare Free test deployment and a complete authorized test torrent, including anonymous Pages requests, pause/resume, restart recovery, Range delivery, quota exhaustion, cleanup, and unsupported-tracker error handling.
-
-Only download material you have permission to access. This service does not seed or upload pieces.
+- `npm run typecheck` checks the Worker TypeScript.
+- `npm run test:sqlite-store` tests the SQLite piece-store adapter.
+- Repository CI runs the existing Windows torrent download engine integration test.
+- A successful `GET /health/sqlite` proves only that the deployed SQLite Durable Object can write, read, and delete a small BLOB. A real test torrent is still required to validate tracker discovery, peer transfer, piece persistence, resume, and file delivery end-to-end.

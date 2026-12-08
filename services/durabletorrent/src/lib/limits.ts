@@ -50,16 +50,9 @@ export const LIMITS = {
   /** Stop asking for a piece after this many failed attempts. */
   maxPieceAttempts: 5,
 
-  /** R2 multipart parts must be at least 5 MiB (except the final part). */
-  minR2PartSize: 5 * 1024 * 1024,
-  defaultR2PartSize: 8 * 1024 * 1024,
-
   /** Finalization is split across alarms to stay under the alarm wall clock. */
   maxFinalizeMs: 6 * 60 * 1000,
   maxFinalizePartsPerAlarm: 64,
-
-  /** R2 multipart supports part numbers 1..10000. */
-  maxR2Parts: 10_000,
 
   /** Peer table housekeeping. */
   maxPeersInTable: 400,
@@ -83,5 +76,5 @@ export const FREE_LIMITS = {
   maxPieceLength: 2 * 1024 ** 2,
   maxPeers: 4,
   maxWaveBytes: 4 * 1024 ** 2,
-  maxBucketBytes: 9 * 1024 ** 3,
+  maxSessionStorageBytes: 3_500_000_000,
 } as const;
