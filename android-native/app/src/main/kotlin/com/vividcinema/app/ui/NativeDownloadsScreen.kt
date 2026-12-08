@@ -315,8 +315,10 @@ private fun TorrentDownloadRow(
 @Composable
 private fun DownloadJobRow(job: NativeDownloadJob, onPause: () -> Unit, onResume: () -> Unit,
     onDelete: () -> Unit, onPlay: () -> Unit) {
-    Card(shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .38f))) {
+    Card(shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF171D26).copy(alpha = .82f)),
+        border = BorderStroke(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = .2f), Color.White.copy(alpha = .035f), Color.White.copy(alpha = .1f)))),
+        elevation = CardDefaults.cardElevation(defaultElevation = 9.dp)) {
         Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Surface(Modifier.width(54.dp).height(72.dp), shape = RoundedCornerShape(10.dp),
