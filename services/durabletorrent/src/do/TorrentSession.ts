@@ -619,11 +619,13 @@ export class TorrentSession extends DurableObject<Env> {
         let stored = false;
         for (let attempt = 0; attempt < 2 && !stored; attempt++) {
           try {
-            this.sql.exec(
-              "UPDATE piece SET payload=? WHERE idx=?",
-              exactArrayBuffer(data),
-              index,
-            );
+            await this.env.BLOBS.put(key, data, {
+              customMetadata: {
+                infoHash: task.id,
+                piece: String(index),
+                sha1: toHex(actual),
+              },
+            });
             stored = true;
           } catch (error) {
             if (attempt === 0) await sleep(200);
