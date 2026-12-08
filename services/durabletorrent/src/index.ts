@@ -16,7 +16,6 @@ import { normalizeTrackerUrls } from "./bittorrent/tracker-url";
 import { makePeerId } from "./lib/peer-id";
 
 import { parseByteRange } from "./lib/range";
-import { hexBitmapHasBit } from "./lib/bitmap";
 import { UI_HTML } from "./ui";
 
 export { TorrentSession } from "./do/TorrentSession";
