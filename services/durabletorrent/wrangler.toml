@@ -1,3 +1,8 @@
+# LEGACY R2 CONFIGURATION — DO NOT DEPLOY.
+# This Worker still binds R2 for its transfer/output path. R2 requires billing
+# activation in the owner's account. The no-card SQLite replacement is not yet
+# integrated into the Worker lifecycle. Phase 2 must replace this config before
+# any deployment is authorized.
 name = "vivid-durabletorrent"
 main = "src/index.ts"
 compatibility_date = "2026-12-06"
