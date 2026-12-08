@@ -74,9 +74,13 @@ jobs:
             echo "::error::Release tag must use android-vMAJOR.MINOR.PATCH."
             exit 1
           fi
-          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "::error::Android release $GITHUB_REF_NAME already exists."
-            exit 1
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft' >/dev/null 2>&1; then
+            existing_draft="$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft')"
+            if [ "$existing_draft" != "true" ]; then
+              echo "::error::Android release $GITHUB_REF_NAME is already published."
+              exit 1
+            fi
+            echo "Resuming the existing draft Android release $GITHUB_REF_NAME."
           fi
           gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$RUNNER_TEMP/vivid-releases.json"
           python3 - "$version" "$RUNNER_TEMP/vivid-releases.json" <<'PY'
@@ -245,15 +249,29 @@ jobs:
           REPOSITORY: ${{ github.repository }}
           VERSION_NAME: ${{ steps.assets.outputs.version_name }}
         run: |
-          gh api "repos/$GITHUB_REPOSITORY/releases" --method POST \
-            -f "tag_name=$TAG_NAME" \
-            -f "name=Vivid Cinema Android $VERSION_NAME" \
-            -f "body=Signed Vivid Cinema Android direct-distribution release. This Android-specific release feed does not change the Windows latest-release pointer." \
-            -f "draft=false" -f "prerelease=false" -f "make_latest=false" > "$RUNNER_TEMP/vivid-android-release.json"
+          if gh release view "$TAG_NAME" --repo "$REPOSITORY" --json isDraft --jq '.isDraft' >/dev/null 2>&1; then
+            release_id="$(gh api "repos/$REPOSITORY/releases/tags/$TAG_NAME" --jq '.id')"
+            is_draft="$(gh api "repos/$REPOSITORY/releases/$release_id" --jq '.draft')"
+            if [ "$is_draft" != "true" ]; then
+              echo "::error::Refusing to overwrite a published Android release."
+              exit 1
+            fi
+          else
+            gh api "repos/$REPOSITORY/releases" --method POST \
+              -f "tag_name=$TAG_NAME" \
+              -f "name=Vivid Cinema Android $VERSION_NAME" \
+              -f "body=Signed Vivid Cinema Android direct-distribution release. This Android-specific release feed does not change the Windows latest-release pointer." \
+              -f "draft=true" -f "prerelease=false" -f "make_latest=false" > "$RUNNER_TEMP/vivid-android-release.json"
+            release_id="$(jq -r '.id' "$RUNNER_TEMP/vivid-android-release.json")"
+          fi
+          test -n "$release_id"
           gh release upload "$TAG_NAME" \
             release-assets/Vivid-Cinema-Android.apk \
             release-assets/android-update.json \
-            "release-assets/Vivid-Cinema-Android-build-$VIVID_ANDROID_VERSION_CODE.json"
+            "release-assets/Vivid-Cinema-Android-build-$VIVID_ANDROID_VERSION_CODE.json" \
+            --clobber
           gh release view "$TAG_NAME" --repo "$REPOSITORY" --json assets --jq '.assets[].name' | grep -Fx "Vivid-Cinema-Android.apk"
           gh release view "$TAG_NAME" --repo "$REPOSITORY" --json assets --jq '.assets[].name' | grep -Fx "android-update.json"
           gh release view "$TAG_NAME" --repo "$REPOSITORY" --json assets --jq '.assets[].name' | grep -Fx "Vivid-Cinema-Android-build-$VIVID_ANDROID_VERSION_CODE.json"
+          gh api "repos/$REPOSITORY/releases/$release_id" --method PATCH -f "draft=false" -f "make_latest=false" >/dev/null
+          gh release view "$TAG_NAME" --repo "$REPOSITORY" --json isDraft --jq '.isDraft' | grep -Fx "false"
