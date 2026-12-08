@@ -8,6 +8,7 @@ import com.google.firebase.appcheck.AppCheckProviderFactory
 import com.google.firebase.appcheck.FirebaseAppCheck
 import com.vividcinema.app.data.catalog.NativeCatalogRepository
 import com.vividcinema.app.data.library.NativeLibraryRepository
+import com.vividcinema.app.data.download.DownloadAuthorizationRepository
 import com.vividcinema.app.data.premium.NativePremiumRepository
 import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
 import com.google.firebase.auth.FirebaseAuth
