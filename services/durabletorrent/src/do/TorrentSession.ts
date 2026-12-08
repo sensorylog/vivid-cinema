@@ -479,42 +479,10 @@ export class TorrentSession extends DurableObject<Env> {
 
   private async handleDelete(): Promise<Response> {
     if (this.busy) return json({ error: "session is busy" }, 409);
-    const task = getTask(this.sql);
-    if (!task) {
-      await this.ctx.storage.deleteAll();
-      ensureSchema(this.sql);
-      return json({ deleted: true });
-    }
-
-    const cleanupErrors: string[] = [];
     await this.ctx.storage.deleteAlarm().catch(() => undefined);
-
-    if (task.multipart_upload_id && task.output_key) {
-      await this.env.BLOBS.resumeMultipartUpload(task.output_key, task.multipart_upload_id)
-        .abort()
-        .catch((error: unknown) => cleanupErrors.push(`multipart abort: ${messageOf(error)}`));
-    }
-
-    try {
-      await this.deletePrefix(stagingPrefix(task.id));
-    } catch (error) {
-      cleanupErrors.push(`staging cleanup: ${messageOf(error)}`);
-    }
-
-    const objectKeys = [task.torrent_key, task.output_key, task.manifest_key].filter(
-      (key): key is string => Boolean(key),
-    );
-    if (objectKeys.length > 0) {
-      try {
-        await this.env.BLOBS.delete(objectKeys);
-      } catch (error) {
-        cleanupErrors.push(`object cleanup: ${messageOf(error)}`);
-      }
-    }
-
     await this.ctx.storage.deleteAll();
     ensureSchema(this.sql);
-    return json({ deleted: true, id: task.id, cleanupErrors });
+    return json({ deleted: true, storage: "sqlite" });
   }
 
   // ---------------------------------------------------------------------------
@@ -945,259 +913,41 @@ export class TorrentSession extends DurableObject<Env> {
   // ---------------------------------------------------------------------------
 
   private async runFinalize(task: TaskRow): Promise<void> {
-    const selection = safeJson<StoredSelection>(task.selection_json);
-    if (!selection) throw new Error("stored selection is corrupt");
-
-    const ranges = buildOutputRanges(selection.ranges);
-    const reader = new OutputReader(
-      this.env.BLOBS,
-      task.id,
-      task.piece_count,
-      task.piece_length,
-      task.total_length,
-      ranges,
+    const aggregate = queryOne<{ n: number } & Record<string, SqlRowValue>>(
+      this.sql,
+      "SELECT COUNT(*) AS n FROM piece WHERE state='verified' AND payload IS NOT NULL",
     );
-    if (reader.outputBytes !== task.output_bytes) {
-      throw new Error("stored output byte count does not match the selection ranges");
-    }
-    if (task.output_bytes <= 0) throw new Error("nothing to finalize");
-
-    const aggregate =
-      queryOne<{ n: number; total: number } & Record<string, SqlRowValue>>(
-        this.sql,
-        "SELECT COUNT(*) AS n, COALESCE(SUM(length), 0) AS total FROM piece WHERE state='verified'",
-      ) ?? null;
     if ((aggregate?.n ?? 0) < task.wanted_pieces) {
-      const now = Date.now();
       this.sql.exec(
         "UPDATE task SET status='downloading', last_error=?, updated_at=? WHERE id=?",
-        "finalize requested before all wanted pieces were verified",
-        now,
-        task.id,
-      );
-      await this.schedule(now + 100);
-      return;
-    }
-
-    const outputKey = task.output_key ?? outputObjectKey(task.id, `${task.name}.bin`);
-
-    let upload: R2MultipartUpload;
-    let isNew = false;
-    if (task.multipart_upload_id) {
-      upload = this.env.BLOBS.resumeMultipartUpload(outputKey, task.multipart_upload_id);
-    } else {
-      upload = await this.env.BLOBS.createMultipartUpload(outputKey, {
-        httpMetadata: { contentType: "application/octet-stream" },
-        customMetadata: { infoHash: task.id, name: task.name },
-      });
-      isNew = true;
-      this.sql.exec(
-        "UPDATE task SET output_key=?, multipart_upload_id=?, multipart_parts_json='[]', finalize_cursor=0, finalize_part=1, r2_put_ops=r2_put_ops+1, updated_at=? WHERE id=?",
-        outputKey,
-        upload.uploadId,
+        "completion requested before every selected piece was durably stored in SQLite",
         Date.now(),
         task.id,
       );
+      await this.schedule(Date.now() + 100);
+      return;
     }
-
-    const parts: R2UploadedPart[] = isNew ? [] : parseParts(task.multipart_parts_json);
-    let cursor = isNew ? 0 : task.finalize_cursor;
-    let partNumber = isNew ? 1 : task.finalize_part;
-    if (cursor < 0 || cursor > task.output_bytes || partNumber < 1) {
-      throw new Error("stored multipart cursor is invalid");
-    }
-
-    const partSize = this.r2PartSize;
-    if (partNumber > LIMITS.maxR2Parts) {
-      throw new Error(
-        `R2 part number ${partNumber} exceeds the ${LIMITS.maxR2Parts}-part limit; increase R2_PART_SIZE`,
-      );
-    }
-    const partBuffer = new Uint8Array(partSize);
-    let fill = 0;
-    let partsThisAlarm = 0;
-    const started = Date.now();
-
-    try {
-      while (cursor < task.output_bytes) {
-        if (this.stopRequested) {
-          await this.schedule(Date.now() + 1000);
-          return;
-        }
-        if (
-          Date.now() - started > LIMITS.maxFinalizeMs ||
-          partsThisAlarm >= LIMITS.maxFinalizePartsPerAlarm
-        ) {
-          // The partial part buffer is intentionally discarded. The next run
-          // resumes from the last durable part boundary.
-          await this.schedule(Date.now() + 200);
-          return;
-        }
-
-        const absolute = cursor + fill;
-        const need = Math.min(partSize - fill, task.output_bytes - absolute);
-        if (need <= 0) break;
-
-        const chunk = await reader.read(absolute, need);
-        this.sql.exec("UPDATE task SET r2_get_ops=r2_get_ops+1 WHERE id=?", task.id);
-        partBuffer.set(chunk, fill);
-        fill += chunk.length;
-
-        if (fill === partSize || cursor + fill === task.output_bytes) {
-          const uploaded = await upload.uploadPart(partNumber, partBuffer.slice(0, fill));
-          parts.push({ partNumber: uploaded.partNumber, etag: uploaded.etag });
-          cursor += fill;
-          partNumber++;
-          fill = 0;
-          partsThisAlarm++;
-
-          this.sql.exec(
-            "UPDATE task SET multipart_parts_json=?, finalize_cursor=?, finalize_part=?, r2_put_ops=r2_put_ops+1, updated_at=? WHERE id=?",
-            JSON.stringify(parts),
-            cursor,
-            partNumber,
-            Date.now(),
-            task.id,
-          );
-        }
-      }
-
-      const completed = await upload.complete(parts);
-      await this.writeManifest(task, ranges, outputKey);
-      const now = Date.now();
-      const retainHours = task.retain_hours || 24;
-      let effectiveHours = retainHours;
-      if (task.free_only === 1) {
-        const quota = await this.r2Quota(true);
-        effectiveHours = freeRetentionHours(quota.remainingGbMonth, task.output_bytes, retainHours);
-      }
-      const expiresAt = now + effectiveHours * 3_600_000;
-      this.sql.exec(
-        "UPDATE task SET status='completed', completed_at=?, expires_at=?, multipart_upload_id=NULL, multipart_parts_json=NULL, finalize_cursor=?, finalize_part=?, last_error=NULL, r2_put_ops=r2_put_ops+2, updated_at=? WHERE id=?",
-        now,
-        expiresAt,
-        task.output_bytes,
-        parts.length + 1,
-        now,
-        task.id,
-      );
-      console.log(
-        JSON.stringify({
-          event: "torrent_completed",
-          id: task.id,
-          outputKey,
-          size: completed.size,
-          parts: parts.length,
-        }),
-      );
-    } catch (error) {
-      if (error instanceof MissingStagedPieceError) {
-        await upload.abort().catch(() => undefined);
-        this.sql.exec(
-          "UPDATE piece SET state='missing', attempts=attempts+1, peer=NULL WHERE idx=?",
-          error.pieceIndex,
-        );
-        const now = Date.now();
-        this.sql.exec(
-          "UPDATE task SET status='downloading', multipart_upload_id=NULL, multipart_parts_json=NULL, finalize_cursor=0, finalize_part=1, last_error=?, updated_at=? WHERE id=?",
-          `staged piece ${error.pieceIndex} disappeared; re-downloading`,
-          now,
-          task.id,
-        );
-        await this.schedule(now + 100);
-        return;
-      }
-      if (isNoSuchUpload(error)) {
-        // The upload may have completed before a crash prevented the DB update.
-        // Recover from the final object if it exists and has the expected size.
-        const existing = await this.env.BLOBS.head(outputKey);
-        this.sql.exec("UPDATE task SET r2_get_ops=r2_get_ops+1 WHERE id=?", task.id);
-        if (existing && existing.size === task.output_bytes) {
-          await this.writeManifest(task, ranges, outputKey);
-          const now = Date.now();
-          this.sql.exec(
-            "UPDATE task SET status='completed', completed_at=?, multipart_upload_id=NULL, multipart_parts_json=NULL, finalize_cursor=?, finalize_part=?, last_error=NULL, r2_put_ops=r2_put_ops+1, updated_at=? WHERE id=?",
-            now,
-            task.output_bytes,
-            parts.length + 1,
-            now,
-            task.id,
-          );
-          return;
-        }
-
-        const now = Date.now();
-        this.sql.exec(
-          "UPDATE task SET multipart_upload_id=NULL, multipart_parts_json=NULL, finalize_cursor=0, finalize_part=1, updated_at=? WHERE id=?",
-          now,
-          task.id,
-        );
-        await this.schedule(now + 100);
-        return;
-      }
-      throw error;
-    }
+    const now = Date.now();
+    const retainHours = Math.max(1, Math.min(720, task.retain_hours || 24));
+    this.sql.exec(
+      "UPDATE task SET status='completed', output_key=?, manifest_key=NULL, completed_at=?, expires_at=?, multipart_upload_id=NULL, multipart_parts_json=NULL, finalize_cursor=output_bytes, last_error=NULL, staging_cleaned=1, updated_at=? WHERE id=?",
+      `sqlite:${task.id}`,
+      now,
+      now + retainHours * 3_600_000,
+      now,
+      task.id,
+    );
+    console.log(JSON.stringify({ event: "torrent_completed_sqlite", id: task.id, bytes: task.wanted_bytes }));
   }
 
   private async writeManifest(
-    task: TaskRow,
-    ranges: OutputRange[],
-    outputKey: string,
+    _task: TaskRow,
+    _ranges: OutputRange[],
+    _outputKey: string,
   ): Promise<void> {
-    if (!task.manifest_key) throw new Error("manifest key is missing");
-    const files = safeJsonArray<TorrentFile>(task.files_json);
-
-    const manifestFiles = [];
-    for (const file of files) {
-      const segments = [];
-      for (const range of ranges) {
-        const start = Math.max(file.offset, range.start);
-        const end = Math.min(file.offset + file.length, range.start + range.length);
-        if (end > start) {
-          segments.push({
-            outputOffset: range.outputStart + (start - range.start),
-            torrentOffset: start,
-            length: end - start,
-          });
-        }
-      }
-      if (segments.length > 0) {
-        manifestFiles.push({
-          index: file.index,
-          path: file.path,
-          torrentOffset: file.offset,
-          length: file.length,
-          padding: file.padding,
-          segments,
-        });
-      }
-    }
-
-    const manifest = {
-      infoHash: task.id,
-      name: task.name,
-      outputKey,
-      outputBytes: task.output_bytes,
-      pieceLength: task.piece_length,
-      pieceCount: task.piece_count,
-      completedAt: new Date().toISOString(),
-      ranges: ranges.map((range) => ({
-        torrentOffset: range.start,
-        length: range.length,
-        outputOffset: range.outputStart,
-      })),
-      files: manifestFiles,
-    };
-
-    await this.env.BLOBS.put(task.manifest_key, JSON.stringify(manifest, null, 2), {
-      httpMetadata: { contentType: "application/json; charset=utf-8" },
-      customMetadata: { infoHash: task.id },
-    });
+    // SQLite-backed downloads are served directly from verified piece rows.
+    // No duplicate assembled output or manifest object is created.
   }
-
-  // ---------------------------------------------------------------------------
-  // Storage helpers
-  // ---------------------------------------------------------------------------
 
   private insertPieces(meta: TorrentMeta, wanted: BitField): void {
     const indices: number[] = [];
@@ -1273,66 +1023,36 @@ export class TorrentSession extends DurableObject<Env> {
     );
   }
 
-  private async deletePrefix(prefix: string): Promise<void> {
-    let cursor: string | undefined;
-    do {
-      const listed = await this.env.BLOBS.list({ prefix, cursor, limit: 1000 });
-      if (listed.objects.length > 0) {
-        await this.env.BLOBS.delete(listed.objects.map((object) => object.key));
-      }
-      cursor = listed.truncated ? listed.cursor : undefined;
-    } while (cursor);
+  private async deletePrefix(_prefix: string): Promise<void> {
+    // Verified pieces are stored in the Durable Object SQLite database.
   }
 
   private async r2UsageBytes(): Promise<number> {
-    return (await this.r2Quota(false)).bytes;
+    const row = queryOne<{ bytes: number } & Record<string, SqlRowValue>>(
+      this.sql,
+      "SELECT COALESCE(SUM(length), 0) AS bytes FROM piece WHERE payload IS NOT NULL",
+    );
+    return Number(row?.bytes ?? 0);
   }
 
-  private async r2Quota(excludeStaging: boolean): Promise<{
+  private async r2Quota(_excludeStaging: boolean): Promise<{
     bytes: number;
     accruedGbMonth: number;
     remainingGbMonth: number;
   }> {
-    const now = Date.now();
-    let bytes = 0;
-    let accruedGbMonth = 0;
-    const prefixes = excludeStaging
-      ? ["torrents/", "downloads/"]
-      : ["torrents/", "downloads/", "staging/"];
-    for (const prefix of prefixes) {
-      let cursor: string | undefined;
-      do {
-        const listed = await this.env.BLOBS.list({ prefix, cursor, limit: 1000 });
-        for (const object of listed.objects) {
-          bytes += object.size;
-          const ageHours = Math.max(0, now - object.uploaded.getTime()) / 3_600_000;
-          const ageDays = Math.min(30, Math.max(1, Math.ceil(ageHours / 24)));
-          accruedGbMonth += (object.size / 1e9) * (ageDays / 30);
-        }
-        cursor = listed.truncated ? listed.cursor : undefined;
-      } while (cursor);
-    }
-    return {
-      bytes,
-      accruedGbMonth,
-      remainingGbMonth: Math.max(0, 10 - accruedGbMonth),
-    };
+    const bytes = await this.r2UsageBytes();
+    return { bytes, accruedGbMonth: 0, remainingGbMonth: 0 };
   }
 
   private async cleanupStaging(task: TaskRow): Promise<void> {
-    await this.deletePrefix(stagingPrefix(task.id));
-    this.sql.exec(
-      "UPDATE task SET staging_cleaned=1, updated_at=? WHERE id=?",
-      Date.now(),
-      task.id,
-    );
+    this.sql.exec("UPDATE task SET staging_cleaned=1, updated_at=? WHERE id=?", Date.now(), task.id);
   }
 
   private async expireOutput(task: TaskRow): Promise<void> {
-    const keys = [task.output_key, task.manifest_key].filter((key): key is string => Boolean(key));
-    if (keys.length > 0) await this.env.BLOBS.delete(keys);
+    this.sql.exec("UPDATE piece SET payload=NULL, state='missing', verified_at=NULL, peer=NULL WHERE payload IS NOT NULL");
     this.sql.exec(
-      "UPDATE task SET output_key=NULL, manifest_key=NULL, updated_at=? WHERE id=?",
+      "UPDATE task SET output_key=NULL, manifest_key=NULL, verified_bytes=0, verified_pieces=0, verified_bitmap=?, updated_at=? WHERE id=?",
+      exactArrayBuffer(new Uint8Array(Math.ceil(task.piece_count / 8))),
       Date.now(),
       task.id,
     );
