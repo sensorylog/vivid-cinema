@@ -46,7 +46,7 @@ jobs:
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/vivid-release.jks"
           keytool -list -keystore "$RUNNER_TEMP/vivid-release.jks" -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
           printf '%s' "$FIREBASE_CONFIG_JSON" > android-native/app/google-services.json
-          FIREBASE_APP_ID="$(python3 -c 'import json; d=json.load(open("android-native/app/google-services.json")); print(d["client"][0]["client_info"]["mobilesdk_app_id"])')"
+          FIREBASE_APP_ID="$(python3 -c 'import json; d=json.load(open("android-native/app/google-services.json")); c=next((x for x in d.get("client",[]) if x.get("client_info",{}).get("android_client_info",{}).get("package_name")=="com.vividcinema.app"),None); print(c["client_info"]["mobilesdk_app_id"] if c else "")')"
           test -n "$FIREBASE_APP_ID" || { echo "::error::Firebase Android app ID is missing."; exit 1; }
           echo "VIVID_FIREBASE_RELEASE_APP_ID=$FIREBASE_APP_ID" >> "$GITHUB_ENV"
           echo "Signing identity and Firebase configuration validated."
@@ -214,6 +214,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG_NAME: ${{ github.ref_name }}
+          REPOSITORY: ${{ github.repository }}
           VERSION_NAME: ${{ steps.assets.outputs.version_name }}
         run: |
           gh api "repos/$GITHUB_REPOSITORY/releases" --method POST \
