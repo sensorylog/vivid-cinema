@@ -554,7 +554,7 @@ function apiDescription(env: Env): Record<string, unknown> {
   return {
     name: "durabletorrent",
     description:
-      "Outbound-only BitTorrent downloader using Durable Objects and SQLite-backed verified pieces."
+      "Outbound-only BitTorrent downloader using Durable Objects and SQLite-backed verified pieces.",
     auth: {
       reads: "public",
       mutations: env.API_TOKEN ? "admin-token" : "open",
