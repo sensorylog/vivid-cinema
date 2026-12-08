@@ -21,12 +21,21 @@ A passing emulator test is not proof of a real peer-to-peer transfer on a physic
 
 ### Phase 2 — integration and production readiness
 
-- Reconcile the native app with the latest `main` website assets and preserve all current Vivid features.
-- Complete movie and TV episode download selection, Downloads progress, completed-file handling and Offline playback.
-- Finish the premium Android experience and remove obsolete/conflicting download paths without removing working features.
-- Reconcile the native authorization client with the Cloudflare API actually deployed by Vivid.
-- Unify package identity, signing, version codes and update channels so the native APK safely replaces the old Android build.
-- Produce and verify the final signed APK.
+Implemented in the universal branch:
+
+- The Gradle Android build generates the website bundle from the same checked-out Vivid repository revision and packages those current static assets into the APK.
+- The current title-page Download action passes title ID, media type, title and anime identity to the native release picker; browser and desktop download behavior remains unchanged.
+- Native Downloads displays torrent/direct/adaptive transfer snapshots, progress, file selection, pause/retry/remove/export actions, and opens completed media in the in-app Media3 Offline player.
+- Downloads has an explicit return path and layered glass-style surfaces; offline playback retains position, speed and subtitle preferences.
+- Android updates are discovered from published `android-vMAJOR.MINOR.PATCH` releases, independently of the Windows latest-release pointer. The updater validates package identity, release tag, version code and APK SHA-256, and caches checks to avoid repeated API calls.
+- The release workflow derives metadata from the built APK, advances versionCode beyond the last published Android APK, and compares the new signing certificate with the existing installed-app certificate before publishing.
+
+Still required before Phase 2 can be called complete:
+
+- Finish the audit of dormant grant-based direct/adaptive download paths; the current native torrent flow is device-local and does not require a separate server.
+- Confirm the configured release keystore secret matches the established Android signing certificate. The workflow deliberately fails rather than publish an APK that cannot update an existing installation.
+- Complete the final API 28/API 36 and 16 KB packaging checks, then obtain a real ARM64 phone test of title selection, torrent progress, process recovery and Offline playback.
+- Produce and verify the final signed APK and its Android-only update manifest.
 
 Do not merge this PR until both phases and the required device checks are complete.
 
