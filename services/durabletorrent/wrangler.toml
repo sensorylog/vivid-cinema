@@ -1,8 +1,4 @@
-# LEGACY R2 CONFIGURATION — DO NOT DEPLOY.
-# This Worker still binds R2 for its transfer/output path. R2 requires billing
-# activation in the owner's account. The no-card SQLite replacement is not yet
-# integrated into the Worker lifecycle. Phase 2 must replace this config before
-# any deployment is authorized.
+# Cloudflare Workers Free-compatible configuration. No R2 binding or bucket.
 name = "vivid-durabletorrent"
 main = "src/index.ts"
 compatibility_date = "2026-12-06"
@@ -11,17 +7,20 @@ workers_dev = true
 
 [vars]
 MAX_PEERS = "4"
-R2_PART_SIZE = "8388608"
 MAX_WAVE_BYTES = "4194304"
 
 [[durable_objects.bindings]]
 name = "TORRENT_SESSION"
 class_name = "TorrentSession"
 
+[[durable_objects.bindings]]
+name = "STORAGE_QUOTA"
+class_name = "StorageQuota"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["TorrentSession"]
 
-[[r2_buckets]]
-binding = "BLOBS"
-bucket_name = "vivid-durabletorrent-blobs"
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["StorageQuota"]
