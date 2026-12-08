@@ -36,7 +36,6 @@ import { normalizeTrackerUrls } from "../bittorrent/tracker-url";
 import { estimateTaskCost } from "../lib/pricing";
 import { mimeForPath } from "../lib/mime";
 import { makePeerId } from "../lib/peer-id";
-import type { OutputRange } from "../storage/output";
 import {
   ensureSchema,
   getTask,
@@ -52,6 +51,8 @@ import {
 
 const MIN_WAVE_BYTES = 8 * 1024 * 1024;
 const MAX_WAVE_BYTES = 256 * 1024 * 1024;
+
+interface OutputRange extends SelectionRange { outputStart: number; }
 
 interface InitRequest {
   id: string;
