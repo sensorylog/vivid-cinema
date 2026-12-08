@@ -118,11 +118,11 @@ class NativeDownloadRepository(
     }
 
     suspend fun authorizeOffline(contentId: String, profileId: String, releaseId: String): OfflineDownloadGrant =
-        (authorization ?: error("Secure offline downloads are unavailable until Vivid sign-in is configured."))
+        (authorization ?: error("This older direct-download path is disabled in this build. Start a native torrent download from the title page."))
             .authorize(contentId, profileId, releaseId)
 
     suspend fun enqueueAuthorizedTorrent(grant: OfflineDownloadGrant, displayTitle: String? = null): String {
-        val current = (authorization ?: error("Secure offline downloads are unavailable.")).revalidate(grant)
+        val current = (authorization ?: error("This older grant-based download path is disabled in this build. Start a native torrent download from the title page.")).revalidate(grant)
         require(current.sourceType == "magnet") { "This provider source is not a torrent release." }
         val id = withContext(Dispatchers.IO) {
             armNativeTransferCrashGuard()
@@ -151,7 +151,7 @@ class NativeDownloadRepository(
     }
 
     suspend fun enqueueAuthorizedFile(grant: OfflineDownloadGrant, displayTitle: String? = null): String {
-        val current = (authorization ?: error("Secure offline downloads are unavailable.")).revalidate(grant)
+        val current = (authorization ?: error("This older grant-based download path is disabled in this build. Start a native torrent download from the title page.")).revalidate(grant)
         require(current.sourceType == "https") { "This provider source is not a direct file." }
         require(current.fileName.isNotBlank()) { "The provider did not supply a download filename." }
         return enqueue(AuthorizedDownloadSource(
@@ -181,7 +181,7 @@ class NativeDownloadRepository(
     suspend fun resumeAdaptive(id: String, profileId: String) {
         val job = adaptiveJobs().firstOrNull { it.id == id && it.profileId == profileId }
             ?: throw IllegalArgumentException("This adaptive download is no longer available.")
-        val renewed = (authorization ?: error("Secure offline downloads are unavailable."))
+        val renewed = (authorization ?: error("This older grant-based download path is disabled in this build. Start a native torrent download from the title page."))
             .authorize(job.contentId, job.profileId, job.releaseId)
         require(renewed.isValidNow()) { "The provider did not return a current offline permission." }
         val renewedHosts = renewed.allowedHosts.map { it.lowercase() }.toSet()
@@ -201,7 +201,7 @@ class NativeDownloadRepository(
     }
 
     suspend fun enqueueAuthorizedAdaptive(grant: OfflineDownloadGrant, displayTitle: String? = null): String {
-        val current = (authorization ?: error("Secure offline downloads are unavailable.")).revalidate(grant)
+        val current = (authorization ?: error("This older grant-based download path is disabled in this build. Start a native torrent download from the title page.")).revalidate(grant)
         require(current.sourceType == "hls" || current.sourceType == "dash") {
             "This provider source is not an adaptive stream."
         }
@@ -290,7 +290,7 @@ class NativeDownloadRepository(
             }
             return
         }
-        val renewed = (authorization ?: error("Secure offline downloads are unavailable."))
+        val renewed = (authorization ?: error("This older grant-based download path is disabled in this build. Start a native torrent download from the title page."))
             .authorize(transfer.contentId, transfer.profileId, transfer.releaseId)
         require(renewed.isValidNow() && renewed.profileId == profileId &&
             renewed.contentId == transfer.contentId && renewed.releaseId == transfer.releaseId &&
@@ -446,7 +446,7 @@ class NativeDownloadRepository(
         val job = db.find(id) ?: return
         if (job.profileId != profileId || job.status == "completed") return
         val savedSource = source(id) ?: throw IllegalStateException("The saved download source is unavailable.")
-        val renewed = (authorization ?: error("Secure offline downloads are unavailable."))
+        val renewed = (authorization ?: error("This older grant-based download path is disabled in this build. Start a native torrent download from the title page."))
             .authorize(savedSource.contentId, savedSource.profileId, savedSource.releaseId)
         require(renewed.isValidNow()) { "The provider did not return a current offline permission." }
         val renewedHost = runCatching { URL(renewed.sourceUrl).host.lowercase() }.getOrNull()
