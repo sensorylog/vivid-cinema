@@ -1,36 +1,85 @@
 # Vivid DurableTorrent transfer service
 
-This is an isolated Cloudflare Worker transfer engine vendored from [DurableTorrent](https://github.com/yukarikaname/durabletorrent) under its MIT license. It uses Cloudflare Workers, Durable Objects (SQLite), outbound TCP sockets and R2 to retrieve and verify selected torrent files. The existing Vivid Pages app remains the user interface.
+This directory contains a Cloudflare Worker + SQLite Durable Object BitTorrent proof of concept for the Vivid Cinema **website**. It is not used by the Android app.
 
-## Important boundaries
+## Current status — do not deploy this legacy Worker yet
 
-- This is a proof-of-concept transfer engine, not a production-proven replacement for the existing Node bridge.
-- It discovers peers through HTTP(S) trackers only. It does not implement DHT, UDP trackers, uTP, PEX, IPv6 compact peers, MSE/PE encryption or web seeds. Magnets without a reachable HTTP(S) tracker will fail.
-- The upstream project reports a successful SHA-256-verified 8.4 MB Debian test-swarm transfer. That does not establish reliable large-file or anime-swarm performance.
-- Free Workers have a 10 ms CPU limit per invocation. Cloudflare Workers Paid is recommended for realistic transfers. R2 currently includes 10 GB-month storage, 1 million Class A operations and 10 million Class B operations per month; usage beyond included allowances may incur charges, although R2 egress is free. Configure a Workers spending limit before enabling public traffic so new invocations can be rejected after the chosen budget is reached.
-- The engine stores the completed file in R2 until its retention expiry. Configure conservative retention and monitor account usage.
-- Only download material you have permission to access. This service does not seed or upload pieces.
+The transfer engine currently uses Cloudflare R2 for torrent metadata, verified-piece staging, final output assembly, and range delivery. R2 onboarding requires a billing/subscription checkout in the Cloudflare account. That conflicts with Vivid's confirmed no-card requirement.
 
-## Provisioning
+**The R2-backed Worker is not the approved production download path.** Its deployment workflow has been removed from this branch so it cannot accidentally provision an R2 bucket. Do not run `wrangler deploy`, configure Pages secrets for this Worker, or enable the old R2 route.
 
-1. Create an R2 bucket named `vivid-durabletorrent-blobs` in the Cloudflare account used for the Worker.
-2. From this directory, install dependencies and run `npm run typecheck`.
-3. Set a strong API secret: `npx wrangler secret put API_TOKEN`.
-4. Deploy only after reviewing Cloudflare plan limits and R2 costs: `npm run deploy`.
-5. Set the Worker URL and the same API token as server-side secrets in the Vivid Cinema Pages project:
-   - `VIVID_DURABLE_TORRENT_URL` (Worker origin, HTTPS only)
-   - `VIVID_DURABLE_TORRENT_TOKEN` (same secret as `API_TOKEN`)
+Phase 1 adds and tests an isolated SQLite piece-store adapter and documents the Cloudflare Free architecture. The adapter is not yet connected to the live transfer lifecycle. Passing its unit tests does not mean that downloads now work through SQLite.
 
-Do not expose the token in browser JavaScript. The Pages Function is the authenticated server-to-server adapter.
+## Phase 1 scope
 
-## Deployment from GitHub (no local computer required)
+- Website only; no Android changes.
+- Visitors can inspect and start downloads without a Vivid account. Sign-in remains optional.
+- No daily movie/episode limits yet; those are a later product decision.
+- No paid VPS, paid API, R2, Workers Paid, card entry, or surprise billing.
+- No automatic deployment. A production deployment must be explicitly approved after the no-R2 integration is complete and tested.
 
-After this PR is merged, add these repository Actions secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and `VIVID_DURABLE_TORRENT_API_TOKEN`. Then open GitHub Actions, choose **Deploy Vivid DurableTorrent Worker**, and explicitly confirm the deployment. This workflow creates the R2 bucket if it is missing, installs and typechecks the Worker, stores `API_TOKEN` as a Cloudflare secret, and deploys the Worker. It runs only when manually dispatched; it does not deploy on push or merge. Afterward, set `VIVID_DURABLE_TORRENT_URL` and `VIVID_DURABLE_TORRENT_TOKEN` as server-side secrets in the Vivid Pages project.
+## Existing BitTorrent implementation
 
-## API
+The existing service already contains a server-side BitTorrent subset:
 
-The worker exposes `POST /api/magnets/inspect`, `POST /api/magnets`, `GET /api/torrents/:infoHash`, `GET /api/torrents/:infoHash/download`, and the remaining status/cleanup endpoints documented in [docs/API.md](docs/API.md). All mutating API calls require `API_TOKEN`; health checks are public.
+- HTTP/HTTPS tracker announces and IPv4 peer discovery.
+- Outbound TCP peer connections using Cloudflare's `cloudflare:sockets` API.
+- BEP 9 metadata exchange.
+- Piece requests, SHA-1 verification, retries, and Durable Object alarms.
+- SQLite task state and resumable transfer scheduling.
 
-## Upstream license and limitations
+It does not implement DHT, UDP trackers, uTP, PEX, MSE/PE, IPv6 compact peers, web seeds, or seeding/upload. A magnet must provide a reachable HTTP(S) tracker (or one must be supplied separately). This is not a complete native-client replacement, and not every magnet will work.
 
-See [LICENSE](LICENSE), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and [docs/LIMITATIONS.md](docs/LIMITATIONS.md). The upstream source is included with minimal deployment hardening; preserve its MIT copyright notice.
+## SQLite replacement direction
+
+The Phase 1 `SqlitePieceStore` prototype stores individual verified-piece payloads in SQLite BLOB rows, enforces a configurable byte budget, and supports defensive reads, replacement, deletion, and byte accounting.
+
+The next phase must integrate this adapter into the torrent lifecycle and remove every R2 dependency from the actual Worker path, including:
+
+- .torrent metadata persistence;
+- verified-piece staging;
+- final output assembly and delivery;
+- HTTP Range and streaming reads;
+- manifests, cleanup, expiry, and delete-all operations;
+- UI/API status and storage accounting;
+- deployment configuration and workflow.
+
+A single Durable Object's SQLite database is private to that object. Per-session byte limits alone do **not** enforce the account-wide 5 GB Free allowance. The integrated design therefore needs a serialized global reservation coordinator, conservative headroom, expiry/cleanup, and explicit failure handling for quota exhaustion.
+
+## Cloudflare Free constraints to design against
+
+These are account-level platform limits, not a promise of unlimited free downloads:
+
+- Workers Free: 100,000 requests/day and 10 ms CPU per ordinary Worker HTTP invocation.
+- SQLite Durable Objects Free: 100,000 requests/day, 13,000 GB-seconds/day, 5 GB total SQLite stored data per account, and 100,000 SQL rows written/day.
+- Durable Object request CPU: 30 seconds by default.
+- SQLite SQL BLOB/table-row maximum: 8 MB.
+- Simultaneous outgoing connection attempts: six per Worker invocation.
+
+The storage coordinator must reserve well below the account maximum (initial design target: 4,000,000,000 bytes total, including coordinator and other Vivid Durable Object storage). Actual account usage must be checked before enabling the service. Free-tier operations can fail when daily limits are exhausted; there is no hidden fallback to paid usage on the Free plan.
+
+Official references:
+- [Workers limits](https://developers.cloudflare.com/workers/platform/limits/)
+- [Durable Objects pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/)
+- [Durable Objects limits](https://developers.cloudflare.com/durable-objects/platform/limits/)
+- [SQLite-backed Durable Object Storage](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/)
+- [TCP sockets](https://developers.cloudflare.com/workers/runtime-apis/tcp-sockets/)
+- [R2 onboarding](https://developers.cloudflare.com/r2/get-started/)
+
+## Local checks
+
+From this directory:
+
+```bash
+npm install
+npm run typecheck
+npm run test:sqlite-store
+```
+
+These checks validate TypeScript and the isolated SQLite adapter tests. They do not prove a live Cloudflare deployment or a complete torrent transfer.
+
+## Production readiness gate
+
+Do not call the website download system production-ready until the R2-free integration has passed a real Cloudflare Free test deployment and a complete authorized test torrent, including anonymous Pages requests, pause/resume, restart recovery, Range delivery, quota exhaustion, cleanup, and unsupported-tracker error handling.
+
+Only download material you have permission to access. This service does not seed or upload pieces.
