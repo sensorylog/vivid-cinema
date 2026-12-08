@@ -38,7 +38,7 @@ class NativeTorrentEngineTest {
         NativeTransferCrashGuard.arm(context)
         try {
             assertFalse("A renderer/activity restart in the same app process must not trip the process-death guard",
-                NativeTransferCrashGuard.shouldSkipAutomaticRestore(context) {} {})
+                NativeTransferCrashGuard.shouldSkipAutomaticRestore(context) {})
             NativeTransferCrashGuard.clear(context)
             prefs.edit()
                 .putBoolean("native_transfer_start_guard", true)
