@@ -55,21 +55,11 @@ interface MagnetRequest {
   retainHours?: number;
 }
 
-interface ListedObject {
-  key: string;
-  size: number;
-  uploaded: string;
-  etag: string;
-  contentType: string | null;
-}
-
 const CORS_HEADERS: Record<string, string> = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "GET,POST,DELETE,OPTIONS",
   "access-control-allow-headers": "authorization,content-type",
 };
-
-const ALLOWED_PREFIXES = ["downloads/", "staging/", "torrents/"] as const;
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -123,24 +113,6 @@ export default {
 
       if (request.method === "POST" && url.pathname === "/api/magnets") {
         return await createMagnet(request, env);
-      }
-
-      if (request.method === "GET" && url.pathname === "/api/files") {
-        return await listFiles(request, env, url);
-      }
-
-      if (url.pathname === "/api/files/object") {
-        if (request.method === "GET") return await serveR2Object(env, url);
-        if (request.method === "DELETE") return await deleteR2Object(env, url);
-        return json({ error: "method not allowed" }, 405);
-      }
-
-      if (request.method === "GET" && url.pathname === "/api/cost") {
-        return await r2Cost(env);
-      }
-
-      if (request.method === "DELETE" && url.pathname === "/api/all") {
-        return await deleteAll(env);
       }
 
       const route = parseTorrentRoute(url.pathname);
@@ -498,223 +470,6 @@ async function readStatus(
 }
 
 // -----------------------------------------------------------------------------
-// R2 file manager
-// -----------------------------------------------------------------------------
-
-async function listFiles(request: Request, env: Env, url: URL): Promise<Response> {
-  const prefix = url.searchParams.get("prefix") ?? "";
-  if (!prefixAllowed(prefix)) return json({ error: "prefix is not allowed" }, 400);
-
-  const all = url.searchParams.get("all") === "1";
-  const cursor = url.searchParams.get("cursor") ?? undefined;
-  const limit = all
-    ? 1000
-    : Math.min(
-        1000,
-        Math.max(1, Number.parseInt(url.searchParams.get("limit") ?? "100", 10) || 100),
-      );
-
-  const result = await collectObjects(env, prefix, cursor, limit, all);
-  return json({
-    prefix,
-    objects: result.objects,
-    cursor: result.cursor,
-    truncated: result.truncated,
-    listingCapped: result.listingCapped,
-    pageBytes: result.pageBytes,
-    totalBytes: all ? result.totalBytes : undefined,
-    objectCount: all ? result.objects.length : undefined,
-    estimatedStorage: all ? estimateR2Storage(result.totalBytes) : undefined,
-    quota: all ? computeR2Quota(result.objects) : undefined,
-  });
-}
-
-function computeR2Quota(objects: ListedObject[]): {
-  allowanceGbMonth: number;
-  accruedGbMonth: number;
-  remainingGbMonth: number;
-  daysAtCurrentSize: number | null;
-  bytes: number;
-} {
-  const now = Date.now();
-  let bytes = 0;
-  let accruedGbMonth = 0;
-  for (const object of objects) {
-    bytes += object.size;
-    const uploaded = Date.parse(object.uploaded);
-    const ageHours = Number.isFinite(uploaded) ? Math.max(0, now - uploaded) / 3_600_000 : 0;
-    // R2 storage is billed as the average of the daily peak. Any part of a
-    // calendar day is treated as a full day in this conservative estimate.
-    const ageDays = Math.min(30, Math.max(1, Math.ceil(ageHours / 24)));
-    accruedGbMonth += (object.size / 1e9) * (ageDays / 30);
-  }
-  const remainingGbMonth = Math.max(0, 10 - accruedGbMonth);
-  return {
-    allowanceGbMonth: 10,
-    accruedGbMonth,
-    remainingGbMonth,
-    daysAtCurrentSize: bytes > 0 ? (remainingGbMonth * 30) / (bytes / 1e9) : null,
-    bytes,
-  };
-}
-
-async function r2Cost(env: Env): Promise<Response> {
-  const result = await collectObjects(env, "", undefined, 1000, true);
-  return json({
-    objectCount: result.objects.length,
-    bytes: result.totalBytes,
-    listingCapped: result.listingCapped,
-    estimatedStorage: estimateR2Storage(result.totalBytes),
-    quota: computeR2Quota(result.objects),
-    pricingAsOf: PRICING_AS_OF,
-    note:
-      "R2 storage only. Per-task Workers/DO/SQLite estimates are returned in each task status. " +
-      "The 10 GB R2 free allowance is account-wide and is not applied per object.",
-  });
-}
-
-/**
- * Destructive maintenance endpoint: remove every DurableTorrent task and every
- * R2 object under the three known prefixes.
- *
- * Task IDs are discovered from the union of torrent/download/staging keys, so
- * objects left behind by a failed task are removed too. A task whose torrent
- * object was manually deleted cannot be discovered without a global index.
- */
-async function deleteAll(env: Env): Promise<Response> {
-  const prefixes = ["torrents/", "downloads/", "staging/"] as const;
-  const keys: string[] = [];
-  const ids = new Set<string>();
-
-  for (const prefix of prefixes) {
-    let cursor: string | undefined;
-    do {
-      const listed = await env.BLOBS.list({ prefix, cursor, limit: 1000 });
-      for (const object of listed.objects) {
-        keys.push(object.key);
-        const match = /^(?:torrents|downloads|staging)\/([0-9a-f]{40})(?:\/|\.torrent$)/.exec(
-          object.key,
-        );
-        if (match) ids.add(match[1]);
-      }
-      cursor = listed.truncated ? listed.cursor : undefined;
-    } while (cursor);
-  }
-
-  const errors: string[] = [];
-  let tasksDeleted = 0;
-  for (const id of ids) {
-    try {
-      await env.TORRENT_SESSION.getByName(id).fetch("https://do.internal/", { method: "DELETE" });
-      tasksDeleted++;
-    } catch (error) {
-      errors.push(`${id}: ${error instanceof Error ? error.message : String(error)}`);
-    }
-  }
-
-  for (let offset = 0; offset < keys.length; offset += 1000) {
-    try {
-      await env.BLOBS.delete(keys.slice(offset, offset + 1000));
-    } catch (error) {
-      errors.push(`R2 delete: ${error instanceof Error ? error.message : String(error)}`);
-      break;
-    }
-  }
-
-  return json({
-    deleted: true,
-    tasksDeleted,
-    objectsDeleted: keys.length,
-    errors: errors.slice(0, 20),
-  });
-}
-
-async function collectObjects(
-  env: Env,
-  prefix: string,
-  startCursor: string | undefined,
-  limit: number,
-  all: boolean,
-): Promise<{
-  objects: ListedObject[];
-  cursor: string | null;
-  truncated: boolean;
-  listingCapped: boolean;
-  pageBytes: number;
-  totalBytes: number;
-}> {
-  const objects: ListedObject[] = [];
-  let cursor = startCursor;
-  let truncated = false;
-  let pages = 0;
-  let totalBytes = 0;
-  let listingCapped = false;
-
-  while (true) {
-    const listed = await env.BLOBS.list({
-      prefix,
-      cursor,
-      limit: all ? 1000 : limit,
-      include: ["httpMetadata"],
-    });
-
-    for (const object of listed.objects) {
-      objects.push({
-        key: object.key,
-        size: object.size,
-        uploaded: object.uploaded.toISOString(),
-        etag: object.etag,
-        contentType: object.httpMetadata?.contentType ?? null,
-      });
-      totalBytes += object.size;
-    }
-
-    truncated = listed.truncated;
-    cursor = listed.truncated ? listed.cursor : undefined;
-    pages++;
-
-    if (!all) break;
-    if (!truncated || pages >= 10 || objects.length >= 10_000) {
-      listingCapped = truncated;
-      break;
-    }
-  }
-
-  return {
-    objects,
-    cursor: cursor ?? null,
-    truncated,
-    listingCapped,
-    pageBytes: totalBytes,
-    totalBytes,
-  };
-}
-
-async function serveR2Object(env: Env, url: URL): Promise<Response> {
-  const key = url.searchParams.get("key");
-  if (!key || !keyAllowed(key)) return json({ error: "key is not allowed" }, 400);
-
-  const object = await env.BLOBS.get(key);
-  if (!object) return json({ error: "object not found" }, 404);
-
-  const headers = new Headers();
-  object.writeHttpMetadata(headers);
-  if (!headers.has("content-type")) headers.set("content-type", "application/octet-stream");
-  headers.set("etag", object.httpEtag);
-  headers.set("content-length", String(object.size));
-  headers.set("content-disposition", contentDisposition(key.split("/").pop() ?? "object"));
-  return new Response(object.body, { headers });
-}
-
-async function deleteR2Object(env: Env, url: URL): Promise<Response> {
-  const key = url.searchParams.get("key");
-  if (!key || !keyAllowed(key)) return json({ error: "key is not allowed" }, 400);
-
-  await env.BLOBS.delete(key);
-  return json({ deleted: true, key });
-}
-
-// -----------------------------------------------------------------------------
 // Routing / helpers
 // -----------------------------------------------------------------------------
 
@@ -800,7 +555,7 @@ function apiDescription(env: Env): Record<string, unknown> {
   return {
     name: "durabletorrent",
     description:
-      "Minimal outbound-only BitTorrent downloader on Workers + Durable Objects (SQLite) + R2.",
+      "Outbound-only BitTorrent downloader using Durable Objects and SQLite-backed verified pieces."
     auth: {
       reads: "public",
       mutations: env.API_TOKEN ? "admin-token" : "open",
@@ -821,15 +576,10 @@ function apiDescription(env: Env): Record<string, unknown> {
       "POST /api/torrents/:infoHash/trackers": "JSON body { urls: [...] } — add HTTP(S) trackers",
       "POST /api/torrents/:infoHash/cleanup": "delete staging objects for a completed transfer",
       "POST /api/torrents/:infoHash/expire": "delete the output and manifest immediately",
-      "GET /api/torrents/:infoHash/download": "stream the completed R2 object",
+      "GET /api/torrents/:infoHash/download": "stream the completed SQLite-backed download",
       "GET /api/torrents/:infoHash/stream": "range-stream a single complete video/audio file",
       "GET /api/torrents/:infoHash/manifest": "download the JSON manifest",
-      "DELETE /api/torrents/:infoHash": "delete the session and its R2 objects",
-      "DELETE /api/all": "delete every task and every R2 object (destructive)",
-      "GET /api/files?prefix=&cursor=&limit=&all=1": "list R2 objects",
-      "GET /api/files/object?key=": "stream one R2 object",
-      "DELETE /api/files/object?key=": "delete one R2 object",
-      "GET /api/cost": "R2 storage size and estimated monthly list price",
+      "DELETE /api/torrents/:infoHash": "delete the session and its SQLite piece data",
     },
     limits: {
       maxTorrentBytes: LIMITS.maxTorrentBytes,
