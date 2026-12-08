@@ -36,14 +36,7 @@ import { normalizeTrackerUrls } from "../bittorrent/tracker-url";
 import { estimateTaskCost } from "../lib/pricing";
 import { mimeForPath } from "../lib/mime";
 import { makePeerId } from "../lib/peer-id";
-import {
-} from "../storage/keys";
-import {
-  buildOutputRanges,
-  MissingStagedPieceError,
-  OutputReader,
-  type OutputRange,
-} from "../storage/output";
+import type { OutputRange } from "../storage/output";
 import {
   ensureSchema,
   getTask,
@@ -1034,7 +1027,7 @@ export class TorrentSession extends DurableObject<Env> {
   private async expireOutput(task: TaskRow): Promise<void> {
     this.sql.exec("UPDATE piece SET payload=NULL, state='missing', verified_at=NULL, peer=NULL WHERE payload IS NOT NULL");
     this.sql.exec("DELETE FROM meta WHERE key = ?", "torrent");
-    void this.env.STORAGE_QUOTA.getByName("account").fetch("https://quota.internal/release", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: task.id }) });
+    await this.env.STORAGE_QUOTA.getByName("account").fetch("https://quota.internal/release", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: task.id }) });
     this.sql.exec(
       "UPDATE task SET output_key=NULL, manifest_key=NULL, verified_bytes=0, verified_pieces=0, verified_bitmap=?, updated_at=? WHERE id=?",
       exactArrayBuffer(new Uint8Array(Math.ceil(task.piece_count / 8))),
