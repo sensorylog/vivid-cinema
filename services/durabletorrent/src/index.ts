@@ -78,8 +78,14 @@ export default {
     }
 
     if (url.pathname === "/health/sqlite" && request.method === "GET") {
-      const probe = env.STORAGE_QUOTA.getByName("account");
-      return await probe.fetch("https://quota.internal/self-test", { method: "POST" });
+      const quotaProbe = await env.STORAGE_QUOTA.getByName("account")
+        .fetch("https://quota.internal/self-test", { method: "POST" });
+      const pieceProbe = await env.TORRENT_SESSION.getByName("__sqlite-runtime-probe__")
+        .fetch("https://do.internal/self-test", { method: "POST" });
+      const quota = await quotaProbe.json().catch(() => ({ ok: false }));
+      const piece = await pieceProbe.json().catch(() => ({ ok: false }));
+      const ok = quotaProbe.ok && pieceProbe.ok && quota.ok === true && piece.ok === true;
+      return json({ ok, quota, piece }, ok ? 200 : 500);
     }
 
     if (url.pathname === "/health") {
