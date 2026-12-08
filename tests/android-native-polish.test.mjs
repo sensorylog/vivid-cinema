@@ -48,6 +48,7 @@ test("native updater follows Android-only releases without changing the Windows 
 
 test("native release metadata is read from the built APK and preserves installed-app compatibility", () => {
   assert.ok(nativeReleaseWorkflow.includes("android-update.json"));
+  assert.ok(nativeReleaseWorkflow.includes("Vivid-Cinema-Android-build-$VIVID_ANDROID_VERSION_CODE.json"));
   assert.ok(nativeReleaseWorkflow.includes("VIVID_ANDROID_VERSION_CODE"));
   assert.ok(nativeReleaseWorkflow.includes('test "$NEW_CODE" -gt "$OLD_CODE"'));
   assert.ok(nativeReleaseWorkflow.includes("certificate SHA-256 digest"));
