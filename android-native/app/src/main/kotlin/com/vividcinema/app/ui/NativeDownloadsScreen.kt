@@ -128,7 +128,9 @@ fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: Strin
     val completed = jobs.count { it.status == "completed" } + torrentJobs.count { it.status == "completed" } + adaptiveJobs.count { it.state == Download.STATE_COMPLETED }
     val active = jobs.count { it.status == "downloading" || it.status == "queued" } +
         torrentJobs.count { it.status in setOf("downloading", "queued", "preparing", "verifying") } + adaptiveJobs.count { it.state == Download.STATE_DOWNLOADING || it.state == Download.STATE_QUEUED || it.state == Download.STATE_RESTARTING }
-    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 16.dp),
+    Column(Modifier.fillMaxSize()
+        .background(Brush.verticalGradient(listOf(Color(0xFF111823), Color(0xFF080B11), Color(0xFF121720))))
+        .padding(horizontal = 18.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedButton(onClick = onBack, modifier = Modifier.height(42.dp)) { Text("Back") }
