@@ -95,6 +95,7 @@ fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: Strin
     // Refresh this value with the same lightweight poll used for transfer status.
     val crashReport = remember(refresh) { NativeTransferCrashGuard.diagnosticReport(context) }
     var exportMessage by remember { mutableStateOf<String?>(null) }
+    var selectedFilter by remember { mutableStateOf("all") }
     val scope = rememberCoroutineScope()
     val runDownloadAction: (suspend () -> Unit) -> Unit = { action ->
         scope.launch {
@@ -157,6 +158,14 @@ fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: Strin
         }
         Text("Saved to " + (repository.destination()?.lastPathSegment ?: "Vivid device storage"),
             color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (selectedFilter == "all") Button(onClick = { selectedFilter = "all" }, modifier = Modifier.weight(1f)) { Text("All") }
+            else OutlinedButton(onClick = { selectedFilter = "all" }, modifier = Modifier.weight(1f)) { Text("All") }
+            if (selectedFilter == "active") Button(onClick = { selectedFilter = "active" }, modifier = Modifier.weight(1f)) { Text("In progress") }
+            else OutlinedButton(onClick = { selectedFilter = "active" }, modifier = Modifier.weight(1f)) { Text("In progress") }
+            if (selectedFilter == "offline") Button(onClick = { selectedFilter = "offline" }, modifier = Modifier.weight(1f)) { Text("Offline") }
+            else OutlinedButton(onClick = { selectedFilter = "offline" }, modifier = Modifier.weight(1f)) { Text("Offline") }
+        }
         if (!crashReport.isNullOrBlank()) {
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = .35f)),
                 shape = RoundedCornerShape(16.dp)) {
@@ -177,23 +186,53 @@ fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: Strin
             }
         }
         exportMessage?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall) }
-        if (jobs.isEmpty() && torrentJobs.isEmpty() && adaptiveJobs.isEmpty()) {
+        val visibleJobs = when (selectedFilter) {
+            "active" -> jobs.filter { it.status in setOf("downloading", "queued") }
+            "offline" -> jobs.filter { it.status == "completed" }
+            else -> jobs
+        }
+        val visibleTorrentJobs = when (selectedFilter) {
+            "active" -> torrentJobs.filter { it.status in setOf("downloading", "queued", "preparing", "verifying") }
+            "offline" -> torrentJobs.filter { it.status == "completed" }
+            else -> torrentJobs
+        }
+        val visibleAdaptiveJobs = when (selectedFilter) {
+            "active" -> adaptiveJobs.filter { it.state in setOf(Download.STATE_DOWNLOADING, Download.STATE_QUEUED, Download.STATE_RESTARTING) }
+            "offline" -> adaptiveJobs.filter { it.state == Download.STATE_COMPLETED }
+            else -> adaptiveJobs
+        }
+        if (visibleJobs.isEmpty() && visibleTorrentJobs.isEmpty() && visibleAdaptiveJobs.isEmpty()) {
             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Your next movie night starts here", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                    Text("Titles you save for offline viewing will appear here.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        when (selectedFilter) {
+                            "active" -> "Nothing downloading right now"
+                            "offline" -> "No saved videos yet"
+                            else -> "Your next movie night starts here"
+                        },
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        when (selectedFilter) {
+                            "active" -> "Choose a title and start a download to see progress here."
+                            "offline" -> "Completed downloads will appear here, ready to watch offline."
+                            else -> "Titles you save for offline viewing will appear here."
+                        },
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         } else {
             LazyColumn(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(jobs, key = { "direct-" + it.id }) { job ->
+                items(visibleJobs, key = { "direct-" + it.id }) { job ->
                     DownloadJobRow(job,
                         onPause = { runDownloadAction { repository.pause(job.id, profileId) } },
                         onResume = { runDownloadAction { repository.resume(job.id, profileId) } },
                         onDelete = { runDownloadAction { repository.delete(job.id, profileId) } },
                         onPlay = { job.localUri?.let { onPlay(it, job.title) } })
                 }
-                items(adaptiveJobs, key = { "adaptive-" + it.id }) { job ->
+                items(visibleAdaptiveJobs, key = { "adaptive-" + it.id }) { job ->
                     AdaptiveDownloadRow(
                         title = job.title,
                         state = job.state,
@@ -207,7 +246,7 @@ fun NativeDownloadsScreen(repository: NativeDownloadRepository, profileId: Strin
                         }
                     )
                 }
-                items(torrentJobs, key = { "release-" + it.id }) { job ->
+                items(visibleTorrentJobs, key = { "release-" + it.id }) { job ->
                     TorrentDownloadRow(
                         job = job,
                         onSelectFiles = { selected -> runDownloadAction { repository.selectTorrentFiles(job.id, profileId, selected) } },
