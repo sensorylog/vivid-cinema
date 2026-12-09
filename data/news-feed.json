@@ -1,10 +1,62 @@
 {
-  "generatedAt": "2026-12-09T04:38:45.751Z",
+  "generatedAt": "2026-12-09T05:19:24.438Z",
   "source": "Google News RSS search feeds",
   "count": 120,
   "failedQueries": 0,
   "feedCount": 21,
   "articles": [
+    {
+      "id": "ftwjii",
+      "headline": "Naseeruddin Shah refuses to comment on Delimitation Bill at Mumbai event, says ‘this is not a political meeting’ | Bollywood",
+      "publisher": "Hindustan Times",
+      "publisherUrl": "https://www.hindustantimes.com",
+      "sourceUrl": "https://www.hindustantimes.com/entertainment/bollywood/naseeruddin-shah-refuses-to-comment-on-delimitation-bill-at-mumbai-event-says-this-is-not-a-political-meeting-101796785273814-amp.html",
+      "publishedAt": "2026-12-09T05:05:04.000Z",
+      "region": "asia",
+      "category": "television",
+      "summary": "Naseeruddin Shah chose not to comment on the recently passed Delimitation and Women's Reservation Bill when he was asked about it at an event in Mumbai. | Bollywood",
+      "imageUrl": "./data/news-thumbnails/ftwjii.avif",
+      "imageFallbackUrl": "https://www.hindustantimes.com/ht-img/img/2026/12/09/550x309/Naseeruddin_Shah_1796787871822_xZPv_1796787875903_8y8d_019b8604-0d08-4bc6-a03d-f8f2839c0bd1_KyKY.jpg"
+    },
+    {
+      "id": "1fgshai",
+      "headline": "Glasgow Film Festival 2027 to open with Scottish thriller filmed in just 19 days",
+      "publisher": "The National Scot",
+      "publisherUrl": "https://www.thenational.scot",
+      "sourceUrl": "https://www.thenational.scot/news/26800796.glasgow-film-festival-announces-scottish-premieres-2027/",
+      "publishedAt": "2026-12-09T05:03:31.000Z",
+      "region": "global",
+      "category": "festivals",
+      "summary": "GLASGOW Film Festival has announced that a Scottish-made thriller will open its 2027 edition, alongside the world premiere of a new comedy starring Sharon Rooney and Peter Mullan",
+      "imageUrl": "./data/news-thumbnails/1fgshai.jpg",
+      "imageFallbackUrl": "https://www.thenational.scot/resources/images/21818499.jpg?type=og-image"
+    },
+    {
+      "id": "7e4o6q",
+      "headline": "What Are You Watching? Check Out Some Holiday TV and Movie Traditions Around the World",
+      "publisher": "U.S. News & World Report",
+      "publisherUrl": "https://www.usnews.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMi4AFBVV95cUxPTm93VkdIR1Z2OWs4ekFLTXh6ZzZFUTNXN2R5bHdySDZRNWRMejA4VG9FUC01czB4dkpoc0dsV2x5VjhGUUxsaGh0OU1iR1FUV3NHQk02Tm9IWno5b3IzY210RHJEeUlJNWNqcXVFTTFJY3IzUm02NUdGYlVEN1pJYUJwalMyUWpyUk9oanlVTXAwamNJb1BTTDNIN1diblVwZ2ctN0ZTU2xMY1c5bzJZS3U2eDZ5VmZDU0VPUUNGZDdoRUNFdy1kZi00Y1kxZGd1YnhmcExFUUhtanJtTHJpLQ?oc=5",
+      "publishedAt": "2026-12-09T05:03:00.000Z",
+      "region": "hollywood",
+      "category": "television",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "9wibde",
+      "headline": "Will new baseball-themed dramas have their moment?",
+      "publisher": "The Korea Times",
+      "publisherUrl": "https://www.koreatimes.co.kr",
+      "sourceUrl": "https://www.koreatimes.co.kr/amp/entertainment/20261209/will-new-baseball-themed-dramas-have-their-moment",
+      "publishedAt": "2026-12-09T04:39:04.000Z",
+      "region": "asia",
+      "category": "television",
+      "summary": "The popularity of professional baseball is making its way onto television screens. Four dramas centered on the sport are set to be released in succ...",
+      "imageUrl": "./data/news-thumbnails/9wibde.jpg",
+      "imageFallbackUrl": "https://newsimg.koreatimes.co.kr/2026/12/09/e39020af-b3e1-4cd6-af33-502419891fa5.jpg"
+    },
     {
       "id": "1rp0tr5",
       "headline": "Japan Labor, Biz Leaders Agree to Pursue Continued Wage Growth",
@@ -32,14 +84,40 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "2cvl6w",
-      "headline": "ABS-CBN bags major wins at Anak TV Awards 2026 - ABS-CBN",
+      "id": "1wbt42b",
+      "headline": "Garfield Challenges Eisenberg to Name Hollywood Bullies",
+      "publisher": "Peradaban.id",
+      "publisherUrl": "https://peradaban.id",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMie0FVX3lxTE56bFhLUVNqbTJVY3JlOFVwUWRUSnVTc1BmR29aM1E5bzRoZV8zM0NrM1luWU42Z2F3OGtPcEhSZkxjTGtDX2R2R1FHMXpVUmVLYVBTWHYwaHREaUxXWXlpeFRZc3d3ajlaQ3NwVmdaaWtlQWpLdnlMc3NlZw?oc=5",
+      "publishedAt": "2026-12-09T04:18:02.000Z",
+      "region": "hollywood",
+      "category": "celebrity",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "e5pe0k",
+      "headline": "Miley Cyrus Lands First Emmy Nom as Children’s & Family Emmy Awards Nominees Are Unveiled",
+      "publisher": "The Hollywood Reporter",
+      "publisherUrl": "https://www.hollywoodreporter.com",
+      "sourceUrl": "https://www.hollywoodreporter.com/news/general-news/2027-childrens-family-emmy-awards-nominees-full-list-1236771909/",
+      "publishedAt": "2026-12-09T03:55:23.000Z",
+      "region": "hollywood",
+      "category": "film",
+      "summary": "A full list of nominees for the 2027 Children’s &amp; Family Emmy Awards including Miley Cyrus, Bryan Cranston Percy Jackson and the Olympians cast and more.",
+      "imageUrl": "./data/news-thumbnails/e5pe0k.webp",
+      "imageFallbackUrl": "https://www.hollywoodreporter.com/wp-content/uploads/2026/03/GettyImages-2268064862.jpg?crop=0px%2C293px%2C5000px%2C2798px&resize=1440%2C810"
+    },
+    {
+      "id": "c1ik7r",
+      "headline": "Cup of Joe, Dilaw return to their roots, join Baguio's Cozy Cove Fest 2027 - ABS-CBN",
       "publisher": "ABS-CBN",
       "publisherUrl": "https://www.abs-cbn.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMirwFBVV95cUxPNEpPSXNGNndFSmVIYlhIbk5SVzVoSlFrbEdqR0pHN0tNMlF0Wjh2WGVmM2U3aWZKazdPTTRFVVczb2Y1VlhhM0FiNWNaY3JiTmk1NktyeE5tTTRmdFRZeGtRZ1EzNTJWcHFjSk1pTXkyTGNXWG5Db183X3dfcVRhcHR0SDMzSmhKQjhuSWtVRlFVakYzNkw3LTVwb2xBeDIxS1BmMDZEWGV2WU5lUmdB?oc=5",
-      "publishedAt": "2026-12-09T03:56:15.000Z",
-      "region": "global",
-      "category": "awards",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMi1wFBVV95cUxNdVF6QWpVa1hfZWxMWHpPMHRrd3FiTXN3ZWhmdVFWSnVST0ZaNDFHb3JEcmxhRVY0WUhoa25aQ0ZvSGJfU3ZLNHoyNUhxVXlxYV9BSjhrY3lCcHdyOUJibWRQQlBuS2o3cTJ0WUNnbVI0eWlsV2QycS1qejVYUXEzTjRsbnNOcDBzejI5bWthR3RLUFNIbFFTbHo2YlRaUVlHMEpsbUFzNGF2cmhvR2lKd0c1S2hRazhSek9qZ2hMRWdrYWJBeVJ1bldHdU5FdmdmRkYzblhTQQ?oc=5",
+      "publishedAt": "2026-12-09T03:52:26.000Z",
+      "region": "asia",
+      "category": "television",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -55,7 +133,7 @@
       "category": "film",
       "summary": "The Batman and Superman film that DC fans had been waiting for, may have just been on the cards, if James Gunn had his way.",
       "imageUrl": "./data/news-thumbnails/1dbhieg.avif",
-      "imageFallbackUrl": "https://static.toiimg.com/thumb/msid-136579183,width-1280,height-720,imgsize-370536,resizemode-6,overlay-toi_sw,pt-32,y_pad-600/photo.jpg"
+      "imageFallbackUrl": "https://static.toiimg.com/thumb/msid-136579183,width-1280,height-720,resizemode-6,overlay-toi_sw,pt-32,y_pad-600/photo.jpg"
     },
     {
       "id": "1a6ulu4",
@@ -84,6 +162,19 @@
       "imageFallbackUrl": "https://www.hindustantimes.com/static-content/1y/2026/ht/trending_graph-arrow-increase@2x.png"
     },
     {
+      "id": "8e4apr",
+      "headline": "ITVX - The Streaming Home For All Of ITV And So Much More!",
+      "publisher": "ITVX",
+      "publisherUrl": "https://www.itv.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiN0FVX3lxTE1GNFBYaDJOdjV5bW1lUnFjbVdRQlVMb2FadmZnTG93aTlVX3JVaVVLRFZBZTVpS00?oc=5",
+      "publishedAt": "2026-12-09T03:21:06.000Z",
+      "region": "hollywood",
+      "category": "television",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
       "id": "mxlcy9",
       "headline": "Dhamaal actor Manoj Kumar Bhatia dies; Sudhaa Chandran, Vindu Dara Singh mourn his death",
       "publisher": "The Indian Express",
@@ -101,23 +192,23 @@
       "headline": "Vrushakarma Box Office Collection Day 6",
       "publisher": "Sacnilk",
       "publisherUrl": "https://www.sacnilk.com",
-      "sourceUrl": "https://www.sacnilk.com/quicknews/Vrushakarma_2026_Box_Office_Collection_Day_6",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMihAFBVV95cUxNem43VEdxNUhHREo1cFZHR0V2RE1PS0ZTcWJQdXpsa2trelg5WC1oaXpOLWdtVUc5OGJIV0JvLVZTdUUweEZCSWZkV1B6YUt6UG1sZ3FYOHppNUp0SFd4MjR2ZFRKdnBfbDgzR193eDFkZ1dfeDJzQUEzY1ZLNGxaM1Viemc?oc=5",
       "publishedAt": "2026-12-09T03:11:15.000Z",
       "region": "global",
       "category": "box-office",
-      "summary": "Vrushakarma Box Office Collection Day 6: ₹3.40 Cr net on Day 5; India net total ₹35.10 Cr after 5 days. Day 6 live updates, shows and occupancy.",
-      "imageUrl": "./data/news-thumbnails/17ssx8b.jpg",
-      "imageFallbackUrl": "https://cdn.sacnilk.com/image/news/1000028868.jpg"
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
     },
     {
-      "id": "1ftn87c",
-      "headline": "As 2SLGBTQ+ representation falls in TV, Canadian shows are keeping things queer",
-      "publisher": "CBC",
-      "publisherUrl": "https://www.cbc.ca",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMingFBVV95cUxOOW5KQzVaWHdTOTJrVlZJUXp0Z2J2SnRCaUhad3JEQV9MandLWWdBU0sxTXd1ZzhSdXJXMHdjN2N5Zl9rSXotNkR6cjFkS2s5M2VzNXJQajFMSGdVRnE3YlZmSlI4QlA1UktvWUhhYS03VE9tYmd1MXRwT1REMUt3RWRRNkc2bFBqN0VfcGVHZ2FMaFBiRFRGVTJHS2JQUQ?oc=5",
-      "publishedAt": "2026-12-09T03:03:49.000Z",
-      "region": "hollywood",
-      "category": "television",
+      "id": "i428kb",
+      "headline": "Movie Marketing Moves: The Hits & The Misses",
+      "publisher": "ET BrandEquity",
+      "publisherUrl": "https://brandequity.economictimes.indiatimes.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMitgFBVV95cUxPNmhWeG1TbFJURS1EX3JRU1pBZ3prd1dfZ3cwMnV5UGdGc1hYOGJwWHlBUXQxOVFuVjktX1lvOUs2WTFIN0hUNXFSNTVLY2xVNmhPSzM4RGNvWXF2a2tycTRIalJVbDFFaFRpeGx0cWFUcFVoeTVEUmF1U3RjMmtPdWhwUGVxZTU5ZzY0YmxwMzFHTFU3Mmc4STdKNzhDSzUzSzZTbkxVQ0NXa0xWWUFfbzVtbTRSQdIBtgFBVV95cUxPNmhWeG1TbFJURS1EX3JRU1pBZ3prd1dfZ3cwMnV5UGdGc1hYOGJwWHlBUXQxOVFuVjktX1lvOUs2WTFIN0hUNXFSNTVLY2xVNmhPSzM4RGNvWXF2a2tycTRIalJVbDFFaFRpeGx0cWFUcFVoeTVEUmF1U3RjMmtPdWhwUGVxZTU5ZzY0YmxwMzFHTFU3Mmc4STdKNzhDSzUzSzZTbkxVQ0NXa0xWWUFfbzVtbTRSQQ?oc=5",
+      "publishedAt": "2026-12-09T03:07:26.000Z",
+      "region": "global",
+      "category": "awards",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -140,13 +231,26 @@
       "headline": "Maggie Gyllenhaal calls ‘The Bride!’ a ‘spectacular financial failure’—but she’s not done talking",
       "publisher": "Digg",
       "publisherUrl": "https://digg.com",
-      "sourceUrl": "https://digg.com/entertainment/p1f036dc",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiUEFVX3lxTE1ISjRReHNaSUFkNV92T2hDbllvVlhjYXZFS2k2Z2o1TUh2aER4aDlDZmRGaFBWU2FfSC1aaktYYjZVRFNYV04wMnkxTUZXRmg2?oc=5",
       "publishedAt": "2026-12-09T02:59:34.000Z",
       "region": "hollywood",
       "category": "film",
-      "summary": "Maggie Gyllenhaal says an unnamed filmmaker's profane pep talk helped her weather her film's box-office flop.",
-      "imageUrl": "https://digg.com/entertainment/p1f036dc/opengraph-image?6a9dc854e855d953",
-      "imageFallbackUrl": "https://digg.com/entertainment/p1f036dc/opengraph-image?6a9dc854e855d953"
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "c7vd2c",
+      "headline": "Where to Watch Igau: Release Date & Streaming",
+      "publisher": "Moviefone",
+      "publisherUrl": "https://www.moviefone.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMigAFBVV95cUxQQ0JtWkdZVTMyM1JxZUk1SXpwNEF1Q3BMT2ZVOUtxMW9tei0zbkExa3lEeEFBcTRvUHo0ckJkMjZ5VFVfWjNSb1VaZWZweF9rNnh6d05aYVhTMjE3UTNxY2VNeHRnbDFpdlY1Mjl0eExPejViYjZGc2tUbDFrMTlReQ?oc=5",
+      "publishedAt": "2026-12-09T02:38:21.000Z",
+      "region": "hollywood",
+      "category": "streaming",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
     },
     {
       "id": "160eei1",
@@ -175,19 +279,6 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "1yfzc7y",
-      "headline": "Ryan Murphy rules out Love Story season two couple as creator shares plans",
-      "publisher": "The Mirror US",
-      "publisherUrl": "https://www.themirror.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMigwFBVV95cUxNUWo2bk1SZlBLVmtWcl81aVdTRkY0QVhuSWpaTU1KVkxXRzZBU3liYlJXZVJnZmkyUTVGeldZZWxhT1p3dW1uZWN3MGhzMHpkN1ZHTkNUNHBISjBVX1ZtR2xNWVZ6YUJJSG5lYVluaTlyd0U4eUVSQlA1NGVyaXlhYm4tRdIBiAFBVV95cUxQR090bzZnZjczUnN2WmFFYzNWUDBUNWRDeUNoTWt1MVlvelpmQ210dnE5TDRuTVBNaFlYTE1SdGM2LVJhbTQyNWR2LVNCeWxaQWtBVG41UzJ6MTgyZnBxYndEMHFPV1d4ejlkR0pqbXNVLUJ2NE1uVmc0Q3NhNDVPeUZ6djc0OHNK?oc=5",
-      "publishedAt": "2026-12-09T02:11:00.000Z",
-      "region": "hollywood",
-      "category": "television",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
       "id": "1sto28h",
       "headline": "Eetha Box Office Collection Day 6",
       "publisher": "Sacnilk",
@@ -209,19 +300,6 @@
       "publishedAt": "2026-12-09T02:03:21.000Z",
       "region": "global",
       "category": "box-office",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "e5pe0k",
-      "headline": "Miley Cyrus Lands First Emmy Nom as Children’s & Family Emmy Awards Nominees Are Unveiled",
-      "publisher": "The Hollywood Reporter",
-      "publisherUrl": "https://www.hollywoodreporter.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMitwFBVV95cUxNNmNBWjBLUEFCRTdMdXNBYVM4d0kzTHpjUUJCbThXUDZOc0t3bUkyakptNTZaYXQxUXZDVk5HMkpRdFlpYVpHckRGYTFHS2RyQ2VqNnNINlhuM09MODZpRDVIZVdXbTQ1WEdLdTVjMUVGcnJkQ0tSdmlZUEgwWE1NN1FvSzJCTnlOR2ViZWh4UXlIVzZOS3pSc3NGNExXQUtvX0xFM2FNMjZCNmxkTFhSU0dtN2xXT0E?oc=5",
-      "publishedAt": "2026-12-09T02:02:53.000Z",
-      "region": "hollywood",
-      "category": "film",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -305,6 +383,19 @@
       "imageFallbackUrl": ""
     },
     {
+      "id": "1ftn87c",
+      "headline": "As 2SLGBTQ+ representation falls in TV, Canadian shows are keeping things queer",
+      "publisher": "CBC",
+      "publisherUrl": "https://www.cbc.ca",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMingFBVV95cUxOOW5KQzVaWHdTOTJrVlZJUXp0Z2J2SnRCaUhad3JEQV9MandLWWdBU0sxTXd1ZzhSdXJXMHdjN2N5Zl9rSXotNkR6cjFkS2s5M2VzNXJQajFMSGdVRnE3YlZmSlI4QlA1UktvWUhhYS03VE9tYmd1MXRwT1REMUt3RWRRNkc2bFBqN0VfcGVHZ2FMaFBiRFRGVTJHS2JQUQ?oc=5",
+      "publishedAt": "2026-12-09T01:01:57.000Z",
+      "region": "hollywood",
+      "category": "television",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
       "id": "1oylvtb",
       "headline": "Stephen Baldwin says he once 'got fired' because of Sean Penn in podcast appearance",
       "publisher": "The Mirror US",
@@ -383,6 +474,19 @@
       "imageFallbackUrl": ""
     },
     {
+      "id": "18a8su3",
+      "headline": "Vancouver International Black Film Festival returns with features, short films, and discussions",
+      "publisher": "Pancouver",
+      "publisherUrl": "https://pancouver.ca",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMitgFBVV95cUxQdV9iZ1FHUk9ZVTlYcFpiWlJaS1Y3Ql96emNhS1dWVVFQOWRVeW9kUDE1cnRId0JGZ0loTXlqUnlVNERGY0JJd0VFNmdieVhhU3BQZUVuN3Q0ZzN0RmE2NjBRSGxBeXIyVWxUWnpPb1ZNZGU4bnB0ckxvSEdDcTF0QVcyaWZheTBUU1ZxS2JENExLems5dkdVbElUd0NsMk9pdHR5WTFYWmpXZElpSHJSYVMxWWhNUQ?oc=5",
+      "publishedAt": "2026-12-08T23:56:32.000Z",
+      "region": "global",
+      "category": "festivals",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
       "id": "15hbzie",
       "headline": "“Union County” Paints an Authentic Picture of Recovery and Community",
       "publisher": "sundance.org",
@@ -435,6 +539,32 @@
       "imageFallbackUrl": ""
     },
     {
+      "id": "abyg9t",
+      "headline": "Brisbane’s KeyScott Entertainment Takes Hollywood to South Africa with NBA Champion David West’s Psychological Thriller ‘The Neighbor’",
+      "publisher": "FilmInk",
+      "publisherUrl": "https://www.filmink.com.au",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiggJBVV95cUxQZUpCbzVYcjVPNDlRUWZXNkx2ZzR6cE9mU0FzOUprRVNVR2xQenQxX0RMUlNud0dXTGU0ZXExVFBPZ2Vydm5GRlVrdUoxZFpRWEZrZmdBcUc1dDBMZkZmTGVIYm5Md0VFVEVRTmphNkR4ZnB3S1lWUzQwLU1OOWR5T01VTFBRSUNLaFY0WGQzUENBY1V2RDQ5aGVOaV9BN1JzOWpBVmpIaU1xZ0JQZzYxUURLelRJaHVKZWtzZ1ZVdzFKUUs5YzI3emZZN3pBSDJVdmpMdF9OSUtlTHIyN2w2Y0JtYUlrd2llejFJU3FSQVFiLVZSU3V0NHp5UXlZamFwZ1E?oc=5",
+      "publishedAt": "2026-12-08T23:10:42.000Z",
+      "region": "hollywood",
+      "category": "film",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "105oi2l",
+      "headline": "Idris Elba Praises Nigerians as Actress Challenges Perceptions of African Spirituality at Film Premiere",
+      "publisher": "The Trumpet Newspaper",
+      "publisherUrl": "https://thetrumpet.ng",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMixAFBVV95cUxQeUwtRDVma2xzZXRQWGE2dnBKX2Fka1lHdDhSVFQwcXQ5MERUdmxOTmUyeVRhOVp6ZFpaRkYwRHRPM2ZWblk4TTVaeFNhQ1dsTDJwOWtkSm14VkFKSXloaWZDaUQ3R0Mycm5oTjk2anNIbXBqbXNPQ1p5b0huLU1uZWI5WHViYlppalpCbDNsX19pTjFxb0hVTFBZcTdUeGltTVJlemVDQTdSVWt0OG1DRmpGNTNnVnZpbjE2Zm9OSnFnSzNh?oc=5",
+      "publishedAt": "2026-12-08T23:05:25.000Z",
+      "region": "africa",
+      "category": "film",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
       "id": "1gnlwn5",
       "headline": "Four Nollywood Films To Watch In Cinemas",
       "publisher": "New National Star",
@@ -455,32 +585,6 @@
       "sourceUrl": "https://news.google.com/rss/articles/CBMinwFBVV95cUxPcjFMc2F1ZTlFNlU3RkNVcmdJZWlxRXNTN3FLdFM0WW1VdzVGVkRaWlVua1RVOTM5eksxRGVBZGxSc25Cd0RzZ1ZIeS1TaENrM1JKVThHTnFtTFJGclJVMVVteEl4VUlBS2c4WlpUcEkyNU1ER1JmdnhGbGFLLTUxcUxkM2VfSXBsNVQxNldYMVFyOWQ1MG9xSENVR1NqVFE?oc=5",
       "publishedAt": "2026-12-08T23:03:38.000Z",
       "region": "hollywood",
-      "category": "film",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "18a8su3",
-      "headline": "Vancouver International Black Film Festival returns with features, short films, and discussions",
-      "publisher": "Pancouver",
-      "publisherUrl": "https://pancouver.ca",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMitgFBVV95cUxQdV9iZ1FHUk9ZVTlYcFpiWlJaS1Y3Ql96emNhS1dWVVFQOWRVeW9kUDE1cnRId0JGZ0loTXlqUnlVNERGY0JJd0VFNmdieVhhU3BQZUVuN3Q0ZzN0RmE2NjBRSGxBeXIyVWxUWnpPb1ZNZGU4bnB0ckxvSEdDcTF0QVcyaWZheTBUU1ZxS2JENExLems5dkdVbElUd0NsMk9pdHR5WTFYWmpXZElpSHJSYVMxWWhNUQ?oc=5",
-      "publishedAt": "2026-12-08T23:01:55.000Z",
-      "region": "global",
-      "category": "festivals",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "105oi2l",
-      "headline": "Idris Elba Praises Nigerians as Actress Challenges Perceptions of African Spirituality at Film Premiere",
-      "publisher": "The Trumpet Newspaper",
-      "publisherUrl": "https://thetrumpet.ng",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMixAFBVV95cUxQeUwtRDVma2xzZXRQWGE2dnBKX2Fka1lHdDhSVFQwcXQ5MERUdmxOTmUyeVRhOVp6ZFpaRkYwRHRPM2ZWblk4TTVaeFNhQ1dsTDJwOWtkSm14VkFKSXloaWZDaUQ3R0Mycm5oTjk2anNIbXBqbXNPQ1p5b0huLU1uZWI5WHViYlppalpCbDNsX19pTjFxb0hVTFBZcTdUeGltTVJlemVDQTdSVWt0OG1DRmpGNTNnVnZpbjE2Zm9OSnFnSzNh?oc=5",
-      "publishedAt": "2026-12-08T23:00:51.000Z",
-      "region": "africa",
       "category": "film",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
@@ -643,19 +747,6 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "255ctp",
-      "headline": "SCV News | Dec. 12: 'Beyond the Box' Documentary Premieres at SCIFF",
-      "publisher": "SCVNews.com",
-      "publisherUrl": "https://scvnews.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMifkFVX3lxTE1lXzJnSngxN2E2a2psakUyOTJwSmw1UWZlWjFEZldQN194MWpTczY2MjRnMlplLXdYREp6WHpyNzIyanlEZUZINVByenhTS0dqdWROd2xkUjNQZlF0SFRhYUV1ektlbkYtOEJlbWdTTkNTQ2tzUUxxbWFBbkkzZw?oc=5",
-      "publishedAt": "2026-12-08T21:08:50.000Z",
-      "region": "global",
-      "category": "festivals",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
       "id": "wh107s",
       "headline": "Penn Badgley & Meghann Fahy Wage War Over Wedding in You Deserve Each Other Trailer",
       "publisher": "ComingSoon.net",
@@ -734,6 +825,19 @@
       "imageFallbackUrl": ""
     },
     {
+      "id": "x3jy55",
+      "headline": "Lady Gaga revisits Tottenham Hotspur Stadium performance live in London 2022",
+      "publisher": "The Hawk",
+      "publisherUrl": "https://www.thehawk.in",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMivwFBVV95cUxOY05aT3FWNDVsWHBXRmE5WFNzVDU2TksxLUxTVTBnemFMb08yaDlhWkVuYjhiU3NjQWhuS3VjRVhlQkNnMzVHMnZyQkVzUElVNlZxTGdTZlhPclR4dW9lanA0WnY3R28yYXJLcHBIaVg0MHZPeHNNTWR5STk5WDhGd1FpNXlnNm5LeGFNdTg2LUg5QW51ODl5S3RRU1hTSGtwOFA5bml5a2R4SVhxb2hsQ24wY29uT0tEcERneGc1TQ?oc=5",
+      "publishedAt": "2026-12-08T20:25:58.000Z",
+      "region": "india",
+      "category": "music",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
       "id": "ock8hr",
       "headline": "Barack & Michelle Obama Are Turning Bizarre Xbox Video Game Into a TV Show, Details Here",
       "publisher": "SuperHeroHype",
@@ -794,19 +898,6 @@
       "publishedAt": "2026-12-08T19:56:24.000Z",
       "region": "hollywood",
       "category": "streaming",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "1gfs232",
-      "headline": "10 Best tvN K-Dramas of 2026 You Need on Your Watchlist Before the Year Ends!",
-      "publisher": "Dojeon Media",
-      "publisherUrl": "https://www.dojeonmedia.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMirgFBVV95cUxNZjVQNzlNckpJdnl1dUFCZXYyNW1CemJOaUVRU2FWNlNKdkE2ajY1bEhrNkpnSDVwQ2NOWFByR3lSUnpaeFlya1VVY0w3R2dneFhCWklpR0NtbGhaYWtza1BXX01SUmQ2YUtMVjBUUmpMd1UtOXhJOGVKVGt4dXZldk1BYzB0cmN5WlpqNXZIMmpNZ2gteXpPYXhOLV9fVkJmbG80SXpfWDJHZWdBTEE?oc=5",
-      "publishedAt": "2026-12-08T19:54:51.000Z",
-      "region": "asia",
-      "category": "television",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -1085,19 +1176,6 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "v5nioj",
-      "headline": "Frank Miller, creator of 'Batman: The Dark Knight Returns,' dies at 69",
-      "publisher": "The Detroit News",
-      "publisherUrl": "https://www.detroitnews.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMisgFBVV95cUxPd3RoVFZqNGNDeldiRVd0WmhZQ3Ziajk3RUMtMER2dTZyaW1jblh3VHJFbGV4eFY4YVZORnlZdU40TTM0S2hEMXZVaGpLQTV6VUFmUFRnVlFtdE56TmlPbUFTQVllYndqaXR5bEIxaXdha3pDdDFucUR5bXlpUk04MXRaVHdoOTRyeFhKV3pmS1FWYjI3akRvckZOYTRBUmdjd0hxNVROOVk3MWlUSTBpRFVR?oc=5",
-      "publishedAt": "2026-12-08T17:26:00.000Z",
-      "region": "global",
-      "category": "festivals",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
       "id": "1f5objx",
       "headline": "8 Hollywood Stars Whose Earnings After Joining Scandalous Subscription Platform Got People Talking",
       "publisher": "Bored Panda",
@@ -1145,19 +1223,6 @@
       "publishedAt": "2026-12-08T17:10:00.000Z",
       "region": "global",
       "category": "gaming",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "1uq520z",
-      "headline": "‘Conjuring’ Scribes Chad and Carey Hayes Team With Bronte Studios on Screenwriting Competition",
-      "publisher": "The Hollywood Reporter",
-      "publisherUrl": "https://www.hollywoodreporter.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMivgFBVV95cUxOeE5Nc0VnVmZJM3Q5NlBxdVdHWWxOTmtmREVyM1R2WkNQdjllQjE2T2VrSXpnV2tZUzNLRGV2Yk9qUkZmRDhwR1ZsclpHNDNFYUdUZ19Iak5RVHRGQlQ3MF9EeU5TM1JqUzhRaTQ5RXFZMTNWRjRQZ0s3ci1pNlhfTVU3bG1tUFhwUEZqWUdrWWVPaWhJSTBrUVdYaGdpdDE4T0tFdHRoTC1QMnRYU1dUVUlPNTdfOG1TSFRtblNR?oc=5",
-      "publishedAt": "2026-12-08T17:06:22.000Z",
-      "region": "hollywood",
-      "category": "film",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -1254,19 +1319,6 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "gm74qf",
-      "headline": "An Anti-AI Message Has Been Found Hidden In Rayman Legends: Retold’s Audio Settings",
-      "publisher": "mxdwn Games",
-      "publisherUrl": "https://games.mxdwn.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMisAFBVV95cUxPSmlzX2toamhpQ3JBeG9COXNpbExNemIyWlgzM25RWjVENnJENEhkbUY0WDI0cFNiUjY2OXQ5ZkpBUWg0YW1vT0tjNnpVNDBCWERuaXowWDd2Z3RFWGlHTm9mUWpRT2h6VEFGc0tVNEFqUHN4SkVvQ0U5WUVNTWlJVWZWTDRENDR5WGhiM19Zb3JRNGcxWHlickhxelhRR29tcmRuNjFJYmQ0TS15dDBLMNIBtgFBVV95cUxOck5iS0dXQ2VBVWlFU0pjRGxVVmpuN0RVSHQ1c2RKMGZsNUFraENLWUFsMEhQYnNtWVNJOHdkMFlsTTRIWXY0d192MGY0MmlpUWVCVXRzY2xaSHkwcmtUOTNfdzlreXVIc1pJNU1SLWxxSUtiYzRlcE54STEwRDZIdFk3ZUVoWTByUnl3UnN6dG5hc3NNcXBicW91UzlEOHBSMXF1bmdUdHMxZkRhTzR6NzBoUEk5dw?oc=5",
-      "publishedAt": "2026-12-08T16:43:19.000Z",
-      "region": "global",
-      "category": "gaming",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
       "id": "vw55fg",
       "headline": "Eetha box office collection day 5: Shraddha Kapoor film shows jump even on a weekday, crosses ₹40 crore | Bollywood",
       "publisher": "Hindustan Times",
@@ -1293,58 +1345,6 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "3lhhqr",
-      "headline": "X-Men Director Names 3 Iconic Comic Runs He Keeps Revisiting Ahead of MCU Reboot Movie",
-      "publisher": "SuperHeroHype",
-      "publisherUrl": "https://www.superherohype.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMirwFBVV95cUxOWEpHOVo4azBUT2NGNzVubi1EVnhRYmRGYU43RWFoTXdNbVdzcFRSMHBLbjNUaVpIY0NCMFhiRGRMVzUxYXV0ZWVPREhhcVZ0LUZyVk5CWVdBVDV6eFFZbG44dE04b2FCSnU1cU9WRFRBd3RWeGlxYlJHRmpMRWt1c0FHSGV6ejhjemlYSFp4WjJnSmhIVU9lWDU0ZlBxeDR0Z04tdm01SGNoMXZpMnQ00gGvAUFVX3lxTE5YSkc5WjhrMFRPY0Y3NW5uLURWeFFiZEZhTjdFYWhNd01tV3NwVFIwcEtuM1RpWkhjQ0IwWGJEZExXNTFhdXRlZU9ESGFxVnQtRnJWTkJZV0FUNXp4UVlsbjh0TThvYUJKdTVxT1ZEVEF3dFZ4aXFiUkdGakxFa3VzQUdIZXp6OGN6aVhIWnhaMmdKaEhVT2VYNTRmUHF4NHRnTi12bTVIY2gxdmkydDQ?oc=5",
-      "publishedAt": "2026-12-08T16:31:45.000Z",
-      "region": "global",
-      "category": "gaming",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "1few9ow",
-      "headline": "Household levy being considered for BBC funding, Lisa Nandy confirms",
-      "publisher": "BBC",
-      "publisherUrl": "https://www.bbc.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE9laGFRZEQ2Z0dLU2lWQmI5RUtZRnJHUnRuclg3T3piMEZXOGVqUDVaMnJQeVJweUxKNk5iSDEwYmZiNmdURjBTblhxVnEyODRva0U4emZsUXZIV1E?oc=5",
-      "publishedAt": "2026-12-08T16:29:45.000Z",
-      "region": "europe",
-      "category": "television",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "1uz2mzo",
-      "headline": "How to watch National Finals Rodeo 2026: Live Streams & TV Channels, Schedule, Day 5 Results",
-      "publisher": "TechRadar",
-      "publisherUrl": "https://www.techradar.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMifEFVX3lxTE9rd1BrbEFBUTFLZ3dVLTBLdmlSSTlSdjZWV1lVZVI3aU1fN1JTVG5SOHZrQTh2cVpkUGxrc0dCVWNMS1BQWWZnOVU4c0t1V0I3UEJCS3p6MzRMWHF2bzlNWHN3UkxvQnA1cWg3akM3eVplUWRxUGY2VkxaRkM?oc=5",
-      "publishedAt": "2026-12-08T16:24:15.000Z",
-      "region": "europe",
-      "category": "television",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "1xdn6mz",
-      "headline": "DJ Snake shares picture of himself with cow ahead of his Indian gigs",
-      "publisher": "The Hawk",
-      "publisherUrl": "https://www.thehawk.in",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMirwFBVV95cUxQTzRHbktISWNIbTV0ZTdHWkE2M2dVeS13RzhjVDc0cS1haDRyMzNhb19GUjVkazVnRTVDcXB1QWdMcnl2WEhjcks1cWZkQVh0RFRSaWJoaFBCQ05DQU45bHZOQlhnT2g4djk1U1hwMTdJWlpLRzQ1VW5QVl93enNydWtWaGtCcFlQcTBmR3duWEYwMkt5V2FHREM0RUZ0VlNFcl9xZHJKRmctb214SXlZ?oc=5",
-      "publishedAt": "2026-12-08T15:46:00.000Z",
-      "region": "india",
-      "category": "music",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
       "id": "1i5mhwh",
       "headline": "IIFA joins hands with Telangana Government for major announcement in Hyderabad",
       "publisher": "peepingmoon.com",
@@ -1353,6 +1353,19 @@
       "publishedAt": "2026-12-08T15:30:16.000Z",
       "region": "india",
       "category": "film",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "1yza7zm",
+      "headline": "Brother Sammy's latest public appearance draws massive attention to his looks",
+      "publisher": "Yen News",
+      "publisherUrl": "https://yen.com.gh",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxQQ2FxNENZX2lkajIyc3o5WDFEekdwMXhxakY1Q2ZZV0ctNk8zRWZTSWR3a05BekN3YnF3eDNkdzFJMmRLZE54WDFqdEJLdk9BTmlid0MxS0Y3dUN1MUQ0NkZFa3BKM3I4Ui1kLXIyVVJ2cl95NVBRbzZySFg1X3UtYV9ZNjZ5Z0RiSXNpLUNmNGcyMTNzYVJkbWVObkFtcEdSTnRqNURRZEY2Y1FDQUF0MUlDWUhrcFpV?oc=5",
+      "publishedAt": "2026-12-08T15:27:43.000Z",
+      "region": "africa",
+      "category": "celebrity",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -1507,19 +1520,6 @@
       "publisherUrl": "https://www.ghanaweb.com",
       "sourceUrl": "https://news.google.com/rss/articles/CBMi_wFBVV95cUxNVm92eldONHNKRWsybVJBWkliN0lCZHNldTNPSjJNUk9KeGFmd1dEdU9iMlBMZExPZlA1SWFVdTNvUGE4V2xfUnhyMGpmLTVGYS1TaS1hYTY0N1hBSGUxWTA2VGExQVhRM1B4Tk0yUGlGeUFWS0c4Q0dZOHAyMW1KbjRUbzh0T0JkYUtvcjlPUGhKMXBDYk1lZngzZUtqRmR5bXBQNFh1YlpTTmstZ2tYTUdEZ1JWdGVCTzRrUDFvVHJodExXd29KZ3B6M2gzTExXdkExRWdqSkljMjVCLTFsaGZybUtsdVdPcnZqSFd5LTA4dlU3LUVpSWZOZ1h6Rlk?oc=5",
       "publishedAt": "2026-12-08T05:57:17.000Z",
-      "region": "africa",
-      "category": "celebrity",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "5xsryz",
-      "headline": "YEN Entertainment Awards 2026: Agbovi Gets Emotional Over His Nomination",
-      "publisher": "Yen News",
-      "publisherUrl": "https://yen.com.gh",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMirwFBVV95cUxQLVFVdTVUT19EeDlCcnpEYW1XMnFMTmFMMTVMMGFsZzJPblNQU0tBbXJEdS11N25JeXd3NzV3WmNUdDB4MWtwWlJuZGp5ZW1oZm5Pcks3Znd4OFFyMVhQTHd3TEMwc2stdm5GMzZwSnd6Y2F4SE10X0VVVDNFeXlpQ0pqLU9jV1M2V0pfcTB5MmxFN25CLXV0LUYzNlYteEw3TG5xWm9PYUN0YUY2NUNJ?oc=5",
-      "publishedAt": "2026-12-07T18:49:05.000Z",
       "region": "africa",
       "category": "celebrity",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
