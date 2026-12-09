@@ -229,7 +229,8 @@ byId("offline-title-detail-watch").addEventListener("click",async event=>{
   byId("offline-title-dialog").close();
   try{await play(job,0);}catch(error){setMessage(error?.message||"Could not open this saved title.");}
 });
-let libraryVisibleCount=24;\nconst expandedSeasonKeys=new Set();
+let libraryVisibleCount=24;
+const expandedSeasonKeys=new Set();
 function render(){
   const visibleJobs=jobs.filter(job=>visibleJobIds.has(String(job.id)));
   const completedJobs=visibleJobs.filter(x=>x.status==="completed");
