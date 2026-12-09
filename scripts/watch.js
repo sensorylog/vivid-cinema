@@ -1476,8 +1476,9 @@ function handlePlayerEvent(event) {
       completePlaybackProgress(progressKey(), { duration: bingeApiDuration, season: currentParams?.season, episode: currentParams?.episode, title: media.title, media_type: media.media_type, id: media.id });
     }
     if (["play", "pause", "ended", "time", "seek", "serverchange"].includes(eventName)) {
-      const normalizedStatus = eventName === "ended" ? "ended" : eventName === "play" ? "playing" : eventName === "pause" ? "paused" : eventName;
-      window.dispatchEvent(new CustomEvent("vivid:provider-playback", { detail: { provider: "bingeapi", origin: event.origin, event: eventName, eventType: eventName, status: normalizedStatus, position: progress, duration, contentId: String(currentParams?.id || ""), mediaType: String(currentParams?.type || "movie"), season: currentParams?.season, episode: currentParams?.episode } }));
+      const normalizedStatus = eventName === "ended" ? "ended" : eventName === "play" || eventName === "time" ? "playing" : eventName === "pause" ? "paused" : eventName === "serverchange" ? "ready" : eventName;
+      const roomEventType = eventName === "time" ? "timeupdate" : eventName === "serverchange" ? "ready" : eventName;
+      window.dispatchEvent(new CustomEvent("vivid:provider-playback", { detail: { provider: "bingeapi", origin: event.origin, event: eventName, eventType: roomEventType, status: normalizedStatus, position: progress, duration, contentId: String(currentParams?.id || ""), mediaType: String(currentParams?.type || "movie"), season: currentParams?.season, episode: currentParams?.episode } }));
     }
     return;
   }
