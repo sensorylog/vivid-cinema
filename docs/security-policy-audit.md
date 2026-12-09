@@ -5,6 +5,7 @@
 - Removed the unused `us-central1-vivid-cinema.cloudfunctions.net` and `vivid-cinema-api.vercel.app` origins from `connect-src`. Core client modules for Firebase AI, Firebase Auth, Firestore, and TMDB do not reference these endpoints.
 - Added a regression test that prevents either retired backend origin from being reintroduced accidentally.
 - Kept the existing `object-src 'none'`, `base-uri 'none'`, and script policy without `unsafe-eval`.
+- Added `https://bingeapi.st` to `frame-src` and the `fullscreen`/`autoplay` Permissions-Policy allowlists for the new regular Player 1 embed.
 
 ## Deliberately not narrowed in this change
 
