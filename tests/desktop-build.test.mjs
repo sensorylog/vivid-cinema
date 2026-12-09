@@ -42,11 +42,10 @@ test("Windows installer and portable executable targets use Vivid branding", () 
   assert.match(pkg.scripts["desktop:publish"], /electron-builder --win nsis --publish onTagOrDraft/);
   assert.deepEqual(pkg.build.publish[0], { provider: "github", owner: "sensorylog", repo: "vivid-cinema", releaseType: "draft" });
   assert.ok(pkg.build.files.includes("!node_modules/**"));
-  assert.deepEqual(pkg.build.extraResources, [{
-    from: "resources/download-engines",
-    to: "download-engines",
-    filter: ["**/*"]
-  }]);
+  assert.deepEqual(pkg.build.extraResources, [
+    { from: "resources/download-engines", to: "download-engines", filter: ["**/*"] },
+    { from: "resources/native-player", to: "native-player", filter: ["**/*"] }
+  ]);
   assert.ok(fs.existsSync(path.join(root, "resources", "download-engines", "README.md")));
   const nativeBuild = fs.readFileSync(path.join(root, "automation", "build-windows-download-engines.ps1"), "utf8");
   assert.match(nativeBuild, /x64-windows-static/);
