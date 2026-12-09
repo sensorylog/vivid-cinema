@@ -47,6 +47,29 @@ The HTML itself already references large route-specific stacks. Examples observe
 
 For app-shell pages, the runtime-injected seven sheets are additional to those HTML references. Home also schedules Google Fonts and Bootstrap Icons CSS after first paint. These are stylesheet-link counts, **not measured transferred bytes**.
 
+A static source-size estimate was calculated for representative routes by summing each unique local CSS file referenced in HTML plus the seven app-shell-injected CSS files. It excludes external CDN stylesheets, font files, and CSS injected by any other feature at runtime:
+
+| Page | HTML stylesheet links | Estimated local CSS source |
+|---|---:|---:|
+| Home | 18 | ~426 KB |
+| Title details | 18 | ~419 KB |
+| Watch | 17 | ~416 KB |
+| News | 14 | ~344 KB |
+| Person | 13 | ~341 KB |
+| Library | 13 | ~332 KB |
+| Collection | 14 | ~322 KB |
+| Discover | 13 | ~317 KB |
+| For You | 12 | ~309 KB |
+| Search | 11 | ~283 KB |
+| Account | 10 | ~271 KB |
+| Auth | 7 | ~249 KB |
+| Anime | 9 | ~232 KB |
+| Live | 7 | ~223 KB |
+| Anime Premium | 5 | ~96 KB |
+| African Stories | 5 | ~93 KB |
+
+These are **uncompressed source-file totals**, not Network-panel transfer sizes. Brotli/gzip can reduce transfer bytes, but it does not eliminate CSS parsing, selector matching, style recalculation, or render-blocking stylesheet dependencies. The exact compressed bytes and unused-rule percentages still need a production Network capture and CSS Coverage run.
+
 Large shared files include `vivid-liquid-glass.css` (~70 KB source), `vivid-audit-fixes.css` (~62 KB), `vivid-title.css` (~45 KB), `vivid-watch.css` (~45 KB), `vivid-home.css` (~41 KB), and `vivid-news.css` (~49 KB). Raw source size is not compressed transfer size, but the cascade and selector coverage need review.
 
 **Action:** build a page-to-style dependency map, use CSS Coverage and rendering traces, move genuinely critical styles into a minimal first-paint path, and consolidate/defer only rules proven safe. Do not delete visual rules by filename or raw size.
