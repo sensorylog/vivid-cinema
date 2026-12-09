@@ -164,6 +164,7 @@ class DesktopDownloadEngine {
         job.needsRescan = Number(job.downloaded) > 0;
         job.error = "The " + (job.engineId || "selected") + " download engine stopped unexpectedly.";
         job.engineHandle = null;
+        this.ensureNativeOrchestrator().forget(job.id);
         void this.persist().catch(error => console.warn("Download state save failed:", error.message));
         this.send("vivid-download-error", { id: job.id, message: job.error });
       } else if (event.state === "paused") {
@@ -698,6 +699,31 @@ class DesktopDownloadEngine {
     await this.ready;
     const job = this.jobs.get(String(id));
     if (!job) return false;
+    const nativeOrchestrator = ["libtorrent", "aria2"].includes(job.engineId) ? this.ensureNativeOrchestrator() : null;
+    if (action === "pause" && nativeOrchestrator?.tasks.has(job.id) && job.status === "downloading") {
+      const status = await nativeOrchestrator.getStatus(job.id);
+      if (status) {
+        job.progress = Number.isFinite(Number(status.progress)) ? Math.round(Number(status.progress) * 1000) / 10 : job.progress || 0;
+        job.downloaded = Number(status.downloadedBytes) || job.downloaded || 0;
+        job.total = Number(status.totalBytes) || job.total || 0;
+      }
+      await nativeOrchestrator.pause(job.id);
+      job.status = "paused";
+      job.phase = "Paused";
+      job.needsRescan = Number(job.downloaded) > 0;
+      await this.persist();
+      this.send("vivid-download-progress", this.snapshot(job));
+      return true;
+    }
+    if (action === "resume" && nativeOrchestrator?.tasks.has(job.id) && job.status === "paused") {
+      await this.attachNativeEngine(job);
+      await this.persist();
+      return true;
+    }
+    if (action === "cancel" && nativeOrchestrator?.tasks.has(job.id)) {
+      await nativeOrchestrator.cancel(job.id).catch(() => false);
+      job.engineHandle = null;
+    }
     if (action === "pause" && job.status === "downloading" && job.torrent) {
       const torrent = job.torrent;
       if (job.persistTimer) clearTimeout(job.persistTimer);
@@ -750,6 +776,22 @@ class DesktopDownloadEngine {
   }
 
   async shutdown() {
+    const nativeOrchestrator = this.nativeOrchestrator;
+    if (nativeOrchestrator) {
+      for (const job of this.jobs.values()) {
+        if (!["libtorrent", "aria2"].includes(job.engineId) || !["downloading", "verifying"].includes(job.status)) continue;
+        const status = await nativeOrchestrator.getStatus(job.id).catch(() => null);
+        if (status) {
+          job.progress = Number.isFinite(Number(status.progress)) ? Math.round(Number(status.progress) * 1000) / 10 : job.progress || 0;
+          job.downloaded = Number(status.downloadedBytes) || job.downloaded || 0;
+          job.total = Number(status.totalBytes) || job.total || 0;
+        }
+        job.status = "paused";
+        job.phase = "Paused";
+        job.needsRescan = Number(job.downloaded) > 0;
+        job.engineHandle = null;
+      }
+    }
     for (const job of this.jobs.values()) {
       if (job.persistTimer) clearTimeout(job.persistTimer);
       job.persistTimer = null;
@@ -766,6 +808,7 @@ class DesktopDownloadEngine {
       job.torrent = null;
     }
     await this.persist().catch(error => console.warn("Could not persist downloads on exit:", error.message));
+    if (nativeOrchestrator) await nativeOrchestrator.shutdown();
     if (this.client && !this.client.destroyed) {
       const client = this.client;
       this.client = null;
