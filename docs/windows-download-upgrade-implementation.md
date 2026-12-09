@@ -17,19 +17,23 @@ Validation status: tests are registered but have not yet been executed in a Wind
 
 ## Phase 2 — Multi-engine download core
 
-Initial implementation now on the same branch:
-- Shared `DownloadEngineOrchestrator` with explicit engine ordering, adapter selection, task ownership, progress/state events, pause/resume/cancel/status routing, and controlled fallback only when an engine fails to start.
-- WebTorrent adapter using the existing WebTorrent runtime.
-- aria2 JSON-RPC adapter with resumable tasks, per-task directories, progress/status, pause/resume/cancel, and a private loopback RPC endpoint. It expects the signed-off Windows binary at `resources/download-engines/aria2/aria2c.exe`; packaging that binary and license notices remains part of engine integration/release verification.
-- libtorrent worker adapter with a newline-delimited JSON stdio protocol, isolated child process, progress events, and pause/resume/cancel/status commands.
-- Native C++ libtorrent worker source and vcpkg/CMake build definition. It has not yet been compiled or bundled for Windows.
+Implemented on the same branch:
+- A shared `DownloadEngineOrchestrator` with engine ordering, task ownership, progress/state events, pause/resume/cancel/status routing, controlled startup fallback, and clean task shutdown.
+- The existing WebTorrent 1.9.7 path remains the proven default and safe fallback. The Windows download job model now records the selected engine and preserves profile-scoped job storage.
+- aria2 adapter: private loopback JSON-RPC with a random per-session secret, resumable per-job directories, progress/status, pause/resume/cancel, and dynamic selection of video payloads when torrent metadata is available. It expects `resources/download-engines/aria2/aria2c.exe`.
+- libtorrent adapter: isolated worker process using a newline-delimited JSON protocol; progress/state, pause/resume/cancel/status; native worker source applies video/episode selection and rechecks existing partial files before resuming.
+- Native engine integration in the existing Vivid download lifecycle: persisted engine identity, progress snapshots, pause/resume/cancel, completion file verification, and fallback to WebTorrent after a native runtime failure. Completed native tasks are removed from the engine without deleting their media files.
+- Regression tests added for the three adapter contracts, orchestrator fallback/lifecycle, native job lifecycle, completion file filtering, and engine controls.
+
+Current routing is intentionally conservative: if no packaged native helper is present, Vivid continues using its existing WebTorrent engine. If a native helper is installed, the orchestrator tries libtorrent first and aria2 second; startup/runtime failures fall back to WebTorrent. The separate WebTorrent adapter contract is tested, while the existing mature WebTorrent integration remains the app's live third engine path.
+
+Validation status: source and regression tests have been added and registered, but they have not been executed in a Windows runtime in this work session. No native binaries have been compiled or bundled yet, and real transfer/resume/integrity tests remain outstanding.
 
 Phase 2 remaining:
-- Wire the orchestrator into the existing persisted Vivid job model and UI without breaking existing downloads or profile ownership.
-- Build and package the aria2 and libtorrent Windows x64 binaries; include required notices and validate redistribution terms.
-- Add engine-specific resume/recovery and partial-data verification. Do not assume resume state is interchangeable between engines.
-- Add real Windows tests for all three engines, interrupted transfers, engine startup failure, fallback safety, selective files, and integrity checks.
-
+- Build and package signed-off Windows x64 aria2 and libtorrent binaries, including their required license/source notices and redistribution review.
+- Complete and test cross-engine partial-data verification, especially aria2 recovery when resuming data originally written by another engine.
+- Run the adapter and Vivid integration tests, compile the C++ worker, and test each engine independently on Windows with interrupted transfers, provider failures, file selection, and corrupt/incomplete data.
+- Add a verified native-engine build/package step to the Windows release workflow before producing the installer and portable build.
 ## Planned remaining phases
 
 - Phase 3: redesign My Downloads and offline playback; compare and integrate libmpv/libVLC as planned, with safe fallback and preservation of existing playback data.
