@@ -291,3 +291,12 @@ test("PWA stylesheet reuses an existing page link and shared pages do not duplic
     assert.equal(html.split("vivid-audit-fixes.css").length - 1, 1, page + " should load audit-fixes CSS once");
   }
 });
+
+
+test("internal page transitions do not add a long fixed navigation wait", async () => {
+  const atmosphere = await read("scripts/atmosphere.js");
+  const css = await read("styles/vivid-atmosphere.css");
+  assert.ok(atmosphere.includes("window.setTimeout(()=>{location.href=url.href},60)"));
+  assert.ok(css.includes("transition:opacity .1s ease"));
+  assert.ok(!atmosphere.includes("location.href=url.href},150)"));
+});
