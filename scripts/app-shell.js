@@ -1152,13 +1152,18 @@ function initAppShell() {
   document.addEventListener("click", trackInternalNavigation, true);
   document.addEventListener("click", navigateToPreviousVividPage);
 
+  // Home keeps its main content behind the profile gate. Start Firebase auth
+  // restoration immediately there so the gate does not wait for an idle slot.
+  const isHomePage = document.body.dataset.vividPage === "home";
+  if (isHomePage) syncAccountNavigation();
+
   requestAnimationFrame(() => {
     document.documentElement.dataset.vividReady = "true";
     const scheduleIdle = (callback, timeout = 1800) => {
       if ("requestIdleCallback" in window) window.requestIdleCallback(callback, { timeout });
       else window.setTimeout(callback, Math.min(timeout, 900));
     };
-    scheduleIdle(() => { syncAccountNavigation(); }, 1200);
+    if (!isHomePage) scheduleIdle(() => { syncAccountNavigation(); }, 1200);
     scheduleIdle(() => { afterVividProfileGate(() => { void import("./google-tag.js").catch(() => {}); }); }, 1800);
     scheduleIdle(() => { afterVividProfileGate(() => { void import("./achievements.js").catch(error => console.warn("Vivid achievements could not initialize:", error)); }); }, 2200);
     scheduleIdle(() => { void import("./pwa.js").catch(error => console.warn("Vivid offline support could not initialize:", error)); }, 2400);
