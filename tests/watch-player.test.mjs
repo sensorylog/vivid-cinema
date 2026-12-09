@@ -196,7 +196,7 @@ test("BingeAPI forwards playback progress, seek and completion through its docum
   assert.match(source, /eventName === "time" \|\| eventName === "seek"/);
   assert.match(source, /eventName === "seek" \? "seeked"/);
   assert.match(source, /eventName === "ended"/);
-  assert.match(source, /source: "bingeapi_player_command"/);
+  assert.match(source, /player\\.contentWindow\\?\\.postMessage\\(\\{ source: "bingeapi_player_command"/);
 });
 
 test("legacy archive sources are not selectable Player 1 servers", () => {
