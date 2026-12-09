@@ -49,7 +49,7 @@ if ($aria2Version -notmatch "aria2 version 1\.37\.0") { throw "Unexpected aria2 
 
 Write-Host "Adding upstream license texts and corresponding aria2 source..."
 Invoke-WebRequest -Uri "https://raw.githubusercontent.com/aria2/aria2/release-1.37.0/COPYING" -OutFile (Join-Path $licensesRoot "aria2-GPL-2.0-COPYING.txt")
-Invoke-WebRequest -Uri "https://github.com/aria2/aria2/releases/download/release-1.37.0/aria2-1.37.0.tar.gz" -OutFile (Join-Path $licensesRoot "aria2-1.37.0-source.tar.gz")
+Invoke-WebRequest -Uri "https://github.com/aria2/aria2/archive/refs/tags/release-1.37.0.tar.gz" -OutFile (Join-Path $licensesRoot "aria2-1.37.0-source.tar.gz")
 Invoke-WebRequest -Uri "https://raw.githubusercontent.com/arvidn/libtorrent/RC_2_0/LICENSE" -OutFile (Join-Path $licensesRoot "libtorrent-BSD-3-Clause.txt")
 Invoke-WebRequest -Uri "https://raw.githubusercontent.com/nlohmann/json/v3.12.0/LICENSE.MIT" -OutFile (Join-Path $licensesRoot "nlohmann-json-MIT.txt")
 
