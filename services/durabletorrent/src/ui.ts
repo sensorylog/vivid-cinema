@@ -1400,26 +1400,21 @@ export const UI_HTML = String.raw`<!doctype html>
   }
 
   async function refreshFiles() {
-    var prefix = $("filePrefix").value;
-    var data = await api("/api/files?all=1&prefix=" + encodeURIComponent(prefix));
-    var rows = (data.objects || []).map(function (o) {
-      var encoded = encodeURIComponent(o.key).replace(/'/g, "%27");
-      var actions = '<a href="' + esc(fileUrl(o.key)) + '">download</a>';
-      if (canAdmin()) {
-        actions += ' <button class="button small danger" onclick="app.deleteFile(\'' + encoded + '\')">delete</button>';
-      }
-      return '<tr><td class="key">' + esc(o.key) + '</td><td>' + bytes(o.size) + '</td><td>' +
-        esc(date(o.uploaded)) + '</td><td>' + actions + '</td></tr>';
-    }).join("");
-    $("fileRows").innerHTML = rows || '<tr><td colspan="4" class="muted">No objects.</td></tr>';
-    var summary = (data.objects || []).length + " objects, " + bytes(data.totalBytes || 0);
-    if (data.estimatedStorage) {
-      summary += ". About " + money(data.estimatedStorage.monthlyCost) + " per month at list price";
-      if (data.listingCapped) summary += " (listing capped, totals are partial)";
-    }
-    $("storageSummary").textContent = summary + ".";
-    state.r2Bytes = Number(data.totalBytes) || 0;
-    state.quota = data.quota || null;
+    var data = await api("/api/storage");
+    var used = Number(data.usedBytes) || 0;
+    var budget = Number(data.budgetBytes) || 0;
+    var available = Number(data.availableBytes);
+    var reservations = Number(data.reservations) || 0;
+    $("fileRows").innerHTML =
+      '<tr><td class="key">Durable Object SQLite</td><td>' + bytes(used) +
+      '</td><td>' + reservations + ' active reservation(s)</td>' +
+      '<td>Persistent verified torrent pieces</td></tr>';
+    $("storageSummary").textContent =
+      bytes(used) + " reserved of " + bytes(budget) + " safety budget; " +
+      bytes(Number.isFinite(available) ? available : Math.max(0, budget - used)) +
+      " available. This Worker uses SQLite, not an R2 bucket.";
+    state.r2Bytes = 0;
+    state.quota = null;
     if (state.lastTask) renderCost(state.lastTask);
   }
 
