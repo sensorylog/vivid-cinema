@@ -282,3 +282,19 @@ test("FFmpeg compatibility startup prioritises first video segment over subtitle
   assert.match(engine, /"-hls_time", "2"/);
 });
 
+
+
+test("Phase 3 offline library separates active and saved shelves and renders progressively", async () => {
+  const page = await readFile(new URL("../my-downloads.html", import.meta.url), "utf8");
+  const desktop = await readFile(new URL("../scripts/downloads/desktop-offline.js", import.meta.url), "utf8");
+  const styles = await readFile(new URL("../styles/my-downloads.css", import.meta.url), "utf8");
+  assert.match(page, /id="offline-library-load-more"/);
+  assert.match(desktop, /let libraryVisibleCount=24/);
+  assert.match(desktop, /const activeEntries=entries\.filter\(entry=>entry\.active\)/);
+  assert.match(desktop, /const savedEntries=entries\.filter\(entry=>!entry\.active\)/);
+  assert.match(desktop, /section\("In progress"/);
+  assert.match(desktop, /section\("Saved to your device"/);
+  assert.match(desktop, /libraryVisibleCount\+24/);
+  assert.match(styles, /\.offline-library-shelf/);
+  assert.match(styles, /\.offline-library-load-more/);
+});
