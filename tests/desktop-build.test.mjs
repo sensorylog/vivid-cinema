@@ -529,35 +529,43 @@ test("Windows desktop navigation keeps Home Search visible and restores previous
 });
 
 
-test("native player prototype remains isolated from the active built-in player and release packaging", () => {
+test("Vivid Native Player is integrated, packaged and isolated behind trusted IPC", () => {
   const main = fs.readFileSync(path.join(root, "desktop", "main.cjs"), "utf8");
   const preload = fs.readFileSync(path.join(root, "desktop", "preload.cjs"), "utf8");
   const page = fs.readFileSync(path.join(root, "my-downloads.html"), "utf8");
   const renderer = fs.readFileSync(path.join(root, "scripts", "downloads", "desktop-offline.js"), "utf8");
-  const subtitleEngine = fs.readFileSync(path.join(root, "scripts", "downloads", "subtitle-engine.js"), "utf8");
+  const player = fs.readFileSync(path.join(root, "desktop", "mpv-player-prototype.cjs"), "utf8");
+  const buildPlayer = fs.readFileSync(path.join(root, "automation", "build-windows-native-player.ps1"), "utf8");
   const workflow = fs.readFileSync(path.join(root, ".github", "workflows", "windows-desktop.yml"), "utf8");
-  assert.doesNotMatch(main, /AdvancedPlayer|vivid-advanced-player/);
-  assert.doesNotMatch(preload, /openAdvancedPlayer|getAdvancedPlayerTracks|selectAdvancedPlayerTrack/);
-  assert.doesNotMatch(page, /offline-advanced-player|advanced-track-panel/);
-  assert.doesNotMatch(renderer, /launchAdvancedPlayer|openAdvancedPlayer|mpv/);
-  const mpvPrototype = fs.readFileSync(path.join(root, "desktop", "mpv-player-prototype.cjs"), "utf8");
-  assert.doesNotMatch(main, /createMpvPlayerPrototype/);
-  assert.doesNotMatch(preload, /nativePlayer|mpv/);
-  assert.doesNotMatch(renderer, /mpv|nativePlayer/);
-  assert.doesNotMatch(workflow, /Build.*mpv|CORRESPONDING-SOURCE|SOURCE-MANIFEST|VIVID_SKIP_MPV/);
-  assert.match(mpvPrototype, /--input-ipc-server=/);
-  assert.match(mpvPrototype, /auto-safe/);
-  assert.match(renderer, /parseSubtitleFile/);
-  assert.match(renderer, /renderSubtitleAtTime/);
-  assert.match(subtitleEngine, /ext === "ass" \|\| ext === "ssa"/);
-  assert.match(main, /appendSwitch\("enable-blink-features", "AudioVideoTracks"\)/);
-  assert.deepEqual(pkg.build.extraResources, [{
-    from: "resources/download-engines",
-    to: "download-engines",
-    filter: ["**/*"]
-  }]);
-  assert.ok(!pkg.scripts["predesktop:dist"]);
-  assert.ok(!pkg.scripts["predesktop:publish"]);
+  assert.match(main, /createMpvPlayerPrototype/);
+  assert.match(main, /vivid-native-player-open-download/);
+  assert.match(main, /vivid-native-player-open-local/);
+  assert.match(main, /vivid-native-player-command/);
+  assert.match(main, /isTrustedDownloadSender\(event\)/);
+  assert.match(main, /nativePlayerExecutablePath/);
+  assert.match(main, /setPlaybackPosition\(current\.jobId/);
+  assert.match(main, /stopNativePlayer\(\)/);
+  assert.match(preload, /openNativePlayerDownload/);
+  assert.match(preload, /openNativePlayerLocal/);
+  assert.match(preload, /nativePlayerCommand/);
+  assert.match(preload, /onNativePlayerState/);
+  assert.match(page, /offline-open-native-file/);
+  assert.match(renderer, /data-action="native-play"/);
+  assert.match(renderer, /openNativePlayerDownload/);
+  assert.match(renderer, /isTitleAllowed/);
+  assert.match(renderer, /Native Player is unavailable in this build/);
+  assert.match(player, /--input-ipc-server=/);
+  assert.match(player, /--hwdec=/);
+  assert.match(player, /--osc=yes/);
+  assert.match(player, /observe_property/);
+  assert.match(player, /getTracks/);
+  assert.match(buildPlayer, /0cccb9d22b802d041d32c5d607d8ba8096c7275c114ed3403340359099373166/);
+  assert.match(buildPlayer, /mpv-x86_64-20261209-git-afd386480c/);
+  assert.match(workflow, /Build and stage native mpv Windows player/);
+  assert.deepEqual(pkg.build.extraResources, [
+    { from: "resources/download-engines", to: "download-engines", filter: ["**/*"] },
+    { from: "resources/native-player", to: "native-player", filter: ["**/*"] }
+  ]);
 });
 
 test("Windows runtime is current, hardened, and the offline shell cache is invalidated", () => {
