@@ -37,6 +37,25 @@ let parentalPolicyAllowed = false;
 let watchRoomScreeningValidated = false;
 let roomOpenPlayerWindow = null;
 let roomPlayerLayout = null;
+let watchRoomRuntimePromise = null;
+
+function loadWatchRoomRuntime() {
+  if (!watchRoomRuntimePromise) {
+    watchRoomRuntimePromise = import("./watch-room-playback.js").catch(error => {
+      watchRoomRuntimePromise = null;
+      console.warn("Vivid Watch Room controls could not initialize:", error);
+      return null;
+    });
+  }
+  return watchRoomRuntimePromise;
+}
+
+function scheduleWatchRoomRuntime() {
+  if (isAnimePlayback()) return;
+  const load = () => { void loadWatchRoomRuntime(); };
+  if ("requestIdleCallback" in window) window.requestIdleCallback(load, { timeout: 2200 });
+  else window.setTimeout(load, 1200);
+}
 let roomPlayerSlot = null;
 let pendingRoomPlayerSelection = null;
 let currentParams = null;
@@ -1720,6 +1739,8 @@ async function load() {
   }
   media = normalizeMedia({ id: currentParams.id, overview: "", title: currentParams.type === "tv" ? "Loading episode…" : "Loading movie…", poster_path: "", backdrop_path: "" }, currentParams.type);
   renderShell(currentParams);
+  if (isWatchRoomCinemaMode) await loadWatchRoomRuntime();
+  else scheduleWatchRoomRuntime();
   try {
     details = currentParams.type === "tv" ? await tmdbApi.tvDetails(currentParams.id) : await tmdbApi.movieDetails(currentParams.id);
     if (!await isTitleAllowed({ ...details, id: currentParams.id, media_type: currentParams.type })) {
