@@ -114,6 +114,8 @@ export class TorrentSession extends DurableObject<Env> {
           return await this.selfTest();
         case "POST /metadata":
           return await this.handleMetadata(request);
+        case "GET /metadata":
+          return this.handleGetMetadata();
         case "GET /piece":
           return this.handlePiece(url);
         case "POST /init":
@@ -243,6 +245,19 @@ export class TorrentSession extends DurableObject<Env> {
       exactArrayBuffer(bytes),
     );
     return json({ stored: true, infoHash: parsed.infoHashHex, bytes: bytes.length });
+  }
+
+    private handleGetMetadata(): Response {
+    const row = queryOne<{ blob_value: ArrayBuffer | null } & Record<string, SqlRowValue>>(
+      this.sql, "SELECT blob_value FROM meta WHERE key = ?", "torrent",
+    );
+    if (!row?.blob_value) return json({ error: "torrent metadata is not cached" }, 404);
+    return new Response(row.blob_value, {
+      headers: {
+        "content-type": "application/x-bittorrent",
+        "cache-control": "no-store",
+      },
+    });
   }
 
   private handlePiece(url: URL): Response {
