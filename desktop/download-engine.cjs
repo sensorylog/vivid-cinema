@@ -216,7 +216,7 @@ class DesktopDownloadEngine {
       existing.seeds = Math.max(existing.seeds, Number(source.seeds) || 0);
       existing.peers = Math.max(existing.peers, Number(source.peers) || 0);
       if (!existing.magnet && magnet) existing.magnet = magnet;
-      if ((Number(source.seeds) || 0) > (Number(existing.source.seeds) || 0)) existing.source = source;
+      if ((Number(source.seeds) || 0) > (Number(existing.source.seeds) || 0)) { existing.source = source; existing.title = title; }
     }
     const results = [...unique.values()]
       .sort((a, b) => b.seeds - a.seeds || b.peers - a.peers)
