@@ -424,11 +424,17 @@ async function waitForDurableTask(taskId, totalBytes, onProgress, signal) {
     } else if (now - lastSampleAt > 10_000) {
       currentSpeed = 0;
     }
-    if (received === 0 && peers === 0 && now - startedAt > 120_000) {
-      throw new Error("No compatible torrent peers responded. Trying the alternate transfer route.");
+    if (received === 0 && now - startedAt > 90_000) {
+      const peerErrors = Array.isArray(task.peerErrors) ? task.peerErrors.filter(Boolean).slice(0, 2) : [];
+      const trackerErrors = Array.isArray(task.trackerErrors) ? task.trackerErrors.filter(Boolean).slice(0, 2) : [];
+      const detail = task.lastError || peerErrors.join("; ") || trackerErrors.join("; ");
+      throw new Error(detail
+        ? "DurableTorrent could not start this transfer: " + detail
+        : "DurableTorrent discovered " + peers + " tracker peers but none delivered a verified piece within 90 seconds. This release may require unsupported peer discovery or unreachable peers.");
     }
-    if (now - lastProgressAt > 8 * 60_000) {
-      throw new Error("The torrent stopped delivering data. Trying the alternate transfer route.");
+    if (now - lastProgressAt > 3 * 60_000) {
+      const detail = task.lastError || "No new verified pieces have arrived.";
+      throw new Error("DurableTorrent stalled: " + detail);
     }
     onProgress({
       percent: wanted ? Math.min(99, received / wanted * 100) : 0,
@@ -471,17 +477,6 @@ async function downloadViaBridge(release, media, destination, onProgress, signal
       } catch (transferError) {
         await bridgeRequest("delete", { taskId }).catch(() => {});
         taskId = "";
-        if (!signal?.aborted) {
-          try {
-            const fallback = await bridgeRequest("download", {
-              ...payload,
-              fileIndexes: selected.map(file => file.index),
-              filename: selected.length > 1 ? String(media?.title || "Vivid Cinema") + " Season " + media.season : selected[0].name,
-              forceNode: true
-            }, signal);
-            return saveBridgeResponse(fallback, destination, media, selected, onProgress, signal);
-          } catch {}
-        }
         throw transferError;
       }
       response = await bridgeRequest("fetch", { taskId }, signal);
@@ -700,48 +695,13 @@ export const browserWebTorrentProvider = Object.freeze({
   },
   async start(release, media, { onProgress = () => {}, signal } = {}) {
     const destination = await requestDestination();
-    try {
-      const bridge = await bridgeRequest("health", null, signal);
-      if (bridge?.available && Number(bridge.capacity) > 0) {
-        try {
-          return await downloadViaBridge(release, media, destination, onProgress, signal);
-        } catch (error) {
-          if (signal?.aborted) throw error;
-          console.warn("Vivid hybrid download fallback:", error);
-          onProgress({ percent: 0, downloadedBytes: 0, totalBytes: Number(release?.sizeBytes) || 0, status: "connecting" });
-        }
-      }
-    } catch (error) {
-      if (signal?.aborted) throw error;
+    // DurableTorrent is the active download system. Do not silently fall
+    // back to the retired browser/WebRTC or Node transfer implementations.
+    const bridge = await bridgeRequest("health", null, signal);
+    if (!bridge?.available || Number(bridge.capacity) <= 0) {
+      throw new Error("Vivid's Cloudflare download service is unavailable. Please try again later.");
     }
-    const [WebTorrent, FSAChunkStore] = await Promise.all([
-      getWebTorrent(),
-      destination.kind === "opfs" ? getFsaChunkStore() : Promise.resolve(null)
-    ]);
-    const client = torrentClient || (torrentClient = new WebTorrent({
-      maxConns: 35,
-      uploadLimit: 0,
-      dht: false,
-      lsd: false,
-    }));
-    const magnet = makeMagnetTrackers(release?.magnet);
-    const outputFolderName = (safeFilename(release?.title || media?.title || "Vivid Cinema", "") + "-" + String(release?.infoHash || release?.infohash || Date.now()).slice(0, 10)).slice(0, 110);
-    onProgress({ percent: 0, downloadedBytes: 0, totalBytes: Number(release?.sizeBytes) || 0, peers: 0, status: "connecting" });
-    const options = {
-      announce: TRACKERS,
-      deselect: true,
-      strategy: "sequential",
-      destroyStoreOnDestroy: false,
-      ...(destination.kind === "opfs" ? {
-        storeName: outputFolderName,
-        store: (chunkLength, storeOpts) => FSAChunkStore(chunkLength, {
-          ...storeOpts,
-          name: outputFolderName,
-          rootDir: destination.handle
-        })
-      } : {})
-    };
-    return waitForTorrent(client, magnet, options, signal, onProgress, media, destination, release?.fileIdx, release?.title, release);
+    return await downloadViaBridge(release, media, destination, onProgress, signal);
   }
 });
 
