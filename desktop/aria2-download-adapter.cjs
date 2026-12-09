@@ -52,7 +52,7 @@ class Aria2Adapter {
       const args = [
         "--enable-rpc=true", "--rpc-listen-all=false", "--rpc-listen-port=" + this.port,
         "--rpc-secret=" + this.secret, "--rpc-allow-origin-all=false",
-        "--continue=true", "--always-resume=true",
+        "--continue=true", "--always-resume=true", "--bt-check-integrity=true",
         "--auto-file-renaming=false", "--summary-interval=0", "--console-log-level=warn", "--seed-time=0",
         "--file-allocation=none", "--allow-overwrite=false",
         "--dir=" + this.userDataPath
@@ -102,7 +102,6 @@ class Aria2Adapter {
       "auto-file-renaming": "false",
       "seed-time": "0"
     };
-    if (task.needsRescan) options["check-integrity"] = "true";
     if (Array.isArray(task.selectedFiles) && task.selectedFiles.length) {
       options["select-file"] = task.selectedFiles.map(value => Number(value)).filter(value => Number.isInteger(value) && value >= 0).map(value => value + 1).join(",");
     }
