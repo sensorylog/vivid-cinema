@@ -339,3 +339,11 @@ test("ambient artwork stops rescanning the full page after its collage is ready"
   assert.ok(ambient.indexOf("if(host?.dataset.ready)") < ambient.indexOf("new Set(sources())"));
   assert.ok(ambient.includes("observer?.disconnect()"));
 });
+
+
+test("reveal observers are skipped for Home/reduced-motion and batch dynamic DOM scans", async () => {
+  const atmosphere = await read("scripts/atmosphere.js");
+  assert.ok(atmosphere.includes('!legacyPerformance && !reduceMotion && !document.body.matches(".vivid-cinema-home")'));
+  assert.ok(atmosphere.includes("const pendingRevealRoots=new Set()"));
+  assert.ok(atmosphere.includes("revealFrame=requestAnimationFrame"));
+});
