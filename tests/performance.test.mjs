@@ -380,3 +380,15 @@ test("shared app-shell styles ship as one ordered bundle instead of seven styles
   assert.ok(!appShell.includes("./styles/vivid-media-layout.css?v=1"));
   assert.ok(!appShell.includes("./styles/vivid-premium-experience.css?v=3"));
 });
+
+
+test("Home starts auth/profile gate restoration immediately instead of waiting for idle", async () => {
+  const shell = await read("scripts/app-shell.js");
+  const start = shell.indexOf("function initAppShell()");
+  const end = shell.indexOf("export { initAppShell", start);
+  const init = shell.slice(start, end);
+  const authStart = init.indexOf("if (isHomePage) syncAccountNavigation()");
+  const firstFrame = init.indexOf("requestAnimationFrame(() =>");
+  assert.ok(authStart >= 0 && authStart < firstFrame);
+  assert.ok(init.includes("if (!isHomePage) scheduleIdle(() => { syncAccountNavigation(); }, 1200)"));
+});
