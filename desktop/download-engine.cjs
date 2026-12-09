@@ -49,7 +49,8 @@ function selectVideoPayload(torrent, media = {}) {
       const episodeText = String(episode).padStart(2, "0");
       const patterns = [
         new RegExp("\\bs" + seasonText + "e" + episodeText + "\\b", "i"),
-        new RegExp("\\b" + season + "x" + episodeText + "\\b", "i")
+        new RegExp("\\b" + season + "x" + episodeText + "\\b", "i"),
+        new RegExp("\\b(?:episode|ep)[ ._-]*" + episodeText + "\\b", "i")
       ];
       const exactEpisodeFiles = selected.filter(file => patterns.some(pattern => pattern.test(String(file.name || ""))));
       if (exactEpisodeFiles.length) selected = exactEpisodeFiles;
