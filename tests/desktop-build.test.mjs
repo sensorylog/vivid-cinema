@@ -256,9 +256,9 @@ test("Windows app checks for updates and offers download plus restart-to-install
   assert.match(offlineRenderer, /openLocalTranscode/);
   assert.match(offlineRenderer, /openDownloadTranscode/);
   const downloadsPage = fs.readFileSync(path.join(root, "my-downloads.html"), "utf8");
-  const libraryBootstrap = fs.readFileSync(path.join(root, "scripts", "my-downloads.js"), "utf8");
-  assert.ok(libraryBootstrap.includes("/desktop/node_modules/hls.js/dist/hls.min.js"));
-  assert.ok(libraryBootstrap.includes("https://cdn.jsdelivr.net/npm/hls.js@1.7.3/dist/hls.min.js"));
+  const transcodePlayer = fs.readFileSync(path.join(root, "scripts", "downloads", "transcode-player.js"), "utf8");
+  assert.ok(transcodePlayer.includes("/desktop/node_modules/hls.js/dist/hls.min.js"));
+  assert.ok(transcodePlayer.includes("https://cdn.jsdelivr.net/npm/hls.js@1.7.3/dist/hls.min.js"));
 });
 
 test("Windows workflow is manual-only during the multi-phase integration", () => {
@@ -367,7 +367,7 @@ test("legacy desktop profile removes continuous decorative work", () => {
   const hero = fs.readFileSync(path.join(root, "scripts", "tflix-hero.js"), "utf8");
   assert.match(atmosphere, /legacyPerformance/);
   assert.match(atmosphere, /requestAnimationFrame\(update\)/);
-  assert.match(atmosphere, /if\(!legacyPerformance\)/);
+  assert.match(atmosphere, /if\(!legacyPerformance\s*&&\s*!reduceMotion/);
   assert.match(atmosphere, /legacyPerformance \|\| reduceMotion/);
   assert.match(homeBreathe, /!legacyPerformance/);
   assert.match(hero, /if \(legacyPerformance\)/);
@@ -545,7 +545,11 @@ test("Windows desktop release uses the built-in player without an mpv build or s
   assert.match(renderer, /renderSubtitleAtTime/);
   assert.match(subtitleEngine, /ext === "ass" \|\| ext === "ssa"/);
   assert.match(main, /appendSwitch\("enable-blink-features", "AudioVideoTracks"\)/);
-  assert.equal(pkg.build.extraResources.length, 0);
+  assert.deepEqual(pkg.build.extraResources, [{
+    from: "resources/download-engines",
+    to: "download-engines",
+    filter: ["**/*"]
+  }]);
   assert.ok(!pkg.scripts["predesktop:dist"]);
   assert.ok(!pkg.scripts["predesktop:publish"]);
 });
