@@ -32,22 +32,42 @@ const roundProgress = torrent => Math.round((Number(torrent?.progress) || 0) * 1
 // Keep every video file selected (so season packs still work), but deselect
 // non-video payloads once metadata arrives. This avoids wasting bandwidth and
 // disk space without changing the torrent's identity or damaging resume data.
-function selectVideoPayload(torrent) {
+function selectVideoPayload(torrent, media = {}) {
   const files = Array.isArray(torrent?.files) ? torrent.files : [];
   const videos = files.filter(file => VIDEO_EXTENSIONS.test(String(file?.name || "")));
   if (!videos.length) return { videoFiles: 0, deselectedFiles: 0 };
+  // Skip common extras without risking a zero-file selection.
+  const extraPattern = /(?:^|[ ._-])(?:sample|trailer|preview|featurette|bonus|behind[ ._-]*the[ ._-]*scenes)(?:[ ._-]|$)/i;
+  let selected = videos.filter(file => !extraPattern.test(String(file.name || "")));
+  if (!selected.length) selected = videos;
+  // For season packs, select only files whose names identify the requested
+  // season and episode. If filenames are ambiguous, do not guess.
+  if (media.media_type === "tv") {
+    const season = Number(media.season);
+    const episode = Number(media.episode);
+    if (Number.isInteger(season) && season >= 0 && Number.isInteger(episode) && episode >= 0) {
+      const seasonText = String(season).padStart(2, "0");
+      const episodeText = String(episode).padStart(2, "0");
+      const patterns = [
+        new RegExp("\\bs" + seasonText + "e" + episodeText + "\\b", "i"),
+        new RegExp("\\b" + season + "x" + episodeText + "\\b", "i")
+      ];
+      const exactEpisodeFiles = selected.filter(file => patterns.some(pattern => pattern.test(String(file.name || ""))));
+      if (exactEpisodeFiles.length) selected = exactEpisodeFiles;
+    }
+  }
   let deselectedFiles = 0;
   for (const file of files) {
-    if (videos.includes(file)) continue;
+    if (selected.includes(file)) continue;
     if (typeof file.deselect === "function") {
       file.deselect();
       deselectedFiles += 1;
     }
   }
-  for (const file of videos) {
+  for (const file of selected) {
     if (typeof file.select === "function") file.select();
   }
-  return { videoFiles: videos.length, deselectedFiles };
+  return { videoFiles: selected.length, deselectedFiles };
 }
 
 class DesktopDownloadEngine {
@@ -293,7 +313,7 @@ class DesktopDownloadEngine {
       lastWarning: null
     };
     torrent.on("metadata", () => {
-      const selection = selectVideoPayload(torrent);
+      const selection = selectVideoPayload(torrent, job.media);
       discovery.videoFiles = selection.videoFiles;
       discovery.deselectedFiles = selection.deselectedFiles;
       publishWhenReady();
@@ -332,7 +352,7 @@ class DesktopDownloadEngine {
       if (job.statusTimer) clearInterval(job.statusTimer);
       job.statusTimer = null;
       job.files = [...torrent.files]
-        .filter(item => VIDEO_EXTENSIONS.test(item.name))
+        .filter(item => VIDEO_EXTENSIONS.test(item.name) && (item.done === true || Number(item.progress) >= 1))
         .map(item => ({ name: safeText(item.name, 300), path: path.resolve(jobPath, item.path), size: Number(item.length) || 0 }))
         .filter(item => fs.existsSync(item.path) && fs.statSync(item.path).isFile())
         .sort((a, b) => b.size - a.size);
