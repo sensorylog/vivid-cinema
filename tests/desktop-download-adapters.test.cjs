@@ -16,7 +16,7 @@ test("aria2 adapter starts private RPC, maps file indexes, reports status and co
   child.exitCode = null;
   const adapter = new Aria2Adapter({
     resourcesPath: "C:/Vivid/resources",
-    userDataPath: "C:/Vivid/data",
+    userDataPath: process.cwd(),
     platform: "win32",
     existsSync: () => true,
     spawnProcess: (binary, args, options) => {
@@ -44,7 +44,7 @@ test("aria2 adapter starts private RPC, maps file indexes, reports status and co
   });
 
   const started = await adapter.start({
-    id: "aria-task", magnet, downloadPath: "C:/Vivid/data/task",
+    id: "aria-task", magnet, downloadPath: process.cwd(),
     selectedFiles: [0, 2]
   });
   assert.equal(started.gid, "gid-123");
