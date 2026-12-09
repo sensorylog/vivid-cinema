@@ -389,6 +389,9 @@ body.vivid-desktop-offline-library .offline-job-actions button{border-radius:8px
 .offline-job-actions button:hover{background-color:rgba(255,255,255,.12)}
 .offline-file-meta,.offline-file-list{width:100%;margin:7px 0 0;color:#9eabc0;font-size:9px;overflow-wrap:anywhere}
 .offline-file-list summary{cursor:pointer;padding:4px 0}
+.offline-file-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;padding:6px 8px;border:1px solid var(--offline-line);border-radius:8px;background:#0a0f19}
+.offline-file-actions span{flex:1;min-width:150px;overflow-wrap:anywhere;color:#c5cfdf}
+.offline-file-actions button{width:auto;display:inline-flex;margin:0;padding:6px 10px}
 .offline-file-list button{
   display:block;width:100%;margin-top:5px;padding:7px 9px;
   border:1px solid var(--offline-line);border-radius:8px;background:#0a0f19;
