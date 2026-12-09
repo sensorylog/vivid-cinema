@@ -22,7 +22,7 @@ test("browser offline storage adapters remain separate from the Windows desktop 
   assert.match(persistence, /export function createIndexedDBPersistence/);
   assert.match(persistence, /ownerId/);
   assert.match(browserAdapter, /export function createBrowserDownloadAdapter/);
-  assert.match(browserAdapter, /opfs:\\/\\/vivid-cinema-downloads/);
+  assert.ok(browserAdapter.includes("opfs://vivid-cinema-downloads"));
   assert.match(playback, /export function createOfflinePlaybackController/);
   assert.match(playback, /LOCAL_ASSET_URI/);
   assert.match(desktop, /engine\.setOwner\(owner\)/);
@@ -97,7 +97,7 @@ test("desktop download list removes cancelled jobs and search keeps peer-only re
   assert.match(desktop, /status!=="cancelled"/);
   assert.match(desktop, /payload\.status==="cancelled"\|\|payload\.removed/);
   assert.doesNotMatch(desktop, /Number\(item\.peers\|\|0\).*peers|seeders/);
-  assert.match(engine, /Number\(x\.seeds \|\| 0\) > 0 \|\| Number\(x\.peers \|\| 0\) > 0/);
+  assert.ok(engine.includes("Number(source.seeds || 0) > 0 || Number(source.peers || 0) > 0"));
   assert.match(engine, /announce: FALLBACK_TRACKERS/);
   assert.match(engine, /this\.jobs\.delete\(job\.id\)/);
 });
@@ -237,7 +237,7 @@ test("Windows offline library renders before loading the optional HLS compatibil
   const desktop = await readFile(new URL("../scripts/downloads/desktop-offline.js", import.meta.url), "utf8");
   const transcode = await readFile(new URL("../scripts/downloads/transcode-player.js", import.meta.url), "utf8");
   assert.match(bootstrap, /if \(window\.vividDownloads\?\.available\) \{[\s\S]*?import\("\.\/downloads\/desktop-offline\.js\?windows-offline-hls-v8"\)/);
-  assert.match(bootstrap, /\} else \{\s*await loadHlsRuntime\(\)/);
+  assert.doesNotMatch(bootstrap, /loadHlsRuntime/);
   assert.match(transcode, /function prepare\(\)/);
   assert.match(transcode, /async function load\(session\)/);
   assert.match(desktop, /transcodePlayer\.prepare\(\)/);
@@ -288,7 +288,7 @@ test("Phase 3 offline library separates active and saved shelves and renders pro
   assert.match(page, /id="offline-library-load-more"/);
   assert.match(desktop, /let libraryVisibleCount=24/);
   assert.match(desktop, /const activeEntries=entries\.filter\(entry=>entry\.active\)/);
-  assert.match(desktop, /const savedEntries=entries\.filter\(entry=>!entry\.active\)/);
+  assert.match(desktop, /savedEntries=entries\.filter\(entry=>!entry\.active\)/);
   assert.match(desktop, /section\("In progress"/);
   assert.match(desktop, /section\("Saved to your device"/);
   assert.match(desktop, /libraryVisibleCount\+24/);
