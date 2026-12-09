@@ -97,18 +97,27 @@ jobs:
         timeout-minutes: 5
         run: node --test tests/desktop-download-orchestrator.test.cjs tests/desktop-download-adapters.test.cjs tests/desktop-download-native-integration.test.cjs
       - name: Restore native download-engine dependency cache
-        uses: actions/cache@v4
+        id: restore-native-cache
+        uses: actions/cache/restore@v4
         with:
           path: |
-            ${{ runner.temp }}\\vivid-libtorrent-build\\vcpkg_installed
-            C:\\vcpkg\\downloads
-          key: vivid-win-x64-vcpkg-${{ hashFiles('desktop/native/libtorrent/vcpkg.json') }}-${{ hashFiles('desktop/native/libtorrent/CMakeLists.txt') }}
+            ${{ runner.temp }}/vivid-libtorrent-build/vcpkg_installed
+            ${{ runner.temp }}/vivid-vcpkg-binary-cache
+          key: vivid-win-x64-vcpkg-v2-${{ hashFiles('desktop/native/libtorrent/vcpkg.json') }}-${{ hashFiles('desktop/native/libtorrent/CMakeLists.txt') }}-${{ hashFiles('automation/build-windows-download-engines.ps1') }}
           restore-keys: |
-            vivid-win-x64-vcpkg-${{ hashFiles('desktop/native/libtorrent/vcpkg.json') }}-
-            vivid-win-x64-vcpkg-
+            vivid-win-x64-vcpkg-v2-${{ hashFiles('desktop/native/libtorrent/vcpkg.json') }}-
+            vivid-win-x64-vcpkg-v2-
       - name: Build and stage Windows x64 download engines
         shell: pwsh
         run: ./automation/build-windows-download-engines.ps1
+      - name: Save native download-engine dependency cache
+        if: always() && steps.restore-native-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ${{ runner.temp }}/vivid-libtorrent-build/vcpkg_installed
+            ${{ runner.temp }}/vivid-vcpkg-binary-cache
+          key: vivid-win-x64-vcpkg-v2-${{ hashFiles('desktop/native/libtorrent/vcpkg.json') }}-${{ hashFiles('desktop/native/libtorrent/CMakeLists.txt') }}-${{ hashFiles('automation/build-windows-download-engines.ps1') }}
       - name: Verify native engines with a local seeded torrent
         timeout-minutes: 3
         run: node --test tests/desktop-download-native-engine.integration.test.cjs
