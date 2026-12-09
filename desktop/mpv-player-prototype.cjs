@@ -77,6 +77,9 @@ function createMpvPlayerPrototype({
     socket.on("error", error => rejectPending(error));
     socket.on("close", () => {
       rejectPending(new Error("mpv IPC connection closed."));
+      if (child && child.exitCode === null) {
+        try { child.kill(); } catch {}
+      }
       events.emit("exit", { reason: "ipc-closed" });
     });
   }
@@ -141,28 +144,39 @@ function createMpvPlayerPrototype({
       events.emit("exit", { code, signal });
     });
 
-    await new Promise((resolve, reject) => {
-      const deadline = Date.now() + connectTimeoutMs;
-      let settled = false;
-      const attempt = () => {
-        if (settled) return;
-        if (!child) { settled = true; reject(new Error("mpv exited before its IPC endpoint was ready.")); return; }
-        const candidate = connect(pipePath);
-        candidate.once("connect", () => {
-          if (settled) { candidate.destroy(); return; }
-          settled = true;
-          attachSocket(candidate);
-          resolve();
-        });
-        candidate.once("error", () => {
-          candidate.destroy();
+    try {
+      await new Promise((resolve, reject) => {
+        const deadline = Date.now() + connectTimeoutMs;
+        let settled = false;
+        const attempt = () => {
           if (settled) return;
-          if (Date.now() >= deadline) { settled = true; reject(new Error("Timed out connecting to the local mpv named pipe.")); }
-          else setTimeout(attempt, 100);
-        });
-      };
-      attempt();
-    });
+          if (!child) { settled = true; reject(new Error("mpv exited before its IPC endpoint was ready.")); return; }
+          const candidate = connect(pipePath);
+          candidate.once("connect", () => {
+            if (settled) { candidate.destroy(); return; }
+            settled = true;
+            attachSocket(candidate);
+            resolve();
+          });
+          candidate.once("error", () => {
+            candidate.destroy();
+            if (settled) return;
+            if (Date.now() >= deadline) { settled = true; reject(new Error("Timed out connecting to the local mpv named pipe.")); }
+            else setTimeout(attempt, 100);
+          });
+        };
+        attempt();
+      });
+    } catch (error) {
+      const failedChild = child;
+      child = null;
+      pipePath = null;
+      if (socket && !socket.destroyed) socket.destroy();
+      socket = null;
+      try { failedChild?.kill(); } catch {}
+      rejectPending(error);
+      throw error;
+    }
     await Promise.all([
       observeProperty("time-pos", 1),
       observeProperty("duration", 2),
