@@ -41,6 +41,8 @@ export interface PeerDownloadOptions {
 
 export interface PeerDownloadStats {
   peer: string;
+  /** True only after the TCP connection and BitTorrent handshake succeeded. */
+  connected: boolean;
   downloaded: number;
   verifiedPieces: number;
   badPieces: number;
@@ -95,6 +97,7 @@ export async function runPeerDownload(options: PeerDownloadOptions): Promise<Pee
   const peer = `${options.host}:${options.port}`;
   const stats: PeerDownloadStats = {
     peer,
+    connected: false,
     downloaded: 0,
     verifiedPieces: 0,
     badPieces: 0,
@@ -112,6 +115,7 @@ export async function runPeerDownload(options: PeerDownloadOptions): Promise<Pee
       peerId: options.peerId,
     });
     wire = connection.wire;
+    stats.connected = true;
     await wire.sendInterested();
 
     let unchoked = false;
