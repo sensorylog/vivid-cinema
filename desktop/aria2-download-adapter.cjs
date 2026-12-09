@@ -135,7 +135,13 @@ class Aria2Adapter {
           handle.selectionApplied = true;
         }
         callbacks.onProgress?.(status);
-        callbacks.onState?.(status.status);
+        // aria2 reports "active" while it may still be checking existing
+        // torrent pieces. Keep Vivid's saved progress until verified bytes
+        // appear; a zero-progress task can still be waiting on peers.
+        const state = task.needsRescan &&
+          ["active", "waiting"].includes(status.status) && Number(status.progress) <= 0
+          ? "verifying" : status.status;
+        callbacks.onState?.(state);
         if (["complete", "error", "removed"].includes(status.status)) this.stopPolling(handle);
       } catch (error) {
         callbacks.onState?.("engine-error");
