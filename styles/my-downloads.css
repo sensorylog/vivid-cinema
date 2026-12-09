@@ -590,6 +590,20 @@ html.vivid-performance-legacy .offline-stat-card,.vivid-performance-legacy .offl
 html.vivid-performance-legacy .offline-media-card,.vivid-performance-legacy .offline-series-card,
 html.vivid-performance-legacy .offline-stat-card{background:#0d1320}
 
+/* Phase 3: premium offline shelves with progressive, low-cost library rendering. */
+.offline-library-shelf{margin:24px 0 30px}
+.offline-shelf-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 13px;padding:0 2px}
+.offline-shelf-heading h3{margin:0;color:#f5f7fc;font-size:clamp(17px,2vw,21px);font-weight:790;letter-spacing:-.045em}
+.offline-shelf-heading span{color:var(--offline-subtle);font-size:10px;font-weight:700;letter-spacing:.04em}
+.offline-library-shelf .offline-library-grid{margin-top:0}
+.offline-library-load-more{display:block;min-height:42px;margin:24px auto 0;padding:0 22px;border:1px solid rgba(174,190,224,.2);border-radius:12px;background:rgba(255,255,255,.045);color:#e7eaff;font:750 11px system-ui,sans-serif;cursor:pointer;transition:background .16s ease,border-color .16s ease}
+.offline-library-load-more:hover{background:rgba(142,129,255,.13);border-color:rgba(174,161,255,.4)}
+.offline-library-load-more[hidden]{display:none!important}
+.offline-library-shelf .offline-series-card{content-visibility:auto;contain-intrinsic-size:auto 230px}
+.offline-library-shelf .offline-season-group:not([open])>div{display:none}
+.offline-library-shelf .offline-season-group summary{cursor:pointer}
+@media(prefers-reduced-motion:reduce){.offline-library-load-more{transition:none}}
+
 /* Offline library rendering: keep card geometry stable while artwork arrives. */
 .offline-library-grid{align-items:stretch;contain:layout style}
 .offline-media-card{content-visibility:auto;contain-intrinsic-size:auto 190px}
