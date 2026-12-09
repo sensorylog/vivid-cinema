@@ -702,30 +702,6 @@ export const browserWebTorrentProvider = Object.freeze({
       throw new Error("Vivid's Cloudflare download service is unavailable. Please try again later.");
     }
     return await downloadViaBridge(release, media, destination, onProgress, signal);
-    const client = torrentClient || (torrentClient = new WebTorrent({
-      maxConns: 35,
-      uploadLimit: 0,
-      dht: false,
-      lsd: false,
-    }));
-    const magnet = makeMagnetTrackers(release?.magnet);
-    const outputFolderName = (safeFilename(release?.title || media?.title || "Vivid Cinema", "") + "-" + String(release?.infoHash || release?.infohash || Date.now()).slice(0, 10)).slice(0, 110);
-    onProgress({ percent: 0, downloadedBytes: 0, totalBytes: Number(release?.sizeBytes) || 0, peers: 0, status: "connecting" });
-    const options = {
-      announce: TRACKERS,
-      deselect: true,
-      strategy: "sequential",
-      destroyStoreOnDestroy: false,
-      ...(destination.kind === "opfs" ? {
-        storeName: outputFolderName,
-        store: (chunkLength, storeOpts) => FSAChunkStore(chunkLength, {
-          ...storeOpts,
-          name: outputFolderName,
-          rootDir: destination.handle
-        })
-      } : {})
-    };
-    return waitForTorrent(client, magnet, options, signal, onProgress, media, destination, release?.fileIdx, release?.title, release);
   }
 });
 
