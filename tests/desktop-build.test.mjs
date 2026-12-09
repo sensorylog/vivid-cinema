@@ -368,7 +368,7 @@ test("legacy desktop profile removes continuous decorative work", () => {
   assert.match(atmosphere, /requestAnimationFrame\(update\)/);
   assert.match(atmosphere, /if\(!legacyPerformance\s*&&\s*!reduceMotion/);
   assert.match(atmosphere, /legacyPerformance \|\| reduceMotion/);
-  assert.match(homeBreathe, /!legacyPerformance/);
+  assert.match(homeBreathe, /legacyPerformance \|\| reduceMotion \|\| !art \|\| !artVisible \|\| document\.hidden/);
   assert.match(hero, /if \(legacyPerformance\)/);
   assert.match(hero, /setTimeout\(advanceHero, NO_TRAILER_HOLD_MS\)/);
 });
