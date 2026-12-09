@@ -491,7 +491,7 @@ class DesktopDownloadEngine {
       downloadPath: job.downloadPath || path.join(this.downloadPath, job.id),
       media: job.media
     };
-    if (!job.forceWebTorrent) {
+    if (!job.forceWebTorrent && job.engineId !== "webtorrent") {
       const orchestrator = this.ensureNativeOrchestrator();
       if (orchestrator.availableAdapters(nativeTask).length) {
         void this.attachNativeEngine(job);
