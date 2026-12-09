@@ -190,7 +190,8 @@ class DesktopDownloadEngine {
           job.phase = "Recovering with alternate download engine";
           job.error = "Switching from " + failedEngine + " to WebTorrent; existing data will be rechecked.";
           void orchestrator.cancel(job.id).catch(() => orchestrator.forget(job.id)).finally(() => {
-            this.attachTorrent(job);
+            const fallbackStarted = this.attachTorrent(job);
+            if (!fallbackStarted) this.releaseDownloadSlot(job.id);
             void this.persist().catch(error => console.warn("Download state save failed:", error.message));
           });
         } else {
@@ -252,6 +253,7 @@ class DesktopDownloadEngine {
       await this.persist();
       this.send(selected.length ? "vivid-download-complete" : "vivid-download-error",
         selected.length ? { ...this.snapshot(job), filePath: job.filePath } : { id: job.id, message: job.error });
+      this.releaseDownloadSlot(job.id);
     } catch (error) {
       job.status = "failed";
       job.phase = "Could not verify downloaded files";
@@ -259,6 +261,7 @@ class DesktopDownloadEngine {
       job.error = safeText(error?.message || "Could not verify downloaded files", 300);
       await this.persist().catch(saveError => console.warn("Download state save failed:", saveError.message));
       this.send("vivid-download-error", { id: job.id, message: job.error });
+      this.releaseDownloadSlot(job.id);
     }
   }
 
@@ -303,7 +306,8 @@ class DesktopDownloadEngine {
       job.engineHandle = null;
       job.forceWebTorrent = true;
       job.error = safeText(error?.message || "Native engine unavailable", 300);
-      this.attachTorrent(job);
+      const fallbackStarted = this.attachTorrent(job);
+      if (!fallbackStarted) this.releaseDownloadSlot(job.id);
       return false;
     }
   }
