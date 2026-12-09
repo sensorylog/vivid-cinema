@@ -439,7 +439,7 @@ test("desktop engine downloads a video-extension payload from a local seeded tor
       "a paused desktop download should resume");
     assert.equal(job.status, "verifying", "resume should reattach the torrent and verify its saved store before downloading");
     try {
-      await waitFor(() => job.status === "downloading" && job.needsRescan === false,
+      await waitFor(() => ["downloading", "completed"].includes(job.status) && job.needsRescan === false,
         20000, "partial torrent verification to finish after resume");
     } catch (error) {
       const live = job.torrent;
@@ -460,8 +460,8 @@ test("desktop engine downloads a video-extension payload from a local seeded tor
       "resume should use the cached torrent descriptor instead of waiting for peer metadata");
     assert.ok(job.progress >= progressBeforePause - 0.1,
       "resume must restore verified pieces rather than restart at zero");
-    assert.ok(Number(job.torrent?.downloaded) >= bytesBeforePause,
-      "resume must reuse previously downloaded bytes from the existing store");
+    assert.ok(Number(job.downloaded) >= bytesBeforePause,
+      "resume must reuse previously downloaded bytes from the existing store, even if the transfer completes during verification");
 
     try {
       await waitFor(
