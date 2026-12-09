@@ -34,7 +34,7 @@ export function matchesSelectedRelease(media, result) {
 
   if (media.media_type === "tv") {
     if (!directFile && releaseWords.slice(0, titleStart).some(word => !allowedReleasePrefixes.has(word))) return false;
-    if (/\b(?:fan[\s._-]*edit|fanmade|parody|trailer|teaser|sample|clip|workprint)\b/i.test(result.title)) return false;
+    if (/\b(?:fan[\s._-]*edit|fanmade|parody|trailer|teaser|sample|clip|workprint|proof|camrip)\b/i.test(result.title)) return false;
     const season = Number(media.season);
     const episode = Number(media.episode);
     if (!Number.isInteger(season) || season < 0 || !Number.isInteger(episode) || episode < 0) return false;
