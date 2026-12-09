@@ -31,6 +31,12 @@ class LibtorrentAdapter {
     if (!this.isAvailable()) throw new Error("The bundled libtorrent worker is not installed.");
     const child = this.spawnProcess(this.workerPath, ["--stdio-json"], { windowsHide: true, stdio: ["pipe", "pipe", "pipe"] });
     this.worker = child;
+    child.once("error", error => {
+      for (const [id, pending] of this.pending) {
+        pending.reject(error);
+        this.pending.delete(id);
+      }
+    });
     this.reader = readline.createInterface({ input: child.stdout });
     this.reader.on("line", line => this.handleLine(line));
     child.once("exit", code => {
