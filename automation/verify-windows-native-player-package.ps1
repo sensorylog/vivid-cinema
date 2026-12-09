@@ -14,7 +14,7 @@ try {
   if (!(Test-Path $mpv)) { throw "The packaged Windows app is missing resources/native-player/mpv.exe." }
   if (!(Test-Path (Join-Path $appRoot "resources\app.asar"))) { throw "The packaged Windows app is missing app.asar." }
 
-  $dlls = @(Get-ChildItem -Path $resourceRoot -File -Filter "*.dll")
+  $dlls = @(Get-ChildItem -Path $resourceRoot -Recurse -File -Filter "*.dll")
   if ($dlls.Count -eq 0) { throw "The packaged native player is missing its runtime DLLs." }
 
   $requiredNotices = @(
