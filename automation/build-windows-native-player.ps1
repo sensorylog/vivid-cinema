@@ -38,7 +38,8 @@ if ($LASTEXITCODE -ne 0 -or $version -notmatch "mpv") { throw "The staged mpv ru
 
 $licenseRoot = Join-Path $resourceRoot "licenses"
 New-Item -ItemType Directory -Force -Path $licenseRoot | Out-Null
-Invoke-WebRequest -Uri "https://raw.githubusercontent.com/mpv-player/mpv/afd386480c/COPYING" -OutFile (Join-Path $licenseRoot "mpv-COPYING.txt")
+Invoke-WebRequest -Uri "https://raw.githubusercontent.com/mpv-player/mpv/afd386480c/LICENSE.GPL" -OutFile (Join-Path $licenseRoot "mpv-LICENSE-GPL.txt")
+Invoke-WebRequest -Uri "https://raw.githubusercontent.com/mpv-player/mpv/afd386480c/LICENSE.LGPL" -OutFile (Join-Path $licenseRoot "mpv-LICENSE-LGPL.txt")
 Invoke-WebRequest -Uri "https://raw.githubusercontent.com/FFmpeg/FFmpeg/ebbe65a1f/COPYING.LGPLv2.1" -OutFile (Join-Path $licenseRoot "FFmpeg-LGPLv2.1.txt")
 Invoke-WebRequest -Uri "https://raw.githubusercontent.com/FFmpeg/FFmpeg/ebbe65a1f/COPYING.GPLv3" -OutFile (Join-Path $licenseRoot "FFmpeg-GPLv3.txt")
 Invoke-WebRequest -Uri "https://github.com/mpv-player/mpv/archive/afd386480c.tar.gz" -OutFile (Join-Path $sourceRoot "mpv-source-afd386480c.tar.gz")
