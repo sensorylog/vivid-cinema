@@ -72,3 +72,7 @@ body.vivid-downloads{margin:0;min-width:320px;background:#050608;color:#f5f6fb;f
 .downloads-feature-status-available .downloads-feature-status-label,.downloads-available{color:#79e6bd}
 .downloads-feature-status-available .downloads-feature-status-icon{border-color:#42d6a255;color:#79e6bd;background:#42d6a218}
 .downloads-feature-status-pending{margin-top:12px}
+
+.download-primary.download-unavailable{opacity:.58;cursor:not-allowed;filter:saturate(.45);box-shadow:none;transform:none!important}
+.download-primary.download-unavailable:hover{border-color:#a2f5df;transform:none}
+.download-primary.download-unavailable:focus-visible{outline:2px solid #8ca9ff;outline-offset:4px}

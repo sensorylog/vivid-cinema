@@ -863,6 +863,10 @@ async function loadTitleDownloadEpisodes() {
 
 function openTitleDownload() {
   if (!media) return;
+  if (!window.vividDownloads?.available) {
+    window.alert("Downloads are currently available only in the Vivid Cinema Windows app.");
+    return;
+  }
   // All new download selection remains on this title page for every platform.
   closeTitleDownload();
   const modal = document.createElement("div");

@@ -83,6 +83,8 @@ test("title download picker stays on the title page and sends browser torrents t
   assert.match(headers, /wss:\/\/tracker\.novage\.com\.ua/);
   assert.match(script, /id="title-download"/);
   assert.match(script, /title-download-modal/);
+  assert.match(script, /Downloads are currently available only in the Vivid Cinema Windows app/);
+  assert.match(script, /if \(!window\.vividDownloads\?\.available\)/);
   assert.match(script, /buildTitleDownloadQuery/);
   assert.match(script, /window\.vividDownloads\.search/);
   assert.match(script, /vividDownloadRequest\("create"/);
