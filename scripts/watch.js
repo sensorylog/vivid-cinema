@@ -1739,8 +1739,10 @@ async function load() {
     return;
   }
   media = normalizeMedia({ id: currentParams.id, overview: "", title: currentParams.type === "tv" ? "Loading episode…" : "Loading movie…", poster_path: "", backdrop_path: "" }, currentParams.type);
-  renderShell(currentParams);
+  // Room links need their synchronization listeners in place before the shell
+  // announces that its player adapters are ready.
   if (hasWatchRoomSession) await loadWatchRoomRuntime();
+  renderShell(currentParams);
   try {
     details = currentParams.type === "tv" ? await tmdbApi.tvDetails(currentParams.id) : await tmdbApi.movieDetails(currentParams.id);
     if (!await isTitleAllowed({ ...details, id: currentParams.id, media_type: currentParams.type })) {
