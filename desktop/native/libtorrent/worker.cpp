@@ -256,6 +256,11 @@ int main() {
     settings.set_str(lt::settings_pack::listen_interfaces, "0.0.0.0:0");
     settings.set_bool(lt::settings_pack::enable_dht, true);
     settings.set_bool(lt::settings_pack::enable_lsd, true);
+    // Magnets can carry multiple trackers (including a local tracker during
+    // recovery tests). Announce across every tracker tier instead of relying
+    // on a single tracker being reachable.
+    settings.set_bool(lt::settings_pack::announce_to_all_trackers, true);
+    settings.set_bool(lt::settings_pack::announce_to_all_tiers, true);
     settings.set_bool(lt::settings_pack::enable_upnp, false);
     settings.set_bool(lt::settings_pack::enable_natpmp, false);
     lt::session session(settings);
@@ -307,6 +312,9 @@ int main() {
                 add.flags |= lt::torrent_flags::default_dont_download;
                 auto handle = session.add_torrent(std::move(add), ec);
                 if (ec) throw std::runtime_error(ec.message());
+                // Trigger an immediate announce so metadata discovery does not
+                // wait on a tracker's normal reannounce interval.
+                handle.force_reannounce();
                 {
                     std::lock_guard<std::mutex> lock(tasks_mutex);
                     tasks.emplace(task_id, Task{task_id, download_path, handle, selected_files, media_type, season, episode, false, needs_rescan, false, false, !needs_rescan});
