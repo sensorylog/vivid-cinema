@@ -35,29 +35,18 @@ Phase 2 remaining:
 - Complete and test cross-engine partial-data verification, especially aria2 recovery when resuming data originally written by another engine.
 - Run the adapter and Vivid integration tests, compile the C++ worker, and test each engine independently on Windows with interrupted transfers, provider failures, file selection, and corrupt/incomplete data.
 - Run the new Windows x64 native-engine build/package step in the Windows release workflow and verify the resulting installer/portable artifacts include the helpers and license/source materials.
-## Phase 3 — Premium offline library and native player
+## Phase 3: premium offline library and native Windows player
 
-Started on the same branch:
-- Reworked the offline library into distinct **In progress** and **Saved to your device** shelves, retaining the existing movie/series grouping, episode controls, profile scoping, parental-control filtering, search, sort and playback actions.
-- Added progressive rendering in batches of 24 library cards with a load-more control. Series season groups now start collapsed and episode rows are created only when a season is opened, avoiding thousands of hidden DOM rows for large season packs.
-- Kept poster images lazy-loaded and decoding asynchronously; retained the existing content-visibility layout hints and legacy-PC low-effects path.
-- Added regression coverage for the two library shelves and progressive rendering, and registered it in Windows CI.
+- The Windows offline library separates active transfers from completed saved titles, progressively renders 24 entries at a time, and creates season episode rows only when a season is expanded. Search, filters, sorting, poster loading, per-profile ownership and existing download controls remain in place.
+- The selected native backend is mpv. libmpv and libVLC were evaluated as integration options; mpv was selected for this Windows release because its supported Windows builds provide a ready native playback process, its JSON IPC API supports playback and track control over a private named pipe, and process isolation avoids adding a native Node/Electron ABI module to the app. This is an explicit V1 architecture choice, not a claim that mpv won a measured CPU or memory benchmark.
+- The Vivid Native Player is a dedicated native Windows playback window launched from the offline library for completed downloads or local video files. Its on-screen controller and keyboard bindings provide playback, seeking, volume, audio and subtitle track selection. Vivid can issue the same bounded controls through trusted main-process IPC. This is a native player window, not a video surface embedded inside the Electron page.
+- desktop/mpv-player-prototype.cjs is now the production Windows player adapter: it validates absolute local media paths, uses a cryptographically random local named pipe (never TCP), disables external mpv configuration, uses safe automatic hardware decoding with mpv's software fallback, subscribes to playback and track properties, and cleans up child processes on exit or IPC failure.
+- desktop/main.cjs owns player process creation and shutdown. Renderer access is limited to the trusted preload API. Download playback positions are restored and periodically persisted under the active profile; switching profiles stops playback before switching the download engine. The renderer checks parental-control permissions before opening a title.
+- automation/build-windows-native-player.ps1 stages the pinned x64 baseline build from the upstream Windows build project, verifies its SHA-256 (0cccb9d22b802d041d32c5d607d8ba8096c7275c114ed3403340359099373166), checks the executable version, and stages mpv/FFmpeg source and license notices. The baseline x64 build is used rather than x86_64-v3 to avoid requiring newer CPU instruction sets. The Windows CI workflow runs a real headless mpv decode, track enumeration and playback-control smoke test before packaging. The runtime is packaged as an extra resource, not loaded from the ASAR archive.
+- Chromium HTML5 playback and the existing FFmpeg/HLS compatibility path remain unchanged and available as fallback. Existing Player 1/Player 2 streaming servers are not replaced by this offline native backend.
+- The mpv process is separate from the Electron renderer, so a native playback crash does not take down the Vivid app. The app stops the child process on profile switch, window destruction and application shutdown.
 
-Native player evaluation:
-- The existing Chromium player remains the active playback path and FFmpeg/HLS remains the compatibility fallback. No native player binary or library is bundled yet.
-- Initial technical comparison favours **libmpv** for the first embedding prototype: upstream recommends libmpv when mpv is used as another application's playback backend, and its API exposes playback commands/properties and rendering integration. Windows JSON IPC is also available over named pipes for a lower-risk isolated prototype. The IPC endpoint is explicitly local-only and must never be exposed to untrusted origins.
-- libVLC remains the comparison candidate. Its embeddable C API and LGPL licensing are attractive, but the exact Windows plugin/runtime footprint, track/seek behaviour and Electron video-surface integration still need a reproducible prototype comparison.
-- Added `desktop/mpv-player-prototype.cjs`: an isolated Windows-only mpv process/IPC spike. It requires an absolute verified `mpv.exe` and media path, uses a cryptographically random local named pipe (never TCP), disables user mpv configuration, supports hardware-decode auto-safe mode, and exposes play/pause/seek/volume/audio-track/subtitle-track/property commands. It is deliberately not wired into normal playback and does not replace the existing player.
-- Added regression tests for argument construction, local-only IPC configuration, supported media types, platform/path guards and command validation; registered them in the normal test suite and Windows CI.
-- Prototype boundary: this is an external-process IPC spike, not libmpv's embedded render API. It does not yet prove in-window video-surface embedding, track enumeration, resume persistence, hardware acceleration on real GPUs, or packaged runtime distribution. A real Windows mpv binary is not bundled.
-- libVLC remains the second candidate; no comparable Windows runtime prototype has been built yet. The source-level comparison is not enough to declare a winner.
-
-Phase 3 remaining:
-- Build and run comparable Windows x64 libmpv and libVLC prototypes on the same media corpus; measure cold start, memory, CPU, package size, codec coverage, audio/subtitle selection, seeking and recovery.
-- If libmpv wins, replace the external-process spike with the embedded libmpv render API and integrate it behind a feature-detected player adapter. Keep Chromium and FFmpeg/HLS as the fallback until the native path passes parity tests.
-- Verify large-library rendering, active/completed state transitions, episode grouping, profile separation, parental controls and playback-position continuity in a packaged Windows build.
-- Run packaged Windows tests on actual hardware; do not infer codec support or hardware decoding from metadata or CI alone.
-- Complete binary redistribution, dependency notices, source/license compliance and installer-size review before bundling either engine.
+Phase 3 implementation is ready for Windows CI acceptance. Physical-device checks for GPU-specific hardware decode, older integrated graphics, installer footprint, and extended playback stability remain release-validation work; CI results must be reviewed before signing off the phase. The bundled runtime's complete third-party dependency/source notices must also be checked against the exact upstream archive before public redistribution.
 
 ## Planned remaining phases
 
