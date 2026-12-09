@@ -199,6 +199,7 @@ Every implementation batch must include focused tests and the repository regress
 
 The first implementation batch now:
 - Reuses an existing `vivid-pwa.css` link instead of injecting a duplicate.
+- Bundles the five design-system styles plus media-layout and premium-experience CSS into one versioned app-shell stylesheet, preserving cascade order and reducing seven shared stylesheet requests to one. This reduces request overhead; it does not by itself reduce the combined CSS source size or unused selector work.
 - Removes the duplicate audit stylesheet references from Discover and Collection.
 - Uses request `cache: "no-cache"` for stale-while-revalidate refreshes, preserving the cached-first response while allowing HTTP validation instead of forcing `no-store`.
 - Reduces the fixed same-origin navigation wait from 150 ms to 60 ms and shortens the fade.
