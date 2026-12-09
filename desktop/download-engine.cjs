@@ -141,15 +141,10 @@ class DesktopDownloadEngine {
     } else if (event.type === "progress") {
       const progress = event.progress || {};
       const reportedProgress = Number(progress.progress);
-      const hasVerifiedData = Number.isFinite(reportedProgress) && reportedProgress > 0;
-      if (!job.needsRescan || hasVerifiedData || progress.status === "complete") {
+      if (!job.needsRescan || progress.status === "complete") {
         if (Number.isFinite(reportedProgress)) job.progress = Math.round(reportedProgress * 1000) / 10;
         if (Number.isFinite(Number(progress.downloadedBytes))) job.downloaded = Number(progress.downloadedBytes);
         if (Number.isFinite(Number(progress.totalBytes))) job.total = Number(progress.totalBytes);
-        if (hasVerifiedData) {
-          job.needsRescan = false;
-          if (job.status === "verifying") job.status = "downloading";
-        }
       }
       job.nativeStats = {
         downloadSpeed: Number(progress.downloadSpeed) || 0,
