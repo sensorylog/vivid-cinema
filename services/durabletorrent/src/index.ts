@@ -84,8 +84,16 @@ export default {
         .fetch("https://do.internal/self-test", { method: "POST" });
       const quota = await quotaProbe.json().catch(() => ({ ok: false })) as { ok?: boolean };
       const piece = await pieceProbe.json().catch(() => ({ ok: false })) as { ok?: boolean };
-      const ok = quotaProbe.ok && pieceProbe.ok && quota.ok === true && piece.ok === true;
-      return json({ ok, quota, piece }, ok ? 200 : 500);
+      const apiReady = Boolean(env.API_TOKEN);
+      const ok = apiReady && quotaProbe.ok && pieceProbe.ok && quota.ok === true && piece.ok === true;
+      return json({
+        ok,
+        apiReady,
+        quota,
+        piece,
+        transferVerified: false,
+        note: "This verifies API configuration and SQLite storage only; it does not verify tracker discovery, peer connectivity, or a torrent transfer."
+      }, ok ? 200 : 503);
     }
 
     if (url.pathname === "/health") {
@@ -314,8 +322,12 @@ async function inspectMagnet(request: Request, env: Env): Promise<Response> {
 
 async function prepareMagnet(body: MagnetRequest, env: Env) {
   const magnet = parseMagnet(String(body.magnet ?? ""));
+  // Keep release-supplied announce URLs bounded. The Pages bridge supplies
+  // fallback HTTPS trackers after the first three magnet trackers; allowing a
+  // long magnet tracker list to occupy all six announce slots would silently
+  // discard those fallbacks here.
   const trackers = normalizeTrackerUrls([
-    ...magnet.trackers,
+    ...magnet.trackers.slice(0, 3),
     ...normalizeTrackerUrls(body.trackers),
   ]);
   const stub = env.TORRENT_SESSION.getByName(magnet.infoHashHex);

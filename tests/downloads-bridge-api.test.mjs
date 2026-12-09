@@ -84,7 +84,7 @@ test("DurableTorrent bridge creates a protected async task and proxies its lifec
   globalThis.fetch = async (url, init = {}) => {
     const parsed = new URL(url);
     calls.push({ url: parsed.href, method: init.method || "GET", headers: init.headers || {}, body: init.body });
-    if (parsed.pathname === "/health") return new Response(JSON.stringify({ ok: true, apiReady: true }), { status: 200 });
+    if (parsed.pathname === "/health/sqlite") return new Response(JSON.stringify({ ok: true, quota: { ok: true }, piece: { ok: true } }), { status: 200 });
     assert.equal(new Headers(init.headers).get("Authorization"), "Bearer durable-secret");
     if (parsed.pathname === "/api/magnets/inspect") {
       return new Response(JSON.stringify({ files: [{ index: 0, name: "movie.mp4", path: "movie.mp4", length: 11 }] }), { status: 200 });
@@ -116,11 +116,27 @@ test("DurableTorrent bridge creates a protected async task and proxies its lifec
       VIVID_DURABLE_TORRENT_TOKEN: "durable-secret"
     };
     const health = await onRequest({ request: request(), env });
-    assert.deepEqual(await health.json(), { available: true, capacity: 1, transport: "durabletorrent" });
+    assert.deepEqual(await health.json(), {
+      available: true, capacity: 1, transport: "durabletorrent",
+      readiness: "api-and-sqlite", transferVerified: false
+    });
 
-    const inspected = await onRequest({ request: request("POST", { action: "inspect", magnet }), env });
+    const magnetWithTrackers = magnet + "&tr=https%3A%2F%2Fmagnet-tracker-1.example%2Fannounce" +
+      "&tr=https%3A%2F%2Fmagnet-tracker-2.example%2Fannounce" +
+      "&tr=https%3A%2F%2Fmagnet-tracker-3.example%2Fannounce" +
+      "&tr=https%3A%2F%2Fmagnet-tracker-4.example%2Fannounce";
+    const inspected = await onRequest({ request: request("POST", { action: "inspect", magnet: magnetWithTrackers }), env });
     assert.equal(inspected.status, 200);
     assert.equal((await inspected.json()).files[0].name, "movie.mp4");
+    const inspectPayload = JSON.parse(calls.find(call => call.url.endsWith("/api/magnets/inspect")).body);
+    assert.deepEqual(inspectPayload.trackers, [
+      "https://magnet-tracker-1.example/announce",
+      "https://magnet-tracker-2.example/announce",
+      "https://magnet-tracker-3.example/announce",
+      "https://tracker.aburaya.live:443/announce",
+      "https://track3r.site:443/announce",
+      "https://t1.hloli.org:443/announce"
+    ]);
 
     const started = await onRequest({
       request: request("POST", { action: "download", magnet, fileIndexes: [0], title: "Movie" }), env

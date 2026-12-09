@@ -4,10 +4,16 @@ const JSON_HEADERS = {
   "X-Content-Type-Options": "nosniff"
 };
 const windows = new Map();
+// Current HTTPS-only public tracker candidates. UDP trackers are deliberately
+// excluded because the Workers runtime implementation only supports HTTP(S).
+// This list is a fallback, not a guarantee that any tracker or swarm is online.
 const DEFAULT_HTTP_TRACKERS = [
-  "https://tracker.gbitt.info/announce",
-  "https://tracker.tamersunion.org:443/announce",
-  "https://1337.abcvg.info:443/announce"
+  "https://tracker.aburaya.live:443/announce",
+  "https://track3r.site:443/announce",
+  "https://t1.hloli.org:443/announce",
+  "https://tracker.pmman.tech:443/announce",
+  "https://ht.therarbg.to:443/announce",
+  "https://tracker.nekomi.cn:443/announce"
 ];
 
 function json(status, payload) {
@@ -55,7 +61,9 @@ function httpTrackersFor(magnet) {
       } catch {}
     }
   } catch {}
-  return [...new Set([...trackers, ...DEFAULT_HTTP_TRACKERS])].slice(0, 6);
+  // Reserve half of the announce budget for known fallback candidates so a
+  // magnet containing six stale trackers cannot crowd them all out.
+  return [...new Set([...trackers.slice(0, 3), ...DEFAULT_HTTP_TRACKERS.slice(0, 3)])].slice(0, 6);
 }
 async function forward(config, path, init = {}, clientIp = "") {
   return fetch(new URL(path, config.base), {
@@ -125,9 +133,16 @@ export async function onRequest({ request, env }) {
   if (request.method === "GET") {
     if (durable) {
       try {
-        const response = await fetch(new URL("/health", durable.base), { cache: "no-store" });
-        if (response.ok && (await response.json())?.apiReady === true) {
-          return json(200, { available: true, capacity: 1, transport: "durabletorrent" });
+        const response = await fetch(new URL("/health/sqlite", durable.base), { cache: "no-store" });
+        const health = response.ok ? await response.json() : null;
+        if (health?.ok === true) {
+          return json(200, {
+            available: true,
+            capacity: 1,
+            transport: "durabletorrent",
+            readiness: "api-and-sqlite",
+            transferVerified: false
+          });
         }
       } catch {}
     }
