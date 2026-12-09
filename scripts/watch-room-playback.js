@@ -7,7 +7,7 @@ import { getProviderAdapter, sendProviderCommand as sendAdapterCommand } from ".
 import { getGuestPlaybackAction } from "./playback/watch-room-playback-policy.js";
 
 let activePlayerId = "player1";
-let activeProviderId = "vidapi";
+let activeProviderId = "bingeapi";
 let allowGuestPlayerSelection = false;
 let allowGuestPlaybackControl = false;
 let suppressPlaybackPublishUntil = 0;
@@ -54,7 +54,7 @@ const setNote = message => { if (note) note.textContent = message; };
 
 
 const ROOM_PLAYER_OPTIONS = {
-  player1: [["vidsrc", "VidSrc · synchronized"]],
+  player1: [["bingeapi", "BingeAPI · synchronized"]],
   player2: [["cinesrc", "CineSRC · synchronized"]]
 };
 
@@ -404,7 +404,7 @@ window.addEventListener("vivid:provider-playback", event => {
   const detail = event.detail || {};
   const eventAdapter = detail.provider === "cinesrc"
     ? getProviderAdapter("player2", "cinesrc")
-    : detail.provider === "vidsrc" ? getProviderAdapter("player1", "vidsrc") : null;
+    : detail.provider === "bingeapi" ? getProviderAdapter("player1", "bingeapi") : null;
   if (!eventAdapter || detail.origin !== eventAdapter.origin) return;
   localPosition = Math.max(0, Number(detail.position) || 0);
   localStatus = detail.status === "playing" ? "playing" : detail.status === "paused" || detail.status === "ended" ? detail.status : localStatus;
@@ -432,7 +432,7 @@ window.addEventListener("vivid:provider-playback", event => {
   publishQueue = publishQueue.then(() => roomId === payload.roomId && (role === "host" || allowGuestPlaybackControl) ? publishRoomPlayback(payload) : null).catch(error => setNote(error?.message || "Could not publish the room playback state."));
 });
 
-// CineSRC's documented bridge uses a separate command/event schema from VidSrc.
+// CineSRC's documented bridge uses a separate command/event schema from BingeAPI.
 window.addEventListener("message", event => {
   const adapter = getProviderAdapter("player2", "cinesrc");
   const frame = document.getElementById("vivid-tflix-frame");
@@ -510,14 +510,14 @@ window.addEventListener("vivid:player-adapter-selected", event => {
   if (role === "host" && roomId && (!adapter || !adapter.capabilities.canPlay || !adapter.capabilities.canSeek)) {
     const state = lastHostPayload || latestRemoteState;
     if (state?.contentId && state?.mediaType) {
-      const payload = { roomId, sessionId: new URLSearchParams(window.location.search).get("sessionId") || "", provider: state.provider || "vidsrc", status: "paused", contentId: state.contentId, mediaType: state.mediaType, season: state.season, episode: state.episode, position: Math.max(0, Number(localPosition ?? state.position) || 0), duration: Number(state.duration) || 0 };
+      const payload = { roomId, sessionId: new URLSearchParams(window.location.search).get("sessionId") || "", provider: state.provider || "bingeapi", status: "paused", contentId: state.contentId, mediaType: state.mediaType, season: state.season, episode: state.episode, position: Math.max(0, Number(localPosition ?? state.position) || 0), duration: Number(state.duration) || 0 };
       hostStatus = "paused";
       lastHostPayload = payload;
       lastPublishAt = Date.now();
       lastPublishedStatus = "paused";
       publishQueue = publishQueue.then(() => roomId === payload.roomId && role === "host" ? publishRoomPlayback(payload) : null).catch(error => setNote(error?.message || "Could not pause room sync after changing players."));
     }
-    setNote("Room playback is paused for this player/server because it has no verified remote-control bridge. Switch to Player 1 · VidSrc or Player 2 · CineSRC to resume synchronized screening.");
+    setNote("Room playback is paused for this player/server because it has no verified remote-control bridge. Switch to Player 1 · BingeAPI or Player 2 · CineSRC to resume synchronized screening.");
   } else if (role !== "host" && roomId && (!adapter || !adapter.capabilities.canPlay || !adapter.capabilities.canSeek)) {
     setNote("This player/server has no verified Watch Room control bridge. Switch to the same supported provider as the host to follow synchronized playback.");
   } else if (role === "host" && roomId && playerId === "player2" && providerId === "cinesrc") {
@@ -527,22 +527,22 @@ window.addEventListener("vivid:player-adapter-selected", event => {
 
 window.addEventListener("vivid:player-source-changed", event => {
   const source = event.detail?.source;
-  if (source === "vidsrc") {
-    if (role === "host") setNote("VidSrc is active. Your playback controls the room clock.");
-    else if (roomId) setNote("VidSrc is active. Join synced playback when the player clock appears.");
+  if (source === "bingeapi") {
+    if (role === "host") setNote("BingeAPI is active. Its playback clock controls the room.");
+    else if (roomId) setNote("BingeAPI is active. Join synced playback when the player clock appears.");
     return;
   }
-  if (role === "host" && roomId && (lastHostPayload || latestRemoteState?.provider === "vidsrc")) {
+  if (role === "host" && roomId && (lastHostPayload || latestRemoteState?.provider === "bingeapi")) {
     hostStatus = "paused";
     const state = lastHostPayload || latestRemoteState;
-    const payload = { roomId, sessionId: new URLSearchParams(window.location.search).get("sessionId") || "", provider: state.provider || "vidsrc", status: "paused", contentId: state.contentId, mediaType: state.mediaType, season: state.season, episode: state.episode, position: Math.max(0, Number(localPosition ?? state.position) || 0), duration: Number(state.duration) || 0 };
+    const payload = { roomId, sessionId: new URLSearchParams(window.location.search).get("sessionId") || "", provider: state.provider || "bingeapi", status: "paused", contentId: state.contentId, mediaType: state.mediaType, season: state.season, episode: state.episode, position: Math.max(0, Number(localPosition ?? state.position) || 0), duration: Number(state.duration) || 0 };
     lastHostPayload = payload;
     lastPublishAt = Date.now();
     lastPublishedStatus = "paused";
     publishQueue = publishQueue.then(() => roomId === payload.roomId && role === "host" ? publishRoomPlayback(payload) : null).catch(error => setNote(error?.message || "Could not pause room sync after changing providers."));
-    setNote("Room playback paused because this provider does not expose verified sync controls. Switch back to VidSrc to resume synchronization.");
+    setNote("Room playback paused because this provider does not expose verified sync controls. Switch back to BingeAPI to resume synchronization.");
   } else if (role !== "host" && roomId) {
-    setNote("This provider is not enabled for room sync. Switch to VidSrc to follow the host.");
+    setNote("This provider is not enabled for room sync. Switch to BingeAPI to follow the host.");
   }
 });
 document.addEventListener("vivid:watch-room-closing", event => {

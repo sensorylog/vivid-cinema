@@ -128,7 +128,7 @@ test("Retired Watch Rooms UI stays offline while legacy server contracts remain 
   assert.match(page, /Watch Rooms have ended/);
   assert.doesNotMatch(page, /watch-room-lobby\.js|watch-room-playback\.js/);
 });
-test("Watch Rooms Stage 5 exposes trusted VidSrc and CineSRC playback bridges", () => {
+test("Watch Rooms Stage 5 exposes trusted BingeAPI and CineSRC playback bridges", () => {
   const functions = readFileSync(new URL("../api/watch-rooms.js", import.meta.url), "utf8");
   const backend = readFileSync(new URL("../api/watch-rooms.js", import.meta.url), "utf8");
   const cloudflareBackend = readFileSync(new URL("../cloudflare/functions/api/watch-rooms.js", import.meta.url), "utf8");
@@ -138,8 +138,8 @@ test("Watch Rooms Stage 5 exposes trusted VidSrc and CineSRC playback bridges", 
   const page = readFileSync(new URL("../watch.html", import.meta.url), "utf8");
   assert.ok(functions.includes("publishWatchRoomPlayback"));
   assert.ok(backend.includes("async function publishWatchRoomPlayback("));
-  assert.ok(backend.includes('["vidsrc", "cinesrc"].includes(provider)'));
-  assert.ok(cloudflareBackend.includes('["vidsrc", "cinesrc"].includes(provider)'));
+  assert.ok(backend.includes('["bingeapi", "cinesrc"].includes(provider)'));
+  assert.ok(cloudflareBackend.includes('["bingeapi", "cinesrc"].includes(provider)'));
   assert.ok(backend.includes("tx.set(stateRef, {"));
   assert.ok(backend.includes("schemaVersion: 1, sessionId, provider, contentId,"));
   assert.ok(cloudflareBackend.includes("tx.set(stateRef, {"));
@@ -151,7 +151,7 @@ test("Watch Rooms Stage 5 exposes trusted VidSrc and CineSRC playback bridges", 
   assert.ok(rules.includes("match /playback/{stateId}"));
   assert.ok(client.includes("getProviderAdapter(activePlayerId, activeProviderId)"));
   assert.ok(client.includes("sendAdapterCommand({ adapter, frame, action, position })"));
-  assert.ok(client.includes('getProviderAdapter("player1", "vidsrc")'));
+  assert.ok(client.includes('getProviderAdapter("player1", "bingeapi")'));
   assert.ok(client.includes('getProviderAdapter("player2", "cinesrc")'));
   assert.ok(client.includes('data.type.startsWith("cinesrc:")'));
   assert.ok(client.includes('event.source !== frame.contentWindow'));
@@ -170,7 +170,7 @@ test("Watch Rooms Stage 5 exposes trusted VidSrc and CineSRC playback bridges", 
   assert.ok(!client.includes('if (sendProviderCommand("play")) localStatus = "playing"'), "remote state must be confirmed by the provider, not optimistically assumed");
   assert.ok(client.includes("onSnapshot("));
   assert.ok(client.includes('doc(db, "rooms", requestedRoomId, "playback", "current")'));
-  assert.ok(watch.includes('event.origin === "https://vidsrc.sh"'));
+  assert.ok(watch.includes('const BINGEAPI_ORIGINS = new Set(["https://bingeapi.st"])'));
   assert.ok(watch.includes('new CustomEvent("vivid:provider-playback"'));
   assert.ok(page.includes('src="scripts/watch-room-playback.js"'));
 });
@@ -534,7 +534,7 @@ test("Watch Room Step 5 persists host-selected player and server through both tr
     assert.ok(operation.includes("requireRoomMemberInTransaction(tx, roomId, uid)"), "selection must re-check room membership transactionally");
     assert.ok(operation.includes('const isHost = room.hostUid === uid && member.role === "host"'));
     assert.ok(operation.includes('const isPermittedGuest = member.role === "guest" && room.allowGuestPlayerSelection === true'));
-    assert.ok(backend.includes('player1: new Set(["vidapi", "vidsrc", "vidlink", "vidplus", "vidking", "embedwave", "vidfast", "ezvidapi", "embedapistream", "moviesapi"])'));
+    assert.ok(backend.includes('player1: new Set(["bingeapi", "embedwave"])'));
     assert.ok(backend.includes('player2: new Set(["moviesapi", "vidsrc-embed", "cinesrc", "vidfast", "vidlink"])'));
     assert.ok(operation.includes("selectedPlayerId: playerId, selectedProviderId: providerId"));
     assert.ok(backend.includes("  setWatchRoomPlayerSelection,"));

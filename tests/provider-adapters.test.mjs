@@ -10,22 +10,25 @@ import {
 import { getGuestPlaybackAction } from "../scripts/playback/watch-room-playback-policy.js";
 
 test("provider registry keeps Player 1 and Player 2 identities distinct", () => {
-  assert.equal(getProviderAdapter("player1", "vidsrc").label, "VidSrc");
+  assert.equal(getProviderAdapter("player1", "bingeapi").label, "BingeAPI");
+  assert.equal(getProviderAdapter("player1", "embedwave").label, "EmbedWave");
+  assert.equal(getProviderAdapter("player1", "vidsrc"), null);
   assert.equal(getProviderAdapter("player2", "vidsrc-embed").label, "VidSrc Embed");
   assert.equal(getProviderAdapter("player1", "vidsrc-embed"), null);
   assert.equal(getProviderAdapter("player2", "vidsrc"), null);
 });
 
-test("only documented VidSrc and CineSRC bridges advertise room-control capabilities", () => {
+test("only documented BingeAPI and CineSRC bridges advertise room-control capabilities", () => {
   const adapters = listProviderAdapters();
   const capable = adapters.filter(adapter => Object.values(adapter.capabilities).some(Boolean));
-  assert.deepEqual(capable.map(adapter => adapter.playerId + ":" + adapter.providerId), ["player1:vidsrc", "player2:cinesrc"]);
+  assert.deepEqual(capable.map(adapter => adapter.playerId + ":" + adapter.providerId), ["player1:bingeapi", "player2:cinesrc"]);
   for (const adapter of adapters) {
-    if (!((adapter.playerId === "player1" && adapter.providerId === "vidsrc") || (adapter.playerId === "player2" && adapter.providerId === "cinesrc"))) {
+    if (!((adapter.playerId === "player1" && adapter.providerId === "bingeapi") || (adapter.playerId === "player2" && adapter.providerId === "cinesrc"))) {
       assert.equal(Object.values(adapter.capabilities).some(Boolean), false);
     }
   }
-  assert.equal(providerSupports("player1", "vidsrc", "canSeek"), true);
+  assert.equal(providerSupports("player1", "bingeapi", "canSeek"), true);
+  assert.equal(providerSupports("player1", "vidsrc", "canSeek"), false);
   assert.equal(providerSupports("player2", "vidsrc-embed", "canSeek"), false);
   assert.equal(providerSupports("player2", "cinesrc", "canSeek"), true);
   assert.equal(providerSupports("player2", "vidlink", "canReadPosition"), false);
@@ -33,12 +36,12 @@ test("only documented VidSrc and CineSRC bridges advertise room-control capabili
 
 test("commands require a supported action and matching iframe origin", () => {
   const calls = [];
-  const frame = { src: "https://vidsrc.sh/embed/movie/27205", contentWindow: { postMessage: (...args) => calls.push(args) } };
-  const adapter = getProviderAdapter("player1", "vidsrc");
+  const frame = { src: "https://bingeapi.st/embed/movie/27205", contentWindow: { postMessage: (...args) => calls.push(args) } };
+  const adapter = getProviderAdapter("player1", "bingeapi");
   assert.equal(sendProviderCommand({ adapter, frame, action: "play" }), true);
-  assert.deepEqual(calls[0], [{ player: true, action: "play" }, "https://vidsrc.sh"]);
+  assert.deepEqual(calls[0], [{ source: "bingeapi_player_command", command: "play" }, "https://bingeapi.st"]);
   assert.equal(sendProviderCommand({ adapter, frame, action: "seek", position: 91.8 }), true);
-  assert.deepEqual(calls[1], [{ player: true, action: "seek91" }, "https://vidsrc.sh"]);
+  assert.deepEqual(calls[1], [{ source: "bingeapi_player_command", command: "seek", value: 91.8 }, "https://bingeapi.st"]);
   assert.equal(sendProviderCommand({ adapter, frame, action: "pause" }), true);
   assert.equal(sendProviderCommand({ adapter, frame, action: "volume" }), false);
   assert.equal(sendProviderCommand({ adapter: getProviderAdapter("player2", "vidsrc-embed"), frame, action: "play" }), false);
@@ -82,7 +85,7 @@ test("Watch Room client actively holds guests before and during host playback", 
 
 test("Watch Rooms expose only providers with verified synchronized controls and use realtime snapshots", async () => {
   const client = await readFile(new URL("../scripts/watch-room-playback.js", import.meta.url), "utf8");
-  assert.match(client, /player1: \[\["vidsrc", "VidSrc · synchronized"\]\]/);
+  assert.match(client, /player1: \[\["bingeapi", "BingeAPI · synchronized"\]\]/);
   assert.match(client, /player2: \[\["cinesrc", "CineSRC · synchronized"\]\]/);
   assert.doesNotMatch(client, /"VidAPI · solo"|"VidLink · solo"|"MoviesAPI · solo"/);
   assert.match(client, /onSnapshot\(/);

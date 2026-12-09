@@ -11,10 +11,9 @@ test("player accepts JSON-string provider messages and validates parsed payloads
   assert.match(source, /Array\.isArray\(payload\)/);
 });
 
-test("known provider origin aliases are recognized without trusting arbitrary origins", () => {
-  assert.match(source, /VIDSRC_ORIGINS\.has\(event\.origin\)/);
-  assert.match(source, /VIDKING_ORIGINS\.has\(event\.origin\)/);
-  assert.match(source, /VIDPLUS_ORIGINS\.has\(event\.origin\)/);
+test("BingeAPI and the anime preview use exact provider origin checks", () => {
+  assert.match(source, /BINGEAPI_ORIGINS\.has\(event\.origin\)/);
+  assert.match(source, /VIDAPI_ORIGINS\.has\(event\.origin\)/);
   assert.match(source, /event\.source !== player\.contentWindow/);
 });
 
@@ -56,21 +55,21 @@ test("free anime previews are allowlisted and expose only one in-app player", ()
 
 
 
-test("movie and TV playback exposes ten sources while Free Anime is restricted", () => {
-  assert.match(source, /const order = \["vidapi", "vidsrc", "embedwave", "vidfast", "ezvidapi", "embedapistream", "moviesapi"\]/);
-  assert.match(source, /if \(source === "vidapi" \|\| source === "vidsrc" \|\| source === "vidfast" \|\| source === "embedapistream" \|\| source === "moviesapi"\) return hasFallbackId\(\)/);
-  assert.match(source, /button\.hidden = isAnimePlayback\(\) \? source !== "vidapi"/);
-  assert.match(source, /<span class="vivid-server-count">10 sources<\/span>/);
-  assert.doesNotMatch(source, /mountPlaybackServerSettings\(serverPanel/);
-  for (const provider of ["embedwave", "vidfast", "ezvidapi", "embedapistream", "moviesapi", "archive", "commons", "loc"]) {
-    assert.ok(source.includes(`data-player-source="${provider}"`), `${provider} should have a Player 1 button`);
-  }
+test("regular movie and TV Player 1 exposes only BingeAPI and EmbedWave; anime preview remains isolated", () => {
+  assert.match(source, /const order = \["bingeapi", "embedwave"\]/);
+  assert.match(source, /if \(source === "bingeapi"\) return hasFallbackId\(\)/);
+  assert.match(source, /button\.hidden = isAnimePlayback\(\) \? source !== "vidapi" : !\["bingeapi", "embedwave"\]\.includes\(source\)/);
+  assert.match(source, /<span class="vivid-server-count">2 sources<\/span>/);
+  assert.match(source, /data-player-source="bingeapi"/);
+  assert.match(source, /data-player-source="embedwave"/);
+  assert.match(source, /data-player-source="vidapi"/);
+  assert.doesNotMatch(source, /data-player-source="vidsrc"/);
+  assert.doesNotMatch(source, /data-player-source="vidfast"/);
 });
 
 
 
-test("movie/TV server picker keeps all providers in a simple scrollable dropdown", async () => {
-  assert.match(source, /\["archive", "commons", "loc"\]\.includes\(source\)/);
+test("movie/TV server picker keeps the two choices in a simple scrollable dropdown", async () => {
   assert.match(source, /const toggleServerMenu = \(\) =>/);
   assert.match(source, /positionServerPanel/);
   const styles = await readFile(new URL("../styles/vivid-cleanup.css", import.meta.url), "utf8");
@@ -78,7 +77,6 @@ test("movie/TV server picker keeps all providers in a simple scrollable dropdown
   assert.match(styles, /overflow-y:\s*(?:auto|scroll)/);
   assert.match(styles, /touch-action:\s*pan-y/);
 });
-
 
 test("watch artwork renders before optional anime lookup and TV episode metadata", () => {
   const detailsLoad = source.indexOf('details = currentParams.type === "tv" ? await tmdbApi.tvDetails');
@@ -138,13 +136,19 @@ test("TV episode navigation disables boundaries and excludes specials", () => {
 });
 
 
-test("only the verified VidSrc origin emits Watch Room playback bridge events", () => {
-  assert.match(source, /activeSource === "vidsrc" && event\.origin === "https:\/\/vidsrc\.sh"/);
-  assert.match(source, /new CustomEvent\("vivid:provider-playback"/);
-  assert.match(source, /contentId: String\(currentParams\?\.id/);
-  assert.match(source, /VIDSRC_ORIGINS\.has\(event\.origin\)/);
+test("BingeAPI is permitted by the iframe, fullscreen and autoplay policies", async () => {
+  const headers = await readFile(new URL("../_headers", import.meta.url), "utf8");
+  assert.match(headers, /frame-src[^;]*https:\/\/bingeapi\.st/);
+  assert.match(headers, /fullscreen=\([^)]*https:\/\/bingeapi\.st/);
+  assert.match(headers, /autoplay=\([^)]*https:\/\/bingeapi\.st/);
 });
 
+test("BingeAPI emits Watch Room events only from the active, exact iframe origin", () => {
+  assert.match(source, /activeSource === "bingeapi" && isBingeApi/);
+  assert.match(source, /new CustomEvent\("vivid:provider-playback"/);
+  assert.match(source, /contentId: String\(currentParams\?\.id/);
+  assert.match(source, /BINGEAPI_ORIGINS\.has\(event\.origin\)/);
+});
 
 test("Player 1 publishes provider identity for the shared Watch Room adapter layer", async () => {
   const { readFile } = await import("node:fs/promises");
@@ -194,45 +198,26 @@ test("cinema room player preserves a video aspect ratio and keeps close controls
 });
 
 
-test("VidSrc forwards progress, seek, readiness and explicit play/pause transitions to room sync", () => {
-  assert.match(source, /\["play", "playing", "pause", "paused", "seeked", "timeupdate", "progress", "completed", "ended", "ready", "canplay", "loadedmetadata"\]/);
-  assert.match(source, /eventType: providerStatus/);
-  assert.match(source, /normalizedStatus/);
+test("BingeAPI forwards playback progress, seek and completion through its documented event bridge", () => {
+  assert.match(source, /payload\.source === "bingeapi_player"/);
+  assert.match(source, /eventName === "time" \|\| eventName === "seek"/);
+  assert.match(source, /eventName === "seek" \? "seeked"/);
+  assert.match(source, /eventName === "ended"/);
+  assert.match(source, /player\.contentWindow\?\.postMessage\(\{ source: "bingeapi_player_command"/);
+});
+
+test("legacy archive sources are not selectable Player 1 servers", () => {
+  assert.match(source, /if \(\["archive", "commons", "loc"\]\.includes\(source\)\) return false/);
+  assert.match(source, /button\.hidden = isAnimePlayback\(\) \? source !== "vidapi" : !\["bingeapi", "embedwave"\]\.includes\(source\)/);
 });
 
 
-test("Archive Cinema is integrated as a rights-filtered movie fallback in Player 1", async () => {
-  assert.match(source, /id="vivid-archive-search"/);
-  assert.match(source, /mountArchiveFilmSearch/);
-  assert.match(source, /function showArchiveFallback\(\)/);
-  assert.match(source, /if \(!nextSource\)/);
-  assert.ok(source.includes("showArchiveFallback();"));
-  assert.match(source, /if \(archiveRoot\) archiveRoot\.hidden = true/);
-  assert.match(source, /currentParams\?\.type !== "movie"/);
-  assert.match(source, /activeSource = provider/);
-  assert.match(source, /https:\/\/archive\.org\/embed\//);
-  const archive = await readFile(new URL("../scripts/playback/archive-film-fallback.js", import.meta.url), "utf8");
-  assert.ok(archive.includes('creativecommons\\.org'));
-  assert.match(archive, /public-domain/i);
-  assert.match(archive, /hasPlayableVideo/);
-  assert.doesNotMatch(archive, /openload|streamtape|vidsrc|torrent/i);
-});
-
-
-test("Internet Archive is a selectable movie source, not only an exhausted-server fallback", () => {
-  assert.match(source, /if \(\["archive", "commons", "loc"\]\.includes\(source\)\) return !isAnimePlayback\(\) && currentParams\?\.type === "movie"/);
-  assert.match(source, /data-player-source="archive"/);
-  assert.match(source, /if \(\["archive", "commons", "loc"\]\.includes\(source\)\) \{[\s\S]*?activeSource = source;[\s\S]*?showArchiveFallback\(\);[\s\S]*?return;/);
-  assert.match(source, /button\.hidden = isAnimePlayback\(\) \? source !== "vidapi" : !\[[^\]]*"loc"\]\.includes\(source\)/);
-});
-
-
-test("open movie catalogues are selectable sources and never appear for anime", () => {
-  assert.match(source, /data-player-source="archive"/);
-  assert.match(source, /data-player-source="commons"/);
-  assert.match(source, /data-player-source="loc"/);
-  assert.match(source, /\["archive", "commons", "loc"\]\.includes\(source\)/);
-  assert.match(source, /button\.hidden = isAnimePlayback\(\) \? source !== "vidapi"/);
+test("BingeAPI is the regular Player 1 default and EmbedWave is its only alternate", () => {
+  assert.match(source, /let activeSource = route\.params\.get\("anime"\) === "1" \? "vidapi" : "bingeapi"/);
+  assert.match(source, /const BINGEAPI_ORIGINS = new Set\(\["https:\/\/bingeapi\.st"\]\)/);
+  assert.match(source, /provider: "bingeapi"/);
+  assert.match(source, /buildBingeApiUrl\(params, \{ tmdbId, imdbId \}\)/);
+  assert.match(source, /const order = \["bingeapi", "embedwave"\]/);
   assert.match(source, /directPlayer\.src = directUrl/);
 });
 

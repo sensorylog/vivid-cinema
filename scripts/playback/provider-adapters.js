@@ -25,15 +25,6 @@ function provider(playerId, providerId, label, origin, capabilities = NO_CAPABIL
   });
 }
 
-const VID_SRC_CAPABILITIES = Object.freeze({
-  canPlay: true,
-  canPause: true,
-  canSeek: true,
-  canReadPosition: true,
-  canReadStatus: true,
-  canReportEnded: true
-});
-
 const CINESRC_CAPABILITIES = Object.freeze({
   canPlay: true,
   canPause: true,
@@ -44,17 +35,20 @@ const CINESRC_CAPABILITIES = Object.freeze({
 });
 
 // Player 1 provider IDs match scripts/watch.js source IDs.
+const BINGEAPI_CAPABILITIES = Object.freeze({
+  canPlay: true,
+  canPause: true,
+  canSeek: true,
+  canReadPosition: true,
+  canReadStatus: true,
+  canReportEnded: true
+});
+
+// Player 1 serves regular movies/TV through BingeAPI with EmbedWave as the
+// sole retained alternate. Anime's dedicated preview/premium players are separate.
 const PLAYER_1 = [
-  provider("player1", "vidapi", "VidAPI", "https://vaplayer.ru"),
-  provider("player1", "vidsrc", "VidSrc", "https://vidsrc.sh", VID_SRC_CAPABILITIES),
-  provider("player1", "vidlink", "VidLink", "https://vidlink.pro"),
-  provider("player1", "vidplus", "VidPlus", "https://player.vidplus.to"),
-  provider("player1", "vidking", "VidKing", "https://www.vidking.net"),
-  provider("player1", "embedwave", "EmbedWave", "https://embedwave.cc"),
-  provider("player1", "vidfast", "VidFast", "https://vidfast.to"),
-  provider("player1", "ezvidapi", "EZVidAPI", "https://ezvidapi.com"),
-  provider("player1", "embedapistream", "EmbedAPIStream", "https://watch.embed-api.stream"),
-  provider("player1", "moviesapi", "MoviesAPI", "https://moviesapi.to")
+  provider("player1", "bingeapi", "BingeAPI", "https://bingeapi.st", BINGEAPI_CAPABILITIES),
+  provider("player1", "embedwave", "EmbedWave", "https://embedwave.cc")
 ];
 
 // Player 2 IDs match buildTflixSecondaryServerUrl() in
@@ -102,7 +96,11 @@ export function sendProviderCommand({ adapter, frame, action, position } = {}) {
   if (frameOrigin !== adapter.origin) return false;
 
   let message;
-  if (adapter.playerId === "player2" && adapter.providerId === "cinesrc") {
+  if (adapter.playerId === "player1" && adapter.providerId === "bingeapi") {
+    message = action === "seek"
+      ? { source: "bingeapi_player_command", command: "seek", value: Math.max(0, Number(position) || 0) }
+      : { source: "bingeapi_player_command", command: action };
+  } else if (adapter.playerId === "player2" && adapter.providerId === "cinesrc") {
     const command = action === "seek" ? "seek" : action;
     const args = action === "seek" ? [Math.max(0, Number(position) || 0)] : [];
     message = { type: "cinesrc:command", command, args };
