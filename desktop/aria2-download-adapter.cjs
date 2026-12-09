@@ -57,22 +57,38 @@ class Aria2Adapter {
         "--file-allocation=none", "--allow-overwrite=false",
         "--dir=" + this.userDataPath
       ];
-      this.daemon = this.spawnProcess(this.binaryPath, args, { windowsHide: true, stdio: "ignore" });
       this.daemonError = null;
+      this.daemonExit = null;
+      this.daemonStderr = "";
+      this.daemon = this.spawnProcess(this.binaryPath, args, { windowsHide: true, stdio: ["ignore", "ignore", "pipe"] });
+      this.daemon.stderr?.on("data", chunk => {
+        this.daemonStderr = (this.daemonStderr + chunk.toString()).slice(-4000);
+      });
       this.daemon.once?.("error", error => { this.daemonError = error; });
-      this.daemon.once?.("exit", () => { this.daemon = null; this.ready = null; });
+      this.daemon.once?.("exit", (code, signal) => {
+        this.daemonExit = { code, signal };
+        this.daemon = null;
+        this.ready = null;
+      });
       const deadline = Date.now() + 10000;
       while (Date.now() < deadline) {
         try {
           await this.rpc("aria2.getVersion", []);
           return;
-        } catch {
-          if (this.daemonError) throw this.daemonError;
-          if (this.daemon?.exitCode !== null && this.daemon?.exitCode !== undefined) break;
+        } catch (error) {
+          if (this.daemonError) throw new Error("Could not start aria2: " + this.daemonError.message);
+          if (this.daemonExit) {
+            const detail = this.daemonStderr.trim();
+            throw new Error("aria2 exited before RPC was ready (code " + this.daemonExit.code +
+              (this.daemonExit.signal ? ", signal " + this.daemonExit.signal : "") + ")." +
+              (detail ? " aria2 output: " + detail : ""));
+          }
           await new Promise(resolve => setTimeout(resolve, 150));
         }
       }
-      throw new Error("aria2 RPC did not become ready.");
+      const detail = this.daemonStderr.trim();
+      throw new Error("aria2 RPC did not become ready within 10 seconds." +
+        (detail ? " aria2 output: " + detail : ""));
     })().catch(error => {
       this.ready = null;
       throw error;
