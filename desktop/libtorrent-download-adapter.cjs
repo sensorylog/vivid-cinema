@@ -90,7 +90,8 @@ class LibtorrentAdapter {
       taskId: task.id,
       magnet: task.magnet,
       downloadPath: path.resolve(task.downloadPath || process.cwd()),
-      selectedFiles: Array.isArray(task.selectedFiles) ? task.selectedFiles : []
+      selectedFiles: Array.isArray(task.selectedFiles) ? task.selectedFiles : [],
+      media: task.media || {}
     });
     this.tasks.set(task.id, callbacks);
     return { taskId: task.id, ...result };
