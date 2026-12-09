@@ -149,7 +149,10 @@ async function fetchMetadataFromPeer(options: PeerAttemptOptions): Promise<Metad
     infoHash: options.infoHash,
     peerId: options.peerId,
     extended: true,
-    handshakeTimeoutMs: 10_000,
+    // Keep connect + handshake inside this peer's 15-second budget. Previously
+    // the independent 15s connect and 10s handshake timers could overrun it.
+    connectTimeoutMs: Math.min(8_000, Math.max(1_000, peerDeadline - Date.now() - 2_000)),
+    handshakeTimeoutMs: Math.max(1_000, Math.min(7_000, peerDeadline - Date.now())),
   });
   const wire = connection.wire;
 
