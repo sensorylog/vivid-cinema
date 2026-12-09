@@ -152,11 +152,21 @@ export function buildBingeApiUrl(params, { tmdbId = "", imdbId = "" } = {}) {
   const query = new URLSearchParams({
     theme: "dark",
     color: "e50914",
+    title: "0",
+    episodes: "0",
+    next: "0",
+    autonext: "0",
     autoplay: autoplayAllowed() ? "1" : "0",
     right_click: "0"
   });
-  const path = params.type === "tv"
-    ? "/embed/tv/" + encodeURIComponent(id) + "/" + positiveRouteNumber(params.season, 100) + "/" + positiveRouteNumber(params.episode, 10000)
-    : "/embed/movie/" + encodeURIComponent(id);
+  let path;
+  if (params.type === "tv") {
+    const season = Number(params.season);
+    const episode = Number(params.episode);
+    if (!Number.isInteger(season) || season < 1 || season > 100 || !Number.isInteger(episode) || episode < 1 || episode > 10000) return "";
+    path = "/embed/tv/" + encodeURIComponent(id) + "/" + season + "/" + episode;
+  } else {
+    path = "/embed/movie/" + encodeURIComponent(id);
+  }
   return "https://bingeapi.st" + path + "?" + query;
 }
