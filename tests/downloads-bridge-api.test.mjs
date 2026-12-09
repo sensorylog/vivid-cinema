@@ -121,9 +121,22 @@ test("DurableTorrent bridge creates a protected async task and proxies its lifec
       readiness: "api-and-sqlite", transferVerified: false
     });
 
-    const inspected = await onRequest({ request: request("POST", { action: "inspect", magnet }), env });
+    const magnetWithTrackers = magnet + "&tr=https%3A%2F%2Fmagnet-tracker-1.example%2Fannounce" +
+      "&tr=https%3A%2F%2Fmagnet-tracker-2.example%2Fannounce" +
+      "&tr=https%3A%2F%2Fmagnet-tracker-3.example%2Fannounce" +
+      "&tr=https%3A%2F%2Fmagnet-tracker-4.example%2Fannounce";
+    const inspected = await onRequest({ request: request("POST", { action: "inspect", magnet: magnetWithTrackers }), env });
     assert.equal(inspected.status, 200);
     assert.equal((await inspected.json()).files[0].name, "movie.mp4");
+    const inspectPayload = JSON.parse(calls.find(call => call.url.endsWith("/api/magnets/inspect")).body);
+    assert.deepEqual(inspectPayload.trackers, [
+      "https://magnet-tracker-1.example/announce",
+      "https://magnet-tracker-2.example/announce",
+      "https://magnet-tracker-3.example/announce",
+      "https://tracker.aburaya.live/announce",
+      "https://track3r.site/announce",
+      "https://t1.hloli.org/announce"
+    ]);
 
     const started = await onRequest({
       request: request("POST", { action: "download", magnet, fileIndexes: [0], title: "Movie" }), env
