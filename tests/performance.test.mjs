@@ -407,3 +407,19 @@ test("Home starts auth/profile gate restoration immediately instead of waiting f
   assert.ok(authStart >= 0 && authStart < firstFrame);
   assert.ok(init.includes("if (!isHomePage) scheduleIdle(() => { syncAccountNavigation(); }, 1200)"));
 });
+
+
+test("Phase 5 diagnostics are opt-in, local-only, and avoid collecting page content or URLs", async () => {
+  const shell = await read("scripts/app-shell.js");
+  const diagnostics = await read("scripts/performance-diagnostics.js");
+  assert.match(shell, /new URLSearchParams\(location\.search\)\.get\("vividPerf"\) === "1"/);
+  assert.match(shell, /import\("\.\/performance-diagnostics\.js"\)/);
+  assert.match(diagnostics, /first-contentful-paint/);
+  assert.match(diagnostics, /largest-contentful-paint/);
+  assert.match(diagnostics, /longtask/);
+  assert.match(diagnostics, /transferBytes/);
+  assert.match(diagnostics, /usedJSHeapSize/);
+  assert.match(diagnostics, /pagehide/);
+  assert.match(diagnostics, /reported\) return/);
+  assert.doesNotMatch(diagnostics, /location\.href|document\.title|innerText|textContent|fetch\(|sendBeacon/);
+});
