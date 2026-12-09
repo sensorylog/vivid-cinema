@@ -128,7 +128,7 @@ test("Retired Watch Rooms UI stays offline while legacy server contracts remain 
   assert.match(page, /Watch Rooms have ended/);
   assert.doesNotMatch(page, /watch-room-lobby\.js|watch-room-playback\.js/);
 });
-test("Watch Rooms Stage 5 exposes trusted VidSrc and CineSRC playback bridges", () => {
+test("Watch Rooms Stage 5 exposes trusted BingeAPI and CineSRC playback bridges", () => {
   const functions = readFileSync(new URL("../api/watch-rooms.js", import.meta.url), "utf8");
   const backend = readFileSync(new URL("../api/watch-rooms.js", import.meta.url), "utf8");
   const cloudflareBackend = readFileSync(new URL("../cloudflare/functions/api/watch-rooms.js", import.meta.url), "utf8");
@@ -139,7 +139,7 @@ test("Watch Rooms Stage 5 exposes trusted VidSrc and CineSRC playback bridges", 
   assert.ok(functions.includes("publishWatchRoomPlayback"));
   assert.ok(backend.includes("async function publishWatchRoomPlayback("));
   assert.ok(backend.includes('["bingeapi", "cinesrc"].includes(provider)'));
-  assert.ok(cloudflareBackend.includes('["vidsrc", "cinesrc"].includes(provider)'));
+  assert.ok(cloudflareBackend.includes('["bingeapi", "cinesrc"].includes(provider)'));
   assert.ok(backend.includes("tx.set(stateRef, {"));
   assert.ok(backend.includes("schemaVersion: 1, sessionId, provider, contentId,"));
   assert.ok(cloudflareBackend.includes("tx.set(stateRef, {"));
