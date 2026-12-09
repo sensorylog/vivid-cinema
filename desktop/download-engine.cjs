@@ -79,6 +79,8 @@ class DesktopDownloadEngine {
     this.legacyStorage = Boolean(legacyStorage);
     const ownerHash = crypto.createHash("sha256").update(this.ownerId).digest("hex").slice(0, 32);
     this.clientError = null;
+    this.nativeOrchestrator = null;
+    this.nativeAdapters = null;
     this.deferTorrentClient = Boolean(deferTorrentClient);
     this.jobs = new Map();
     this.searchResults = new Map();
@@ -95,6 +97,177 @@ class DesktopDownloadEngine {
     // completed files. Defer WebTorrent itself until a search/start/resume action.
     if (!this.deferTorrentClient) this.createClient();
     this.ready = this.restore();
+  }
+
+
+  ensureNativeOrchestrator() {
+    if (this.nativeOrchestrator) return this.nativeOrchestrator;
+    const { DownloadEngineOrchestrator } = require("./download-engine-orchestrator.cjs");
+    const { LibtorrentAdapter } = require("./libtorrent-download-adapter.cjs");
+    const { Aria2Adapter } = require("./aria2-download-adapter.cjs");
+    const ownerHash = crypto.createHash("sha256").update(this.ownerId).digest("hex").slice(0, 32);
+    this.nativeAdapters = [
+      new LibtorrentAdapter({ resourcesPath: process.resourcesPath || process.cwd() }),
+      new Aria2Adapter({
+        resourcesPath: process.resourcesPath || process.cwd(),
+        userDataPath: path.join(this.app.getPath("userData"), "download-engines", "aria2", ownerHash)
+      })
+    ];
+    this.nativeOrchestrator = new DownloadEngineOrchestrator({
+      adapters: this.nativeAdapters,
+      preferredEngine: "auto",
+      onEvent: event => this.handleNativeEngineEvent(event)
+    });
+    return this.nativeOrchestrator;
+  }
+
+  handleNativeEngineEvent(event) {
+    const job = this.jobs.get(String(event.taskId || ""));
+    if (!job) return;
+    if (event.type === "started") {
+      job.engineId = event.engine;
+      job.phase = "Connecting to peers";
+      job.status = "downloading";
+      void this.persist().catch(error => console.warn("Download state save failed:", error.message));
+    } else if (event.type === "progress") {
+      const progress = event.progress || {};
+      if (Number.isFinite(Number(progress.progress))) job.progress = Math.round(Number(progress.progress) * 1000) / 10;
+      if (Number.isFinite(Number(progress.downloadedBytes))) job.downloaded = Number(progress.downloadedBytes);
+      if (Number.isFinite(Number(progress.totalBytes))) job.total = Number(progress.totalBytes);
+      job.nativeStats = {
+        downloadSpeed: Number(progress.downloadSpeed) || 0,
+        uploadSpeed: Number(progress.uploadSpeed) || 0,
+        peers: Number(progress.peers) || 0,
+        seeds: Number(progress.seeds) || 0
+      };
+      if (job.status === "downloading") {
+        job.phase = job.nativeStats.peers > 0
+          ? (job.downloaded > 0 ? "Receiving data" : "Connected · waiting for data")
+          : "Waiting for peers";
+      }
+      this.send("vivid-download-progress", this.snapshot(job));
+      if (!job.persistTimer) {
+        job.persistTimer = setTimeout(() => {
+          job.persistTimer = null;
+          void this.persist().catch(error => console.warn("Download state save failed:", error.message));
+        }, 2000);
+        job.persistTimer.unref?.();
+      }
+    } else if (event.type === "state") {
+      if (event.state === "complete") {
+        job.status = "verifying";
+        job.phase = "Verifying downloaded files";
+        void this.finalizeNativeJob(job);
+      } else if (event.state === "engine-error" || event.state === "error") {
+        job.status = "failed";
+        job.phase = "Download engine stopped";
+        job.needsRescan = Number(job.downloaded) > 0;
+        job.error = "The " + (job.engineId || "selected") + " download engine stopped unexpectedly.";
+        job.engineHandle = null;
+        void this.persist().catch(error => console.warn("Download state save failed:", error.message));
+        this.send("vivid-download-error", { id: job.id, message: job.error });
+      } else if (event.state === "paused") {
+        job.status = "paused";
+        job.phase = "Paused";
+        this.send("vivid-download-progress", this.snapshot(job));
+      }
+    }
+  }
+
+  async finalizeNativeJob(job) {
+    try {
+      const root = path.resolve(job.downloadPath || path.join(this.downloadPath, job.id));
+      const realRoot = fs.realpathSync(root);
+      const found = [];
+      const visit = directory => {
+        for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+          const target = path.join(directory, entry.name);
+          if (entry.isDirectory()) visit(target);
+          else if (entry.isFile() && VIDEO_EXTENSIONS.test(entry.name) &&
+            !/(?:^|[ ._-])(?:sample|trailer|preview|featurette|bonus|behind[ ._-]*the[ ._-]*scenes)(?:[ ._-]|$)/i.test(entry.name)) {
+            const real = fs.realpathSync(target);
+            if (!real.startsWith(realRoot + path.sep)) continue;
+            const stat = fs.statSync(real);
+            if (stat.size > 0) found.push({ name: safeText(entry.name, 300), path: real, size: stat.size });
+          }
+        }
+      };
+      visit(root);
+      let selected = found;
+      if (job.media?.media_type === "tv") {
+        const season = Number(job.media.season);
+        const episode = Number(job.media.episode);
+        if (Number.isInteger(season) && Number.isInteger(episode)) {
+          const s = String(season).padStart(2, "0"), e = String(episode).padStart(2, "0");
+          const patterns = [new RegExp("\\bs" + s + "e" + e + "\\b", "i"), new RegExp("\\b" + season + "x" + e + "\\b", "i")];
+          const exact = found.filter(file => patterns.some(pattern => pattern.test(file.name)));
+          if (exact.length) selected = exact;
+        }
+      }
+      selected.sort((a, b) => b.size - a.size);
+      job.files = selected;
+      job.filePath = selected[0]?.path || null;
+      job.status = selected.length ? "completed" : "failed";
+      job.phase = selected.length ? "Downloaded" : "Could not find a playable video";
+      job.error = selected.length ? null : "The release finished, but no playable video file was found.";
+      job.progress = selected.length ? 100 : Number(job.progress) || 0;
+      job.engineHandle = null;
+      job.needsRescan = false;
+      if (job.engineId) this.ensureNativeOrchestrator().forget(job.id);
+      await this.persist();
+      this.send(selected.length ? "vivid-download-complete" : "vivid-download-error",
+        selected.length ? { ...this.snapshot(job), filePath: job.filePath } : { id: job.id, message: job.error });
+    } catch (error) {
+      job.status = "failed";
+      job.phase = "Could not verify downloaded files";
+      job.needsRescan = true;
+      job.error = safeText(error?.message || "Could not verify downloaded files", 300);
+      await this.persist().catch(saveError => console.warn("Download state save failed:", saveError.message));
+      this.send("vivid-download-error", { id: job.id, message: job.error });
+    }
+  }
+
+  async attachNativeEngine(job) {
+    const orchestrator = this.ensureNativeOrchestrator();
+    job.status = job.needsRescan ? "verifying" : "downloading";
+    job.phase = job.needsRescan ? "Checking saved download" : "Starting download engine";
+    job.error = null;
+    const task = {
+      id: job.id, magnet: job.magnet,
+      downloadPath: job.downloadPath || path.join(this.downloadPath, job.id),
+      media: job.media
+    };
+    try {
+      let result;
+      if (orchestrator.tasks.has(job.id)) {
+        await orchestrator.resume(job.id);
+        const record = orchestrator.tasks.get(job.id);
+        result = { engine: record.adapter.id, handle: record.handle };
+      } else {
+        result = await orchestrator.start(task, {
+          engine: ["libtorrent", "aria2"].includes(job.engineId) ? job.engineId : "auto",
+          allowFallback: true
+        });
+      }
+      job.engineId = result.engine;
+      job.engineHandle = result.handle;
+      job.nativeStats = job.nativeStats || {};
+      job.status = "downloading";
+      job.phase = "Connecting to peers";
+      job.needsRescan = false;
+      await this.persist();
+      this.send("vivid-download-progress", this.snapshot(job));
+      return true;
+    } catch (error) {
+      // Keep the existing, proven WebTorrent path as the safe fallback until a
+      // native helper is installed and has demonstrated that it can start.
+      job.engineId = "webtorrent";
+      job.engineHandle = null;
+      job.forceWebTorrent = true;
+      job.error = safeText(error?.message || "Native engine unavailable", 300);
+      this.attachTorrent(job);
+      return false;
+    }
   }
 
   createClient() {
