@@ -126,14 +126,22 @@ class DesktopDownloadEngine {
     if (!job) return;
     if (event.type === "started") {
       job.engineId = event.engine;
-      job.phase = "Connecting to peers";
-      job.status = "downloading";
+      job.phase = job.needsRescan ? "Verifying saved download" : "Connecting to peers";
+      job.status = job.needsRescan ? "verifying" : "downloading";
       void this.persist().catch(error => console.warn("Download state save failed:", error.message));
     } else if (event.type === "progress") {
       const progress = event.progress || {};
-      if (Number.isFinite(Number(progress.progress))) job.progress = Math.round(Number(progress.progress) * 1000) / 10;
-      if (Number.isFinite(Number(progress.downloadedBytes))) job.downloaded = Number(progress.downloadedBytes);
-      if (Number.isFinite(Number(progress.totalBytes))) job.total = Number(progress.totalBytes);
+      const reportedProgress = Number(progress.progress);
+      const hasVerifiedData = Number.isFinite(reportedProgress) && reportedProgress > 0;
+      if (!job.needsRescan || hasVerifiedData || progress.status === "complete") {
+        if (Number.isFinite(reportedProgress)) job.progress = Math.round(reportedProgress * 1000) / 10;
+        if (Number.isFinite(Number(progress.downloadedBytes))) job.downloaded = Number(progress.downloadedBytes);
+        if (Number.isFinite(Number(progress.totalBytes))) job.total = Number(progress.totalBytes);
+        if (hasVerifiedData) {
+          job.needsRescan = false;
+          if (job.status === "verifying") job.status = "downloading";
+        }
+      }
       job.nativeStats = {
         downloadSpeed: Number(progress.downloadSpeed) || 0,
         uploadSpeed: Number(progress.uploadSpeed) || 0,
@@ -268,9 +276,10 @@ class DesktopDownloadEngine {
       job.engineId = result.engine;
       job.engineHandle = result.handle;
       job.nativeStats = job.nativeStats || {};
-      job.status = "downloading";
-      job.phase = "Connecting to peers";
-      job.needsRescan = false;
+      const resumedInMemory = Boolean(orchestrator.tasks.has(job.id));
+      job.status = job.needsRescan && !resumedInMemory ? "verifying" : "downloading";
+      job.phase = job.status === "verifying" ? "Verifying saved download" : "Connecting to peers";
+      if (resumedInMemory) job.needsRescan = false;
       await this.persist();
       this.send("vivid-download-progress", this.snapshot(job));
       return true;
@@ -796,10 +805,11 @@ class DesktopDownloadEngine {
       for (const job of this.jobs.values()) {
         if (!["libtorrent", "aria2"].includes(job.engineId) || !["downloading", "verifying"].includes(job.status)) continue;
         const status = await nativeOrchestrator.getStatus(job.id).catch(() => null);
-        if (status) {
+        if (status && (!job.needsRescan || Number(status.progress) > 0)) {
           job.progress = Number.isFinite(Number(status.progress)) ? Math.round(Number(status.progress) * 1000) / 10 : job.progress || 0;
           job.downloaded = Number(status.downloadedBytes) || job.downloaded || 0;
           job.total = Number(status.totalBytes) || job.total || 0;
+          if (Number(status.progress) > 0) job.needsRescan = false;
         }
         job.status = "paused";
         job.phase = "Paused";
