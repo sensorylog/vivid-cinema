@@ -71,6 +71,20 @@ void monitor(lt::session& session) {
         std::vector<lt::alert*> alerts;
         session.pop_alerts(&alerts);
         for (auto* alert : alerts) {
+            // Surface tracker, metadata and peer events to the owning task.
+            // This is diagnostic-only: it does not change torrent behavior.
+            if (auto* torrent_event = lt::alert_cast<lt::torrent_alert>(alert)) {
+                std::string event_task_id;
+                {
+                    std::lock_guard<std::mutex> lock(tasks_mutex);
+                    for (const auto& [id, task] : tasks) {
+                        if (task.handle == torrent_event->handle) { event_task_id = id; break; }
+                    }
+                }
+                if (!event_task_id.empty()) {
+                    emit({{"event","diagnostic"},{"taskId",event_task_id},{"message",alert->message()}});
+                }
+            }
             if (auto* error = lt::alert_cast<lt::torrent_error_alert>(alert)) {
                 std::string task_id;
                 {
