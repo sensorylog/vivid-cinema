@@ -146,8 +146,8 @@ function sourceAvailable(source) {
   if (typeof source === "string" && source.startsWith("custom:")) return false;
   if (source === "direct") return false;
   if (isAnimePlayback()) return source === "vidapi" && hasFallbackId();
-  if (source === "bingeapi") return hasFallbackId();
-  if (source === "embedwave") return hasTmdbId();
+  if (source === "bingeapi") return hasFallbackId() && (currentParams?.type !== "tv" || Number(currentParams?.season) > 0);
+  if (source === "embedwave") return hasTmdbId() && (currentParams?.type !== "tv" || Number(currentParams?.season) > 0);
   return false;
 }
 
