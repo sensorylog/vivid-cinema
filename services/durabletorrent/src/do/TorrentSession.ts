@@ -247,7 +247,7 @@ export class TorrentSession extends DurableObject<Env> {
     return json({ stored: true, infoHash: parsed.infoHashHex, bytes: bytes.length });
   }
 
-    private handleGetMetadata(): Response {
+  private handleGetMetadata(): Response {
     const row = queryOne<{ blob_value: ArrayBuffer | null } & Record<string, SqlRowValue>>(
       this.sql, "SELECT blob_value FROM meta WHERE key = ?", "torrent",
     );
