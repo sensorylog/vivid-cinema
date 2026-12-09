@@ -100,7 +100,9 @@ test("aria2 and libtorrent recover partial data across engines in both direction
 
     const sharedPath = aria2Path;
     const sharedFile = path.join(sharedPath, path.basename(source));
-    const libtorrent = new LibtorrentAdapter({ resourcesPath });
+    // The fixture tracker binds only to loopback. Keep this worker on the same
+    // interface so Windows does not try to announce through unrelated adapters.
+    const libtorrent = new LibtorrentAdapter({ resourcesPath, listenInterfaces: "127.0.0.1:0" });
     adapters.push(libtorrent);
 
     // Simulate a partial file left by aria2, then let libtorrent hash-check
