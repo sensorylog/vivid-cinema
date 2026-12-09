@@ -83,6 +83,7 @@ void monitor(lt::session& session) {
             for (const auto& [id, task] : tasks) snapshot.emplace_back(id, task.handle);
         }
         for (const auto& [id, handle] : snapshot) {
+            try {
             if (!handle.is_valid()) continue;
             const auto status = handle.status();
             if (status.has_metadata) {
@@ -181,6 +182,11 @@ void monitor(lt::session& session) {
             const char* state = status.is_finished ? "complete" :
                 paused ? "paused" : verifying ? "verifying" : "downloading";
             emit({{"event","state"},{"taskId",id},{"state",state}});
+            } catch (const std::exception& error) {
+                emit({{"event","state"},{"taskId",id},{"state","engine-error"},{"error",error.what()}});
+            } catch (...) {
+                emit({{"event","state"},{"taskId",id},{"state","engine-error"},{"error","Unknown libtorrent worker error"}});
+            }
         }
         std::this_thread::sleep_for(std::chrono::seconds(2));
     }
