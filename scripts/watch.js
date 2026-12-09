@@ -13,7 +13,7 @@ import { playDirectStream, resolveDirectStream, stopDirectStream } from "./playb
 import { buildCustomEmbedUrl, getCustomPlaybackServer } from "./playback/playback-servers.js";
 import { mountWatchRoomPlayerLayout } from "./watch-room-player-layout.js";
 import { isTitleAllowed, filterAllowedTitles, renderParentalBlock, getParentalPlaybackPreferences } from "./parental-controls.js";
-import { buildVidapiEmbedUrl, buildVidsrcEmbedUrl, buildVidlinkEmbedUrl, buildVidplusEmbedUrl, buildVidkingEmbedUrl, buildEmbedWaveUrl, buildVidFastUrl, buildEzVidApiUrl, buildEmbedApiStreamUrl, buildMoviesApiUrl } from "./playback/playback-urls.js";
+import { buildVidapiEmbedUrl, buildVidsrcEmbedUrl, buildVidlinkEmbedUrl, buildVidplusEmbedUrl, buildVidkingEmbedUrl, buildEmbedWaveUrl, buildVidFastUrl, buildEzVidApiUrl, buildEmbedApiStreamUrl, buildMoviesApiUrl, buildBingeApiUrl } from "./playback/playback-urls.js";
 
 const $ = (id) => document.getElementById(id);
 const route = getRoute();
@@ -23,6 +23,7 @@ if (isWatchRoomCinemaMode) {
   document.getElementById("wr-screening-player-host")?.removeAttribute("hidden");
 }
 const VIDAPI_ORIGINS = new Set([new URL(VIVID_CONFIG.api.vidapiEmbedBaseUrl).origin, "https://vidapi.ru", "https://vidapi.me", "https://vidapi.to", "https://vidapi.bz", "https://vidapi.tw"]);
+const BINGEAPI_ORIGINS = new Set(["https://bingeapi.st"]);
 const VIDLINK_ORIGINS = new Set(["https://vidlink.pro", "https://www.vidlink.pro"]);
 const VIDPLUS_ORIGINS = new Set(["https://player.vidplus.to", "https://vidplus.to", "https://www.vidplus.to"]);
 const VIDKING_ORIGINS = new Set(["https://www.vidking.net", "https://vidking.net"]);
@@ -41,7 +42,7 @@ let pendingRoomPlayerSelection = null;
 let currentParams = null;
 let lastHistorySyncAt = 0;
 let persistDirectProgress = null;
-let activeSource = "vidapi";
+let activeSource = route.params.get("anime") === "1" ? "vidapi" : "bingeapi";
 const sourceAttempted = new Set();
 let primaryHealthy = false;
 let fallbackTimer = null;
@@ -75,13 +76,13 @@ function getRememberedSource() {
   if (isAnimePlayback()) return null;
   const key = sourcePreferenceKey();
   const source = key ? readSourcePreferences()[key]?.source : null;
-  return ["vidapi", "vidsrc", "embedwave", "vidfast", "ezvidapi", "embedapistream", "moviesapi"].includes(source) && sourceAvailable(source)
+  return ["bingeapi", "embedwave"].includes(source) && sourceAvailable(source)
     ? source
     : null;
 }
 
 function rememberSuccessfulSource(source) {
-  if (isAnimePlayback() || !media?.id || !["vidapi", "vidsrc", "embedwave", "vidfast", "ezvidapi", "embedapistream", "moviesapi"].includes(source)) return;
+  if (isAnimePlayback() || !media?.id || !["bingeapi", "embedwave"].includes(source)) return;
   const key = sourcePreferenceKey();
   if (!key) return;
   try {
@@ -139,18 +140,18 @@ function isAnimePlayback() {
 }
 
 function sourceAvailable(source) {
-  if (["archive", "commons", "loc"].includes(source)) return !isAnimePlayback() && currentParams?.type === "movie";
+  if (["archive", "commons", "loc"].includes(source)) return false;
   if (typeof source === "string" && source.startsWith("custom:")) return false;
   if (source === "direct") return false;
   if (isAnimePlayback()) return source === "vidapi" && hasFallbackId();
-  if (source === "vidapi" || source === "vidsrc" || source === "vidfast" || source === "embedapistream" || source === "moviesapi") return hasFallbackId();
-  if (source === "embedwave" || source === "ezvidapi") return hasTmdbId();
+  if (source === "bingeapi") return hasFallbackId();
+  if (source === "embedwave") return hasTmdbId();
   return false;
 }
 
 function getNextSource(source) {
   if (isAnimePlayback() || source === "archive") return null;
-  const order = ["vidapi", "vidsrc", "embedwave", "vidfast", "ezvidapi", "embedapistream", "moviesapi"];
+  const order = ["bingeapi", "embedwave"];
   const index = order.indexOf(source);
   const candidates = [...order.slice(index + 1), ...order.slice(0, Math.max(0, index))];
   return candidates.find(candidate => !sourceAttempted.has(candidate) && sourceAvailable(candidate)) || null;
@@ -162,6 +163,7 @@ function getSourceLabel(source) {
   if (source === "archive") return "Internet Archive · declared public-domain / CC source";
   if (source === "commons") return "Wikimedia Commons · open-license video";
   if (source === "loc") return "Library of Congress · National Screening Room";
+  if (source === "bingeapi") return "BingeAPI · automatic multi-server player";
   if (source === "vidsrc") return "VidSrc alternate source";
   if (source === "vidlink") return "VidLink alternate source";
   if (source === "vidplus") return "VidPlus alternate source";
@@ -248,11 +250,10 @@ function triggerFallback(reason = "source_error") {
   if (!nextSource) {
     const status = $("player-status");
     if (status) {
-      status.textContent = "Vivid's available streaming servers could not play this movie. Checking the classic-film archive as a last resort…";
+      status.textContent = isAnimePlayback() ? "The anime preview source could not start. Please try again later." : "BingeAPI and EmbedWave could not play this title right now. Please try again later.";
       status.classList.add("is-warning");
       status.hidden = false;
     }
-    showArchiveFallback();
     return false;
   }
 
@@ -302,7 +303,7 @@ function showFallbackPrompt(source) {
 
 function updateSourceLabel() {
   const count = document.querySelector(".vivid-server-count");
-  if (count) count.textContent = isAnimePlayback() ? "1 preview source" : "10 sources";
+  if (count) count.textContent = isAnimePlayback() ? "1 preview source" : "2 sources";
   const label = document.getElementById("player-source-label");
   if (label) label.textContent = getSourceLabel(activeSource);
   document.querySelectorAll("[data-server-state]").forEach(node => {
@@ -312,7 +313,7 @@ function updateSourceLabel() {
   document.querySelectorAll("[data-player-source]").forEach(button => {
     const source = button.getAttribute("data-player-source");
     button.classList.toggle("is-active", source === activeSource);
-    button.hidden = isAnimePlayback() ? source !== "vidapi" : !["vidapi", "vidsrc", "embedwave", "vidfast", "ezvidapi", "embedapistream", "moviesapi", "archive", "commons", "loc"].includes(source);
+    button.hidden = isAnimePlayback() ? source !== "vidapi" : !["bingeapi", "embedwave"].includes(source);
     button.disabled = !sourceAvailable(source);
     button.setAttribute("aria-pressed", source === activeSource ? "true" : "false");
   });
@@ -327,7 +328,7 @@ function setPlayerSource(source, params, startAt = 0) {
   const tryNextButton = $("player-try-next");
   if (tryNextButton) tryNextButton.hidden = true;
   const customServer = typeof source === "string" && source.startsWith("custom:") ? getCustomPlaybackServer(source.slice(7)) : null;
-  if ((!["vidapi", "vidsrc", "vidlink", "vidplus", "vidking", "direct", "embedwave", "vidfast", "ezvidapi", "embedapistream", "moviesapi"].includes(source) && !customServer) || !sourceAvailable(source)) return;
+  if ((!["vidapi", "vidsrc", "vidlink", "vidplus", "vidking", "direct", "bingeapi", "embedwave", "vidfast", "ezvidapi", "embedapistream", "moviesapi"].includes(source) && !customServer) || !sourceAvailable(source)) return;
   if (activeSource === "direct" && source !== "direct") {
     persistDirectProgress?.();
     void flushPlaybackProgress(progressKey());
@@ -429,7 +430,22 @@ function setPlayerSource(source, params, startAt = 0) {
     return;
   }
 
-  if (source === "vidlink") {
+  if (source === "bingeapi") {
+    primaryHealthy = false;
+    const embedUrl = buildBingeApiUrl(params, { tmdbId, imdbId });
+    if (!embedUrl) return;
+    player.src = embedUrl;
+    if (status) {
+      status.textContent = "Loading BingeAPI · automatic server selection is enabled…";
+      status.classList.remove("is-warning");
+      status.hidden = false;
+    }
+    fallbackTimer = window.setTimeout(() => {
+      fallbackTimer = null;
+      if (primaryHealthy || activeSource !== "bingeapi") return;
+      showFallbackPrompt("bingeapi");
+    }, 30000);
+  } else if (source === "vidlink") {
     if (route.params.get("anime") === "1" ? !malId : !hasFallbackId()) return;
     primaryHealthy = false;
     const vidlinkUrl = buildVidlinkEmbedUrl(params, { tmdbId, malId, anime: isAnimePlayback(), startAt });
@@ -618,7 +634,7 @@ document.addEventListener("vivid:watch-room-screening-navigate", event => {
   tmdbId = "";
   aniListId = "";
   malId = "";
-  activeSource = "vidapi";
+  activeSource = isAnimePlayback() ? "vidapi" : "bingeapi";
   sourceAttempted.clear();
   primaryHealthy = false;
   if (fallbackTimer) window.clearTimeout(fallbackTimer);
@@ -968,11 +984,11 @@ function renderShell(params) {
     '<div id="player-overlay" class="vivid-player-overlay vivid-player-inline" role="presentation"><section class="vivid-player-dialog" role="region" aria-labelledby="player-dialog-title">' +
       '<header class="vivid-player-dialog-head"><div class="vivid-player-dialog-heading"><span class="vivid-player-live-dot" aria-hidden="true"></span><div><span class="vivid-player-dialog-eyebrow">' + (isWatchRoomCinemaMode ? "VIVID CINEMA · PRIVATE SCREENING" : "VIVID CINEMA · PLAYER 1") + '</span><h2 id="player-dialog-title">' + escapeHtml(episodeTitle || title) + '</h2><span id="player-source-label" class="vivid-player-current-source">Choose a player to begin</span></div></div><div class="vivid-player-dialog-actions"><button type="button" id="player-server-menu" class="vivid-player-switch vivid-server-menu" aria-controls="player-server-panel" aria-expanded="false"><i class="bi bi-hdd-network" aria-hidden="true"></i> Servers <i class="bi bi-arrow-down" aria-hidden="true"></i></button><button type="button" id="player-return-inline" class="vivid-player-switch" aria-label="Return to cinema stage" title="Return to cinema stage" hidden><i class="bi bi-arrow-up-left-square" aria-hidden="true"></i></button><button type="button" id="player-fullscreen" class="vivid-player-switch vivid-player-fullscreen" aria-label="Enter fullscreen" title="Fullscreen" aria-pressed="false"><i class="bi bi-arrows-fullscreen" aria-hidden="true"></i></button><button type="button" id="player-close" class="vivid-player-close" aria-label="Close player"><i class="bi bi-x-lg" aria-hidden="true"></i></button></div></header>' +
       '<div class="vivid-player-layout"><div class="vivid-player-main"><div class="vivid-player-frame"><div id="player-status" class="vivid-player-status" role="status" aria-live="polite">' + (resumeAt > 5 ? "Ready to resume when you choose a player." : "Choose a player to begin playback.") + '</div><button type="button" id="player-try-next" class="vivid-player-try-next" hidden>Try next server</button><iframe id="vidapi-player" title="' + escapeHtml(title) + ' player" allow="' + (window.vividKidsMode === true && window.vividKidsProfile?.autoplayEnabled !== true ? "fullscreen; picture-in-picture; encrypted-media; clipboard-write" : "autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-write") + '" allowfullscreen referrerpolicy="origin" loading="eager"></iframe><video id="vivid-direct-player" title="' + escapeHtml(title) + ' direct stream player" controls playsinline preload="metadata" hidden></video></div><footer class="vivid-player-dialog-foot"><span><i class="bi bi-keyboard" aria-hidden="true"></i> Press Esc to close</span><a href="' + escapeHtml(buildTitleUrl(media.id, media.media_type)) + '">Title details</a></footer></div>' +
-      '<aside id="player-server-panel" class="vivid-server-panel" aria-label="Vivid Cinema playback servers" hidden><div class="vivid-server-panel-heading"><div><strong>Playback servers</strong><span>Choose a source</span></div><span class="vivid-server-count">10 sources</span></div><div id="vivid-archive-search" class="vivid-archive-search-host"></div>' +
-      '<button type="button" class="vivid-player-source" data-player-source="vidapi" aria-pressed="true"><span class="vivid-server-dot"></span><span><strong>VidAPI</strong><small>Primary server · may require domain approval</small></span><span class="vivid-server-state" data-server-state="vidapi">Ready</span></button>' +
+      '<aside id="player-server-panel" class="vivid-server-panel" aria-label="Vivid Cinema playback servers" hidden><div class="vivid-server-panel-heading"><div><strong>Playback servers</strong><span>Choose a source</span></div><span class="vivid-server-count">2 sources</span></div><div id="vivid-archive-search" class="vivid-archive-search-host"></div>' +
+      '<button type="button" class="vivid-player-source" data-player-source="bingeapi" aria-pressed="true"><span class="vivid-server-dot"></span><span><strong>BingeAPI</strong><small>Primary player · automatic multi-server failover</small></span><span class="vivid-server-state" data-server-state="bingeapi">Ready</span></button>' +
       '<button type="button" class="vivid-player-source" data-player-source="vidsrc" aria-pressed="false"><span class="vivid-server-dot"></span><span><strong>VidSrc</strong><small>Alternate streaming source · anime ID fallback</small></span><span class="vivid-server-state" data-server-state="vidsrc">Available</span></button>' +
       '<button type="button" class="vivid-player-source" data-player-source="vidlink" hidden aria-pressed="false"><span class="vivid-server-dot"></span><span><strong>VidLink</strong><small>Alternate streaming source</small></span><span class="vivid-server-state" data-server-state="vidlink">Available</span></button>' +
-      '<button type="button" class="vivid-player-source" data-player-source="embedwave" hidden aria-pressed="false"><span class="vivid-server-dot"></span><span><strong>EmbedWave</strong><small>Alternate embed · multi-server player</small></span><span class="vivid-server-state" data-server-state="embedwave">Available</span></button>' +
+      '<button type="button" class="vivid-player-source" data-player-source="embedwave" aria-pressed="false"><span class="vivid-server-dot"></span><span><strong>EmbedWave</strong><small>Only alternate server</small></span><span class="vivid-server-state" data-server-state="embedwave">Ready</span></button>' +
       '<button type="button" class="vivid-player-source" data-player-source="vidfast" hidden aria-pressed="false"><span class="vivid-server-dot"></span><span><strong>VidFast.to</strong><small>Alternate movie/TV embed</small></span><span class="vivid-server-state" data-server-state="vidfast">Available</span></button>' +
       '<button type="button" class="vivid-player-source" data-player-source="ezvidapi" hidden aria-pressed="false"><span class="vivid-server-dot"></span><span><strong>ezvidapi</strong><small>TMDB embed · upstream availability varies</small></span><span class="vivid-server-state" data-server-state="ezvidapi">Available</span></button>' +
       '<button type="button" class="vivid-player-source" data-player-source="embedapistream" hidden aria-pressed="false"><span class="vivid-server-dot"></span><span><strong>Embed API Stream</strong><small>Alternate movie/TV embed</small></span><span class="vivid-server-state" data-server-state="embedapistream">Available</span></button>' +
@@ -1141,7 +1157,7 @@ function renderShell(params) {
     sourceAttempted.clear();
     const initialSource = isAnimePlayback()
       ? (aniListId ? "vidplus" : malId ? "vidlink" : hasFallbackId() ? "vidsrc" : "")
-      : (rememberedSource || activeSource || "vidapi");
+      : (rememberedSource || "bingeapi");
     if (initialSource) {
       setPlayerSource(initialSource, params, startAt);
     } else if (status) {
@@ -1410,14 +1426,16 @@ function handlePlayerEvent(event) {
   const player = $("vidapi-player");
   if (!player || event.source !== player.contentWindow) return;
   const isVidapi = VIDAPI_ORIGINS.has(event.origin);
+  const isBingeApi = BINGEAPI_ORIGINS.has(event.origin);
   const isFallback = VIDSRC_ORIGINS.has(event.origin);
   const isVidLink = VIDLINK_ORIGINS.has(event.origin);
   const isVidPlus = VIDPLUS_ORIGINS.has(event.origin);
   const isVidKing = VIDKING_ORIGINS.has(event.origin);
   const isMoviesApi = MOVIESAPI_ORIGINS.has(event.origin);
-  if (!isVidapi && !isFallback && !isVidLink && !isVidPlus && !isVidKing && !isMoviesApi) return;
+  if (!isVidapi && !isBingeApi && !isFallback && !isVidLink && !isVidPlus && !isVidKing && !isMoviesApi) return;
   const originMatchesActiveSource =
     (activeSource === "vidapi" && isVidapi) ||
+    (activeSource === "bingeapi" && isBingeApi) ||
     (activeSource === "vidsrc" && isFallback) ||
     (activeSource === "vidlink" && isVidLink) ||
     (activeSource === "vidplus" && isVidPlus) ||
@@ -1432,6 +1450,34 @@ function handlePlayerEvent(event) {
     try { payload = JSON.parse(payload); } catch { return; }
   }
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) return;
+  if (isBingeApi && activeSource === "bingeapi" && payload.source === "bingeapi_player") {
+    const eventName = String(payload.event || "").toLowerCase();
+    const info = payload.info;
+    if (eventName === "error") { triggerFallback("bingeapi_error"); return; }
+    if (!["play", "pause", "ended", "time", "duration", "seek", "serverchange", "buffering"].includes(eventName)) return;
+    if (["play", "time", "duration", "serverchange"].includes(eventName)) {
+      primaryHealthy = true; clearFallbackTimer(); updateSourceLabel();
+      const status = $("player-status"); if (status) status.hidden = true;
+      if ($("player-try-next")) $("player-try-next").hidden = true;
+    }
+    const progress = eventName === "time" ? Math.max(0, Number(info) || 0) : 0;
+    const duration = eventName === "duration" ? Math.max(0, Number(info) || 0) : 0;
+    if (progress > 0) {
+      savePlaybackProgress(progressKey(), { progress, duration: 0, season: currentParams?.season, episode: currentParams?.episode, title: media.title, media_type: media.media_type, id: media.id });
+      recordWatchActivity(progress, 0);
+      recordBehavior("playback_progress", media, { progress, duration: 0, percentage: 0, season: currentParams?.season, episode: currentParams?.episode });
+    }
+    if (eventName === "ended") {
+      recordBehavior("watch_completed", media, { season: currentParams?.season, episode: currentParams?.episode });
+      upsertLibraryItem("history", { ...historyItem(), completion: 100, completedAt: Date.now(), updatedAt: Date.now() });
+      completePlaybackProgress(progressKey(), { duration: 0, season: currentParams?.season, episode: currentParams?.episode, title: media.title, media_type: media.media_type, id: media.id });
+    }
+    if (["play", "pause", "ended", "time", "seek", "serverchange"].includes(eventName)) {
+      const normalizedStatus = eventName === "ended" ? "ended" : eventName === "play" ? "playing" : eventName === "pause" ? "paused" : eventName;
+      window.dispatchEvent(new CustomEvent("vivid:provider-playback", { detail: { provider: "bingeapi", origin: event.origin, event: eventName, eventType: eventName, status: normalizedStatus, position: progress, duration, contentId: String(currentParams?.id || ""), mediaType: String(currentParams?.type || "movie"), season: currentParams?.season, episode: currentParams?.episode } }));
+    }
+    return;
+  }
   if (isMoviesApi && payload.source === "moviesapi-player") {
     payload = { type: "PLAYER_EVENT", data: { ...payload, player_status: payload.event, player_progress: payload.currentTime, player_duration: payload.duration } };
   }
