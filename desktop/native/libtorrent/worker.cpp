@@ -9,6 +9,8 @@
 
 #include <atomic>
 #include <chrono>
+#include <algorithm>
+#include <cctype>
 #include <iostream>
 #include <map>
 #include <mutex>
@@ -23,6 +25,8 @@ using json = nlohmann::json;
 struct Task {
     std::string id;
     lt::torrent_handle handle;
+    std::vector<int> selected_files;
+    bool selection_applied = false;
 };
 
 std::mutex tasks_mutex;
@@ -72,6 +76,40 @@ void monitor(lt::session& session) {
         for (const auto& [id, handle] : snapshot) {
             if (!handle.is_valid()) continue;
             const auto status = handle.status();
+            if (status.has_metadata) {
+                bool apply_selection = false;
+                std::vector<int> selected;
+                {
+                    std::lock_guard<std::mutex> lock(tasks_mutex);
+                    auto found = tasks.find(id);
+                    if (found != tasks.end() && !found->second.selection_applied) {
+                        found->second.selection_applied = true;
+                        selected = found->second.selected_files;
+                        apply_selection = true;
+                    }
+                }
+                if (apply_selection) {
+                    auto info = handle.torrent_file();
+                    if (info) {
+                        const auto& storage = info->files();
+                        for (int index = 0; index < storage.num_files(); ++index) {
+                            bool keep = false;
+                            if (!selected.empty()) {
+                                keep = std::find(selected.begin(), selected.end(), index) != selected.end();
+                            } else {
+                                auto filename = storage.file_path(index);
+                                auto dot = filename.find_last_of('.');
+                                auto extension = dot == std::string::npos ? std::string{} : filename.substr(dot);
+                                std::transform(extension.begin(), extension.end(), extension.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+                                keep = extension == ".mp4" || extension == ".m4v" || extension == ".mkv" || extension == ".avi" ||
+                                    extension == ".mov" || extension == ".webm" || extension == ".ogv" || extension == ".mpg" ||
+                                    extension == ".mpeg" || extension == ".wmv" || extension == ".flv" || extension == ".ts" || extension == ".m2ts";
+                            }
+                            handle.file_priority(index, keep ? 4 : 0);
+                        }
+                    }
+                }
+            }
             emit({{"event","progress"},{"taskId",id},{"data",status_json(status)}});
             const char* state = status.is_seeding ? "complete" : status.paused ? "paused" : "downloading";
             emit({{"event","state"},{"taskId",id},{"state",state}});
@@ -112,7 +150,13 @@ int main() {
                 if (ec) throw std::runtime_error(ec.message());
                 {
                     std::lock_guard<std::mutex> lock(tasks_mutex);
-                    tasks[task_id] = Task{task_id, handle};
+                    std::vector<int> selected_files;
+                    if (params.contains("selectedFiles") && params["selectedFiles"].is_array()) {
+                        for (const auto& index : params["selectedFiles"]) {
+                            if (index.is_number_integer() && index.get<int>() >= 0) selected_files.push_back(index.get<int>());
+                        }
+                    }
+                    tasks[task_id] = Task{task_id, handle, selected_files, false};
                 }
                 result = {{"taskId",task_id}};
             } else if (method == "pause" || method == "resume" || method == "cancel" || method == "status") {
