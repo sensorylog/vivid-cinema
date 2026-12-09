@@ -314,8 +314,12 @@ async function inspectMagnet(request: Request, env: Env): Promise<Response> {
 
 async function prepareMagnet(body: MagnetRequest, env: Env) {
   const magnet = parseMagnet(String(body.magnet ?? ""));
+  // Keep release-supplied announce URLs bounded. The Pages bridge supplies
+  // fallback HTTPS trackers after the first three magnet trackers; allowing a
+  // long magnet tracker list to occupy all six announce slots would silently
+  // discard those fallbacks here.
   const trackers = normalizeTrackerUrls([
-    ...magnet.trackers,
+    ...magnet.trackers.slice(0, 3),
     ...normalizeTrackerUrls(body.trackers),
   ]);
   const stub = env.TORRENT_SESSION.getByName(magnet.infoHashHex);
