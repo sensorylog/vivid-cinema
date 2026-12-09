@@ -68,14 +68,18 @@ test("aria2 and libtorrent independently download a local seeded torrent", {
     const trackerUrl = "http://127.0.0.1:" + port + "/announce";
 
     const originalUtpSupport = WebTorrent.UTP_SUPPORT;
-    WebTorrent.UTP_SUPPORT = false;
-    seeder = new WebTorrent({ dht: false, utp: false, tracker: { announce: [trackerUrl] } });
-    const torrent = await new Promise((resolve, reject) => {
-      seeder.once("error", reject);
-      const created = seeder.seed(source, { announce: [trackerUrl], name: path.basename(source) }, resolve);
-      created.once("error", reject);
-    });
-    WebTorrent.UTP_SUPPORT = originalUtpSupport;
+    let torrent;
+    try {
+      WebTorrent.UTP_SUPPORT = false;
+      seeder = new WebTorrent({ dht: false, utp: false, tracker: { announce: [trackerUrl] } });
+      torrent = await new Promise((resolve, reject) => {
+        seeder.once("error", reject);
+        const created = seeder.seed(source, { announce: [trackerUrl], name: path.basename(source) }, resolve);
+        created.once("error", reject);
+      });
+    } finally {
+      WebTorrent.UTP_SUPPORT = originalUtpSupport;
+    }
     assert.match(torrent.magnetURI, /^magnet:\?xt=urn:btih:/);
 
     const aria2Path = path.join(root, "aria2-download");
