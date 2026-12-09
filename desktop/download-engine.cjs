@@ -264,7 +264,8 @@ class DesktopDownloadEngine {
     const task = {
       id: job.id, magnet: job.magnet,
       downloadPath: job.downloadPath || path.join(this.downloadPath, job.id),
-      media: job.media
+      media: job.media,
+      needsRescan: Boolean(job.needsRescan)
     };
     try {
       const resumedInMemory = Boolean(orchestrator.tasks.has(job.id));
