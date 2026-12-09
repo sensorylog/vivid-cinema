@@ -96,6 +96,16 @@ jobs:
       - name: Test multi-engine download adapters and Vivid job lifecycle
         timeout-minutes: 5
         run: node --test tests/desktop-download-orchestrator.test.cjs tests/desktop-download-adapters.test.cjs tests/desktop-download-native-integration.test.cjs
+      - name: Restore native download-engine dependency cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ runner.temp }}\\vivid-libtorrent-build\\vcpkg_installed
+            C:\\vcpkg\\downloads
+          key: vivid-win-x64-vcpkg-${{ hashFiles('desktop/native/libtorrent/vcpkg.json') }}-${{ hashFiles('desktop/native/libtorrent/CMakeLists.txt') }}
+          restore-keys: |
+            vivid-win-x64-vcpkg-${{ hashFiles('desktop/native/libtorrent/vcpkg.json') }}-
+            vivid-win-x64-vcpkg-
       - name: Build and stage Windows x64 download engines
         shell: pwsh
         run: ./automation/build-windows-download-engines.ps1
