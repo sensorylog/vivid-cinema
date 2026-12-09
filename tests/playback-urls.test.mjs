@@ -83,6 +83,7 @@ test("Kids autoplay stays disabled across supported embed providers", () => {
   try {
     globalThis.window = { vividKidsMode: true, vividKidsProfile: { autoplayEnabled: false } };
     assert.match(buildVidapiEmbedUrl(movie), /autoplay=0/);
+    assert.match(buildBingeApiUrl(movie), /autoplay=0/);
     assert.match(buildVidlinkEmbedUrl(movie, { tmdbId: "27205" }), /autoplay=false/);
     assert.match(buildVidplusEmbedUrl(movie, { tmdbId: "27205" }), /autoplay=false/);
     assert.match(buildVidkingEmbedUrl(movie, { tmdbId: "27205" }), /autoPlay=false/);
