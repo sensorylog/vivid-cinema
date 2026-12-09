@@ -262,8 +262,9 @@ class DesktopDownloadEngine {
       media: job.media
     };
     try {
+      const resumedInMemory = Boolean(orchestrator.tasks.has(job.id));
       let result;
-      if (orchestrator.tasks.has(job.id)) {
+      if (resumedInMemory) {
         await orchestrator.resume(job.id);
         const record = orchestrator.tasks.get(job.id);
         result = { engine: record.adapter.id, handle: record.handle };
@@ -276,7 +277,6 @@ class DesktopDownloadEngine {
       job.engineId = result.engine;
       job.engineHandle = result.handle;
       job.nativeStats = job.nativeStats || {};
-      const resumedInMemory = Boolean(orchestrator.tasks.has(job.id));
       job.status = job.needsRescan && !resumedInMemory ? "verifying" : "downloading";
       job.phase = job.status === "verifying" ? "Verifying saved download" : "Connecting to peers";
       if (resumedInMemory) job.needsRescan = false;
