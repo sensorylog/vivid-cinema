@@ -46,6 +46,29 @@ test("native completion verifies files inside the task folder and excludes extra
   assert.equal(sent.at(-1).channel, "vivid-download-complete");
 });
 
+test("native recovery keeps saved progress until hash verification completes", async t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "vivid-native-recheck-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const engine = makeEngine(root);
+  await engine.ready;
+  const job = {
+    id: "recheck-task", title: "Film", engineId: "libtorrent",
+    status: "verifying", progress: 62.5, downloaded: 625, total: 1000,
+    needsRescan: true, nativeStats: { peers: 2 }
+  };
+  engine.jobs.set(job.id, job);
+  engine.send = () => {};
+  engine.handleNativeEngineEvent({ type: "state", taskId: job.id, state: "verifying" });
+  assert.equal(job.status, "verifying");
+  assert.equal(job.needsRescan, true);
+  assert.equal(job.progress, 62.5);
+  engine.handleNativeEngineEvent({ type: "state", taskId: job.id, state: "downloading" });
+  assert.equal(job.status, "downloading");
+  assert.equal(job.needsRescan, false);
+  assert.equal(job.progress, 62.5);
+  assert.equal(job.phase, "Receiving data");
+});
+
 test("native adapter selection persists engine identity and task ownership", async t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "vivid-native-start-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
