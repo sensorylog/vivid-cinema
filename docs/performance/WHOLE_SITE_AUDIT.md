@@ -181,6 +181,10 @@ The first implementation batch now:
 - Reduces the fixed same-origin navigation wait from 150 ms to 60 ms and shortens the fade.
 - Corrects the BingeAPI and EmbedWave Permissions-Policy origins.
 - Defers Watch Room runtime loading on ordinary Watch visits until after title metadata and parental policy complete; a URL carrying a room session loads the room runtime immediately, before player-adapter readiness events. Anime routes skip this optional runtime.
+
+- Removes the manual internal-link click interceptor and fixed navigation timer, leaving navigation native and retaining the existing CSS View Transitions API where supported.
+- Stops the ambient-art MutationObserver from repeatedly collecting every page image after its collage is ready.
+- Skips the reveal MutationObserver on Home and for reduced-motion users, and batches dynamic reveal scans to one animation frame.
 - Adds regression tests for duplicate stylesheets, cache revalidation mode, native navigation, provider permission origins, and Watch Room lazy loading.
 
 These changes are still awaiting the repository's CI and browser-smoke results. They have not been merged or deployed.
