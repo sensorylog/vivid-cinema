@@ -131,6 +131,7 @@ class DesktopDownloadEngine {
   }
 
   handleNativeEngineEvent(event) {
+    if (this.isShuttingDown) return;
     const job = this.jobs.get(String(event.taskId || ""));
     if (!job) return;
     if (event.type === "started") {
@@ -906,6 +907,7 @@ class DesktopDownloadEngine {
   }
 
   async shutdown() {
+    this.isShuttingDown = true;
     const nativeOrchestrator = this.nativeOrchestrator;
     if (nativeOrchestrator) {
       for (const job of this.jobs.values()) {
