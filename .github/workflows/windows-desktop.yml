@@ -9,6 +9,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: vivid-windows-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   # Windows upgrade branch pushes run validation and produce CI artifacts only.
   # Release publication remains gated to versioned commits on main.
