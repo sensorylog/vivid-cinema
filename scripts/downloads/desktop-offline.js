@@ -21,6 +21,7 @@ const bytes = value => {
   return size.toFixed(index?1:0)+" "+units[index];
 };
 const engine = window.vividDownloads;
+let nativePlayerEnabled=false;
 let currentMedia = null;
 let jobs = [];
 let visibleJobIds = new Set();
@@ -154,7 +155,10 @@ function actionMarkup(job){
   const actions=[];
   if(job.status==="downloading")actions.push('<button type="button" data-action="pause" data-id="'+escapeHtml(job.id)+'">Pause</button>');
   if(job.status==="paused"||job.status==="failed")actions.push('<button type="button" data-action="resume" data-id="'+escapeHtml(job.id)+'">Resume</button>');
-  if(job.status==="completed")actions.push('<button type="button" class="is-primary" data-action="play" data-id="'+escapeHtml(job.id)+'">Watch now</button>');
+  if(job.status==="completed"){
+    actions.push('<button type="button" class="is-primary" data-action="play" data-id="'+escapeHtml(job.id)+'">Watch now</button>');
+    if(nativePlayerEnabled)actions.push('<button type="button" data-action="native-play" data-id="'+escapeHtml(job.id)+'">Native Player</button>');
+  }
   actions.push('<button type="button" data-action="details" data-id="'+escapeHtml(job.id)+'">Details</button>');
   if(job.status==="completed"&&job.filePath)actions.push('<button type="button" data-action="show" data-id="'+escapeHtml(job.id)+'">Show in folder</button>');
   if(["downloading","verifying","paused","failed","queued"].includes(job.status))actions.push('<button type="button" data-action="cancel" data-id="'+escapeHtml(job.id)+'">Cancel</button>');
@@ -165,7 +169,7 @@ function fileMarkup(job){
   if(!files.length)return "";
   const total=files.reduce((sum,file)=>sum+Math.max(0,Number(file.size)||0),0);
   if(files.length===1)return '<p class="offline-file-meta">'+escapeHtml(files[0].name)+' · '+bytes(files[0].size)+'</p>';
-  return '<details class="offline-file-list"><summary>'+files.length+' playable files · '+bytes(total)+'</summary>'+files.map(file=>'<button type="button" data-action="play-file" data-id="'+escapeHtml(job.id)+'" data-index="'+Number(file.index)+'">'+escapeHtml(file.name)+' · '+bytes(file.size)+'</button>').join("")+'</details>';
+  return '<details class="offline-file-list"><summary>'+files.length+' playable files · '+bytes(total)+'</summary>'+files.map(file=>'<div class="offline-file-actions"><span>'+escapeHtml(file.name)+' · '+bytes(file.size)+'</span><button type="button" data-action="play-file" data-id="'+escapeHtml(job.id)+'" data-index="'+Number(file.index)+'">Watch</button>'+(nativePlayerEnabled?'<button type="button" data-action="native-play-file" data-id="'+escapeHtml(job.id)+'" data-index="'+Number(file.index)+'">Native</button>':'')+'</div>').join("")+'</details>';
 }
 function episodeMarkup(job){
   const media=job.media||{};
@@ -1345,6 +1349,14 @@ async function playLocalFile(){
   try{await player.play();setMessage("Opened "+file.fileName+" with Vivid compatibility playback.");}catch{setPlayerLoading(false);setMessage("Your video is ready. Press Play in the Vivid player to begin.");}
   syncPlayerControls();
 }
+byId("offline-open-native-file").addEventListener("click",async event=>{
+  const button=event.currentTarget;button.disabled=true;
+  try{
+    const result=await engine.openNativePlayerLocal();
+    if(result?.available)setMessage("Vivid Native Player opened your local video. Use its on-screen controls for playback, seeking, audio and subtitles.");
+  }catch(error){setMessage(error?.message||"Could not open that video in Native Player.");}
+  finally{button.disabled=false;}
+});
 byId("offline-open-local-file").addEventListener("click",async event=>{
   const button=event.currentTarget;button.disabled=true;
   try{await playLocalFile();}catch(error){setMessage(error?.message||"Could not open that video file.");}
@@ -1499,6 +1511,16 @@ byId("offline-jobs").addEventListener("click",async event=>{
   const {action,id}=button.dataset;button.disabled=true;
   try{
     if(action==="details"){const job=jobs.find(item=>item.id===id);if(job)await showTitleDetails(job);}
+    else if(action==="native-play"||action==="native-play-file"){
+      const job=jobs.find(item=>item.id===id);
+      if(job){
+        if(!await isTitleAllowed({...job.media,id:job.media?.id,media_type:job.media?.media_type}))throw new Error("This title is restricted by the active Kids profile.");
+        const index=action==="native-play-file"?Number(button.dataset.index)||0:0;
+        const result=await engine.openNativePlayerDownload(job.id,index);
+        if(!result?.available){setMessage("Native Player is unavailable in this build. Opening the Vivid compatibility player instead.");await play(job,index);}
+        else setMessage("Vivid Native Player is playing "+(job.media?.episodeTitle||job.title)+". Use its on-screen controls for playback, seeking, audio and subtitles.");
+      }
+    }
     else if(action==="continue"||action==="play"||action==="play-file"){const job=jobs.find(item=>item.id===id);if(job)await play(job,action==="play-file"?Number(button.dataset.index)||0:0);}
     else {const ok=await engine.control(id,action);if(!ok)throw new Error("That action is not available.");await refresh();}
   }catch(error){setMessage(error?.message||"Action failed.");}
@@ -1584,6 +1606,7 @@ byId("offline-jobs").addEventListener("error",event=>{
   if(event.target instanceof HTMLImageElement&&event.target.closest(".offline-poster"))event.target.remove();
 },true);
 byId("offline-open-local-file").hidden=false;
+byId("offline-open-native-file").hidden=!nativePlayerEnabled;
 byId("offline-owner").textContent="This device";
 byId("offline-list-title").textContent="Your library";
 byId("desktop-download-search").hidden=false;
@@ -1611,6 +1634,8 @@ async function switchDesktopProfile(user) {
   try{await playback?.stop();}catch{}
   if(typeof engine.setOwner!=="function")throw new Error("This Vivid desktop build cannot safely separate offline downloads by profile. Update the app and retry.");
   await engine.setOwner(owner);
+  nativePlayerEnabled=await engine.nativePlayerAvailable().catch(()=>false);
+  byId("offline-open-native-file").hidden=!nativePlayerEnabled;
   activeDesktopOwner=owner;
   await refresh();
   document.body.inert = false;
