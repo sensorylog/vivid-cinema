@@ -30,10 +30,10 @@ Current routing is intentionally conservative: if no packaged native helper is p
 Validation status: source and regression tests have been added and registered, but they have not been executed in a Windows runtime in this work session. No native binaries have been compiled or bundled yet, and real transfer/resume/integrity tests remain outstanding.
 
 Phase 2 remaining:
-- Build and package signed-off Windows x64 aria2 and libtorrent binaries, including their required license/source notices and redistribution review.
+- A Windows x64 build script and release-workflow step now stage aria2 1.37.0, compile the static libtorrent worker, and collect upstream license/source materials. This build step has not yet been executed; verify the binaries and all transitive notices before treating redistribution as signed off.
 - Complete and test cross-engine partial-data verification, especially aria2 recovery when resuming data originally written by another engine.
 - Run the adapter and Vivid integration tests, compile the C++ worker, and test each engine independently on Windows with interrupted transfers, provider failures, file selection, and corrupt/incomplete data.
-- Add a verified native-engine build/package step to the Windows release workflow before producing the installer and portable build.
+- Run the new Windows x64 native-engine build/package step in the Windows release workflow and verify the resulting installer/portable artifacts include the helpers and license/source materials.
 ## Planned remaining phases
 
 - Phase 3: redesign My Downloads and offline playback; compare and integrate libmpv/libVLC as planned, with safe fallback and preservation of existing playback data.
