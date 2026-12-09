@@ -329,3 +329,13 @@ test("ordinary Watch visits defer the Watch Room runtime while room routes initi
   assert.ok(watch.includes("!hasWatchRoomSession && parentalPolicyAllowed"));
   assert.ok(!page.includes('src="scripts/watch-room-playback.js"'));
 });
+
+
+test("ambient artwork stops rescanning the full page after its collage is ready", async () => {
+  const atmosphere = await read("scripts/atmosphere.js");
+  const start = atmosphere.indexOf("function setupAmbientArtwork()");
+  const end = atmosphere.indexOf("setupAmbientArtwork();", start);
+  const ambient = atmosphere.slice(start, end);
+  assert.ok(ambient.indexOf("if(host?.dataset.ready)") < ambient.indexOf("new Set(sources())"));
+  assert.ok(ambient.includes("observer?.disconnect()"));
+});
