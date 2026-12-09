@@ -103,6 +103,16 @@ export default {
       if (!authorized(request, env)) return json({ error: "unauthorized" }, 401);
     }
 
+    if (request.method === "GET" && url.pathname === "/api/storage") {
+      const response = await env.STORAGE_QUOTA.getByName("account")
+        .fetch("https://quota.internal/status");
+      if (!response.ok) return json({ error: "SQLite storage quota is unavailable" }, 503);
+      const quota = await response.json() as {
+        usedBytes?: number; budgetBytes?: number; availableBytes?: number; reservations?: number;
+      };
+      return json({ backend: "durable-object-sqlite", ...quota });
+    }
+
     try {
       if (request.method === "POST" && url.pathname === "/api/torrents/inspect") {
         return await inspectTorrent(request);
