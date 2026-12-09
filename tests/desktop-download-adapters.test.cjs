@@ -83,6 +83,9 @@ test("libtorrent adapter uses the isolated worker protocol for task lifecycle", 
           const result = request.method === "status"
             ? { status: 3, progress: 0.75, downloadedBytes: 750, totalBytes: 1000 }
             : { taskId: request.params.taskId || "worker-task" };
+          if (request.method === "start") {
+            child.stdout.write(JSON.stringify({ event: "diagnostic", taskId: request.params.taskId, message: "early tracker alert" }) + "\n");
+          }
           setImmediate(() => child.stdout.write(JSON.stringify({ id: request.id, ok: true, result }) + "\n"));
           callback?.();
         }
@@ -101,6 +104,7 @@ test("libtorrent adapter uses the isolated worker protocol for task lifecycle", 
     onState: value => events.push(value)
   });
   assert.equal(handle.taskId, "worker-task");
+  assert.ok(adapter.diagnostics.get("worker-task").includes("early tracker alert"), "startup tracker alerts must not be lost");
   child.stdout.write(JSON.stringify({ event: "progress", taskId: "worker-task", data: { progress: 0.2 } }) + "\n");
   child.stdout.write(JSON.stringify({ event: "state", taskId: "worker-task", state: "downloading" }) + "\n");
   await new Promise(resolve => setImmediate(resolve));
