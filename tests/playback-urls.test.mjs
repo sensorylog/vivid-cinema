@@ -10,11 +10,19 @@ import {
   buildVidFastUrl,
   buildEzVidApiUrl,
   buildEmbedApiStreamUrl,
-  buildMoviesApiUrl
+  buildMoviesApiUrl,
+  buildBingeApiUrl
 } from "../scripts/playback/playback-urls.js";
 
 const movie = { id: "27205", type: "movie", season: 1, episode: 1 };
 const tv = { id: "1399", type: "tv", season: 2, episode: 7 };
+
+test("BingeAPI builds documented TMDB/IMDb movie and TV episode embeds", () => {
+  assert.equal(buildBingeApiUrl(movie), "https://bingeapi.st/embed/movie/27205?theme=dark&color=e50914&autoplay=1&right_click=0");
+  assert.equal(buildBingeApiUrl(tv), "https://bingeapi.st/embed/tv/1399/2/7?theme=dark&color=e50914&autoplay=1&right_click=0");
+  assert.equal(buildBingeApiUrl({ ...movie, id: "tt0133093" }), "https://bingeapi.st/embed/movie/tt0133093?theme=dark&color=e50914&autoplay=1&right_click=0");
+  assert.equal(buildBingeApiUrl({ id: "bad", type: "movie" }), "");
+});
 
 test("VidAPI uses documented movie and TV routes and its resumeAt parameter", () => {
   assert.equal(buildVidapiEmbedUrl(movie), "https://vaplayer.ru/embed/movie/27205?autoplay=1&controls=1&overlay=1");
