@@ -97,23 +97,39 @@ test("aria2 and libtorrent independently download a local seeded torrent", {
     );
     await aria2.cancel(aria2Handle);
 
-    const libtorrentPath = path.join(root, "libtorrent-download");
+    const sharedPath = aria2Path;
+    const sharedFile = path.join(sharedPath, path.basename(source));
     const libtorrent = new LibtorrentAdapter({ resourcesPath });
     adapters.push(libtorrent);
+
+    // Simulate a partial file left by aria2, then let libtorrent hash-check
+    // and continue it without trusting the previous engine's resume metadata.
+    await fs.writeFile(sharedFile, payload.subarray(0, payload.length / 2));
     const libtorrentHandle = await libtorrent.start({
-      id: "libtorrent-local-transfer", magnet: torrent.magnetURI,
-      downloadPath: libtorrentPath, media: { media_type: "movie" }
+      id: "libtorrent-cross-engine-resume", magnet: torrent.magnetURI,
+      downloadPath: sharedPath, needsRescan: true, media: { media_type: "movie" }
     });
     await waitForDownload(
-      libtorrent, libtorrentHandle, path.join(libtorrentPath, path.basename(source)),
-      payload.length, "libtorrent local transfer"
+      libtorrent, libtorrentHandle, sharedFile,
+      payload.length, "libtorrent recovery of aria2 partial data"
     );
     await libtorrent.cancel(libtorrentHandle);
 
-    const aria2Data = await fs.readFile(path.join(aria2Path, path.basename(source)));
-    const libtorrentData = await fs.readFile(path.join(libtorrentPath, path.basename(source)));
-    assert.deepEqual(aria2Data, payload, "aria2 output must match the seeded payload");
-    assert.deepEqual(libtorrentData, payload, "libtorrent output must match the seeded payload");
+    // Repeat in the opposite direction: aria2 must verify and resume data
+    // produced by libtorrent rather than relying on its old in-memory task.
+    await fs.writeFile(sharedFile, payload.subarray(0, payload.length / 2));
+    const aria2ResumeHandle = await aria2.start({
+      id: "aria2-cross-engine-resume", magnet: torrent.magnetURI,
+      downloadPath: sharedPath, needsRescan: true, media: { media_type: "movie" }
+    });
+    await waitForDownload(
+      aria2, aria2ResumeHandle, sharedFile,
+      payload.length, "aria2 recovery of libtorrent partial data"
+    );
+    await aria2.cancel(aria2ResumeHandle);
+
+    const finalData = await fs.readFile(sharedFile);
+    assert.deepEqual(finalData, payload, "cross-engine recovery must reproduce the exact seeded payload");
   } finally {
     for (const adapter of adapters.reverse()) {
       try { await adapter.close(); } catch {}
