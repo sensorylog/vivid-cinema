@@ -529,7 +529,7 @@ test("Windows desktop navigation keeps Home Search visible and restores previous
 });
 
 
-test("Windows desktop release uses the built-in player without an mpv build or source gate", () => {
+test("native player prototype remains isolated from the active built-in player and release packaging", () => {
   const main = fs.readFileSync(path.join(root, "desktop", "main.cjs"), "utf8");
   const preload = fs.readFileSync(path.join(root, "desktop", "preload.cjs"), "utf8");
   const page = fs.readFileSync(path.join(root, "my-downloads.html"), "utf8");
@@ -540,7 +540,13 @@ test("Windows desktop release uses the built-in player without an mpv build or s
   assert.doesNotMatch(preload, /openAdvancedPlayer|getAdvancedPlayerTracks|selectAdvancedPlayerTrack/);
   assert.doesNotMatch(page, /offline-advanced-player|advanced-track-panel/);
   assert.doesNotMatch(renderer, /launchAdvancedPlayer|openAdvancedPlayer|mpv/);
-  assert.doesNotMatch(workflow, /mpv|CORRESPONDING-SOURCE|SOURCE-MANIFEST|VIVID_SKIP_MPV/);
+  const mpvPrototype = fs.readFileSync(path.join(root, "desktop", "mpv-player-prototype.cjs"), "utf8");
+  assert.doesNotMatch(main, /createMpvPlayerPrototype/);
+  assert.doesNotMatch(preload, /nativePlayer|mpv/);
+  assert.doesNotMatch(renderer, /mpv|nativePlayer/);
+  assert.doesNotMatch(workflow, /Build.*mpv|CORRESPONDING-SOURCE|SOURCE-MANIFEST|VIVID_SKIP_MPV/);
+  assert.match(mpvPrototype, /--input-ipc-server=/);
+  assert.match(mpvPrototype, /auto-safe/);
   assert.match(renderer, /parseSubtitleFile/);
   assert.match(renderer, /renderSubtitleAtTime/);
   assert.match(subtitleEngine, /ext === "ass" \|\| ext === "ssa"/);
@@ -572,10 +578,10 @@ test("Windows runtime is current, hardened, and the offline shell cache is inval
   assert.doesNotMatch(preload, /\bBuffer\b|\bsetImmediate\b|\bclearImmediate\b|require\(["'](?:events|timers|url)["']\)/);
   const serviceWorker = fs.readFileSync(path.join(root, "service-worker.js"), "utf8");
   assert.match(serviceWorker, /CACHE_NAME = "vivid-cinema-shell-v\d+"/);
-  assert.ok(serviceWorker.includes("./scripts/downloads/desktop-offline.js?windows-offline-hls-v7"));
+  assert.ok(serviceWorker.includes("./scripts/downloads/desktop-offline.js?windows-offline-hls-v8"));
   assert.ok(serviceWorker.includes("./scripts/downloads/transcode-player.js?windows-offline-hls-v7"));
   const offlineRenderer = fs.readFileSync(path.join(root, "scripts", "downloads", "desktop-offline.js"), "utf8");
   assert.ok(offlineRenderer.includes("./transcode-player.js?windows-offline-hls-v7"));
   const myDownloads = fs.readFileSync(path.join(root, "scripts", "my-downloads.js"), "utf8");
-  assert.ok(myDownloads.includes('import("./downloads/desktop-offline.js?windows-offline-hls-v7")'));
+  assert.ok(myDownloads.includes('import("./downloads/desktop-offline.js?windows-offline-hls-v8")'));
 });
