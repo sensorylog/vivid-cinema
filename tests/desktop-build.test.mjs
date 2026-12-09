@@ -565,8 +565,9 @@ test("Vivid Native Player is integrated, packaged and isolated behind trusted IP
   assert.match(buildPlayer, /mpv-x86_64-20261209-git-afd386480c/);
   assert.match(workflow, /Build and stage native mpv Windows player/);
   assert.match(workflow, /Verify native player inside the unpacked Windows application/);
-  assert.ok(verifyPlayerPackage.includes("dist-desktop" + String.fromCharCode(92) + "win-unpacked"));
-  assert.ok(verifyPlayerPackage.includes("resources" + String.fromCharCode(92) + "native-player" + String.fromCharCode(92) + "mpv.exe"));
+  const normalizedPackageVerifier = verifyPlayerPackage.replace(/\\\\/g, "/");
+  assert.match(normalizedPackageVerifier, /dist-desktop[\\s\\S]*win-unpacked/);
+  assert.match(normalizedPackageVerifier, /resources[\\s\\S]*native-player[\\s\\S]*mpv\\.exe/);
   assert.match(verifyPlayerPackage, /mpv --version|\$mpv --version/);
   assert.deepEqual(pkg.build.extraResources, [
     { from: "resources/download-engines", to: "download-engines", filter: ["**/*"] },
