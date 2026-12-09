@@ -424,11 +424,17 @@ async function waitForDurableTask(taskId, totalBytes, onProgress, signal) {
     } else if (now - lastSampleAt > 10_000) {
       currentSpeed = 0;
     }
-    if (received === 0 && peers === 0 && now - startedAt > 120_000) {
-      throw new Error("No compatible torrent peers responded. Trying the alternate transfer route.");
+    if (received === 0 && now - startedAt > 90_000) {
+      const peerErrors = Array.isArray(task.peerErrors) ? task.peerErrors.filter(Boolean).slice(0, 2) : [];
+      const trackerErrors = Array.isArray(task.trackerErrors) ? task.trackerErrors.filter(Boolean).slice(0, 2) : [];
+      const detail = task.lastError || peerErrors.join("; ") || trackerErrors.join("; ");
+      throw new Error(detail
+        ? "DurableTorrent could not start this transfer: " + detail
+        : "DurableTorrent discovered " + peers + " tracker peers but none delivered a verified piece within 90 seconds. This release may require unsupported peer discovery or unreachable peers.");
     }
-    if (now - lastProgressAt > 8 * 60_000) {
-      throw new Error("The torrent stopped delivering data. Trying the alternate transfer route.");
+    if (now - lastProgressAt > 3 * 60_000) {
+      const detail = task.lastError || "No new verified pieces have arrived.";
+      throw new Error("DurableTorrent stalled: " + detail);
     }
     onProgress({
       percent: wanted ? Math.min(99, received / wanted * 100) : 0,
@@ -471,17 +477,6 @@ async function downloadViaBridge(release, media, destination, onProgress, signal
       } catch (transferError) {
         await bridgeRequest("delete", { taskId }).catch(() => {});
         taskId = "";
-        if (!signal?.aborted) {
-          try {
-            const fallback = await bridgeRequest("download", {
-              ...payload,
-              fileIndexes: selected.map(file => file.index),
-              filename: selected.length > 1 ? String(media?.title || "Vivid Cinema") + " Season " + media.season : selected[0].name,
-              forceNode: true
-            }, signal);
-            return saveBridgeResponse(fallback, destination, media, selected, onProgress, signal);
-          } catch {}
-        }
         throw transferError;
       }
       response = await bridgeRequest("fetch", { taskId }, signal);
@@ -703,13 +698,10 @@ export const browserWebTorrentProvider = Object.freeze({
     try {
       const bridge = await bridgeRequest("health", null, signal);
       if (bridge?.available && Number(bridge.capacity) > 0) {
-        try {
-          return await downloadViaBridge(release, media, destination, onProgress, signal);
-        } catch (error) {
-          if (signal?.aborted) throw error;
-          console.warn("Vivid hybrid download fallback:", error);
-          onProgress({ percent: 0, downloadedBytes: 0, totalBytes: Number(release?.sizeBytes) || 0, status: "connecting" });
-        }
+        // Once the Cloudflare-native service reports ready, keep this transfer
+        // on DurableTorrent. Falling back here silently switches to the legacy
+        // browser/WebRTC engine and hides failures in the new transport.
+        return await downloadViaBridge(release, media, destination, onProgress, signal);
       }
     } catch (error) {
       if (signal?.aborted) throw error;
