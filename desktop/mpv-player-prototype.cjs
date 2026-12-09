@@ -168,8 +168,14 @@ function createMpvPlayerPrototype({
       if (!Number.isFinite(value) || value < 0 || value > 100) throw new Error("Volume must be between 0 and 100.");
       return request("set_property", ["volume", value]);
     },
-    selectAudioTrack: id => request("set_property", ["aid", id === null ? "no" : Number(id)]),
-    selectSubtitleTrack: id => request("set_property", ["sid", id === null ? "no" : Number(id)]),
+    selectAudioTrack: id => {
+      if (id !== null && (!Number.isInteger(Number(id)) || Number(id) < 1)) throw new Error("Audio track ID must be a positive integer or null.");
+      return request("set_property", ["aid", id === null ? "no" : Number(id)]);
+    },
+    selectSubtitleTrack: id => {
+      if (id !== null && (!Number.isInteger(Number(id)) || Number(id) < 1)) throw new Error("Subtitle track ID must be a positive integer or null.");
+      return request("set_property", ["sid", id === null ? "no" : Number(id)]);
+    },
     getProperty: name => request("get_property", [String(name)]),
     get connected() { return Boolean(child && socket && !socket.destroyed); }
   });
