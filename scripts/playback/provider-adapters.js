@@ -105,7 +105,11 @@ export function sendProviderCommand({ adapter, frame, action, position } = {}) {
   if (frameOrigin !== adapter.origin) return false;
 
   let message;
-  if (adapter.playerId === "player2" && adapter.providerId === "cinesrc") {
+  if (adapter.playerId === "player1" && adapter.providerId === "bingeapi") {
+    message = action === "seek"
+      ? { source: "bingeapi_player_command", command: "seek", value: Math.max(0, Number(position) || 0) }
+      : { source: "bingeapi_player_command", command: action };
+  } else if (adapter.playerId === "player2" && adapter.providerId === "cinesrc") {
     const command = action === "seek" ? "seek" : action;
     const args = action === "seek" ? [Math.max(0, Number(position) || 0)] : [];
     message = { type: "cinesrc:command", command, args };
