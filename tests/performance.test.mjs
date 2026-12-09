@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -299,4 +299,21 @@ test("internal page transitions do not add a long fixed navigation wait", async 
   assert.ok(atmosphere.includes("window.setTimeout(()=>{location.href=url.href},60)"));
   assert.ok(css.includes("transition:opacity .1s ease"));
   assert.ok(!atmosphere.includes("location.href=url.href},150)"));
+});
+
+
+test("root HTML pages do not include the same stylesheet URL more than once", async () => {
+  const pages = (await readdir(root)).filter(name => name.endsWith(".html"));
+  for (const page of pages) {
+    const html = await read(page);
+    const seen = new Set();
+    for (const tag of html.match(/<link\\b[^>]*>/gi) || []) {
+      const rel = tag.match(/\\brel=["']([^"']+)["']/i)?.[1] || "";
+      const href = tag.match(/\\bhref=["']([^"']+)["']/i)?.[1] || "";
+      if (!href || !rel.toLowerCase().split(/\\s+/).includes("stylesheet")) continue;
+      const url = new URL(href, "https://vivid.test/" + page).href;
+      assert.ok(!seen.has(url), page + " includes duplicate stylesheet " + url);
+      seen.add(url);
+    }
+  }
 });
