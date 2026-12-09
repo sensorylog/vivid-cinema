@@ -1463,12 +1463,19 @@ function handlePlayerEvent(event) {
       if (/(all\s+(?:available\s+)?servers|no\s+(?:streaming\s+)?sources?|could not be found|not available|unavailable)/i.test(errorMessage)) {
         triggerFallback("bingeapi_unavailable");
       } else {
+        primaryHealthy = false;
         const status = $("player-status");
         if (status) {
           status.textContent = "BingeAPI reported a server issue and is trying its automatic failover.";
           status.classList.remove("is-warning");
           status.hidden = false;
         }
+        clearFallbackTimer();
+        fallbackTimer = window.setTimeout(() => {
+          fallbackTimer = null;
+          if (activeSource !== "bingeapi" || primaryHealthy) return;
+          showFallbackPrompt("bingeapi");
+        }, 18000);
       }
       return;
     }
