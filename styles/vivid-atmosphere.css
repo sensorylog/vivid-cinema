@@ -63,7 +63,7 @@ body.vivid-atmosphere .vivid-skeleton-card{flex:0 0 clamp(150px,11vw,168px)!impo
 .vivid-reveal{opacity:0;transform:translate3d(0,18px,0);transition:opacity .65s ease,transform .65s cubic-bezier(.2,.8,.2,1)}
 .vivid-reveal.is-visible{opacity:1;transform:none}
 .vivid-reveal:nth-child(2){transition-delay:45ms}.vivid-reveal:nth-child(3){transition-delay:90ms}.vivid-reveal:nth-child(4){transition-delay:135ms}.vivid-reveal:nth-child(5){transition-delay:180ms}.vivid-reveal:nth-child(6){transition-delay:225ms}
-.vivid-page-transition{position:fixed;inset:0;z-index:9999;pointer-events:none;background:#07090d;opacity:0;transition:opacity .22s ease}
+.vivid-page-transition{position:fixed;inset:0;z-index:9999;pointer-events:none;background:#07090d;opacity:0;transition:opacity .1s ease}
 .vivid-page-transition.is-active{opacity:1}
 body.vivid-atmosphere{transition:opacity .32s ease}
 body.vivid-atmosphere .vivid-button,body.vivid-atmosphere button,body.vivid-atmosphere a{-webkit-tap-highlight-color:transparent}
