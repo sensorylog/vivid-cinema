@@ -261,7 +261,7 @@ test("Windows app checks for updates and offers download plus restart-to-install
   assert.ok(transcodePlayer.includes("https://cdn.jsdelivr.net/npm/hls.js@1.7.3/dist/hls.min.js"));
 });
 
-test("Windows workflow is manual-only during the multi-phase integration", () => {
+test("Windows workflow validates upgrade branches and gates release publication", () => {
   const file = path.join(root, ".github", "workflows", "windows-desktop.yml");
   assert.ok(fs.existsSync(file));
   const workflow = fs.readFileSync(file, "utf8");
