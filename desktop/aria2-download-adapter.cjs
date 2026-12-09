@@ -55,6 +55,8 @@ class Aria2Adapter {
         "--dir=" + this.userDataPath
       ];
       this.daemon = this.spawnProcess(this.binaryPath, args, { windowsHide: true, stdio: "ignore" });
+      this.daemonError = null;
+      this.daemon.once?.("error", error => { this.daemonError = error; });
       this.daemon.once?.("exit", () => { this.daemon = null; this.ready = null; });
       const deadline = Date.now() + 10000;
       while (Date.now() < deadline) {
@@ -62,6 +64,7 @@ class Aria2Adapter {
           await this.rpc("aria2.getVersion", []);
           return;
         } catch {
+          if (this.daemonError) throw this.daemonError;
           if (this.daemon?.exitCode !== null && this.daemon?.exitCode !== undefined) break;
           await new Promise(resolve => setTimeout(resolve, 150));
         }
