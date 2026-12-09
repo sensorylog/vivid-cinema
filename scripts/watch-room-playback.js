@@ -432,7 +432,7 @@ window.addEventListener("vivid:provider-playback", event => {
   publishQueue = publishQueue.then(() => roomId === payload.roomId && (role === "host" || allowGuestPlaybackControl) ? publishRoomPlayback(payload) : null).catch(error => setNote(error?.message || "Could not publish the room playback state."));
 });
 
-// CineSRC's documented bridge uses a separate command/event schema from VidSrc.
+// CineSRC's documented bridge uses a separate command/event schema from BingeAPI.
 window.addEventListener("message", event => {
   const adapter = getProviderAdapter("player2", "cinesrc");
   const frame = document.getElementById("vivid-tflix-frame");
@@ -510,7 +510,7 @@ window.addEventListener("vivid:player-adapter-selected", event => {
   if (role === "host" && roomId && (!adapter || !adapter.capabilities.canPlay || !adapter.capabilities.canSeek)) {
     const state = lastHostPayload || latestRemoteState;
     if (state?.contentId && state?.mediaType) {
-      const payload = { roomId, sessionId: new URLSearchParams(window.location.search).get("sessionId") || "", provider: state.provider || "vidsrc", status: "paused", contentId: state.contentId, mediaType: state.mediaType, season: state.season, episode: state.episode, position: Math.max(0, Number(localPosition ?? state.position) || 0), duration: Number(state.duration) || 0 };
+      const payload = { roomId, sessionId: new URLSearchParams(window.location.search).get("sessionId") || "", provider: state.provider || "bingeapi", status: "paused", contentId: state.contentId, mediaType: state.mediaType, season: state.season, episode: state.episode, position: Math.max(0, Number(localPosition ?? state.position) || 0), duration: Number(state.duration) || 0 };
       hostStatus = "paused";
       lastHostPayload = payload;
       lastPublishAt = Date.now();
@@ -532,7 +532,7 @@ window.addEventListener("vivid:player-source-changed", event => {
     else if (roomId) setNote("BingeAPI is active. Join synced playback when the player clock appears.");
     return;
   }
-  if (role === "host" && roomId && (lastHostPayload || latestRemoteState?.provider === "vidsrc")) {
+  if (role === "host" && roomId && (lastHostPayload || latestRemoteState?.provider === "bingeapi")) {
     hostStatus = "paused";
     const state = lastHostPayload || latestRemoteState;
     const payload = { roomId, sessionId: new URLSearchParams(window.location.search).get("sessionId") || "", provider: state.provider || "vidsrc", status: "paused", contentId: state.contentId, mediaType: state.mediaType, season: state.season, episode: state.episode, position: Math.max(0, Number(localPosition ?? state.position) || 0), duration: Number(state.duration) || 0 };
@@ -540,9 +540,9 @@ window.addEventListener("vivid:player-source-changed", event => {
     lastPublishAt = Date.now();
     lastPublishedStatus = "paused";
     publishQueue = publishQueue.then(() => roomId === payload.roomId && role === "host" ? publishRoomPlayback(payload) : null).catch(error => setNote(error?.message || "Could not pause room sync after changing providers."));
-    setNote("Room playback paused because this provider does not expose verified sync controls. Switch back to VidSrc to resume synchronization.");
+    setNote("Room playback paused because this provider does not expose verified sync controls. Switch back to BingeAPI to resume synchronization.");
   } else if (role !== "host" && roomId) {
-    setNote("This provider is not enabled for room sync. Switch to VidSrc to follow the host.");
+    setNote("This provider is not enabled for room sync. Switch to BingeAPI to follow the host.");
   }
 });
 document.addEventListener("vivid:watch-room-closing", event => {
