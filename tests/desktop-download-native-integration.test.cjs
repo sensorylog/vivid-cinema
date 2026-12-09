@@ -58,6 +58,11 @@ test("native recovery keeps saved progress until hash verification completes", a
   };
   engine.jobs.set(job.id, job);
   engine.send = () => {};
+  engine.handleNativeEngineEvent({
+    type: "progress", taskId: job.id,
+    progress: { progress: 0.25, downloadedBytes: 250, totalBytes: 1000 }
+  });
+  assert.equal(job.progress, 62.5, "unverified hash-check progress must not replace saved progress");
   engine.handleNativeEngineEvent({ type: "state", taskId: job.id, state: "verifying" });
   assert.equal(job.status, "verifying");
   assert.equal(job.needsRescan, true);
