@@ -12,6 +12,10 @@ const manifest = JSON.parse(fs.readFileSync(
   require("node:path").join(__dirname, "../desktop/native/libtorrent/vcpkg.json"),
   "utf8"
 ));
+const cmake = fs.readFileSync(
+  require("node:path").join(__dirname, "../desktop/native/libtorrent/CMakeLists.txt"),
+  "utf8"
+);
 const workflow = fs.readFileSync(
   require("node:path").join(__dirname, "../.github/workflows/windows-desktop.yml"),
   "utf8"
@@ -48,4 +52,10 @@ test("Windows CI runs the libtorrent worker contract before the native build", (
     workflow.indexOf("Build and stage Windows x64 download engines")
   );
   assert.match(workflow, /Native dependency cache hit:/);
+});
+
+test("native worker uses the same static MSVC runtime as its vcpkg dependencies", () => {
+  assert.match(cmake, /cmake_policy\\(SET CMP0091 NEW\\)/);
+  assert.match(cmake, /CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded\\$<\\$<CONFIG:Debug>:Debug>"/);
+  assert.match(cmake, /x64-windows-static/);
 });
