@@ -258,7 +258,8 @@ function render(){
   for(const job of visible){
     const media=job.media||{};
     if(media.media_type==="tv"){
-      const key=String(media.id||media.title||job.title).toLowerCase();
+      const shelf= ["downloading","queued","verifying"].includes(job.status) ? "active" : "saved";
+      const key=String(media.id||media.title||job.title).toLowerCase()+":"+shelf;
       if(!series.has(key))series.set(key,[]);
       series.get(key).push(job);
     }else movies.push(job);
