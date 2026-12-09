@@ -192,8 +192,8 @@ int main() {
                     }
                     const auto media = params.value("media", json::object());
                     const auto media_type = media.value("media_type", std::string{});
-                    const int season = media.value("season", -1);
-                    const int episode = media.value("episode", -1);
+                    const int season = media.contains("season") && media["season"].is_number_integer() ? media["season"].get<int>() : -1;
+                    const int episode = media.contains("episode") && media["episode"].is_number_integer() ? media["episode"].get<int>() : -1;
                     tasks[task_id] = Task{task_id, handle, selected_files, media_type, season, episode, false};
                 }
                 result = {{"taskId",task_id}};
