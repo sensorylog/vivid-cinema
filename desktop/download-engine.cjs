@@ -165,6 +165,8 @@ class DesktopDownloadEngine {
       }
     } else if (event.type === "state") {
       if (event.state === "complete") {
+        if (job.nativeFinalizing) return;
+        job.nativeFinalizing = true;
         job.status = "verifying";
         job.phase = "Verifying downloaded files";
         void this.finalizeNativeJob(job);
@@ -255,6 +257,7 @@ class DesktopDownloadEngine {
 
   async attachNativeEngine(job) {
     const orchestrator = this.ensureNativeOrchestrator();
+    job.nativeFinalizing = false;
     job.status = job.needsRescan ? "verifying" : "downloading";
     job.phase = job.needsRescan ? "Checking saved download" : "Starting download engine";
     job.error = null;
