@@ -1499,7 +1499,7 @@ function handlePlayerEvent(event) {
     }
     if (["play", "pause", "ended", "time", "seek", "serverchange"].includes(eventName)) {
       const normalizedStatus = eventName === "ended" ? "ended" : eventName === "play" || eventName === "time" ? "playing" : eventName === "pause" ? "paused" : eventName === "serverchange" ? "ready" : eventName;
-      const roomEventType = eventName === "time" ? "timeupdate" : eventName === "serverchange" ? "ready" : eventName;
+      const roomEventType = eventName === "time" ? "timeupdate" : eventName === "seek" ? "seeked" : eventName === "serverchange" ? "ready" : eventName;
       window.dispatchEvent(new CustomEvent("vivid:provider-playback", { detail: { provider: "bingeapi", origin: event.origin, event: eventName, eventType: roomEventType, status: normalizedStatus, position: progress, duration, contentId: String(currentParams?.id || ""), mediaType: String(currentParams?.type || "movie"), season: currentParams?.season, episode: currentParams?.episode } }));
     }
     return;
