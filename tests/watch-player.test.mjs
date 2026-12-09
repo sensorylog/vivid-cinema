@@ -136,6 +136,13 @@ test("TV episode navigation disables boundaries and excludes specials", () => {
 });
 
 
+test("BingeAPI is permitted by the iframe, fullscreen and autoplay policies", async () => {
+  const headers = await readFile(new URL("../_headers", import.meta.url), "utf8");
+  assert.match(headers, /frame-src[^;]*https:\/\/bingeapi\.st/);
+  assert.match(headers, /fullscreen=\([^)]*https:\/\/bingeapi\.st/);
+  assert.match(headers, /autoplay=\([^)]*https:\/\/bingeapi\.st/);
+});
+
 test("BingeAPI emits Watch Room events only from the active, exact iframe origin", () => {
   assert.match(source, /activeSource === "bingeapi" && isBingeApi/);
   assert.match(source, /new CustomEvent\("vivid:provider-playback"/);
