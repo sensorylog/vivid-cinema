@@ -87,6 +87,12 @@ class DesktopDownloadEngine {
     this.searchResults = new Map();
     this.playbackPositions = new Map();
     this.persistQueue = Promise.resolve();
+    this.maxConcurrentDownloads = 3;
+    this.downloadQueue = [];
+    this.queuedDownloadIds = new Set();
+    this.activeDownloadIds = new Set();
+    this.queuePumpRunning = false;
+    this.isShuttingDown = false;
     this.downloadPath = this.legacyStorage
       ? path.join(app.getPath("downloads"), "Vivid Cinema")
       : path.join(app.getPath("downloads"), "Vivid Cinema", ownerHash);
@@ -384,15 +390,78 @@ class DesktopDownloadEngine {
         if (!files.length && row.filePath && fs.existsSync(row.filePath)) files.push({ name: path.basename(row.filePath), path: row.filePath, size: 0 });
         const status = row.status === "completed" && files.length
           ? "completed"
+          : row.status === "queued" ? "queued"
           : ["cancelled", "failed"].includes(row.status) ? row.status : "paused";
         const engineId = row.engineId === "auto" ? "auto" :
           ["libtorrent", "aria2", "webtorrent"].includes(row.engineId) ? row.engineId : "webtorrent";
         this.jobs.set(row.id, { ...row, engineId, phase: row.phase || null, files, filePath: files[0]?.path || row.filePath || null, downloadPath: path.isAbsolute(row.downloadPath || "") ? row.downloadPath : this.downloadPath, needsRescan: !["completed", "cancelled"].includes(status), status, torrent: null, engineHandle: null, error: row.error || null });
       }
+      const queued = [...this.jobs.values()]
+        .filter(job => job.status === "queued")
+        .sort((a, b) => Number(a.createdAt) - Number(b.createdAt));
+      for (const job of queued) {
+        this.downloadQueue.push(job.id);
+        this.queuedDownloadIds.add(job.id);
+      }
+      this.pumpDownloadQueue();
       await this.persist();
     } catch (error) {
       if (error.code !== "ENOENT") console.warn("Could not restore Vivid downloads:", error.message);
     }
+  }
+
+  enqueueDownload(job) {
+    if (!job || this.isShuttingDown) return false;
+    const id = String(job.id);
+    if (this.activeDownloadIds.has(id) || this.queuedDownloadIds.has(id)) return true;
+    job.status = "queued";
+    job.phase = "Queued";
+    job.error = null;
+    job.engineFallbackAttempted = false;
+    job.nativeFinalizing = false;
+    this.downloadQueue.push(id);
+    this.queuedDownloadIds.add(id);
+    this.pumpDownloadQueue();
+    return true;
+  }
+
+  removeQueuedDownload(id) {
+    const key = String(id);
+    if (!this.queuedDownloadIds.delete(key)) return false;
+    this.downloadQueue = this.downloadQueue.filter(item => item !== key);
+    return true;
+  }
+
+  pumpDownloadQueue() {
+    if (this.queuePumpRunning || this.isShuttingDown) return;
+    this.queuePumpRunning = true;
+    try {
+      while (this.activeDownloadIds.size < this.maxConcurrentDownloads && this.downloadQueue.length) {
+        const id = this.downloadQueue.shift();
+        this.queuedDownloadIds.delete(id);
+        const job = this.jobs.get(id);
+        if (!job || job.status !== "queued") continue;
+        this.activeDownloadIds.add(id);
+        let attached = false;
+        try {
+          attached = this.attachTorrent(job) !== false;
+        } catch (error) {
+          job.status = "failed";
+          job.phase = "Could not start download";
+          job.error = safeText(error?.message || "Could not start download", 300);
+          void this.persist().catch(saveError => console.warn("Download state save failed:", saveError.message));
+          this.send("vivid-download-error", { id: job.id, message: job.error });
+        }
+        if (!attached) this.releaseDownloadSlot(id);
+      }
+    } finally {
+      this.queuePumpRunning = false;
+    }
+  }
+
+  releaseDownloadSlot(id) {
+    this.activeDownloadIds.delete(String(id));
+    this.pumpDownloadQueue();
   }
 
   async search(query) {
@@ -482,8 +551,8 @@ class DesktopDownloadEngine {
       magnet, status: "queued", engineId: "auto", torrent: null, filePath: null, downloadPath: path.join(this.downloadPath, id), error: null, createdAt: Date.now()
     };
     this.jobs.set(id, job);
+    this.enqueueDownload(job);
     await this.persist();
-    this.attachTorrent(job);
     return { id, status: job.status };
   }
 
