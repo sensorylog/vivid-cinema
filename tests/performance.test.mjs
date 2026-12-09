@@ -293,13 +293,15 @@ test("PWA stylesheet reuses an existing page link and shared pages do not duplic
 });
 
 
-test("internal page transitions do not add a long fixed navigation wait", async () => {
+test("navigation remains native and uses progressive CSS view transitions without click delays", async () => {
   const atmosphere = await read("scripts/atmosphere.js");
+  const premium = await read("styles/vivid-premium-experience.css");
   const css = await read("styles/vivid-atmosphere.css");
-  assert.ok(atmosphere.includes("window.setTimeout(()=>{location.href=url.href},60)"));
-  assert.ok(css.includes("transition:opacity .1s ease"));
-  assert.ok(!atmosphere.includes("location.href=url.href},150)"));
-});
+  assert.ok(!atmosphere.includes("setupPageTransitions"));
+  assert.ok(!atmosphere.includes("location.href=url.href"));
+  assert.ok(premium.includes("@view-transition"));
+  assert.ok(!css.includes(".vivid-page-transition"));
+});;
 
 
 test("root HTML pages do not include the same stylesheet URL more than once", async () => {
