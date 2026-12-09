@@ -808,8 +808,16 @@ class DesktopDownloadEngine {
     await this.ready;
     const job = this.jobs.get(String(id));
     if (!job) return false;
+    if (action === "pause" && job.status === "queued") {
+      this.removeQueuedDownload(job.id);
+      job.status = "paused";
+      job.phase = "Paused in queue";
+      await this.persist();
+      this.send("vivid-download-progress", this.snapshot(job));
+      return true;
+    }
     const nativeOrchestrator = ["libtorrent", "aria2"].includes(job.engineId) ? this.ensureNativeOrchestrator() : null;
-    if (action === "pause" && nativeOrchestrator?.tasks.has(job.id) && job.status === "downloading") {
+    if (action === "pause" && nativeOrchestrator?.tasks.has(job.id) && ["downloading", "verifying"].includes(job.status)) {
       const status = await nativeOrchestrator.getStatus(job.id);
       if (status) {
         job.progress = Number.isFinite(Number(status.progress)) ? Math.round(Number(status.progress) * 1000) / 10 : job.progress || 0;
@@ -822,18 +830,15 @@ class DesktopDownloadEngine {
       job.needsRescan = Number(job.downloaded) > 0;
       await this.persist();
       this.send("vivid-download-progress", this.snapshot(job));
-      return true;
-    }
-    if (action === "resume" && nativeOrchestrator?.tasks.has(job.id) && job.status === "paused") {
-      await this.attachNativeEngine(job);
-      await this.persist();
+      this.releaseDownloadSlot(job.id);
       return true;
     }
     if (action === "cancel" && nativeOrchestrator?.tasks.has(job.id)) {
       await nativeOrchestrator.cancel(job.id).catch(() => false);
       job.engineHandle = null;
+      this.releaseDownloadSlot(job.id);
     }
-    if (action === "pause" && job.status === "downloading" && job.torrent) {
+    if (action === "pause" && ["downloading", "verifying"].includes(job.status) && job.torrent) {
       const torrent = job.torrent;
       if (job.persistTimer) clearTimeout(job.persistTimer);
       job.persistTimer = null;
@@ -849,14 +854,17 @@ class DesktopDownloadEngine {
       await new Promise(resolve => torrent.destroy({ destroyStore: false }, resolve));
       await this.persist();
       this.send("vivid-download-progress", this.snapshot(job));
+      this.releaseDownloadSlot(job.id);
       return true;
     }
     if (action === "resume" && ["paused", "failed"].includes(job.status)) {
-      this.attachTorrent(job);
+      this.enqueueDownload(job);
       await this.persist();
       return true;
     }
     if (action === "cancel" && ["queued", "downloading", "verifying", "paused", "failed"].includes(job.status)) {
+      this.removeQueuedDownload(job.id);
+      this.releaseDownloadSlot(job.id);
       job.status = "cancelled";
       job.phase = "Cancelled";
       if (job.statusTimer) clearInterval(job.statusTimer);
