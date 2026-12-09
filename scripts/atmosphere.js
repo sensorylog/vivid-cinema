@@ -83,10 +83,18 @@ function setupAmbientArtwork(){
   // information, so reserve this effect for lighter discovery surfaces.
   if(legacyPerformance || reduceMotion || document.body.matches(".vivid-landing, .vivid-watch-page, .vivid-cinema-home") || document.body.dataset.vividPage === "home") return;
   const sources=()=>[...document.querySelectorAll("img[src]")].map(img=>img.currentSrc||img.src).filter(src=>/^https?:/i.test(src));
+  let observer=null;
   const ensure=()=>{
+    let host=document.querySelector(".vivid-ambient-art");
+    // Once the collage has been populated, stop observing the whole document.
+    // Checking this before collecting every image avoids repeated full-page scans
+    // as catalogue cards and other dynamic content are inserted.
+    if(host?.dataset.ready){
+      observer?.disconnect();
+      return;
+    }
     const list=[...new Set(sources())].slice(0,18);
     if(!list.length)return;
-    let host=document.querySelector(".vivid-ambient-art");
     if(!host){
       host=document.createElement("div");
       host.className="vivid-ambient-art";
@@ -94,7 +102,6 @@ function setupAmbientArtwork(){
       host.innerHTML='<div class="vivid-ambient-art-layer"></div><div class="vivid-ambient-art-layer"></div>';
       document.body.prepend(host);
     }
-    if(host.dataset.ready)return;
     host.dataset.ready="1";
     const layers=[...host.children];
     let index=0;
@@ -109,49 +116,41 @@ function setupAmbientArtwork(){
     };
     paint();
     if(list.length>1)window.setInterval(paint,9000);
+    observer?.disconnect();
   };
+  observer=new MutationObserver(ensure);
   ensure();
-  const observer=new MutationObserver(ensure);
-  observer.observe(document.body,{childList:true,subtree:true});
+  if(!document.querySelector(".vivid-ambient-art[data-ready='1']")){
+    observer.observe(document.body,{childList:true,subtree:true});
+  }
 }
 setupAmbientArtwork();
 
-if(!legacyPerformance){
+if(!legacyPerformance && !reduceMotion && !document.body.matches(".vivid-cinema-home")){
+  // Batch dynamic reveal scans once per frame. Home has no reveal targets, and
+  // reduced-motion users should not pay for an observer that cannot reveal.
+  const pendingRevealRoots=new Set();
+  let revealFrame=0;
   const mutationObserver=new MutationObserver(records=>{
     for(const record of records){
       for(const node of record.addedNodes){
-        if(node.nodeType===1)setupReveals(node);
+        if(node.nodeType===1)pendingRevealRoots.add(node);
       }
     }
+    if(!pendingRevealRoots.size||revealFrame)return;
+    revealFrame=requestAnimationFrame(()=>{
+      revealFrame=0;
+      for(const node of pendingRevealRoots)setupReveals(node);
+      pendingRevealRoots.clear();
+    });
   });
   mutationObserver.observe(document.body,{childList:true,subtree:true});
 }
 
-function setupPageTransitions(){
-  if(legacyPerformance || reduceMotion)return;
-  const layer=document.createElement("div");
-  layer.className="vivid-page-transition";
-  layer.setAttribute("aria-hidden","true");
-  document.body.appendChild(layer);
-  requestAnimationFrame(()=>document.body.classList.add("vivid-page-ready"));
-  document.addEventListener("click",event=>{
-    const link=event.target.closest("a[href]");
-    if(!link||event.defaultPrevented||link.target==="_blank"||link.hasAttribute("download"))return;
-    if(link.hasAttribute("data-no-page-transition")||link.hasAttribute("data-vivid-back"))return;
-    if(link.matches("[download], [href^='#'], [href^='mailto:'], [href^='tel:']"))return;
-    if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
-    const url=new URL(link.href,location.href);
-    if(url.origin!==location.origin)return;
-    if(url.pathname===location.pathname&&url.search===location.search)return;
-    if(url.hash&&url.pathname===location.pathname&&url.search===location.search)return;
-    if(url.protocol!=="http:"&&url.protocol!=="https:")return;
-    event.preventDefault();
-    layer.classList.add("is-active");
-    window.setTimeout(()=>{location.href=url.href},150);
-  });
-  window.addEventListener("pageshow",()=>layer.classList.remove("is-active"));
-}
-setupPageTransitions();
+// Cross-document navigation transitions are handled by the CSS View Transitions
+// API where supported. Leave navigation native elsewhere; never intercept taps
+// or add a timer before assigning the next page.
+
 
 
 /* Phase 5 — hero motion. No player API changes; only visual choreography around the existing iframe. */

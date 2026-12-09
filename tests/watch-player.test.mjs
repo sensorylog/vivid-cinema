@@ -222,3 +222,10 @@ test("BingeAPI is the regular Player 1 default and EmbedWave is its only alterna
 });
 
 test("profile changes leave active playback before the new profile loads", async () => { const source = await readFile(new URL("../scripts/watch.js", import.meta.url), "utf8"); assert.match(source, /vivid:profile-changed/); assert.match(source, /window\.location\.replace\("home\.html"\)/); });
+
+
+test("BingeAPI and EmbedWave have separate fullscreen and autoplay permission origins", async () => {
+  const headers = await readFile(new URL("../_headers", import.meta.url), "utf8");
+  assert.equal(headers.split('"https://bingeapi.st" "https://embedwave.cc"').length - 1, 2);
+  assert.doesNotMatch(headers, /"https:\/\/bingeapi\.st https:\/\/embedwave\.cc"/);
+});

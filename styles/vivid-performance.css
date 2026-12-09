@@ -73,10 +73,6 @@ html.vivid-performance-legacy body.vivid-atmosphere .vivid-reveal {
   transition: none !important;
 }
 
-html.vivid-performance-legacy .vivid-page-transition {
-  display: none !important;
-}
-
 @media (prefers-reduced-motion: reduce) {
   html.vivid-performance-legacy *,
   html.vivid-performance-legacy *::before,

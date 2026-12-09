@@ -1309,3 +1309,19 @@ body.vivid-atmosphere .vivid-unified-header .vivid-navlinks > a[href="search.htm
     gap: 8px !important;
   }
 }
+
+
+/* Respect reduced-motion preferences across the glass/atmosphere layer. */
+@media (prefers-reduced-motion: reduce) {
+  body.vivid-atmosphere::after {
+    animation: none !important;
+  }
+  body.vivid-atmosphere *,
+  body.vivid-atmosphere *::before,
+  body.vivid-atmosphere *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

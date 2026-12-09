@@ -294,17 +294,20 @@ test("versioned assets and media use cache-first without background revalidation
   assert.equal(networkRequested, false);
 });
 
-test("cached app scripts are returned immediately while a background refresh is attempted", async () => {
+test("cached app scripts are returned immediately and background refresh uses conditional HTTP revalidation", async () => {
   const scriptUrl = "https://vivid.test/scripts/app-shell.js";
   const cached = mockResponse({ url: scriptUrl });
   let networkRequested = false;
-  const harness = createWorkerHarness(async () => {
+  let cacheMode = "";
+  const harness = createWorkerHarness(async (request, init) => {
     networkRequested = true;
+    cacheMode = init?.cache || "";
     throw new Error("offline");
   }, new Map([[scriptUrl, cached]]));
   const response = await harness.worker.staleWhileRevalidate(new Request(scriptUrl), { waitUntil() {} });
   assert.equal(response, cached);
   assert.equal(networkRequested, true);
+  assert.equal(cacheMode, "no-cache");
 });
 
 

@@ -17,7 +17,8 @@ import { buildVidapiEmbedUrl, buildVidsrcEmbedUrl, buildVidlinkEmbedUrl, buildVi
 
 const $ = (id) => document.getElementById(id);
 const route = getRoute();
-let isWatchRoomCinemaMode = route.params.get("roomMode") === "1" && Boolean(route.params.get("roomId"));
+const hasWatchRoomSession = Boolean(route.params.get("roomId"));
+let isWatchRoomCinemaMode = route.params.get("roomMode") === "1" && hasWatchRoomSession;
 if (isWatchRoomCinemaMode) {
   document.body.classList.add("vivid-watch-room-mode");
   document.getElementById("wr-screening-player-host")?.removeAttribute("hidden");
@@ -37,6 +38,25 @@ let parentalPolicyAllowed = false;
 let watchRoomScreeningValidated = false;
 let roomOpenPlayerWindow = null;
 let roomPlayerLayout = null;
+let watchRoomRuntimePromise = null;
+
+function loadWatchRoomRuntime() {
+  if (!watchRoomRuntimePromise) {
+    watchRoomRuntimePromise = import("./watch-room-playback.js").catch(error => {
+      watchRoomRuntimePromise = null;
+      console.warn("Vivid Watch Room controls could not initialize:", error);
+      return null;
+    });
+  }
+  return watchRoomRuntimePromise;
+}
+
+function scheduleWatchRoomRuntime() {
+  if (isAnimePlayback()) return;
+  const load = () => { void loadWatchRoomRuntime(); };
+  if ("requestIdleCallback" in window) window.requestIdleCallback(load, { timeout: 2200 });
+  else window.setTimeout(load, 1200);
+}
 let roomPlayerSlot = null;
 let pendingRoomPlayerSelection = null;
 let currentParams = null;
@@ -1719,6 +1739,9 @@ async function load() {
     return;
   }
   media = normalizeMedia({ id: currentParams.id, overview: "", title: currentParams.type === "tv" ? "Loading episode…" : "Loading movie…", poster_path: "", backdrop_path: "" }, currentParams.type);
+  // Room links need their synchronization listeners in place before the shell
+  // announces that its player adapters are ready.
+  if (hasWatchRoomSession) await loadWatchRoomRuntime();
   renderShell(currentParams);
   try {
     details = currentParams.type === "tv" ? await tmdbApi.tvDetails(currentParams.id) : await tmdbApi.movieDetails(currentParams.id);
@@ -1799,6 +1822,11 @@ async function load() {
     console.warn("Vivid metadata unavailable on the watch page:", error);
     const overviewNode = $("watch-overview");
     if (overviewNode) overviewNode.textContent = "Playback is ready. Title information is temporarily unavailable.";
+  } finally {
+    // The Watch Room runtime is optional on ordinary visits. Start it only
+    // after the primary title/policy path has completed; room links initialize
+    // it immediately above so their initial sync events are not missed.
+    if (!hasWatchRoomSession && parentalPolicyAllowed) scheduleWatchRoomRuntime();
   }
 }
 

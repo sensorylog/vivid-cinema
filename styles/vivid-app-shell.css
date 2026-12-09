@@ -1,0 +1,581 @@
+/* ===== styles/tokens.css ===== */
+/* Vivid Cinema — canonical semantic design tokens.
+   Additive foundation: legacy variables remain intact while surfaces migrate safely. */
+:root {
+  color-scheme: dark;
+  --vivid-color-background: #080a0e;
+  --vivid-color-surface-1: #0d1015;
+  --vivid-color-surface-2: #111318;
+  --vivid-color-surface-3: #191b21;
+  --vivid-color-text-primary: #f4f2ed;
+  --vivid-color-text-secondary: #c1c0c4;
+  --vivid-color-text-muted: #92939a;
+  --vivid-color-accent: #c7ff55;
+  --vivid-color-border: rgba(255, 255, 255, .09);
+  --vivid-color-border-strong: rgba(255, 255, 255, .16);
+  --vivid-color-focus: rgba(200, 215, 255, .72);
+  --vivid-color-success: #32d583;
+  --vivid-color-danger: #ff5f56;
+
+  --vivid-radius-xs: 6px;
+  --vivid-radius-sm: 10px;
+  --vivid-radius-md: 14px;
+  --vivid-radius-lg: 20px;
+  --vivid-radius-xl: 28px;
+  --vivid-radius-pill: 999px;
+
+  --vivid-focus-outline-width: 2px;
+  --vivid-focus-outline-offset: 3px;
+  --vivid-focus-ring: 0 0 0 3px var(--vivid-color-focus);
+
+  --vivid-elevation-1: 0 8px 24px rgba(0, 0, 0, .18);
+  --vivid-elevation-2: 0 18px 50px rgba(0, 0, 0, .28);
+  --vivid-elevation-3: 0 28px 90px rgba(0, 0, 0, .42);
+  --vivid-opacity-muted: .64;
+  --vivid-opacity-subtle: .42;
+  --vivid-opacity-disabled: .48;
+  --vivid-blur-standard: 18px;
+  --vivid-blur-strong: 28px;
+}
+
+/* ===== styles/typography.css ===== */
+/* Vivid Cinema — editorial type scale. */
+:root {
+  --vivid-type-font-display: "SF Pro Display", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --vivid-type-font-body: "Hanken Grotesk", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --vivid-type-display: clamp(2.75rem, 6vw, 5.5rem);
+  --vivid-type-hero: clamp(2.25rem, 5vw, 4.5rem);
+  --vivid-type-page-title: clamp(1.875rem, 3.6vw, 3rem);
+  --vivid-type-section-title: clamp(1.25rem, 2vw, 1.75rem);
+  --vivid-type-body: 1rem;
+  --vivid-type-caption: .75rem;
+  --vivid-type-leading-display: 1;
+  --vivid-type-leading-heading: 1.12;
+  --vivid-type-leading-body: 1.55;
+  --vivid-type-tracking-display: -.045em;
+  --vivid-type-tracking-heading: -.03em;
+}
+
+/* ===== styles/spacing.css ===== */
+/* Vivid Cinema — 4pt-based spacing scale (8pt rhythm with 4pt half-steps). */
+:root {
+  --vivid-spacing-1: 4px;
+  --vivid-spacing-2: 8px;
+  --vivid-spacing-3: 12px;
+  --vivid-spacing-4: 16px;
+  --vivid-spacing-6: 24px;
+  --vivid-spacing-8: 32px;
+  --vivid-spacing-12: 48px;
+  --vivid-spacing-16: 64px;
+  --vivid-spacing-24: 96px;
+  --vivid-layout-page-gutter: clamp(16px, 3vw, 48px);
+  --vivid-layout-content-width: 1500px;
+  --vivid-layout-reading-width: 720px;
+  --vivid-layout-section-gap: clamp(32px, 6vw, 64px);
+}
+
+/* ===== styles/motion.css ===== */
+/* Vivid Cinema — restrained, accessible motion tokens. */
+:root {
+  --vivid-motion-ease-standard: cubic-bezier(.2, .7, .2, 1);
+  --vivid-motion-ease-emphasis: cubic-bezier(.22, .8, .22, 1);
+  --vivid-motion-duration-fast: 160ms;
+  --vivid-motion-duration-standard: 280ms;
+  --vivid-motion-duration-slow: 500ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --vivid-motion-duration-fast: 0ms;
+    --vivid-motion-duration-standard: 0ms;
+    --vivid-motion-duration-slow: 0ms;
+  }
+}
+
+/* ===== styles/theme.css ===== */
+/* Vivid Cinema — semantic theme mapping. Existing theme toggle remains authoritative. */
+:root {
+  --vivid-theme-background: var(--vivid-color-background);
+  --vivid-theme-surface-1: var(--vivid-color-surface-1);
+  --vivid-theme-surface-2: var(--vivid-color-surface-2);
+  --vivid-theme-surface-3: var(--vivid-color-surface-3);
+  --vivid-theme-text-primary: var(--vivid-color-text-primary);
+  --vivid-theme-text-secondary: var(--vivid-color-text-secondary);
+  --vivid-theme-text-muted: var(--vivid-color-text-muted);
+  --vivid-theme-accent: var(--vivid-color-accent);
+  --vivid-theme-focus: var(--vivid-color-focus);
+  --vivid-theme-border: var(--vivid-color-border);
+}
+html[data-vivid-theme="light"] {
+  color-scheme: light;
+  --vivid-theme-background: #f2f4f7;
+  --vivid-theme-surface-1: #e9ecf1;
+  --vivid-theme-surface-2: #ffffff;
+  --vivid-theme-surface-3: #f7f8fa;
+  --vivid-theme-text-primary: #10131a;
+  --vivid-theme-text-secondary: #59616d;
+  --vivid-theme-text-muted: #7a828e;
+  --vivid-theme-accent: #10131a;
+  --vivid-theme-focus: rgba(20, 28, 40, .68);
+  --vivid-theme-border: rgba(20, 28, 40, .12);
+}
+
+/* ===== styles/vivid-media-layout.css ===== */
+/* Vivid Cinema — canonical media sizing.
+   One final layer for artwork, the YouTube hero, and the watch player.
+   Keep frames responsible for layout; media never dictates page geometry. */
+
+/* Artwork: preserve the complete poster/still inside its existing frame. */
+body :is(
+  .vivid-card-media,
+  .vivid-discovery-card,
+  .vivid-discovery-poster,
+  .vivid-title-poster,
+  .vivid-person-photo,
+  .vivid-watch-artwork,
+  .vivid-watch-rec-card,
+  .vivid-episode-thumb,
+  .vivid-library-card,
+  .vivid-collection-card,
+  .landing-poster,
+  .vivid-video-card,
+  .vivid-onboarding-card,
+  .vivid-tonight-card,
+  .vivid-tonight-poster,
+  .vivid-home-tv-screen,
+  .vivid-person-credit-poster,
+  .vivid-anime-poster,
+  .vivid-browse-category-media,
+  .vivid-person-profile,
+  .vivid-video-thumb
+) {
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+body :is(
+  .vivid-card-media,
+  .vivid-discovery-poster,
+  .vivid-title-poster,
+  .vivid-person-photo,
+  .vivid-watch-artwork,
+  .vivid-watch-rec-card,
+  .vivid-episode-thumb,
+  .vivid-library-card,
+  .vivid-collection-card,
+  .landing-poster,
+  .vivid-video-card,
+  .vivid-onboarding-card,
+  .vivid-tonight-card,
+  .vivid-tonight-poster,
+  .vivid-home-tv-screen,
+  .vivid-person-credit-poster,
+  .vivid-anime-poster,
+  .vivid-browse-category-media,
+  .vivid-person-profile,
+  .vivid-video-thumb,
+  .vivid-similar-card,
+  .vivid-cast
+) img {
+  max-width: 100% !important;
+  object-fit: contain !important;
+  object-position: center center !important;
+  transform: none !important;
+}
+
+body .vivid-card-media,
+body .vivid-discovery-poster,
+body .vivid-title-poster,
+body .vivid-person-photo,
+body .vivid-watch-artwork,
+body .vivid-watch-rec-card,
+body .vivid-episode-thumb,
+body .vivid-library-card,
+body .vivid-collection-card,
+body .landing-poster,
+body .vivid-video-card,
+body .vivid-onboarding-card,
+body .vivid-tonight-card,
+body .vivid-tonight-poster,
+body .vivid-home-tv-screen,
+body .vivid-person-credit-poster,
+body .vivid-anime-poster,
+body .vivid-browse-category-media,
+body .vivid-person-profile,
+body .vivid-video-thumb {
+  overflow: hidden;
+  background-color: #0b0d12;
+}
+
+body .vivid-card-media img,
+body .vivid-discovery-card img,
+body .vivid-discovery-poster img,
+body .vivid-title-poster img,
+body .vivid-person-photo img,
+body .vivid-watch-rec-card img,
+body .vivid-episode-thumb img,
+body .vivid-library-card img,
+body .vivid-collection-card img,
+body .landing-poster img,
+body .vivid-video-card img,
+body .vivid-onboarding-card img,
+body .vivid-watch-artwork img,
+body .vivid-tonight-card img,
+body .vivid-tonight-poster img,
+body .vivid-home-tv-screen img,
+body .vivid-person-credit-poster img,
+body .vivid-anime-poster img,
+body .vivid-browse-category-media img,
+body .vivid-person-profile img,
+body .vivid-video-thumb img,
+body .vivid-similar-card img,
+body .vivid-cast img {
+  object-fit: contain !important;
+  object-position: center !important;
+  transform: none !important;
+}
+
+/* Home hero: an iframe is a viewport{
+  position: absolute;
+  inset: 0;
+  overflow: hidden !important;
+  isolation: isolate;
+  background: #06070a;
+}
+
+body.vivid-cinema-home .vivid-home-tv-screen img,
+body.vivid-cinema-home .vivid-home-tv-art {
+  max-width: 100% !important;
+  max-height: 100% !important;
+  object-fit: contain !important;
+  object-position: center !important;
+  transform: none !important;
+}
+
+/* Third-party direct player wrapper: never exceed the same content column. */
+body.vivid-watch-page .flickv4-web-player,
+body.vivid-watch-page .flickv4-player-frame {
+  width: min(1320px, 100%);
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+body.vivid-watch-page .flickv4-player-frame iframe,
+body.vivid-watch-page .flickv4-player-frame video {
+  max-width: 100%;
+  max-height: 100%;
+  box-sizing: border-box;
+}
+
+/* Watch player: constrain the entire dialog by both viewport axes.
+   In short landscape screens, reduce width so the 16:9 frame fits vertically. */
+body.vivid-watch-page .vivid-player-overlay:not(.vivid-player-inline) {
+  box-sizing: border-box;
+  overflow: auto;
+}
+
+body.vivid-watch-page .vivid-player-overlay:not(.vivid-player-inline) .vivid-player-dialog {
+  width: min(1320px, 100%, max(280px, calc(177.78dvh - 250px))) !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 16px) !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+
+body.vivid-watch-page .vivid-player-overlay:not(.vivid-player-inline) .vivid-player-frame {
+  width: 100% !important;
+  height: auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: 100% !important;
+  max-height: calc(100dvh - 150px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+  aspect-ratio: 16 / 9 !important;
+  flex: 0 1 auto !important;
+}
+
+body.vivid-watch-page .vivid-player-overlay.vivid-player-inline {
+  box-sizing: border-box !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+
+body.vivid-watch-page .vivid-player-overlay.vivid-player-inline .vivid-player-dialog {
+  width: min(1240px, 100%, max(280px, calc(177.78dvh - 250px))) !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+
+body.vivid-watch-page .vivid-player-overlay.vivid-player-inline .vivid-player-frame {
+  position: relative !important;
+  width: 100% !important;
+  height: auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: 100% !important;
+  aspect-ratio: 16 / 9 !important;
+  flex: 0 1 auto !important;
+}
+
+body.vivid-watch-page .vivid-player-overlay .vivid-player-frame iframe,
+body.vivid-watch-page .vivid-player-overlay .vivid-player-frame video {
+  position: absolute !important;
+  inset: 0 !important;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  border: 0 !important;
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  body.vivid-watch-page .vivid-player-overlay:not(.vivid-player-inline) {
+    padding: max(4px, env(safe-area-inset-top, 0px)) max(4px, env(safe-area-inset-right, 0px)) max(4px, env(safe-area-inset-bottom, 0px)) max(4px, env(safe-area-inset-left, 0px));
+  }
+  body.vivid-watch-page .vivid-player-overlay:not(.vivid-player-inline) .vivid-player-dialog-head {
+    padding: 5px 10px;
+  }
+  body.vivid-watch-page .vivid-player-overlay:not(.vivid-player-inline) .vivid-player-dialog-foot {
+    padding: 5px 10px;
+  }
+}
+
+/* ===== styles/vivid-premium-experience.css ===== */
+/* Vivid Cinema — premium app experience layer.
+   Kept separate from page layouts so every existing route gains the same polish. */
+@view-transition {
+  navigation: auto;
+}
+::view-transition-old(root) {
+  animation: vivid-route-out 150ms ease both;
+}
+::view-transition-new(root) {
+  animation: vivid-route-in 230ms cubic-bezier(.2,.7,.2,1) both;
+}
+@keyframes vivid-route-out {
+  to { opacity: .82; transform: scale(.997); }
+}
+@keyframes vivid-route-in {
+  from { opacity: .78; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+body.vivid-app-experience {
+  -webkit-tap-highlight-color: transparent;
+}
+body.vivid-app-experience :where(a,button,[role="button"],input,select,textarea) {
+  -webkit-tap-highlight-color: transparent;
+}
+body.vivid-app-experience :where(a,button,[role="button"]):focus-visible {
+  outline: 2px solid rgba(199,255,85,.82);
+  outline-offset: 3px;
+}
+@media (max-width: 640px) {
+  body.vivid-app-experience .vivid-mobile-nav.vivid-v2-mobile-nav {
+    position: fixed !important;
+    display: grid !important;
+    grid-template-columns: repeat(5,minmax(0,1fr)) !important;
+    align-items: stretch !important;
+    gap: 2px !important;
+    left: 12px !important;
+    right: 12px !important;
+    bottom: calc(10px + env(safe-area-inset-bottom,0px)) !important;
+    width: auto !important;
+    height: 68px !important;
+    box-sizing: border-box !important;
+    padding: 5px 4px !important;
+    border: 1px solid rgba(255,255,255,.15) !important;
+    border-radius: 22px !important;
+    background: rgba(10,12,16,.88) !important;
+    color: #f5f6f8 !important;
+    box-shadow: 0 18px 48px rgba(0,0,0,.48), inset 0 1px 0 rgba(255,255,255,.08) !important;
+    -webkit-backdrop-filter: blur(28px) saturate(155%) !important;
+    backdrop-filter: blur(28px) saturate(155%) !important;
+    overflow: hidden !important;
+    animation: vivid-nav-arrive 360ms cubic-bezier(.2,.75,.25,1) both;
+  }
+  body.vivid-app-experience .vivid-mobile-nav.vivid-v2-mobile-nav::before,
+  body.vivid-app-experience .vivid-mobile-nav.vivid-v2-mobile-nav::after {
+    content: none !important;
+    animation: none !important;
+  }
+  body.vivid-app-experience .vivid-mobile-nav.vivid-v2-mobile-nav :is(a, button) {
+    position: relative !important;
+    z-index: 1;
+    display: flex !important;
+    flex: none !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 3px !important;
+    min-width: 0 !important;
+    min-height: 54px !important;
+    padding: 5px 2px !important;
+    border: 1px solid transparent !important;
+    border-radius: 15px !important;
+    background: transparent !important;
+    color: #9299a4 !important;
+    font-size: clamp(.48rem,2.2vw,.58rem) !important;
+    font-weight: 650 !important;
+    line-height: 1 !important;
+    text-decoration: none !important;
+    box-shadow: none !important;
+    transform: none !important;
+    transition: color 160ms ease, background 160ms ease, border-color 160ms ease !important;
+  }
+  body.vivid-app-experience .vivid-mobile-nav.vivid-v2-mobile-nav :is(a, button) i {
+    font-size: 1.13rem !important;
+    line-height: 1 !important;
+  }
+  body.vivid-app-experience .vivid-mobile-nav.vivid-v2-mobile-nav :is(a, button) span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  body.vivid-app-experience .vivid-mobile-nav.vivid-v2-mobile-nav :is(a[aria-current="page"], button[aria-current="page"], button[aria-expanded="true"]) {
+    border-color: rgba(199,255,85,.2) !important;
+    background: rgba(199,255,85,.105) !important;
+    color: #d5ff83 !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.06) !important;
+  }
+  body.vivid-app-experience .vivid-mobile-nav.vivid-v2-mobile-nav :is(a, button):active {
+    background: rgba(255,255,255,.1) !important;
+    transform: scale(.96) !important;
+  }
+  body.vivid-app-experience .vivid-mobile-nav.vivid-v2-mobile-nav :is(a, button):focus-visible {
+    outline: 2px solid #c7ff55 !important;
+    outline-offset: -2px !important;
+  }
+}
+@keyframes vivid-nav-arrive {
+  from { opacity: 0; transform: translateY(9px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
+  }
+  body.vivid-app-experience .vivid-mobile-nav.vivid-v2-mobile-nav {
+    animation: none !important;
+  }
+}
+
+
+/* Installed iOS PWA: use the full screen like an app, without hiding content
+   behind the home indicator or the persistent mobile tab bar. */
+html.vivid-ios-standalone,
+html.vivid-ios-standalone body {
+  min-height: 100%;
+  min-height: 100dvh;
+  background: #08090b;
+}
+html.vivid-ios-standalone body {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+}
+@media (max-width: 640px) {
+  html.vivid-ios-standalone body {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  }
+  html.vivid-ios-standalone .vivid-mobile-nav.vivid-v2-mobile-nav {
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  html.vivid-ios-standalone .vivid-mobile-nav.vivid-v2-mobile-nav a {
+    min-height: 44px !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.vivid-ios-standalone body {
+    scroll-behavior: auto;
+  }
+}
+
+
+/* Touch response should feel immediate even where iOS does not expose
+   the native haptics API to installed web apps. */
+@media (hover: none) and (pointer: coarse) {
+  body.vivid-app-experience :where(button, a, [role="button"]) {
+    touch-action: manipulation;
+  }
+  body.vivid-app-experience :where(button, a, [role="button"]):active {
+    filter: brightness(1.12);
+  }
+}
+
+/* Site-wide floating header: no enclosing slab; only controls receive glass. */
+body.vivid-app-experience :is(.vivid-topbar,.vivid-unified-header,.vivid-discovery-nav,.vivid-title-nav,.vivid-library-nav,.vivid-watch-nav) {
+  position: sticky !important; top: 0 !important; z-index: 1000 !important;
+  background: transparent !important; border: 0 !important; border-radius: 0 !important;
+  box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  transition: transform 220ms ease, opacity 180ms ease !important; will-change: transform;
+}
+body.vivid-app-experience :is(.vivid-topbar,.vivid-unified-header,.vivid-discovery-nav,.vivid-title-nav,.vivid-library-nav,.vivid-watch-nav)::before,
+body.vivid-app-experience :is(.vivid-topbar,.vivid-unified-header,.vivid-discovery-nav,.vivid-title-nav,.vivid-library-nav,.vivid-watch-nav)::after {
+  content: none !important; display: none !important;
+}
+body.vivid-app-experience :is(.vivid-topbar,.vivid-unified-header,.vivid-discovery-nav,.vivid-title-nav,.vivid-library-nav,.vivid-watch-nav).vivid-header-hidden {
+  transform: translateY(calc(-100% - 12px)) !important; opacity: .96; pointer-events: none;
+}
+body.vivid-app-experience :is(.vivid-topbar,.vivid-unified-header) .vivid-nav {
+  min-height: 58px; gap: clamp(10px,1.5vw,20px);
+}
+body.vivid-app-experience :is(.vivid-topbar,.vivid-unified-header) .vivid-brand {
+  display: inline-flex; align-items: center; gap: 8px; margin: 0 !important; flex: 0 0 auto;
+}
+body.vivid-app-experience .vivid-brand-icon { width: 34px; height: 34px; flex: 0 0 34px; border-radius: 10px; }
+body.vivid-app-experience .vivid-nav-tools { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; flex: 0 0 auto; }
+body.vivid-app-experience :is(.vivid-search-trigger,.vivid-shell-search-link,.vivid-notification-button,.vivid-nav-action,.vivid-nav-account,.vivid-language,.vivid-language-selector) {
+  box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
+  min-width: 42px; min-height: 42px; width: 42px; height: 42px; padding: 0 !important;
+  border: 1px solid rgba(255,255,255,.13) !important; border-radius: 14px !important;
+  background: rgba(255,255,255,.055) !important; color: rgba(245,247,251,.88) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07) !important; text-decoration: none;
+  backdrop-filter: blur(16px) saturate(140%); -webkit-backdrop-filter: blur(16px) saturate(140%);
+  transition: background 180ms ease, border-color 180ms ease, transform 180ms ease;
+}
+body.vivid-app-experience :is(.vivid-search-trigger,.vivid-shell-search-link,.vivid-notification-button,.vivid-nav-action,.vivid-nav-account,.vivid-language,.vivid-language-selector):hover {
+  background: rgba(255,255,255,.11) !important; border-color: rgba(255,255,255,.23) !important; transform: translateY(-1px);
+}
+body.vivid-app-experience .vivid-search-trigger span,
+body.vivid-app-experience .vivid-search-trigger kbd,
+body.vivid-app-experience .vivid-shell-search-link span,
+body.vivid-app-experience .vivid-nav-account span,
+body.vivid-app-experience .vivid-nav-action span { display: none !important; }
+body.vivid-app-experience .vivid-nav-account,
+body.vivid-app-experience .vivid-nav-action { font-size: 0 !important; }
+body.vivid-app-experience .vivid-nav-language-slot { display: inline-flex; align-items: center; flex: 0 0 auto; }
+body.vivid-app-experience .vivid-nav-language-slot:empty { display: none; }
+body.vivid-app-experience .vivid-nav-language-slot :is(button,a,[role="button"]) {
+  min-height: 42px; padding: 0 10px; border: 0; border-radius: 12px; background: transparent; color: inherit;
+}
+body.vivid-app-experience :is(.vivid-search-trigger,.vivid-shell-search-link,.vivid-notification-button,.vivid-nav-account,.vivid-nav-action) i { font-size: 1.05rem; }
+body.vivid-app-experience :is(.vivid-topbar,.vivid-unified-header).is-scrolled .vivid-nav-tools > * {
+  background: rgba(12,14,18,.42) !important; border-color: rgba(255,255,255,.19) !important;
+  box-shadow: 0 5px 18px rgba(0,0,0,.14), inset 0 1px 0 rgba(255,255,255,.08) !important;
+}
+html[data-vivid-theme="light"] body.vivid-app-experience :is(.vivid-search-trigger,.vivid-shell-search-link,.vivid-notification-button,.vivid-nav-action,.vivid-nav-account) {
+  color: #20242c !important; border-color: rgba(20,28,40,.14) !important; background: rgba(255,255,255,.62) !important;
+}
+@media (max-width:640px) {
+  body.vivid-app-experience :is(.vivid-topbar,.vivid-unified-header) {
+    padding: calc(8px + env(safe-area-inset-top,0px)) 14px 4px !important; margin-top: 0 !important;
+  }
+  body.vivid-app-experience :is(.vivid-topbar,.vivid-unified-header) .vivid-nav { min-height: 48px; gap: 8px; }
+  body.vivid-app-experience .vivid-brand-icon { width: 31px; height: 31px; flex-basis: 31px; }
+  body.vivid-app-experience .vivid-brand-wordmark { font-size: clamp(.94rem,4.4vw,1.12rem); letter-spacing: -.055em; }
+  body.vivid-app-experience .vivid-nav-tools { gap: 6px; }
+  body.vivid-app-experience :is(.vivid-search-trigger,.vivid-shell-search-link,.vivid-notification-button,.vivid-nav-action,.vivid-nav-account) {
+    width: 40px; height: 40px; min-width: 40px; min-height: 40px; border-radius: 13px !important;
+  }
+  body.vivid-app-experience .vivid-nav-language-slot :is(button,a,[role="button"]) { min-height: 40px; padding-inline: 5px; font-size: .82rem; }
+}
+@media (prefers-reduced-motion:reduce) {
+  body.vivid-app-experience :is(.vivid-topbar,.vivid-unified-header,.vivid-discovery-nav,.vivid-title-nav,.vivid-library-nav,.vivid-watch-nav) { transition: none !important; }
+}

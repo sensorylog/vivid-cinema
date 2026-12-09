@@ -1083,33 +1083,13 @@ function initCinematicFocusNavigation() {
   }, true);
 }
 
-function ensureDesignSystemStyles() {
-  const styles = ["tokens", "typography", "spacing", "motion", "theme"];
-  styles.forEach(name => {
-    if (document.querySelector(`link[data-vivid-design-system="${name}"]`)) return;
-    const link = document.createElement("link");
-    link.rel = "stylesheet";
-    link.href = `./styles/${name}.css?v=1`;
-    link.dataset.vividDesignSystem = name;
-    document.head.appendChild(link);
-  });
-}
-
-function ensureMediaLayoutStyles() {
-  if (!document.querySelector('link[data-vivid-media-layout]')) {
-    const link = document.createElement("link");
-    link.rel = "stylesheet";
-    link.href = "./styles/vivid-media-layout.css?v=1";
-    link.dataset.vividMediaLayout = "true";
-    document.head.appendChild(link);
-  }
-  if (!document.querySelector('link[data-vivid-premium-experience]')) {
-    const link = document.createElement("link");
-    link.rel = "stylesheet";
-    link.href = "./styles/vivid-premium-experience.css?v=3";
-    link.dataset.vividPremiumExperience = "true";
-    document.head.appendChild(link);
-  }
+function ensureAppShellStyles() {
+  if (document.querySelector('link[data-vivid-app-shell-styles]')) return;
+  const link = document.createElement("link");
+  link.rel = "stylesheet";
+  link.href = "./styles/vivid-app-shell.css?v=1";
+  link.dataset.vividAppShellStyles = "true";
+  document.head.appendChild(link);
 }
 
 function initHeaderScrollBehavior() {
@@ -1141,8 +1121,7 @@ function initAppShell() {
   if (initialized) return;
   initialized = true;
 
-  ensureDesignSystemStyles();
-  ensureMediaLayoutStyles();
+  ensureAppShellStyles();
   setStandaloneExperience();
   document.body.classList.add("vivid-app-experience");
   document.documentElement.dataset.vividReady = "false";
@@ -1173,13 +1152,18 @@ function initAppShell() {
   document.addEventListener("click", trackInternalNavigation, true);
   document.addEventListener("click", navigateToPreviousVividPage);
 
+  // Home keeps its main content behind the profile gate. Start Firebase auth
+  // restoration immediately there so the gate does not wait for an idle slot.
+  const isHomePage = document.body.dataset.vividPage === "home";
+  if (isHomePage) syncAccountNavigation();
+
   requestAnimationFrame(() => {
     document.documentElement.dataset.vividReady = "true";
     const scheduleIdle = (callback, timeout = 1800) => {
       if ("requestIdleCallback" in window) window.requestIdleCallback(callback, { timeout });
       else window.setTimeout(callback, Math.min(timeout, 900));
     };
-    scheduleIdle(() => { syncAccountNavigation(); }, 1200);
+    if (!isHomePage) scheduleIdle(() => { syncAccountNavigation(); }, 1200);
     scheduleIdle(() => { afterVividProfileGate(() => { void import("./google-tag.js").catch(() => {}); }); }, 1800);
     scheduleIdle(() => { afterVividProfileGate(() => { void import("./achievements.js").catch(error => console.warn("Vivid achievements could not initialize:", error)); }); }, 2200);
     scheduleIdle(() => { void import("./pwa.js").catch(error => console.warn("Vivid offline support could not initialize:", error)); }, 2400);

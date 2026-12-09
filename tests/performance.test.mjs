@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -166,7 +166,7 @@ test("Privacy Notice discloses the unregistered DPC status and outstanding contr
   assert.match(privacy, /must not process personal data/);
   assert.match(privacy, /creator attribution does not, by itself, establish the legal identity of the data controller/);
   assert.match(privacy, /service or postal address .* have not yet been supplied for publication/);
-  assert.doesNotMatch(privacy, /DPC registration number:\\s*\\d+/i);
+  assert.doesNotMatch(privacy, /DPC registration number:\s*\\d+/i);
 });
 
 
@@ -279,4 +279,116 @@ test("dynamic Home starts after DOMContentLoaded and recovers catalogue failures
   assert.ok(source.includes("scheduleSectionRecovery(key)"));
   assert.ok(source.includes('window.addEventListener("online"'));
   assert.ok(!source.includes("data-retry-section"));
+});
+
+
+test("PWA stylesheet reuses an existing page link and shared pages do not duplicate audit CSS", async () => {
+  const pwa = await read("scripts/pwa.js");
+  assert.ok(pwa.includes('link[rel="stylesheet"][href]'));
+  assert.ok(pwa.includes('pathname.endsWith("/styles/vivid-pwa.css")'));
+  for (const page of ["discover.html", "collection.html"]) {
+    const html = await read(page);
+    assert.equal(html.split("vivid-audit-fixes.css").length - 1, 1, page + " should load audit-fixes CSS once");
+  }
+});
+
+
+test("navigation remains native and uses progressive CSS view transitions without click delays", async () => {
+  const atmosphere = await read("scripts/atmosphere.js");
+  const premium = await read("styles/vivid-premium-experience.css");
+  const css = await read("styles/vivid-atmosphere.css");
+  assert.ok(!atmosphere.includes("setupPageTransitions"));
+  assert.ok(!atmosphere.includes("location.href=url.href"));
+  assert.ok(premium.includes("@view-transition"));
+  assert.ok(!css.includes(".vivid-page-transition"));
+});
+
+
+test("root HTML pages do not include the same stylesheet URL more than once", async () => {
+  const pages = (await readdir(root)).filter(name => name.endsWith(".html"));
+  for (const page of pages) {
+    const html = await read(page);
+    const seen = new Set();
+    for (const tag of html.match(/<link\b[^>]*>/gi) || []) {
+      const rel = tag.match(/\brel=["']([^"']+)["']/i)?.[1] || "";
+      const href = tag.match(/\bhref=["']([^"']+)["']/i)?.[1] || "";
+      if (!href || !rel.toLowerCase().split(/\s+/).includes("stylesheet")) continue;
+      const url = new URL(href, "https://vivid.test/" + page).href;
+      assert.ok(!seen.has(url), page + " includes duplicate stylesheet " + url);
+      seen.add(url);
+    }
+  }
+});
+
+
+test("ordinary Watch visits defer the Watch Room runtime while room routes initialize it immediately", async () => {
+  const watch = await read("scripts/watch.js");
+  const page = await read("watch.html");
+  assert.ok(watch.includes("if (hasWatchRoomSession) await loadWatchRoomRuntime();"));
+  assert.ok(watch.includes("window.requestIdleCallback(load, { timeout: 2200 })"));
+  assert.ok(watch.includes("!hasWatchRoomSession && parentalPolicyAllowed"));
+  assert.ok(!page.includes('src="scripts/watch-room-playback.js"'));
+});
+
+
+test("ambient artwork stops rescanning the full page after its collage is ready", async () => {
+  const atmosphere = await read("scripts/atmosphere.js");
+  const start = atmosphere.indexOf("function setupAmbientArtwork()");
+  const end = atmosphere.indexOf("setupAmbientArtwork();", start);
+  const ambient = atmosphere.slice(start, end);
+  assert.ok(ambient.indexOf("if(host?.dataset.ready)") < ambient.indexOf("new Set(sources())"));
+  assert.ok(ambient.includes("observer?.disconnect()"));
+});
+
+
+test("reveal observers are skipped for Home/reduced-motion and batch dynamic DOM scans", async () => {
+  const atmosphere = await read("scripts/atmosphere.js");
+  assert.ok(atmosphere.includes('!legacyPerformance && !reduceMotion && !document.body.matches(".vivid-cinema-home")'));
+  assert.ok(atmosphere.includes("const pendingRevealRoots=new Set()"));
+  assert.ok(atmosphere.includes("revealFrame=requestAnimationFrame"));
+});
+
+
+test("liquid-glass animations respect the user's reduced-motion preference", async () => {
+  const css = await read("styles/vivid-liquid-glass.css");
+  assert.ok(css.includes("@media (prefers-reduced-motion: reduce)"));
+  assert.ok(css.includes("animation: none !important"));
+  assert.ok(css.includes("animation-duration: .01ms !important"));
+});;
+
+
+test("shared app-shell styles ship as one ordered bundle instead of seven stylesheet requests", async () => {
+  const appShell = await read("scripts/app-shell.js");
+  const bundle = await read("styles/vivid-app-shell.css");
+  const sources = [
+    "styles/tokens.css",
+    "styles/typography.css",
+    "styles/spacing.css",
+    "styles/motion.css",
+    "styles/theme.css",
+    "styles/vivid-media-layout.css",
+    "styles/vivid-premium-experience.css"
+  ];
+  let cursor = 0;
+  for (const path of sources) {
+    const source = (await read(path)).trim();
+    const position = bundle.indexOf(source, cursor);
+    assert.ok(position >= cursor, path + " must remain in the original cascade order");
+    cursor = position + source.length;
+  }
+  assert.ok(appShell.includes("./styles/vivid-app-shell.css?v=1"));
+  assert.ok(!appShell.includes("./styles/vivid-media-layout.css?v=1"));
+  assert.ok(!appShell.includes("./styles/vivid-premium-experience.css?v=3"));
+});
+
+
+test("Home starts auth/profile gate restoration immediately instead of waiting for idle", async () => {
+  const shell = await read("scripts/app-shell.js");
+  const start = shell.indexOf("function initAppShell()");
+  const end = shell.indexOf("export { initAppShell", start);
+  const init = shell.slice(start, end);
+  const authStart = init.indexOf("if (isHomePage) syncAccountNavigation()");
+  const firstFrame = init.indexOf("requestAnimationFrame(() =>");
+  assert.ok(authStart >= 0 && authStart < firstFrame);
+  assert.ok(init.includes("if (!isHomePage) scheduleIdle(() => { syncAccountNavigation(); }, 1200)"));
 });
