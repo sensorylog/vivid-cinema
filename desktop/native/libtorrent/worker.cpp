@@ -106,6 +106,8 @@ void monitor(lt::session& session) {
                         std::vector<int> explicit_indexes = selected;
                         std::string season_episode;
                         std::string alternate_episode;
+                        std::string episode_label;
+                        std::string short_episode;
                         {
                             std::lock_guard<std::mutex> lock(tasks_mutex);
                             auto found = tasks.find(id);
@@ -114,6 +116,8 @@ void monitor(lt::session& session) {
                                 auto two_digits = [](int value) { return value < 10 ? "0" + std::to_string(value) : std::to_string(value); };
                                 season_episode = "s" + two_digits(found->second.season) + "e" + two_digits(found->second.episode);
                                 alternate_episode = std::to_string(found->second.season) + "x" + two_digits(found->second.episode);
+                                episode_label = "episode " + two_digits(found->second.episode);
+                                short_episode = "ep" + two_digits(found->second.episode);
                             }
                         }
                         for (int index = 0; index < storage.num_files(); ++index) {
@@ -135,7 +139,9 @@ void monitor(lt::session& session) {
                                 video_indexes.push_back(index);
                                 if (!season_episode.empty() &&
                                     (lower_name.find(season_episode) != std::string::npos ||
-                                     lower_name.find(alternate_episode) != std::string::npos)) exact_episode_indexes.push_back(index);
+                                     lower_name.find(alternate_episode) != std::string::npos ||
+                                     lower_name.find(episode_label) != std::string::npos ||
+                                     lower_name.find(short_episode) != std::string::npos)) exact_episode_indexes.push_back(index);
                             }
                         }
                         if (video_indexes.empty()) {
