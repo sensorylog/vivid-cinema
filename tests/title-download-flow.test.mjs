@@ -27,6 +27,9 @@ test("title download picker stays on the title page and sends browser torrents t
   assert.match(browserProvider, /store: \(chunkLength, storeOpts\)/);
   assert.match(browserProvider, /WEBRTC_SUPPORT/);
   assert.match(browserProvider, /downloadViaBridge/);
+  assert.match(browserProvider, /trying browser WebRTC peers/i);
+  assert.match(browserProvider, /return waitForTorrent\(/);
+  assert.match(browserProvider, /makeMagnetTrackers\(release\?\.magnet\)/);
   assert.match(browserProvider, /bridgeRequest\("health"/);
   assert.match(browserProvider, /torrent\.addWebSeed/);
   assert.match(browserProvider, /safeWebSeed/);

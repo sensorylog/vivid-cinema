@@ -633,7 +633,7 @@ async function startVividGopeedDownload(release, downloadMedia, mode, season, ep
 async function startBrowserDownloadFallback(release, downloadMedia, controls, signal, primaryError) {
   const provider = getBrowserDownloadProvider();
   if (!provider || typeof provider.start !== "function") throw primaryError;
-  if (controls.status) controls.status.textContent = "Starting a browser-based download…";
+  if (controls.status) controls.status.textContent = "Connecting to Vivid download services…";
   if (controls.cancel) {
     controls.cancel.hidden = false;
     controls.cancel.disabled = false;

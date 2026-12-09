@@ -695,13 +695,73 @@ export const browserWebTorrentProvider = Object.freeze({
   },
   async start(release, media, { onProgress = () => {}, signal } = {}) {
     const destination = await requestDestination();
-    // DurableTorrent is the active download system. Do not silently fall
-    // back to the retired browser/WebRTC or Node transfer implementations.
-    const bridge = await bridgeRequest("health", null, signal);
-    if (!bridge?.available || Number(bridge.capacity) <= 0) {
-      throw new Error("Vivid's Cloudflare download service is unavailable. Please try again later.");
+
+    // Prefer the Cloudflare-native DurableTorrent service. It supports HTTP(S)
+    // tracker discovery and outbound TCP peers, but cannot use DHT/UDP or
+    // WebRTC-only peers. Some public magnets expose peers only through WebRTC
+    // trackers, so retain a real browser WebTorrent fallback for those releases.
+    try {
+      const bridge = await bridgeRequest("health", null, signal);
+      if (bridge?.available && Number(bridge.capacity) > 0) {
+        try {
+          return await downloadViaBridge(release, media, destination, onProgress, signal);
+        } catch (error) {
+          if (signal?.aborted || error?.name === "AbortError") throw error;
+          console.warn("Vivid DurableTorrent transfer unavailable; trying browser WebRTC peers:", error);
+          onProgress({
+            percent: 0,
+            downloadedBytes: 0,
+            totalBytes: Number(release?.sizeBytes) || 0,
+            status: "connecting",
+            warning: "Cloudflare could not reach a compatible torrent peer. Trying browser WebRTC peers."
+          });
+        }
+      }
+    } catch (error) {
+      if (signal?.aborted || error?.name === "AbortError") throw error;
+      console.warn("Vivid Cloudflare download service unavailable; trying browser WebRTC peers:", error);
     }
-    return await downloadViaBridge(release, media, destination, onProgress, signal);
+
+    const [WebTorrent, FSAChunkStore] = await Promise.all([
+      getWebTorrent(),
+      destination.kind === "opfs" ? getFsaChunkStore() : Promise.resolve(null)
+    ]);
+    const client = torrentClient || (torrentClient = new WebTorrent({
+      maxConns: 35,
+      uploadLimit: 0,
+      dht: false,
+      lsd: false
+    }));
+    const magnet = makeMagnetTrackers(release?.magnet);
+    const outputFolderName = (safeFilename(
+      release?.title || media?.title || "Vivid Cinema",
+      ""
+    ) + "-" + String(release?.infoHash || release?.infohash || Date.now()).slice(0, 10)).slice(0, 110);
+    onProgress({
+      percent: 0,
+      downloadedBytes: 0,
+      totalBytes: Number(release?.sizeBytes) || 0,
+      peers: 0,
+      status: "connecting"
+    });
+    const options = {
+      announce: TRACKERS,
+      deselect: true,
+      strategy: "sequential",
+      destroyStoreOnDestroy: false,
+      ...(destination.kind === "opfs" ? {
+        storeName: outputFolderName,
+        store: (chunkLength, storeOpts) => FSAChunkStore(chunkLength, {
+          ...storeOpts,
+          name: outputFolderName,
+          rootDir: destination.handle
+        })
+      } : {})
+    };
+    return waitForTorrent(
+      client, magnet, options, signal, onProgress, media, destination,
+      release?.fileIdx, release?.title, release
+    );
   }
 });
 
