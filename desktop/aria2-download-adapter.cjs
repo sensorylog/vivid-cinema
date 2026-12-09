@@ -1,0 +1,170 @@
+"use strict";
+
+const fs = require("node:fs");
+const path = require("node:path");
+const net = require("node:net");
+const crypto = require("node:crypto");
+const { spawn } = require("node:child_process");
+
+function findFreePort() {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", () => {
+      const address = server.address();
+      server.close(error => error ? reject(error) : resolve(address.port));
+    });
+  });
+}
+
+class Aria2Adapter {
+  constructor({ resourcesPath = process.resourcesPath || process.cwd(), userDataPath, spawnProcess = spawn, fetchImpl = global.fetch } = {}) {
+    this.id = "aria2";
+    this.resourcesPath = resourcesPath;
+    this.userDataPath = userDataPath || path.join(process.cwd(), "vivid-downloads");
+    this.spawnProcess = spawnProcess;
+    this.fetchImpl = fetchImpl;
+    this.binaryPath = path.join(resourcesPath, "download-engines", "aria2", "aria2c.exe");
+    this.daemon = null;
+    this.port = null;
+    this.secret = null;
+    this.ready = null;
+  }
+
+  isAvailable() {
+    return process.platform === "win32" && fs.existsSync(this.binaryPath);
+  }
+
+  supports(task) {
+    return typeof task?.magnet === "string" && task.magnet.startsWith("magnet:?");
+  }
+
+  async ensureDaemon() {
+    if (this.ready) return this.ready;
+    this.ready = (async () => {
+      if (!this.isAvailable()) throw new Error("The bundled aria2 engine is not installed.");
+      this.port = await findFreePort();
+      this.secret = crypto.randomBytes(24).toString("hex");
+      fs.mkdirSync(this.userDataPath, { recursive: true });
+      const args = [
+        "--enable-rpc=true", "--rpc-listen-all=false", "--rpc-listen-port=" + this.port,
+        "--rpc-secret=" + this.secret, "--rpc-allow-origin-all=false",
+        "--continue=true", "--always-resume=true", "--auto-file-renaming=false",
+        "--summary-interval=0", "--console-log-level=warn", "--seed-time=0",
+        "--file-allocation=none", "--allow-overwrite=false",
+        "--dir=" + this.userDataPath
+      ];
+      this.daemon = this.spawnProcess(this.binaryPath, args, { windowsHide: true, stdio: "ignore" });
+      this.daemon.once?.("exit", () => { this.daemon = null; this.ready = null; });
+      const deadline = Date.now() + 10000;
+      while (Date.now() < deadline) {
+        try {
+          await this.rpc("aria2.getVersion", []);
+          return;
+        } catch {
+          if (this.daemon?.exitCode !== null && this.daemon?.exitCode !== undefined) break;
+          await new Promise(resolve => setTimeout(resolve, 150));
+        }
+      }
+      throw new Error("aria2 RPC did not become ready.");
+    })().catch(error => {
+      this.ready = null;
+      throw error;
+    });
+    return this.ready;
+  }
+
+  async rpc(method, params) {
+    if (!this.port || !this.secret) throw new Error("aria2 RPC is not initialized.");
+    const response = await this.fetchImpl("http://127.0.0.1:" + this.port + "/jsonrpc", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: crypto.randomUUID(), method, params: ["token:" + this.secret, ...params] })
+    });
+    if (!response.ok) throw new Error("aria2 RPC HTTP " + response.status);
+    const body = await response.json();
+    if (body.error) throw new Error(body.error.message || "aria2 RPC failed");
+    return body.result;
+  }
+
+  async start(task, callbacks = {}) {
+    await this.ensureDaemon();
+    const options = {
+      dir: path.resolve(task.downloadPath || this.userDataPath),
+      "continue": "true",
+      "allow-overwrite": "false",
+      "auto-file-renaming": "false",
+      "seed-time": "0"
+    };
+    if (Array.isArray(task.selectedFiles) && task.selectedFiles.length) {
+      options["select-file"] = task.selectedFiles.map(value => Number(value)).filter(Number.isInteger).join(",");
+    }
+    const gid = await this.rpc("aria2.addUri", [[task.magnet], options]);
+    const handle = { gid, timer: null, stopped: false };
+    handle.timer = setInterval(async () => {
+      if (handle.stopped) return;
+      try {
+        const status = await this.getStatus(handle);
+        callbacks.onProgress?.(status);
+        callbacks.onState?.(status.status);
+        if (["complete", "error", "removed"].includes(status.status)) this.stopPolling(handle);
+      } catch (error) {
+        callbacks.onState?.("engine-error");
+        callbacks.onProgress?.({ error: error.message });
+      }
+    }, 1500);
+    handle.timer.unref?.();
+    return handle;
+  }
+
+  stopPolling(handle) {
+    if (!handle) return;
+    handle.stopped = true;
+    if (handle.timer) clearInterval(handle.timer);
+    handle.timer = null;
+  }
+
+  async getStatus(handle) {
+    const row = await this.rpc("aria2.tellStatus", [handle.gid, [
+      "status", "totalLength", "completedLength", "downloadSpeed", "uploadSpeed",
+      "connections", "numSeeders", "files", "errorMessage"
+    ]]);
+    const total = Number(row.totalLength) || 0;
+    const completed = Number(row.completedLength) || 0;
+    return {
+      status: row.status,
+      totalBytes: total,
+      downloadedBytes: completed,
+      progress: total ? completed / total : 0,
+      downloadSpeed: Number(row.downloadSpeed) || 0,
+      uploadSpeed: Number(row.uploadSpeed) || 0,
+      peers: Number(row.connections) || 0,
+      seeds: Number(row.numSeeders) || 0,
+      files: row.files || [],
+      error: row.errorMessage || null
+    };
+  }
+
+  async pause(handle) {
+    await this.rpc("aria2.pause", [handle.gid]);
+  }
+
+  async resume(handle) {
+    await this.rpc("aria2.unpause", [handle.gid]);
+  }
+
+  async cancel(handle) {
+    this.stopPolling(handle);
+    try { await this.rpc("aria2.forceRemove", [handle.gid]); } catch {}
+    return true;
+  }
+
+  async close() {
+    if (!this.daemon) return;
+    try { await this.rpc("aria2.shutdown", []); } catch {}
+    this.daemon = null;
+    this.ready = null;
+  }
+}
+
+module.exports = { Aria2Adapter };
