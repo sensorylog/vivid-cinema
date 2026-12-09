@@ -1,0 +1,147 @@
+#include <libtorrent/alert.hpp>
+#include <libtorrent/alert_types.hpp>
+#include <libtorrent/magnet_uri.hpp>
+#include <libtorrent/session.hpp>
+#include <libtorrent/settings_pack.hpp>
+#include <libtorrent/torrent_handle.hpp>
+#include <libtorrent/torrent_status.hpp>
+#include <nlohmann/json.hpp>
+
+#include <atomic>
+#include <chrono>
+#include <iostream>
+#include <map>
+#include <mutex>
+#include <string>
+#include <thread>
+
+namespace lt = libtorrent;
+using json = nlohmann::json;
+
+struct Task {
+    std::string id;
+    lt::torrent_handle handle;
+};
+
+std::mutex tasks_mutex;
+std::mutex output_mutex;
+std::map<std::string, Task> tasks;
+std::atomic<bool> running{true};
+
+void emit(const json& value) {
+    std::lock_guard<std::mutex> lock(output_mutex);
+    std::cout << value.dump() << std::endl;
+}
+
+json status_json(const lt::torrent_status& status) {
+    return {
+        {"status", static_cast<int>(status.state)},
+        {"progress", status.progress},
+        {"totalBytes", status.total_wanted},
+        {"downloadedBytes", status.total_wanted_done},
+        {"downloadSpeed", status.download_rate},
+        {"uploadSpeed", status.upload_rate},
+        {"peers", status.num_peers},
+        {"seeds", status.num_seeds}
+    };
+}
+
+void monitor(lt::session& session) {
+    while (running.load()) {
+        std::vector<lt::alert*> alerts;
+        session.pop_alerts(&alerts);
+        for (auto* alert : alerts) {
+            if (auto* error = lt::alert_cast<lt::torrent_error_alert>(alert)) {
+                std::string task_id;
+                {
+                    std::lock_guard<std::mutex> lock(tasks_mutex);
+                    for (const auto& [id, task] : tasks) {
+                        if (task.handle == error->handle) { task_id = id; break; }
+                    }
+                }
+                if (!task_id.empty()) emit({{"event","state"},{"taskId",task_id},{"state","engine-error"},{"error",error->error.message()}});
+            }
+        }
+        std::vector<std::pair<std::string, lt::torrent_handle>> snapshot;
+        {
+            std::lock_guard<std::mutex> lock(tasks_mutex);
+            for (const auto& [id, task] : tasks) snapshot.emplace_back(id, task.handle);
+        }
+        for (const auto& [id, handle] : snapshot) {
+            if (!handle.is_valid()) continue;
+            const auto status = handle.status();
+            emit({{"event","progress"},{"taskId",id},{"data",status_json(status)}});
+            const char* state = status.is_seeding ? "complete" : status.paused ? "paused" : "downloading";
+            emit({{"event","state"},{"taskId",id},{"state",state}});
+        }
+        std::this_thread::sleep_for(std::chrono::seconds(2));
+    }
+}
+
+int main() {
+    lt::settings_pack settings;
+    settings.set_str(lt::settings_pack::listen_interfaces, "0.0.0.0:0");
+    settings.set_bool(lt::settings_pack::enable_dht, true);
+    settings.set_bool(lt::settings_pack::enable_lsd, true);
+    settings.set_bool(lt::settings_pack::enable_upnp, false);
+    settings.set_bool(lt::settings_pack::enable_natpmp, false);
+    lt::session session(settings);
+
+    std::thread monitor_thread(monitor, std::ref(session));
+    std::string line;
+    while (std::getline(std::cin, line)) {
+        json request;
+        try { request = json::parse(line); }
+        catch (...) { emit({{"id",nullptr},{"ok",false},{"error","Invalid JSON request"}}); continue; }
+
+        const auto id = request.value("id", std::string{});
+        const auto method = request.value("method", std::string{});
+        const auto params = request.value("params", json::object());
+        try {
+            json result = json::object();
+            const auto task_id = params.value("taskId", std::string{});
+            if (method == "start") {
+                lt::error_code ec;
+                auto magnet = params.value("magnet", std::string{});
+                auto add = lt::parse_magnet_uri(magnet, ec);
+                if (ec) throw std::runtime_error(ec.message());
+                add.save_path = params.value("downloadPath", std::string{"."});
+                auto handle = session.add_torrent(std::move(add), ec);
+                if (ec) throw std::runtime_error(ec.message());
+                {
+                    std::lock_guard<std::mutex> lock(tasks_mutex);
+                    tasks[task_id] = Task{task_id, handle};
+                }
+                result = {{"taskId",task_id}};
+            } else if (method == "pause" || method == "resume" || method == "cancel" || method == "status") {
+                lt::torrent_handle handle;
+                {
+                    std::lock_guard<std::mutex> lock(tasks_mutex);
+                    auto found = tasks.find(task_id);
+                    if (found == tasks.end()) throw std::runtime_error("Unknown task ID");
+                    handle = found->second.handle;
+                }
+                if (method == "pause") handle.pause();
+                else if (method == "resume") handle.resume();
+                else if (method == "cancel") {
+                    session.remove_torrent(handle);
+                    std::lock_guard<std::mutex> lock(tasks_mutex);
+                    tasks.erase(task_id);
+                } else result = status_json(handle.status());
+            } else if (method == "shutdown") {
+                running.store(false);
+                result = {{"stopping",true}};
+            } else {
+                throw std::runtime_error("Unsupported worker method");
+            }
+            emit({{"id",id},{"ok",true},{"result",result}});
+            if (method == "shutdown") break;
+        } catch (const std::exception& error) {
+            emit({{"id",id},{"ok",false},{"error",error.what()}});
+        }
+    }
+
+    running.store(false);
+    if (monitor_thread.joinable()) monitor_thread.join();
+    return 0;
+}
