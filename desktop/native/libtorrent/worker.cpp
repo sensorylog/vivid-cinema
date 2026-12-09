@@ -26,6 +26,9 @@ struct Task {
     std::string id;
     lt::torrent_handle handle;
     std::vector<int> selected_files;
+    std::string media_type;
+    int season = -1;
+    int episode = -1;
     bool selection_applied = false;
 };
 
@@ -92,19 +95,50 @@ void monitor(lt::session& session) {
                     auto info = handle.torrent_file();
                     if (info) {
                         const auto& storage = info->files();
-                        for (int index = 0; index < storage.num_files(); ++index) {
-                            bool keep = false;
-                            if (!selected.empty()) {
-                                keep = std::find(selected.begin(), selected.end(), index) != selected.end();
-                            } else {
-                                auto filename = storage.file_path(index);
-                                auto dot = filename.find_last_of('.');
-                                auto extension = dot == std::string::npos ? std::string{} : filename.substr(dot);
-                                std::transform(extension.begin(), extension.end(), extension.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
-                                keep = extension == ".mp4" || extension == ".m4v" || extension == ".mkv" || extension == ".avi" ||
-                                    extension == ".mov" || extension == ".webm" || extension == ".ogv" || extension == ".mpg" ||
-                                    extension == ".mpeg" || extension == ".wmv" || extension == ".flv" || extension == ".ts" || extension == ".m2ts";
+                        std::vector<int> video_indexes;
+                        std::vector<int> exact_episode_indexes;
+                        std::vector<int> explicit_indexes = selected;
+                        std::string season_episode;
+                        std::string alternate_episode;
+                        {
+                            std::lock_guard<std::mutex> lock(tasks_mutex);
+                            auto found = tasks.find(id);
+                            if (found != tasks.end() && found->second.media_type == "tv" &&
+                                found->second.season >= 0 && found->second.episode >= 0) {
+                                auto two_digits = [](int value) { return value < 10 ? "0" + std::to_string(value) : std::to_string(value); };
+                                season_episode = "s" + two_digits(found->second.season) + "e" + two_digits(found->second.episode);
+                                alternate_episode = std::to_string(found->second.season) + "x" + two_digits(found->second.episode);
                             }
+                        }
+                        for (int index = 0; index < storage.num_files(); ++index) {
+                            auto filename = storage.file_path(index);
+                            auto dot = filename.find_last_of('.');
+                            auto extension = dot == std::string::npos ? std::string{} : filename.substr(dot);
+                            std::transform(extension.begin(), extension.end(), extension.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+                            std::string lower_name = filename;
+                            std::transform(lower_name.begin(), lower_name.end(), lower_name.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+                            const bool video = extension == ".mp4" || extension == ".m4v" || extension == ".mkv" || extension == ".avi" ||
+                                extension == ".mov" || extension == ".webm" || extension == ".ogv" || extension == ".mpg" ||
+                                extension == ".mpeg" || extension == ".wmv" || extension == ".flv" || extension == ".ts" || extension == ".m2ts";
+                            const bool extra = lower_name.find("sample") != std::string::npos ||
+                                lower_name.find("trailer") != std::string::npos ||
+                                lower_name.find("preview") != std::string::npos ||
+                                lower_name.find("featurette") != std::string::npos ||
+                                lower_name.find("bonus") != std::string::npos;
+                            if (video && !extra) {
+                                video_indexes.push_back(index);
+                                if (!season_episode.empty() &&
+                                    (lower_name.find(season_episode) != std::string::npos ||
+                                     lower_name.find(alternate_episode) != std::string::npos)) exact_episode_indexes.push_back(index);
+                            }
+                        }
+                        if (video_indexes.empty()) {
+                            for (int index = 0; index < storage.num_files(); ++index) video_indexes.push_back(index);
+                        }
+                        const auto& payload_indexes = !explicit_indexes.empty() ? explicit_indexes :
+                            (!exact_episode_indexes.empty() ? exact_episode_indexes : video_indexes);
+                        for (int index = 0; index < storage.num_files(); ++index) {
+                            const bool keep = std::find(payload_indexes.begin(), payload_indexes.end(), index) != payload_indexes.end();
                             handle.file_priority(index, keep ? 4 : 0);
                         }
                     }
@@ -156,7 +190,11 @@ int main() {
                             if (index.is_number_integer() && index.get<int>() >= 0) selected_files.push_back(index.get<int>());
                         }
                     }
-                    tasks[task_id] = Task{task_id, handle, selected_files, false};
+                    const auto media = params.value("media", json::object());
+                    const auto media_type = media.value("media_type", std::string{});
+                    const int season = media.value("season", -1);
+                    const int episode = media.value("episode", -1);
+                    tasks[task_id] = Task{task_id, handle, selected_files, media_type, season, episode, false};
                 }
                 result = {{"taskId",task_id}};
             } else if (method == "pause" || method == "resume" || method == "cancel" || method == "status") {
