@@ -217,7 +217,7 @@ class DesktopDownloadEngine {
         job.status = "paused";
         job.phase = "Paused";
         this.send("vivid-download-progress", this.snapshot(job));
-      } else if (["removed", "complete"].includes(event.state) && event.state !== "complete") {
+      } else if (event.state === "removed") {
         job.status = "failed";
         job.phase = "Download task removed";
         job.error = "The download engine removed this task unexpectedly.";
