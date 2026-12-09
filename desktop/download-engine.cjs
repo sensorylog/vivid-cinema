@@ -381,7 +381,9 @@ class DesktopDownloadEngine {
         const status = row.status === "completed" && files.length
           ? "completed"
           : ["cancelled", "failed"].includes(row.status) ? row.status : "paused";
-        this.jobs.set(row.id, { ...row, phase: row.phase || null, files, filePath: files[0]?.path || row.filePath || null, downloadPath: path.isAbsolute(row.downloadPath || "") ? row.downloadPath : this.downloadPath, needsRescan: !["completed", "cancelled"].includes(status), status, torrent: null, error: row.error || null });
+        const engineId = row.engineId === "auto" ? "auto" :
+          ["libtorrent", "aria2", "webtorrent"].includes(row.engineId) ? row.engineId : "webtorrent";
+        this.jobs.set(row.id, { ...row, engineId, phase: row.phase || null, files, filePath: files[0]?.path || row.filePath || null, downloadPath: path.isAbsolute(row.downloadPath || "") ? row.downloadPath : this.downloadPath, needsRescan: !["completed", "cancelled"].includes(status), status, torrent: null, engineHandle: null, error: row.error || null });
       }
       await this.persist();
     } catch (error) {
