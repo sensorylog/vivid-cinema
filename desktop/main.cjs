@@ -339,6 +339,27 @@ async function startNativePlayer(mediaPath, senderId, { jobId = null, fileIndex 
     nativePlayerPosition = null;
     sendNativePlayerState({ type: "exit", detail });
   });
+  // mpv may load the media and emit its initial observed-property messages
+  // before the IPC client connects and before the renderer listeners exist.
+  // Reconcile the current state after subscribing so duration, tracks and
+  // resume position are not lost during process startup.
+  const initialProperties = await Promise.allSettled([
+    "time-pos", "duration", "pause", "track-list"
+  ].map(async name => {
+    const response = await player.getProperty(name);
+    const value = response?.data;
+    if (name === "time-pos" && nativePlayerPosition && Number.isFinite(Number(value))) {
+      nativePlayerPosition.seconds = Math.max(0, Number(value));
+    } else if (name === "duration" && nativePlayerPosition && Number.isFinite(Number(value))) {
+      nativePlayerPosition.duration = Math.max(0, Number(value));
+    }
+    sendNativePlayerState({ type: "property", name, value });
+  }));
+  for (const entry of initialProperties) {
+    if (entry.status === "rejected") {
+      console.warn("Could not read initial native-player property:", entry.reason?.message || entry.reason);
+    }
+  }
   sendNativePlayerState({ type: "started", backend: result.backend, hardwareDecode: result.hardwareDecode });
   return { available: true, backend: result.backend, hardwareDecode: result.hardwareDecode };
 }
