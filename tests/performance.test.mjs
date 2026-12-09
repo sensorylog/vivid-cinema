@@ -31,8 +31,23 @@ test("Home ambient artwork shares trending data and TMDB uses browser HTTP cachi
   const home=await read("script.js"),breathe=await read("scripts/home-breathe.js"),tmdb=await read("scripts/tmdb.js");
   assert.match(home,/vivid:home-trending-ready/);
   assert.match(breathe,/vivid:home-trending-ready/);
+  assert.match(breathe, /new IntersectionObserver/);
+  assert.match(breathe, /artVisible/);
+  assert.match(breathe, /clearInterval\(timer\)/);
+  assert.match(breathe, /document.addEventListener\("visibilitychange", syncAmbientRotation\)/);
   assert.doesNotMatch(breathe,/tmdbApi|loadDirectTrending/);
   assert.match(tmdb,/cache: "default"/);
+});
+
+
+test("Newsroom refreshes are single-flight and visibility changes are throttled", async () => {
+  const source = await read("scripts/newsroom.js");
+  assert.match(source, /let newsFeedLoading = false/);
+  assert.match(source, /if \(newsFeedLoading\) return/);
+  assert.match(source, /now - lastNewsFetchAt < 30000/);
+  assert.match(source, /loadNewsFeed\(\{ force: true \}\)/);
+  assert.match(source, /finally \{\s*newsFeedLoading = false/);
+  assert.match(source, /if \(!document.hidden\) loadNewsFeed\(\{ quiet: true \}\)/);
 });
 
 test("offline progress updates patch only the matching download row", async () => {
