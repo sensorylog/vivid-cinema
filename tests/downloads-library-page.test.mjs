@@ -306,3 +306,13 @@ test("mixed-status series episodes are assigned to their correct library shelves
   assert.match(source, /const shelf=job\.status==="completed" \? "saved" : "active"/);
   assert.match(source, /String\(media\.id\|\|media\.title\|\|job\.title\)\.toLowerCase\(\)\+":"\+shelf/);
 });
+
+
+test("season episode rows are created only when a collapsed season is opened", async () => {
+  const desktop = await readFile(new URL("../scripts/downloads/desktop-offline.js", import.meta.url), "utf8");
+  assert.match(desktop, /const expandedSeasonKeys=new Set\(\)/);
+  assert.match(desktop, /const episodeRows=expanded\?episodes\.map\(episodeMarkup\)\.join\(""\):""/);
+  assert.match(desktop, /data-job-ids=/);
+  assert.match(desktop, /const summary=event\.target\.closest\("\.offline-season-group > summary"\)/);
+  assert.match(desktop, /container\.innerHTML=ids\.map\(id=>jobs\.find/);
+});
