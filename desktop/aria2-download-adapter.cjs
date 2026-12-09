@@ -31,6 +31,7 @@ class Aria2Adapter {
     this.port = null;
     this.secret = null;
     this.ready = null;
+    this.handles = new Set();
   }
 
   isAvailable() {
@@ -105,11 +106,29 @@ class Aria2Adapter {
       options["select-file"] = task.selectedFiles.map(value => Number(value)).filter(value => Number.isInteger(value) && value >= 0).map(value => value + 1).join(",");
     }
     const gid = await this.rpc("aria2.addUri", [[task.magnet], options]);
-    const handle = { gid, timer: null, stopped: false };
+    const handle = { gid, timer: null, stopped: false, selectionApplied: false, task };
+    this.handles.add(handle);
     handle.timer = setInterval(async () => {
       if (handle.stopped) return;
       try {
         const status = await this.getStatus(handle);
+        if (!handle.selectionApplied && Array.isArray(status.files) && status.files.length) {
+          const extra = /(?:^|[ ._-])(?:sample|trailer|preview|featurette|bonus|behind[ ._-]*the[ ._-]*scenes)(?:[ ._-]|$)/i;
+          const videos = status.files.filter(file => /\.(mp4|m4v|mkv|avi|mov|webm|ogv|mpg|mpeg|wmv|flv|ts|m2ts|3gp)$/i.test(file.path || ""));
+          let selected = videos.filter(file => !extra.test(file.path || ""));
+          if (!selected.length) selected = videos;
+          if (task.media?.media_type === "tv") {
+            const season = String(task.media.season).padStart(2, "0");
+            const episode = String(task.media.episode).padStart(2, "0");
+            const exact = selected.filter(file => new RegExp("\\bs" + season + "e" + episode + "\\b", "i").test(file.path || ""));
+            if (exact.length) selected = exact;
+          }
+          const indexes = selected.map((file, index) => Number(file.index) || (status.files.indexOf(file) + 1)).filter(value => value > 0);
+          if (indexes.length && indexes.length < status.files.length) {
+            await this.rpc("aria2.changeOption", [gid, { "select-file": indexes.join(",") }]);
+          }
+          handle.selectionApplied = true;
+        }
         callbacks.onProgress?.(status);
         callbacks.onState?.(status.status);
         if (["complete", "error", "removed"].includes(status.status)) this.stopPolling(handle);
@@ -125,6 +144,7 @@ class Aria2Adapter {
   stopPolling(handle) {
     if (!handle) return;
     handle.stopped = true;
+    this.handles.delete(handle);
     if (handle.timer) clearInterval(handle.timer);
     handle.timer = null;
   }
@@ -165,6 +185,7 @@ class Aria2Adapter {
   }
 
   async close() {
+    for (const handle of [...this.handles]) this.stopPolling(handle);
     if (!this.daemon) return;
     try { await this.rpc("aria2.shutdown", []); } catch {}
     this.daemon = null;
