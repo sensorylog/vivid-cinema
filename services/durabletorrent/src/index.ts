@@ -134,6 +134,10 @@ export default {
         return await inspectMagnet(request, env);
       }
 
+      if (request.method === "POST" && url.pathname === "/api/diagnostics/magnet") {
+        return await diagnoseMagnet(request);
+      }
+
       if (request.method === "POST" && url.pathname === "/api/magnets") {
         return await createMagnet(request, env);
       }
@@ -301,6 +305,74 @@ async function createMagnet(request: Request, env: Env): Promise<Response> {
       trackers,
     },
   });
+}
+
+
+/**
+ * Run a read-only magnet network diagnostic. Unlike /api/magnets/inspect this
+ * deliberately bypasses the metadata cache and never creates a download task.
+ * The stage log makes tracker and peer failures visible in one response.
+ */
+async function diagnoseMagnet(request: Request): Promise<Response> {
+  const body = (await request.json()) as MagnetRequest;
+  const magnet = parseMagnet(String(body.magnet ?? ""));
+  const trackers = normalizeTrackerUrls([
+    ...magnet.trackers.slice(0, 3),
+    ...normalizeTrackerUrls(body.trackers),
+  ]).slice(0, 6);
+  if (trackers.length === 0) {
+    return json({
+      ok: false,
+      stage: "input",
+      error: "No HTTP(S) trackers supplied. DurableTorrent does not support DHT or UDP trackers.",
+      infoHash: magnet.infoHashHex,
+      trackers: [],
+      logs: [],
+    }, 422);
+  }
+
+  const logs: string[] = [];
+  const startedAt = Date.now();
+  try {
+    const result = await fetchMetadata({
+      infoHash: magnet.infoHash,
+      trackers,
+      peerId: makePeerId(),
+      timeoutMs: 45_000,
+      log: (message) => logs.push(message),
+    });
+    const meta = await parseTorrent(buildTorrentFromInfo(result.infoBytes, trackers));
+    return json({
+      ok: true,
+      stage: "metadata-verified",
+      infoHash: magnet.infoHashHex,
+      name: meta.name,
+      metadataBytes: result.infoBytes.length,
+      metadataPeer: `${result.peerHost}:${result.peerPort}`,
+      peersDiscovered: result.peerCount,
+      trackers,
+      elapsedMs: Date.now() - startedAt,
+      logs,
+      next: "Tracker discovery, TCP peer handshake, BEP 9 metadata retrieval, and SHA-1 verification passed. This diagnostic did not download file pieces or create a torrent task.",
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    const stage = logs.some((line) => line.includes("tracker"))
+      ? logs.some((line) => line.includes("returned") && line.includes("peers"))
+        ? "peer-connect-or-metadata"
+        : "tracker-announce"
+      : "tracker-announce";
+    return json({
+      ok: false,
+      stage,
+      infoHash: magnet.infoHashHex,
+      trackers,
+      elapsedMs: Date.now() - startedAt,
+      error: message,
+      logs,
+      note: "Read-only diagnostic: no torrent task was created and no pieces were downloaded.",
+    }, 502);
+  }
 }
 
 async function inspectMagnet(request: Request, env: Env): Promise<Response> {
@@ -621,6 +693,7 @@ function apiDescription(env: Env): Record<string, unknown> {
       "POST /api/magnets":
         "JSON body { magnet, trackers?, files?, ranges? } — resolves BEP 9 metadata",
       "POST /api/magnets/inspect": "resolve magnet metadata and return its files for selection",
+      "POST /api/diagnostics/magnet": "read-only tracker, peer handshake, and BEP 9 metadata diagnostic; JSON body { magnet, trackers? }",
       "GET /api/torrents/:infoHash": "task status and SQLite storage usage",
       "GET /api/torrents/:infoHash?bits=1": "status plus the verified piece bitfield",
       "POST /api/torrents/:infoHash/start": "resume a paused/queued task",
