@@ -535,6 +535,7 @@ test("Vivid Native Player is integrated, packaged and isolated behind trusted IP
   const renderer = fs.readFileSync(path.join(root, "scripts", "downloads", "desktop-offline.js"), "utf8");
   const player = fs.readFileSync(path.join(root, "desktop", "mpv-player-prototype.cjs"), "utf8");
   const buildPlayer = fs.readFileSync(path.join(root, "automation", "build-windows-native-player.ps1"), "utf8");
+  const verifyPlayerPackage = fs.readFileSync(path.join(root, "automation", "verify-windows-native-player-package.ps1"), "utf8");
   const workflow = fs.readFileSync(path.join(root, ".github", "workflows", "windows-desktop.yml"), "utf8");
   assert.match(main, /createMpvPlayerPrototype/);
   assert.match(main, /vivid-native-player-open-download/);
@@ -563,6 +564,10 @@ test("Vivid Native Player is integrated, packaged and isolated behind trusted IP
   assert.match(buildPlayer, /0cccb9d22b802d041d32c5d607d8ba8096c7275c114ed3403340359099373166/);
   assert.match(buildPlayer, /mpv-x86_64-20261209-git-afd386480c/);
   assert.match(workflow, /Build and stage native mpv Windows player/);
+  assert.match(workflow, /Verify native player inside the unpacked Windows application/);
+  assert.match(verifyPlayerPackage, /dist-desktop\\\\win-unpacked/);
+  assert.match(verifyPlayerPackage, /resources\\\\native-player\\\\mpv\.exe/);
+  assert.match(verifyPlayerPackage, /mpv --version|\$mpv --version/);
   assert.deepEqual(pkg.build.extraResources, [
     { from: "resources/download-engines", to: "download-engines", filter: ["**/*"] },
     { from: "resources/native-player", to: "native-player", filter: ["**/*"] }
