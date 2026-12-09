@@ -229,7 +229,7 @@ byId("offline-title-detail-watch").addEventListener("click",async event=>{
   byId("offline-title-dialog").close();
   try{await play(job,0);}catch(error){setMessage(error?.message||"Could not open this saved title.");}
 });
-let libraryVisibleCount=24;
+let libraryVisibleCount=24;\nconst expandedSeasonKeys=new Set();
 function render(){
   const visibleJobs=jobs.filter(job=>visibleJobIds.has(String(job.id)));
   const completedJobs=visibleJobs.filter(x=>x.status==="completed");
@@ -273,7 +273,12 @@ function render(){
     const newest=Math.max(...group.map(job=>Number(job.updatedAt||job.createdAt)||0));
     const seasons=new Map();
     for(const episodeJob of group){const seasonNumber=Math.max(0,Math.floor(Number(episodeJob.media?.season)||0));if(!seasons.has(seasonNumber))seasons.set(seasonNumber,[]);seasons.get(seasonNumber).push(episodeJob);}
-    const seasonMarkup=[...seasons.entries()].sort((a,b)=>a[0]-b[0]).map(([seasonNumber,episodes])=>'<details class="offline-season-group"><summary>Season '+seasonNumber+' <span>'+episodes.length+' episodes</span></summary><div>'+episodes.map(episodeMarkup).join("")+'</div></details>').join("");
+    const seasonMarkup=[...seasons.entries()].sort((a,b)=>a[0]-b[0]).map(([seasonNumber,episodes])=>{
+      const seasonKey=String(media.id||media.title||first.id)+":"+seasonNumber;
+      const expanded=expandedSeasonKeys.has(seasonKey);
+      const episodeRows=expanded?episodes.map(episodeMarkup).join(""):"";
+      return '<details class="offline-season-group" data-season-key="'+escapeHtml(seasonKey)+'" data-job-ids="'+escapeHtml(JSON.stringify(episodes.map(job=>job.id)))+'"'+(expanded?" open":"")+'><summary>Season '+seasonNumber+' <span>'+episodes.length+' episodes</span></summary><div class="offline-season-episodes">'+episodeRows+'</div></details>';
+    }).join("");
     const markup='<article class="offline-series-card"><header class="offline-series-card-heading">'+posterMarkup(media)+'<div><span class="offline-card-kicker">TV SERIES</span><h3>'+escapeHtml(title)+'</h3><p>'+group.length+' episodes · '+savedCount+' saved'+(activeCount?' · '+activeCount+' in progress':'')+'</p><button type="button" class="offline-details-button" data-action="details" data-id="'+escapeHtml(first.id)+'">Series details</button></div></header><div class="offline-series-episodes">'+seasonMarkup+'</div></article>';
     const size=group.reduce((sum,job)=>sum+(Array.isArray(job.files)?job.files.reduce((fileSum,file)=>fileSum+Math.max(0,Number(file.size)||0),0):Math.max(0,Number(job.total)||0)),0);
     entries.push({time:newest,title,size,active:activeCount>0,markup});
@@ -1558,6 +1563,21 @@ byId("offline-library-tools").addEventListener("click",event=>{
   libraryVisibleCount=24;
   byId("offline-library-tools").querySelectorAll("button[data-library-filter]").forEach(item=>item.setAttribute("aria-pressed",String(item===button)));
   render();
+});
+byId("offline-jobs").addEventListener("click",event=>{
+  const summary=event.target.closest(".offline-season-group > summary");
+  if(!summary)return;
+  const details=summary.parentElement;
+  const key=details.dataset.seasonKey;
+  if(details.open){expandedSeasonKeys.delete(key);return;}
+  expandedSeasonKeys.add(key);
+  if(details.dataset.rendered==="true")return;
+  let ids=[];
+  try{ids=JSON.parse(details.dataset.jobIds||"[]");}catch{}
+  const container=details.querySelector(".offline-season-episodes");
+  if(!container)return;
+  container.innerHTML=ids.map(id=>jobs.find(job=>String(job.id)===String(id))).filter(Boolean).map(episodeMarkup).join("");
+  details.dataset.rendered="true";
 });
 byId("offline-jobs").addEventListener("error",event=>{
   if(event.target instanceof HTMLImageElement&&event.target.closest(".offline-poster"))event.target.remove();
