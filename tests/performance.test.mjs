@@ -166,7 +166,7 @@ test("Privacy Notice discloses the unregistered DPC status and outstanding contr
   assert.match(privacy, /must not process personal data/);
   assert.match(privacy, /creator attribution does not, by itself, establish the legal identity of the data controller/);
   assert.match(privacy, /service or postal address .* have not yet been supplied for publication/);
-  assert.doesNotMatch(privacy, /DPC registration number:\\s*\\d+/i);
+  assert.doesNotMatch(privacy, /DPC registration number:\s*\\d+/i);
 });
 
 
@@ -307,10 +307,10 @@ test("root HTML pages do not include the same stylesheet URL more than once", as
   for (const page of pages) {
     const html = await read(page);
     const seen = new Set();
-    for (const tag of html.match(/<link\\b[^>]*>/gi) || []) {
-      const rel = tag.match(/\\brel=["']([^"']+)["']/i)?.[1] || "";
-      const href = tag.match(/\\bhref=["']([^"']+)["']/i)?.[1] || "";
-      if (!href || !rel.toLowerCase().split(/\\s+/).includes("stylesheet")) continue;
+    for (const tag of html.match(/<link\b[^>]*>/gi) || []) {
+      const rel = tag.match(/\brel=["']([^"']+)["']/i)?.[1] || "";
+      const href = tag.match(/\bhref=["']([^"']+)["']/i)?.[1] || "";
+      if (!href || !rel.toLowerCase().split(/\s+/).includes("stylesheet")) continue;
       const url = new URL(href, "https://vivid.test/" + page).href;
       assert.ok(!seen.has(url), page + " includes duplicate stylesheet " + url);
       seen.add(url);
