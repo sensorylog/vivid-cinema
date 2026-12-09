@@ -75,6 +75,9 @@ jobs:
       - name: Build and stage Windows x64 download engines
         shell: pwsh
         run: ./automation/build-windows-download-engines.ps1
+      - name: Verify native engines with a local seeded torrent
+        timeout-minutes: 3
+        run: node --test tests/desktop-download-native-engine.integration.test.cjs
       - name: Ensure matching release tag exists before publishing
         if: steps.release-decision.outputs.publish == 'true' && github.ref == 'refs/heads/main'
         shell: pwsh
