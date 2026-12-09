@@ -147,7 +147,7 @@ test("BingeAPI emits Watch Room events only from the active, exact iframe origin
   assert.match(source, /activeSource === "bingeapi" && isBingeApi/);
   assert.match(source, /new CustomEvent\("vivid:provider-playback"/);
   assert.match(source, /contentId: String\(currentParams\?\.id/);
-  assert.match(source, /BINGEAPI_ORIGINS\\.has\\(event\\.origin\\)/);
+  assert.match(source, /BINGEAPI_ORIGINS\.has\(event\.origin\)/);
 });
 
 test("Player 1 publishes provider identity for the shared Watch Room adapter layer", async () => {
