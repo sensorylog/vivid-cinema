@@ -1516,7 +1516,9 @@ byId("offline-jobs").addEventListener("click",async event=>{
       if(job){
         if(!await isTitleAllowed({...job.media,id:job.media?.id,media_type:job.media?.media_type}))throw new Error("This title is restricted by the active Kids profile.");
         const index=action==="native-play-file"?Number(button.dataset.index)||0:0;
-        const result=await engine.openNativePlayerDownload(job.id,index);
+        let result=null;
+        try{result=await engine.openNativePlayerDownload(job.id,index);}
+        catch(error){setMessage("Native Player could not start ("+(error?.message||"unknown error")+"). Opening the Vivid compatibility player instead.");await play(job,index);return;}
         if(!result?.available){setMessage("Native Player is unavailable in this build. Opening the Vivid compatibility player instead.");await play(job,index);}
         else setMessage("Vivid Native Player is playing "+(job.media?.episodeTitle||job.title)+". Use its on-screen controls for playback, seeking, audio and subtitles.");
       }
@@ -1565,6 +1567,7 @@ engine.onProgress(payload=>{
 });
 engine.onComplete(()=>{void refresh();setMessage("Download complete. Your movie is ready to watch offline.");});
 engine.onError(()=>{void refresh();setMessage("A download needs attention. Try Resume, or cancel it and choose another release.");});
+engine.onNativePlayerState(payload=>{if(payload?.type==="exit")setMessage("Vivid Native Player closed. Your playback progress has been saved.");});
 byId("offline-library-search").addEventListener("input",event=>{
   libraryQuery=event.target.value.trim().toLowerCase();
   libraryVisibleCount=24;
