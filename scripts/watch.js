@@ -1004,7 +1004,7 @@ function renderShell(params) {
       
       
       
-      '<p>Choose another source if playback does not start. Archive Cinema searches Internet Archive listings with declared public-domain or commercial Creative Commons rights; uploader declarations are not independently verified.</p></aside></div>' + playerInfoMarkup() + '</section></div>' +
+      '</aside></div>' + playerInfoMarkup() + '</section></div>' +
     '<section id="vivid-tflix-player" class="vivid-tflix-player" aria-label="Additional streaming player"></section>' +
     '<section id="watch-episode-navigation" class="vivid-episode-navigation" aria-label="TV episode navigation">' + episodeNavigationMarkup(params) + '</section>' +
     '<section class="vivid-watch-recommendations"><div class="vivid-section-heading"><div><span>MORE TO DISCOVER</span><h2>You might also like</h2></div></div><div id="watch-recommendations" class="vivid-watch-rec-rail">' + recommendationCards() + '</div></section>';
