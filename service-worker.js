@@ -141,7 +141,7 @@ async function staleWhileRevalidate(request,event,isNavigation=false){
  // Start the refresh before awaiting the cache, then keep the fetch event alive
  // so a cached response does not cause the browser to cancel the background update.
  const cachedPromise=safeCachedResponse(request);
- const refresh=fetchWithoutRedirect(request,{cache:"no-store"}).then(async response=>{
+ const refresh=fetchWithoutRedirect(request,{cache:"no-cache"}).then(async response=>{
   if(response.ok&&response.type==="basic"){
    const cache=await caches.open(CACHE_NAME);
    await cache.put(request,response.clone());
