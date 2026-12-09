@@ -186,8 +186,13 @@ class Aria2Adapter {
 
   async close() {
     for (const handle of [...this.handles]) this.stopPolling(handle);
-    if (!this.daemon) return;
-    try { await this.rpc("aria2.shutdown", []); } catch {}
+    const daemon = this.daemon;
+    if (!daemon) return;
+    try {
+      await this.rpc("aria2.shutdown", []);
+    } catch {
+      daemon.kill?.();
+    }
     this.daemon = null;
     this.ready = null;
   }
