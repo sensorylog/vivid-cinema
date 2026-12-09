@@ -140,3 +140,23 @@ export function buildMoviesApiUrl(params, { tmdbId = "", imdbId = "", startAt = 
   addResume(query, "t", startAt);
   return "https://moviesapi.to" + path + "?" + query;
 }
+
+/**
+ * BingeAPI is the primary movie/TV embed. It accepts either a TMDB numeric ID
+ * or an IMDb tt... ID and owns its internal server selection/failover.
+ */
+export function buildBingeApiUrl(params, { tmdbId = "", imdbId = "" } = {}) {
+  if (!isMediaType(params)) return "";
+  const id = standardId(params, tmdbId, imdbId);
+  if (!id) return "";
+  const query = new URLSearchParams({
+    theme: "dark",
+    color: "e50914",
+    autoplay: autoplayAllowed() ? "1" : "0",
+    right_click: "0"
+  });
+  const path = params.type === "tv"
+    ? "/embed/tv/" + encodeURIComponent(id) + "/" + positiveRouteNumber(params.season, 100) + "/" + positiveRouteNumber(params.episode, 10000)
+    : "/embed/movie/" + encodeURIComponent(id);
+  return "https://bingeapi.st" + path + "?" + query;
+}
