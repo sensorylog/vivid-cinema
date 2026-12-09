@@ -4,6 +4,12 @@
 **Audit branch:** `performance/full-site-audit-upgrade`  
 **Scope:** static page entry points, shared app shell, route modules, stylesheets, service worker, cache headers, Home catalogue loading, Watch/player startup, and existing performance tests.
 
+## Page inventory coverage
+
+The root of the repository contains **56 HTML documents**. All 56 were inventoried for direct stylesheet links, script entry points, shared app-shell use, and atmosphere-module use. This includes consumer routes, Anime/Anime Premium, account/auth/profile routes, downloads/offline pages, editorial/community/admin surfaces, legal/help pages, 404, and the Google site-verification document.
+
+The deeper code review prioritised shared runtime and high-cost paths used across many routes: `app-shell.js`, `atmosphere.js`, `pwa.js`, `service-worker.js`, Home's `script.js` and optional resources, `watch.js`, Watch Room playback, title download discovery, and global CSS. The route inventory is complete at the HTML-entrypoint level; the remaining work is CSS Coverage and route-specific runtime tracing for every feature family.
+
 ## Executive assessment
 
 Vivid already has meaningful performance work: lazy poster images, visibility-triggered Home shelves, deferred Home enhancements, TMDB request de-duplication/session caching, stale-data fallback, a constrained-device visual profile, and delegated Home card events.
