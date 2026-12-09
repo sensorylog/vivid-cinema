@@ -14,7 +14,6 @@ See [Cloudflare Pages hosting](docs/cloudflare-pages-hosting.md) for build setti
 
 The Electron Windows app ships as an NSIS installer and a portable executable. See [Windows desktop packaging and release requirements](docs/windows-desktop-release.md) for the supported runtime, signing setup, updater behavior, CI checks, and manual smoke-test checklist.
 
-
 ## Movie and episode downloads
 
 The title page now provides an in-place movie, TV episode and complete-season download flow. It searches multiple public torrent indexes through a same-origin Cloudflare Pages endpoint and presents matching release quality, source, size and reported swarm counts.
@@ -113,7 +112,6 @@ Firebase Auth, verification/reset, Firestore-synced library, install/offline she
 ## Phase E — Launch
 Performance, accessibility, security, legal, QA and production hardening.
 
-
 ## Phase D6 — VidAPI viewing integration
 
 - Added a dedicated Vivid Cinema watch experience at `watch.html`.
@@ -131,7 +129,6 @@ Performance, accessibility, security, legal, QA and production hardening.
 - No movie/episode files are downloaded or proxied through Vivid's own server.
 - Browser/device playback QA is still required on the deployed Firebase Hosting site.
 
-
 ## Phase E — Launch hardening
 
 Phase E prepares the rebuilt Vivid Cinema experience for production without changing the core product direction: discover a movie or TV series, open its title page, and watch through the configured VidAPI player.
@@ -147,6 +144,7 @@ Phase E prepares the rebuilt Vivid Cinema experience for production without chan
 - Upgraded the shell cache to v4
 - Offline navigation now falls back to the dedicated offline page before home
 - Preserved third-party boundaries: TMDB, YouTube, Firebase and VidAPI remain external services
+- No movie/episode files are downloaded or proxied through Vivid's own server.
 - No new paid infrastructure, custom domain or Cloudflare dependency
 
 ### Launch QA still required
@@ -163,7 +161,6 @@ No browser/device or production-hosting QA has been run by this phase. Before ca
 
 Phase E deliberately avoids claiming runtime success until those checks are performed on the deployed site.
 
-
 ## Phase E2 — production integrity hardening
 
 E2 adds small production-facing safeguards without expanding the product surface:
@@ -174,7 +171,6 @@ E2 adds small production-facing safeguards without expanding the product surface
 
 ### QA status
 This phase still does not claim browser/device execution. The remaining launch gate is real deployment testing of movie playback, TV episode playback, authentication, library sync, PWA lifecycle, mobile layout, and third-party player behavior.
-
 
 ## Phase E3 — security hardening
 
@@ -195,7 +191,6 @@ Firebase's client-side configuration values are not treated as secrets; authoriz
 ### QA gate
 The rules and headers still require deployment-level verification. Test authenticated owner access, cross-user access denial, malformed library writes, profile-field restrictions, authentication flows, and production response headers before calling the security work fully verified.
 
-
 ## Phase F — Streaming discovery & recommendation experience
 
 Phase F upgrades Vivid's core Discover → Title → Watch flow without adding paid infrastructure.
@@ -214,7 +209,6 @@ Phase F upgrades Vivid's core Discover → Title → Watch flow without adding p
 ### Phase F verification
 
 No browser/device runtime QA was performed in this environment. The branch was inspected for integration consistency; production verification still needs to cover mobile/desktop rendering, TMDB failures, collection pagination, title routing, VidAPI progress events, TV next-episode behavior, Firebase rules deployment, and PWA cache activation.
-
 
 ## African Stories — seven-phase transformation
 
