@@ -202,10 +202,28 @@ class DesktopDownloadEngine {
           void this.persist().catch(error => console.warn("Download state save failed:", error.message));
           this.send("vivid-download-error", { id: job.id, message: job.error });
         }
+      } else if (event.state === "verifying") {
+        job.status = "verifying";
+        job.phase = "Verifying saved download";
+        this.send("vivid-download-progress", this.snapshot(job));
+      } else if (["downloading", "active", "waiting"].includes(event.state)) {
+        // libtorrent reports "downloading" only after its hash recheck has
+        // finished; aria2 reports "active" after its integrity check gate.
+        job.needsRescan = false;
+        job.status = "downloading";
+        job.phase = job.nativeStats?.peers > 0 ? "Receiving data" : "Waiting for peers";
+        this.send("vivid-download-progress", this.snapshot(job));
       } else if (event.state === "paused") {
         job.status = "paused";
         job.phase = "Paused";
         this.send("vivid-download-progress", this.snapshot(job));
+      } else if (["removed", "complete"].includes(event.state) && event.state !== "complete") {
+        job.status = "failed";
+        job.phase = "Download task removed";
+        job.error = "The download engine removed this task unexpectedly.";
+        void this.persist().catch(error => console.warn("Download state save failed:", error.message));
+        this.send("vivid-download-error", { id: job.id, message: job.error });
+        this.releaseDownloadSlot(job.id);
       }
     }
   }
