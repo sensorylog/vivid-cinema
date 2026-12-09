@@ -46,11 +46,18 @@ Phase 2 remaining:
 - Chromium HTML5 playback and the existing FFmpeg/HLS compatibility path remain unchanged and available as fallback. Existing Player 1/Player 2 streaming servers are not replaced by this offline native backend.
 - The mpv process is separate from the Electron renderer, so a native playback crash does not take down the Vivid app. The app stops the child process on profile switch, window destruction and application shutdown.
 
-Phase 3 implementation is ready for Windows CI acceptance. Physical-device checks for GPU-specific hardware decode, older integrated graphics, installer footprint, and extended playback stability remain release-validation work; CI results must be reviewed before signing off the phase. The bundled runtime's complete third-party dependency/source notices must also be checked against the exact upstream archive before public redistribution.
+Phase 3 implementation passed the Windows native-player acceptance in workflow run 48342292030: the pinned runtime staged successfully, the generated video decoded, audio/video tracks were enumerated, and seek, volume, track selection, play and pause commands succeeded. The separate source bundle uploaded successfully. Physical-device checks for GPU-specific hardware decode, older integrated graphics, installer footprint, and extended playback stability remain Phase 4 release-validation work. The bundled runtime's complete transitive dependency/source notices must still be checked against the exact upstream archive before public redistribution.
 
-## Planned remaining phases
+## Phase 4: whole-app performance and release verification
 
-- Phase 4: complete the whole-app Windows performance work and release verification.
-- Phase 5: the additional targeted performance pass discussed in the project plan.
+- The Home ambient artwork carousel now stops its 4.2-second rotation when its artwork is outside the viewport, when the app tab is hidden, when reduced motion is requested, or when the low-end performance profile is active.
+- Newsroom refresh now has a single-flight guard and a 30-second cooldown, preventing overlapping requests when its five-minute refresh timer and visibility-change event occur close together. Manual retry bypasses the cooldown.
+- The Windows CI regression command now includes tests/performance.test.mjs, so these scheduling guarantees are checked with the desktop regression suite.
+- Phase 4 remains measurement-led: compare cold/warm startup, FCP/LCP, interaction responsiveness, long tasks, renderer/main-process CPU and memory, background CPU while idle, GPU/software decode behaviour, and packaged installer footprint on the same machine and cache/network state.
+- Run the existing playback matrix against physical Windows hardware, including older integrated graphics and software-decoding fallback. Keep account/profile restore, parental controls, both streaming players, Watch Room, PWA/offline, download recovery and native-player fallback in the release gate.
+- Do not merge or publish until the full Windows package, update metadata, source/license bundle, and physical-device release checks are reviewed.
 
-No user data is to be deleted or reset. Existing Player 1/Player 2 streaming, profile isolation, parental controls, Watch Room, installer/portable/update behavior, and existing downloads/playback positions must remain intact.
+## Phase 5: additional targeted performance pass
+
+- Apply a second focused optimization pass only where Phase 4 measurements identify a concrete bottleneck. Preserve the current lightweight architecture and all user-facing features.
+
