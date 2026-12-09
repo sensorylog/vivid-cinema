@@ -15,7 +15,7 @@ test("watch page mounts secondary player without replacing the primary source pi
   assert.match(watch, /mountSecondaryPlayer\(params, episodeTitle \|\| title\)/);
   assert.match(watch, /details: detailsSnapshot/);
   assert.match(watch, /vivid-tflix-player/);
-  for (const source of ["vidapi", "vidsrc", "vidlink", "vidplus", "vidking"]) assert.match(watch, new RegExp('data-player-source="' + source + '"'));
+  for (const source of ["bingeapi", "embedwave", "vidapi"]) assert.match(watch, new RegExp('data-player-source="' + source + '"'));
   assert.match(watch, /class="vivid-player-layout"/);
   assert.match(watch, /aria-label="Vivid Cinema playback servers"/);
 });
