@@ -79,9 +79,6 @@ jobs:
       - name: Test multi-engine download adapters and Vivid job lifecycle
         timeout-minutes: 5
         run: node --test tests/desktop-download-orchestrator.test.cjs tests/desktop-download-adapters.test.cjs tests/desktop-download-native-integration.test.cjs
-      - name: Build and stage Windows x64 download engines
-        shell: pwsh
-        run: ./automation/build-windows-download-engines.ps1
       - name: Build and stage native mpv Windows player
         shell: pwsh
         run: ./automation/build-windows-native-player.ps1
@@ -96,6 +93,9 @@ jobs:
           path: Vivid-Cinema-Native-Player-Sources.zip
           if-no-files-found: error
           retention-days: 30
+      - name: Build and stage Windows x64 download engines
+        shell: pwsh
+        run: ./automation/build-windows-download-engines.ps1
       - name: Verify native engines with a local seeded torrent
         timeout-minutes: 3
         run: node --test tests/desktop-download-native-engine.integration.test.cjs
