@@ -170,3 +170,26 @@ Every implementation batch must include focused tests and the repository regress
 4. **Page workloads:** lazy-load Watch Room and title-download features; split Home optional modules.
 5. **CSS/JS architecture:** page-specific critical CSS and a multi-page bundling/versioning strategy, with visual and URL regression coverage.
 6. **Measurement gate:** collect DevTools traces and repeatable network/scroll/playback measurements on low-end and modern devices before claiming the upgrade complete.
+
+
+## Changes already included in draft PR #617
+
+The first implementation batch now:
+- Reuses an existing `vivid-pwa.css` link instead of injecting a duplicate.
+- Removes the duplicate audit stylesheet references from Discover and Collection.
+- Uses request `cache: "no-cache"` for stale-while-revalidate refreshes, preserving the cached-first response while allowing HTTP validation instead of forcing `no-store`.
+- Reduces the fixed same-origin navigation wait from 150 ms to 60 ms and shortens the fade.
+- Corrects the BingeAPI and EmbedWave Permissions-Policy origins.
+- Defers Watch Room runtime loading on ordinary Watch visits until after title metadata and parental policy complete; a URL carrying a room session loads the room runtime immediately, before player-adapter readiness events. Anime routes skip this optional runtime.
+- Adds regression tests for duplicate stylesheets, cache revalidation mode, navigation delay, provider permission origins, and Watch Room lazy loading.
+
+These changes are still awaiting the repository's CI and browser-smoke results. They have not been merged or deployed.
+
+## Standards references
+
+- [Google Search Central — Understanding Core Web Vitals](https://developers.google.com/search/docs/appearance/core-web-vitals)
+- [web.dev — Rendering on the web](https://web.dev/articles/rendering-on-the-web)
+- [MDN — HTTP caching](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching)
+- [MDN — Cache-Control](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control)
+- [Netflix Open Connect Appliances](https://openconnect.netflix.com/en/appliances)
+- [Netflix Open Connect overview](https://openconnect.netflix.com/Open-Connect-Overview.pdf)
