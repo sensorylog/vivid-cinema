@@ -28,10 +28,9 @@ const FALLBACK_TRACKERS = Object.freeze([
 const safeText = (value, max = 180) => String(value || "").replace(/[\u0000-\u001f]/g, "").trim().slice(0, max);
 const roundProgress = torrent => Math.round((Number(torrent?.progress) || 0) * 1000) / 10;
 
-// Movie torrents often bundle samples, artwork, NFOs and unrelated extras.
-// Keep every video file selected (so season packs still work), but deselect
-// non-video payloads once metadata arrives. This avoids wasting bandwidth and
-// disk space without changing the torrent's identity or damaging resume data.
+// Movie torrents often bundle samples, trailers and unrelated extras. The
+// selector skips those and narrows identifiable season packs to the requested
+// episode, while retaining all candidate videos when filenames are ambiguous.
 function selectVideoPayload(torrent, media = {}) {
   const files = Array.isArray(torrent?.files) ? torrent.files : [];
   const videos = files.filter(file => VIDEO_EXTENSIONS.test(String(file?.name || "")));
