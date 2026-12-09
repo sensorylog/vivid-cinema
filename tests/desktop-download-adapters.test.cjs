@@ -50,6 +50,7 @@ test("aria2 adapter starts private RPC, maps file indexes, reports status and co
   assert.equal(started.gid, "gid-123");
   assert.match(calls[0].args.join(" "), /--rpc-listen-all=false/);
   assert.match(calls[0].args.join(" "), /--rpc-secret=/);
+  assert.match(calls[0].args.join(" "), /--bt-check-integrity=true/);
   const status = await adapter.getStatus(started);
   assert.equal(status.progress, 0.4);
   assert.equal(status.downloadSpeed, 250);
