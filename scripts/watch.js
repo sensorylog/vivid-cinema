@@ -46,6 +46,7 @@ let activeSource = route.params.get("anime") === "1" ? "vidapi" : "bingeapi";
 const sourceAttempted = new Set();
 let primaryHealthy = false;
 let bingeApiDuration = 0;
+let pendingBingeApiSeek = 0;
 let fallbackTimer = null;
 let fallbackPromptDismissTimer = null;
 let directLoadGeneration = 0;
@@ -433,6 +434,8 @@ function setPlayerSource(source, params, startAt = 0) {
 
   if (source === "bingeapi") {
     primaryHealthy = false;
+    bingeApiDuration = 0;
+    pendingBingeApiSeek = Number(startAt) > 5 ? Math.floor(Number(startAt)) : 0;
     const embedUrl = buildBingeApiUrl(params, { tmdbId, imdbId });
     if (!embedUrl) return;
     player.src = embedUrl;
@@ -1462,7 +1465,13 @@ function handlePlayerEvent(event) {
       const status = $("player-status"); if (status) status.hidden = true;
       if ($("player-try-next")) $("player-try-next").hidden = true;
     }
-    if (eventName === "duration") bingeApiDuration = Math.max(0, Number(info) || 0);
+    if (eventName === "duration") {
+      bingeApiDuration = Math.max(0, Number(info) || 0);
+      if (pendingBingeApiSeek > 5) {
+        player.contentWindow?.postMessage({ source: "bingeapi_player_command", command: "seek", value: pendingBingeApiSeek }, "https://bingeapi.st");
+        pendingBingeApiSeek = 0;
+      }
+    }
     const progress = eventName === "time" ? Math.max(0, Number(info) || 0) : 0;
     const duration = bingeApiDuration;
     if (progress > 0) {
