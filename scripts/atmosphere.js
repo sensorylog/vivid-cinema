@@ -127,31 +127,10 @@ if(!legacyPerformance){
   mutationObserver.observe(document.body,{childList:true,subtree:true});
 }
 
-function setupPageTransitions(){
-  if(legacyPerformance || reduceMotion)return;
-  const layer=document.createElement("div");
-  layer.className="vivid-page-transition";
-  layer.setAttribute("aria-hidden","true");
-  document.body.appendChild(layer);
-  requestAnimationFrame(()=>document.body.classList.add("vivid-page-ready"));
-  document.addEventListener("click",event=>{
-    const link=event.target.closest("a[href]");
-    if(!link||event.defaultPrevented||link.target==="_blank"||link.hasAttribute("download"))return;
-    if(link.hasAttribute("data-no-page-transition")||link.hasAttribute("data-vivid-back"))return;
-    if(link.matches("[download], [href^='#'], [href^='mailto:'], [href^='tel:']"))return;
-    if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
-    const url=new URL(link.href,location.href);
-    if(url.origin!==location.origin)return;
-    if(url.pathname===location.pathname&&url.search===location.search)return;
-    if(url.hash&&url.pathname===location.pathname&&url.search===location.search)return;
-    if(url.protocol!=="http:"&&url.protocol!=="https:")return;
-    event.preventDefault();
-    layer.classList.add("is-active");
-    window.setTimeout(()=>{location.href=url.href},60);
-  });
-  window.addEventListener("pageshow",()=>layer.classList.remove("is-active"));
-}
-setupPageTransitions();
+// Cross-document navigation transitions are handled by the CSS View Transitions
+// API where supported. Leave navigation native elsewhere; never intercept taps
+// or add a timer before assigning the next page.
+
 
 
 /* Phase 5 — hero motion. No player API changes; only visual choreography around the existing iframe. */
