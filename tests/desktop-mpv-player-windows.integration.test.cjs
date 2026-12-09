@@ -28,19 +28,36 @@ test("staged Windows mpv decodes a generated video and responds to native playba
   assert.ok(fs.statSync(mediaPath).size > 0);
 
   const player = createMpvPlayerPrototype({ socketTimeoutMs: 5000, connectTimeoutMs: 10000 });
+  let fileLoadedResolve;
+  let fileLoadedReject;
+  const fileLoaded = new Promise((resolve, reject) => {
+    fileLoadedResolve = resolve;
+    fileLoadedReject = reject;
+  });
+  const fileLoadedTimer = setTimeout(() => fileLoadedReject(new Error("mpv did not emit file-loaded for the generated video.")), 15000);
+  // Subscribe before launching mpv: short fixtures can finish opening before
+  // start() returns, and duration is legitimately unavailable until file-loaded.
+  player.on("file-loaded", fileLoadedResolve);
   try {
     const started = await player.start(mediaPath, { executablePath, hardwareDecode: "no", headless: true });
     assert.equal(started.connected, true);
+    await fileLoaded;
     let duration = { data: 0 };
     let tracks = [];
     const deadline = Date.now() + 10000;
     while (Date.now() < deadline) {
-      duration = await player.getProperty("duration");
-      tracks = await player.getTracks();
+      try { duration = await player.getProperty("duration"); }
+      catch (error) {
+        if (!/property unavailable/i.test(String(error?.message || error))) throw error;
+      }
+      try { tracks = await player.getTracks(); }
+      catch (error) {
+        if (!/property unavailable/i.test(String(error?.message || error))) throw error;
+      }
       if (Number(duration.data) > 0 && tracks.some(track => track.type === "video")) break;
       await new Promise(resolve => setTimeout(resolve, 150));
     }
-    assert.ok(Number(duration.data) > 0, "mpv must decode media metadata");
+    assert.ok(Number(duration.data) > 0, "mpv must expose decoded media duration after file-loaded");
     assert.ok(tracks.some(track => track.type === "video"), "video track should be enumerated");
     const audio = tracks.find(track => track.type === "audio");
     assert.ok(audio, "audio track should be enumerated");
@@ -53,6 +70,7 @@ test("staged Windows mpv decodes a generated video and responds to native playba
     const paused = await player.getProperty("pause");
     assert.equal(paused.data, true);
   } finally {
+    clearTimeout(fileLoadedTimer);
     await player.stop();
     fs.rmSync(directory, { recursive: true, force: true });
   }

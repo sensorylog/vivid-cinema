@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   group: vivid-windows-${{ github.ref }}
-  cancel-in-progress: true
+  # Keep a queued validation run alive; rapid commits must not cancel the run being inspected.\n  cancel-in-progress: false
 
 jobs:
   # Windows upgrade branch pushes run validation and produce CI artifacts only.
@@ -37,6 +37,9 @@ jobs:
         run: node --test tests/desktop-build.test.mjs
       - name: Check JavaScript syntax
         run: npm run check:syntax
+      - name: Run complete application test suite
+        timeout-minutes: 15
+        run: npm test
       - name: Run Windows download-engine regression tests
         run: node --test tests/download-release-matcher.test.mjs tests/desktop-download-identity.test.cjs tests/desktop-download-orchestrator.test.cjs tests/desktop-download-adapters.test.cjs tests/desktop-download-native-integration.test.cjs tests/desktop-libtorrent-worker-contract.test.cjs tests/downloads-library-page.test.mjs tests/desktop-mpv-player-prototype.test.mjs tests/performance.test.mjs
       - name: Decide whether this push publishes a release
