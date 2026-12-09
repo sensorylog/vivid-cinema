@@ -111,6 +111,7 @@ test("libtorrent adapter uses the isolated worker protocol for task lifecycle", 
   assert.equal(status.progress, 0.75);
   await adapter.cancel(handle);
   await adapter.close();
+  assert.equal(events.includes("engine-error"), false, "intentional worker shutdown must not be reported as a crash");
 });
 
 function fakeTorrent(names) {
