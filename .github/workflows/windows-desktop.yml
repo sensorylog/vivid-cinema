@@ -38,7 +38,7 @@ jobs:
       - name: Check JavaScript syntax
         run: npm run check:syntax
       - name: Run Windows download-engine regression tests
-        run: node --test tests/download-release-matcher.test.mjs tests/desktop-download-identity.test.cjs tests/desktop-download-orchestrator.test.cjs tests/desktop-download-adapters.test.cjs tests/desktop-download-native-integration.test.cjs
+        run: node --test tests/download-release-matcher.test.mjs tests/desktop-download-identity.test.cjs tests/desktop-download-orchestrator.test.cjs tests/desktop-download-adapters.test.cjs tests/desktop-download-native-integration.test.cjs tests/downloads-library-page.test.mjs tests/desktop-mpv-player-prototype.test.mjs
       - name: Decide whether this push publishes a release
         id: release-decision
         shell: pwsh
