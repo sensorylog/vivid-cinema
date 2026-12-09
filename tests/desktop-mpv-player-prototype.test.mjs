@@ -53,7 +53,7 @@ test("mpv prototype sends bounded controls over its private named-pipe protocol"
       const request = JSON.parse(line);
       commands.push(request.command);
       callback?.();
-      queueMicrotask(() => socket.emit("data", JSON.stringify({ request_id: request.request_id, error: "success", data: true }) + "\\n"));
+      queueMicrotask(() => socket.emit("data", JSON.stringify({ request_id: request.request_id, error: "success", data: true }) + "\n"));
     };
     socket.destroy = () => { socket.destroyed = true; socket.emit("close"); };
     queueMicrotask(() => socket.emit("connect"));
