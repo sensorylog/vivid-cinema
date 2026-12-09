@@ -732,6 +732,10 @@ export class TorrentSession extends DurableObject<Env> {
     // A peer that was killed mid-piece leaves durable 'inflight' rows behind.
     this.sql.exec("UPDATE piece SET state='missing', peer=NULL WHERE state='inflight'");
 
+    const peerErrors = results
+      .filter((result) => result.error)
+      .slice(0, 3)
+      .map((result) => `${result.peer}: ${result.error}`);
     await this.finishWave(task, {
       bits: verifiedBits,
       verifiedBytes,
@@ -739,7 +743,13 @@ export class TorrentSession extends DurableObject<Env> {
       verifiedThisWave,
       bytesThisWave,
       peerCount: selected.length,
-      note: verifiedThisWave > 0 ? null : "peers connected but made no progress",
+      note: verifiedThisWave > 0
+        ? null
+        : peerErrors.length
+          ? `No verified pieces received; peer failures: ${peerErrors.join("; ")}`
+          : selected.length
+            ? "Peers responded but delivered no verified pieces"
+            : "No usable peers announced by the configured HTTP(S) trackers",
     });
   }
 
@@ -1142,10 +1152,19 @@ export class TorrentSession extends DurableObject<Env> {
         "SELECT COUNT(*) AS n FROM peer WHERE banned_until IS NULL OR banned_until < ?",
         Date.now(),
       )?.n ?? 0;
-    const trackers = queryAll<{ url: string } & Record<string, SqlRowValue>>(
+    const trackerRows = queryAll<{ url: string; last_error: string | null } & Record<string, SqlRowValue>>(
       this.sql,
-      "SELECT url FROM tracker ORDER BY tier ASC, url ASC",
-    ).map((row) => row.url);
+      "SELECT url, last_error FROM tracker ORDER BY tier ASC, url ASC",
+    );
+    const trackers = trackerRows.map((row) => row.url);
+    const trackerErrors = trackerRows
+      .filter((row) => row.last_error)
+      .slice(0, 3)
+      .map((row) => `${row.url}: ${row.last_error}`);
+    const peerErrors = queryAll<{ addr: string; last_error: string | null } & Record<string, SqlRowValue>>(
+      this.sql,
+      "SELECT addr, last_error FROM peer WHERE last_error IS NOT NULL ORDER BY last_seen DESC LIMIT 3",
+    ).map((row) => `${row.addr}: ${row.last_error}`);
     const storedPieceBytes = Number(queryOne<{ bytes: number } & Record<string, SqlRowValue>>(
       this.sql,
       "SELECT COALESCE(SUM(length), 0) AS bytes FROM piece WHERE payload IS NOT NULL",
@@ -1218,7 +1237,11 @@ export class TorrentSession extends DurableObject<Env> {
       leftBytes,
       outputBytes: task.output_bytes,
       progress: task.wanted_bytes > 0 ? verifiedBytes / task.wanted_bytes : 0,
+      // peerCount is the number of tracker-discovered candidates, not live sockets.
       peerCount,
+      discoveredPeerCount: peerCount,
+      peerErrors,
+      trackerErrors,
       waveCount: task.wave_count,
       announcements: task.announcements,
       consecutiveFailures: task.consecutive_failures,
