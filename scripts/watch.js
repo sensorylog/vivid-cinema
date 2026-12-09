@@ -1824,7 +1824,7 @@ async function load() {
     // The Watch Room runtime is optional on ordinary visits. Start it only
     // after the primary title/policy path has completed; room links initialize
     // it immediately above so their initial sync events are not missed.
-    if (!hasWatchRoomSession) scheduleWatchRoomRuntime();
+    if (!hasWatchRoomSession && parentalPolicyAllowed) scheduleWatchRoomRuntime();
   }
 }
 
