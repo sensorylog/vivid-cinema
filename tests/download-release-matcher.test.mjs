@@ -30,3 +30,9 @@ test("invalid or incomplete identities fail closed", () => {
   assert.equal(matchesSelectedRelease({ title: "The Odyssey", media_type: "movie" }, { title: "The Odyssey 2026" }), false);
   assert.equal(matchesSelectedRelease({ title: "Show", media_type: "tv", season: 1 }, { title: "Show S01E01" }), false);
 });
+
+test("anime release group prefixes are normalized before episode identity matching", () => {
+  const frieren = { id: 999, media_type: "tv", title: "Frieren Beyond Journey's End", season: 1, episode: 5 };
+  assert.equal(matchesSelectedRelease(frieren, { title: "[SubsPlease] Frieren Beyond Journey's End - S01E05 1080p" }), true);
+  assert.equal(matchesSelectedRelease(frieren, { title: "[SubsPlease] Frieren Beyond Journey's End - S01E06 1080p" }), false);
+});
