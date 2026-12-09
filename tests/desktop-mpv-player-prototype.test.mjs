@@ -21,7 +21,7 @@ test("mpv prototype accepts the existing supported local video formats only", ()
 
 test("mpv prototype rejects unsafe or incomplete launch options", async () => {
   const player = createMpvPlayerPrototype({ platform: "win32" });
-  await assert.rejects(player.start("relative.mkv"), /absolute path/);
+  await assert.rejects(player.start("relative.mkv"), /absolute mpv.exe/);
   await assert.rejects(player.start("C:\\Media\\film.mkv", { executablePath: "relative\\mpv.exe" }), /absolute mpv.exe/);
 });
 
