@@ -802,7 +802,7 @@ async function publishWatchRoomPlayback(request) {
   const uid = requireUser(request);
   const roomId = validId(request.data?.roomId, "room ID");
   const provider = request.data?.provider;
-  if (!["vidsrc", "cinesrc"].includes(provider)) throw new HttpsError("failed-precondition", "This provider is not enabled for synchronized playback.");
+  if (!["bingeapi", "cinesrc"].includes(provider)) throw new HttpsError("failed-precondition", "This provider is not enabled for synchronized playback.");
   const sessionId = String(request.data?.sessionId || "");
   if (!/^[a-f0-9]{32}$/.test(sessionId)) throw new HttpsError("invalid-argument", "A valid screening session is required.");
   const status = request.data?.status;
