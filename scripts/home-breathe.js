@@ -9,6 +9,8 @@ let items = [];
 let index = 0;
 let timer = null;
 const legacyPerformance = document.documentElement.classList.contains("vivid-performance-legacy");
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let artVisible = Boolean(art) && !("IntersectionObserver" in window);
 let liveAnimations = [];
 
 
@@ -41,10 +43,42 @@ function showTrendingItem(item) {
   meta.textContent = item.meta;
 }
 
+function stopAmbientRotation() {
+  if (!timer) return;
+  window.clearInterval(timer);
+  timer = null;
+}
+
+function syncAmbientRotation() {
+  if (legacyPerformance || reduceMotion || !art || !artVisible || document.hidden) {
+    stopAmbientRotation();
+    return;
+  }
+  if (timer) return;
+  timer = window.setInterval(() => {
+    if (document.hidden || !artVisible) return;
+    const latest = collectTrending();
+    if (latest.length) items = latest;
+    if (!items.length) return;
+    showTrendingItem(items[index % items.length]);
+    index = (index + 1) % items.length;
+  }, 4200);
+}
+
+if (art && "IntersectionObserver" in window) {
+  artVisible = false;
+  const artObserver = new IntersectionObserver(entries => {
+    artVisible = entries.some(entry => entry.isIntersecting);
+    syncAmbientRotation();
+  }, { threshold: 0.05 });
+  artObserver.observe(art);
+}
+document.addEventListener("visibilitychange", syncAmbientRotation);
+
 function refreshTrending(sourceItems) {
   const next=Array.isArray(sourceItems)?sourceItems.filter(item=>item?.backdrop_path||item?.poster_path).map(item=>({src:getImageUrl(item.backdrop_path||item.poster_path,"w780"),title:item.title||item.name||"Trending now",meta:(item.year||"Now")+" · "+(item.media_type==="tv"?"Series":"Movie")})):collectTrending();
   if(!next.length)return;items=next;index%=items.length;showTrendingItem(items[index]);index=(index+1)%items.length;
-  if(!legacyPerformance&&!timer&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches){timer=window.setInterval(()=>{if(document.hidden)return;const latest=collectTrending();if(latest.length)items=latest;if(!items.length)return;showTrendingItem(items[index%items.length]);index=(index+1)%items.length;},4200);}
+  syncAmbientRotation();
 }
 
 
