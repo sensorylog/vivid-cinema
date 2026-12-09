@@ -214,7 +214,7 @@ class DesktopDownloadEngine {
       job.progress = selected.length ? 100 : Number(job.progress) || 0;
       job.engineHandle = null;
       job.needsRescan = false;
-      if (job.engineId) this.ensureNativeOrchestrator().forget(job.id);
+      if (job.engineId) await this.ensureNativeOrchestrator().finish(job.id).catch(() => this.ensureNativeOrchestrator().forget(job.id));
       await this.persist();
       this.send(selected.length ? "vivid-download-complete" : "vivid-download-error",
         selected.length ? { ...this.snapshot(job), filePath: job.filePath } : { id: job.id, message: job.error });
