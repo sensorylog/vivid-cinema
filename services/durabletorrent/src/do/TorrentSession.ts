@@ -939,9 +939,9 @@ export class TorrentSession extends DurableObject<Env> {
 
   private recordPeerResult(stats: PeerDownloadStats): void {
     const now = Date.now();
-    const success = stats.downloaded > 0;
-    const failure = !success && Boolean(stats.error);
-    const mode = success ? 1 : failure ? 2 : 0;
+    const handshakeSucceeded = stats.connected;
+    const failure = !handshakeSucceeded && Boolean(stats.error);
+    const mode = handshakeSucceeded ? 1 : failure ? 2 : 0;
 
     this.sql.exec(
       `UPDATE peer SET
@@ -955,7 +955,7 @@ export class TorrentSession extends DurableObject<Env> {
        WHERE addr=?`,
       stats.downloaded,
       now,
-      success ? 1 : 0,
+      handshakeSucceeded ? 1 : 0,
       mode,
       mode,
       stats.error ?? null,
@@ -1165,6 +1165,10 @@ export class TorrentSession extends DurableObject<Env> {
       this.sql,
       "SELECT addr, last_error FROM peer WHERE last_error IS NOT NULL ORDER BY last_seen DESC LIMIT 3",
     ).map((row) => `${row.addr}: ${row.last_error}`);
+    const peerTotals = queryOne<{ handshakes: number; bytes: number; failures: number } & Record<string, SqlRowValue>>(
+      this.sql,
+      "SELECT COALESCE(SUM(success_count), 0) AS handshakes, COALESCE(SUM(downloaded), 0) AS bytes, COALESCE(SUM(fail_count), 0) AS failures FROM peer",
+    );
     const storedPieceBytes = Number(queryOne<{ bytes: number } & Record<string, SqlRowValue>>(
       this.sql,
       "SELECT COALESCE(SUM(length), 0) AS bytes FROM piece WHERE payload IS NOT NULL",
@@ -1240,7 +1244,14 @@ export class TorrentSession extends DurableObject<Env> {
       // peerCount is the number of tracker-discovered candidates, not live sockets.
       peerCount,
       discoveredPeerCount: peerCount,
+      // Keep discovery, successful handshakes and actual payload separate.
+      peerConnectionAttempts: task.peer_connections,
+      successfulPeerHandshakes: Number(peerTotals?.handshakes ?? 0),
+      peerBytesReceived: Number(peerTotals?.bytes ?? 0),
+      peerConnectionFailures: Number(peerTotals?.failures ?? 0),
       peerErrors,
+      trackerCount: trackerRows.length,
+      trackerSuccesses: trackerRows.filter((row) => !row.last_error).length,
       trackerErrors,
       waveCount: task.wave_count,
       announcements: task.announcements,
