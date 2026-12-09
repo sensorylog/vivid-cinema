@@ -60,9 +60,13 @@ export async function fetchMetadata(options: MetadataFetchOptions): Promise<Meta
 
   const peers = new Map<string, TrackerPeer>();
   const trackerErrors: string[] = [];
-  for (const tracker of options.trackers.slice(0, 6)) {
-    if (Date.now() > deadline - 15_000) break;
-    try {
+  // Announce to a bounded set concurrently. Sequential announces wasted most of
+  // the 45-second metadata budget on dead/Cloudflare-blocked trackers before a
+  // single peer connection was attempted.
+  const trackerResults = await Promise.allSettled(
+    options.trackers.slice(0, 6).map(async (tracker) => {
+      const remaining = deadline - Date.now();
+      if (remaining <= 1000) throw new Error("metadata discovery deadline reached");
       const response = await announceTracker({
         trackerUrl: tracker,
         infoHash: options.infoHash,
@@ -72,16 +76,20 @@ export async function fetchMetadata(options: MetadataFetchOptions): Promise<Meta
         downloaded: 0,
         left: 1,
         event: "started",
-        numwant: 50,
-        timeoutMs: 7000,
+        numwant: 100,
+        timeoutMs: Math.min(7000, remaining),
       });
-      for (const peer of response.peers) {
-        peers.set(`${peer.host}:${peer.port}`, peer);
-      }
       log(`metadata tracker ${tracker} returned ${response.peers.length} peers`);
-      if (peers.size >= 30) break;
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
+      return { tracker, peers: response.peers };
+    }),
+  );
+  for (let index = 0; index < trackerResults.length; index++) {
+    const result = trackerResults[index];
+    if (result.status === "fulfilled") {
+      for (const peer of result.value.peers) peers.set(`${peer.host}:${peer.port}`, peer);
+    } else {
+      const tracker = options.trackers[index];
+      const message = result.reason instanceof Error ? result.reason.message : String(result.reason);
       trackerErrors.push(`${tracker}: ${message}`);
       log(`metadata tracker failed: ${tracker}: ${message}`);
     }
@@ -92,7 +100,7 @@ export async function fetchMetadata(options: MetadataFetchOptions): Promise<Meta
     throw new Error(`no peers discovered for magnet metadata${detail ? ` (${detail})` : ""}`);
   }
 
-  const candidates = shuffle([...peers.values()]).slice(0, 12);
+  const candidates = shuffle([...peers.values()]).slice(0, 24);
   const errors: string[] = [];
   let winner: MetadataFetchResult | null = null;
   let resolveWinner: ((result: MetadataFetchResult) => void) | null = null;
@@ -125,7 +133,7 @@ export async function fetchMetadata(options: MetadataFetchOptions): Promise<Meta
     }
   };
 
-  const all = Promise.allSettled([worker(), worker(), worker()]);
+  const all = Promise.allSettled([worker(), worker(), worker(), worker()]);
   const first = await Promise.race([winnerPromise, all.then(() => null)]);
   if (first) return first;
 
@@ -141,7 +149,10 @@ async function fetchMetadataFromPeer(options: PeerAttemptOptions): Promise<Metad
     infoHash: options.infoHash,
     peerId: options.peerId,
     extended: true,
-    handshakeTimeoutMs: 10_000,
+    // Keep connect + handshake inside this peer's 15-second budget. Previously
+    // the independent 15s connect and 10s handshake timers could overrun it.
+    connectTimeoutMs: Math.min(8_000, Math.max(1_000, peerDeadline - Date.now() - 2_000)),
+    handshakeTimeoutMs: Math.max(1_000, Math.min(7_000, peerDeadline - Date.now())),
   });
   const wire = connection.wire;
 
@@ -185,27 +196,33 @@ async function fetchMetadataFromPeer(options: PeerAttemptOptions): Promise<Metad
     if (pieceCount > MAX_METADATA_PIECES) throw new Error("metadata piece count is too large");
 
     const pieces = new Map<number, Uint8Array>();
+    const pending = new Set<number>();
+    const retries = new Map<number, number>();
+    const retryQueue: number[] = [];
     let nextPiece = 0;
-    let outstanding = 0;
 
-    while (pieces.size < pieceCount) {
-      if (Date.now() > peerDeadline) throw new Error("metadata exchange timed out");
-
-      while (nextPiece < pieceCount && outstanding < METADATA_PIPELINE) {
+    const fillPipeline = async (): Promise<void> => {
+      while (pending.size < METADATA_PIPELINE) {
+        const pieceIndex = retryQueue.length > 0
+          ? retryQueue.shift()!
+          : nextPiece < pieceCount ? nextPiece++ : -1;
+        if (pieceIndex < 0) break;
+        if (pieces.has(pieceIndex) || pending.has(pieceIndex)) continue;
         const request = encodeBencode(
           new Map<string, BencodeValue>([
             ["msg_type", 0],
-            ["piece", nextPiece],
+            ["piece", pieceIndex],
           ]),
         );
-        await wire.send(buildExtendedMessage(peerMetadataId, request));
-        nextPiece++;
-        outstanding++;
+        pending.add(pieceIndex);
+        await wire.send(buildExtendedMessage(peerMetadataId!, request));
       }
+    };
 
-      if (nextPiece >= pieceCount && outstanding === 0) {
-        throw new Error("peer rejected metadata requests");
-      }
+    while (pieces.size < pieceCount) {
+      if (Date.now() > peerDeadline) throw new Error("metadata exchange timed out");
+      await fillPipeline();
+      if (pending.size === 0) throw new Error("peer rejected all outstanding metadata pieces");
 
       const message = await wire.nextMessage(Math.min(peerDeadline, Date.now() + 10_000));
       if (message.id !== MessageId.Extended || message.payload.length < 2) continue;
@@ -216,26 +233,35 @@ async function fetchMetadataFromPeer(options: PeerAttemptOptions): Promise<Metad
       if (!dict) continue;
       const messageType = asNumber(dict.get("msg_type"));
       const pieceIndex = asNumber(dict.get("piece"));
+      if (pieceIndex === undefined || pieceIndex < 0 || pieceIndex >= pieceCount) continue;
 
       if (messageType === 2) {
-        // Reject: give the piece back to the pool by failing over to another peer.
-        outstanding = Math.max(0, outstanding - 1);
+        if (pending.delete(pieceIndex)) {
+          const attempt = (retries.get(pieceIndex) ?? 0) + 1;
+          retries.set(pieceIndex, attempt);
+          if (attempt <= 1) retryQueue.push(pieceIndex);
+          else throw new Error(`peer rejected metadata piece ${pieceIndex}`);
+        }
         continue;
       }
-      if (messageType !== 1 || pieceIndex === undefined) continue;
-      if (pieceIndex < 0 || pieceIndex >= pieceCount) continue;
+      if (messageType !== 1 || !pending.has(pieceIndex)) continue;
 
       const data = message.payload.subarray(1 + decoded.consumed);
       const expectedLength = Math.min(
         METADATA_PIECE_SIZE,
         metadataSize - pieceIndex * METADATA_PIECE_SIZE,
       );
-      if (data.length !== expectedLength) continue;
-
-      if (!pieces.has(pieceIndex)) {
-        pieces.set(pieceIndex, data.slice());
-        outstanding = Math.max(0, outstanding - 1);
+      if (data.length !== expectedLength) {
+        pending.delete(pieceIndex);
+        const attempt = (retries.get(pieceIndex) ?? 0) + 1;
+        retries.set(pieceIndex, attempt);
+        if (attempt <= 1) retryQueue.push(pieceIndex);
+        else throw new Error(`peer returned an invalid metadata piece length for piece ${pieceIndex}`);
+        continue;
       }
+
+      pieces.set(pieceIndex, data.slice());
+      pending.delete(pieceIndex);
     }
 
     const chunks: Uint8Array[] = [];

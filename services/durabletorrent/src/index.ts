@@ -259,8 +259,8 @@ async function createMagnet(request: Request, env: Env): Promise<Response> {
 
   const torrentKey = `sqlite:${meta.infoHashHex}`;
   const stub = env.TORRENT_SESSION.getByName(meta.infoHashHex);
-  const stored = await stub.fetch("https://do.internal/metadata", { method: "POST", body: prepared.torrent });
-  if (!stored.ok && stored.status !== 409) return stored;
+  // prepareMagnet has already persisted the verified .torrent metadata. Do not
+  // repeat the metadata write or make another tracker/peer lookup here.
   const initialized = await stub.fetch("https://do.internal/init", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -318,6 +318,33 @@ async function prepareMagnet(body: MagnetRequest, env: Env) {
     ...magnet.trackers,
     ...normalizeTrackerUrls(body.trackers),
   ]);
+  const stub = env.TORRENT_SESSION.getByName(magnet.infoHashHex);
+
+  // Inspect and start are separate browser requests. Reuse the verified
+  // metadata stored by the inspect request instead of asking a volatile swarm
+  // for the exact same metadata a second time.
+  const cachedResponse = await stub.fetch("https://do.internal/metadata");
+  if (cachedResponse.ok) {
+    const torrent = new Uint8Array(await cachedResponse.arrayBuffer());
+    const meta = await parseTorrent(torrent);
+    if (meta.infoHashHex !== magnet.infoHashHex) {
+      throw new Error("cached torrent metadata does not match the requested info hash");
+    }
+    return {
+      magnet,
+      trackers: normalizeTrackerUrls([...meta.trackers, ...trackers]),
+      meta,
+      torrent,
+      fetched: false,
+      metadataPeer: null,
+      metadataPeers: 0,
+    };
+  }
+  if (cachedResponse.status !== 404) {
+    const detail = await cachedResponse.text().catch(() => "");
+    throw new Error(detail || "Could not read cached torrent metadata.");
+  }
+
   if (trackers.length === 0) {
     throw new Error(
       "magnet has no HTTP(S) tracker; DHT is not available on Workers, so add a tracker URL explicitly",
@@ -335,6 +362,15 @@ async function prepareMagnet(body: MagnetRequest, env: Env) {
   const meta = await parseTorrent(torrent);
   if (meta.infoHashHex !== magnet.infoHashHex) {
     throw new Error("magnet metadata does not match the requested info hash");
+  }
+
+  const stored = await stub.fetch("https://do.internal/metadata", {
+    method: "POST",
+    body: torrent,
+  });
+  if (!stored.ok && stored.status !== 409) {
+    const detail = await stored.text().catch(() => "");
+    throw new Error(detail || "Could not persist the verified torrent metadata.");
   }
 
   return {

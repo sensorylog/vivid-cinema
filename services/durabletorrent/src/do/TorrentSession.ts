@@ -49,6 +49,7 @@ import {
 
 const MIN_WAVE_BYTES = 8 * 1024 * 1024;
 const MAX_WAVE_BYTES = 256 * 1024 * 1024;
+const METADATA_CACHE_TTL_MS = 15 * 60_000;
 
 interface InitRequest {
   id: string;
@@ -114,6 +115,8 @@ export class TorrentSession extends DurableObject<Env> {
           return await this.selfTest();
         case "POST /metadata":
           return await this.handleMetadata(request);
+        case "GET /metadata":
+          return this.handleGetMetadata();
         case "GET /piece":
           return this.handlePiece(url);
         case "POST /init":
@@ -155,7 +158,10 @@ export class TorrentSession extends DurableObject<Env> {
     let ran = false;
     try {
       const task = getTask(this.sql);
-      if (!task) return;
+      if (!task) {
+        await this.cleanupOrRescheduleMetadataCache();
+        return;
+      }
       if (task.status === "completed") {
         ran = true;
         if (task.staging_cleaned === 0) await this.cleanupStaging(task);
@@ -238,11 +244,32 @@ export class TorrentSession extends DurableObject<Env> {
       if (current.infoHashHex !== parsed.infoHashHex) return json({ error: "metadata slot already contains another torrent" }, 409);
     }
     this.sql.exec(
-      "INSERT INTO meta (key, value, blob_value) VALUES (?, '', ?) ON CONFLICT(key) DO UPDATE SET blob_value=excluded.blob_value",
+      "INSERT INTO meta (key, value, blob_value) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, blob_value=excluded.blob_value",
       "torrent",
+      String(Date.now() + METADATA_CACHE_TTL_MS),
       exactArrayBuffer(bytes),
     );
+    await this.schedule(Date.now() + METADATA_CACHE_TTL_MS);
     return json({ stored: true, infoHash: parsed.infoHashHex, bytes: bytes.length });
+  }
+
+  private handleGetMetadata(): Response {
+    const row = queryOne<{ value: string; blob_value: ArrayBuffer | null } & Record<string, SqlRowValue>>(
+      this.sql, "SELECT value, blob_value FROM meta WHERE key = ?", "torrent",
+    );
+    if (!row?.blob_value) return json({ error: "torrent metadata is not cached" }, 404);
+    // An inspect-only metadata cache must not reserve SQLite storage forever.
+    // Once a task exists, the normal task retention policy owns its metadata.
+    if (!getTask(this.sql) && Number(row.value) <= Date.now()) {
+      this.sql.exec("DELETE FROM meta WHERE key = ?", "torrent");
+      return json({ error: "torrent metadata cache expired" }, 404);
+    }
+    return new Response(row.blob_value, {
+      headers: {
+        "content-type": "application/x-bittorrent",
+        "cache-control": "no-store",
+      },
+    });
   }
 
   private handlePiece(url: URL): Response {
@@ -1098,6 +1125,16 @@ export class TorrentSession extends DurableObject<Env> {
   private async ensureAlarm(): Promise<void> {
     const task = getTask(this.sql);
     if (!task) {
+      const cached = queryOne<{ value: string } & Record<string, SqlRowValue>>(
+        this.sql, "SELECT value FROM meta WHERE key = ?", "torrent",
+      );
+      const expiresAt = Number(cached?.value ?? 0);
+      if (cached && expiresAt > Date.now()) {
+        const alarm = await this.ctx.storage.getAlarm();
+        if (alarm === null || alarm > expiresAt) await this.schedule(expiresAt);
+        return;
+      }
+      if (cached) this.sql.exec("DELETE FROM meta WHERE key = ?", "torrent");
       await this.ctx.storage.deleteAlarm();
       return;
     }
@@ -1123,6 +1160,19 @@ export class TorrentSession extends DurableObject<Env> {
 
     const existing = await this.ctx.storage.getAlarm();
     if (existing === null) await this.schedule(Date.now() + 1000);
+  }
+
+  private async cleanupOrRescheduleMetadataCache(): Promise<void> {
+    const cached = queryOne<{ value: string } & Record<string, SqlRowValue>>(
+      this.sql, "SELECT value FROM meta WHERE key = ?", "torrent",
+    );
+    if (!cached) return;
+    const expiresAt = Number(cached.value);
+    if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
+      this.sql.exec("DELETE FROM meta WHERE key = ?", "torrent");
+      return;
+    }
+    await this.schedule(expiresAt);
   }
 
   private async handleWaveError(error: unknown): Promise<void> {
