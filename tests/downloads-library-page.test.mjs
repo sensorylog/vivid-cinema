@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 test("Offline page exposes a native desktop download hub and local player", async () => {
   const page = await readFile(new URL("../my-downloads.html", import.meta.url), "utf8");
   assert.match(page, /data-vivid-page="downloads-library"/);
-  assert.match(page, /scriptsNumber(source.seeds || 0) > 0 || Number(source.peers || 0) > 0/my-downloads\.js/);
+  assert.match(page, /scripts\\/my-downloads\\.js/);
   assert.match(page, /My <span>Downloads<\/span>/);
   assert.match(page, /desktop-search-form/);
   assert.match(page, /offline-player/);
