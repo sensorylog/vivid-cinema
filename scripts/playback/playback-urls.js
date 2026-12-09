@@ -161,8 +161,8 @@ export function buildBingeApiUrl(params, { tmdbId = "", imdbId = "" } = {}) {
   });
   let path;
   if (params.type === "tv") {
-    const season = Number(params.season);
-    const episode = Number(params.episode);
+    const season = params.season == null || params.season === "" ? 1 : Number(params.season);
+    const episode = params.episode == null || params.episode === "" ? 1 : Number(params.episode);
     if (!Number.isInteger(season) || season < 1 || season > 100 || !Number.isInteger(episode) || episode < 1 || episode > 10000) return "";
     path = "/embed/tv/" + encodeURIComponent(id) + "/" + season + "/" + episode;
   } else {
