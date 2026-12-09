@@ -205,7 +205,7 @@ class DesktopDownloadEngine {
         || safeText(source.infoHash || source.info_hash || "", 80).toLowerCase();
       const normalizedTitle = title.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
       const size = safeText(source.size, 40).toLowerCase();
-      const key = hash ? "btih:" + hash.toLowerCase() : "release:" + normalizedTitle + "|" + size;
+      const key = hash ? "btih:" + hash.toLowerCase() : magnet ? "magnet:" + magnet : "unverified-release:" + normalizedTitle + "|" + size + "|" + provider;
       const provider = safeText(source.provider || "Torrent provider", 80);
       const existing = unique.get(key);
       if (!existing) {
