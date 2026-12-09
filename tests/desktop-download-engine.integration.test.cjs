@@ -349,7 +349,7 @@ test("desktop engine downloads a video-extension payload from a local seeded tor
       engine.client.dht = null;
     }
     engine.searchResults.set("local-fixture", {
-      title: "Vivid integration fixture",
+      title: "Vivid integration fixture 2026",
       provider: "local-test",
       magnet: seedTorrent.magnetURI
     });
@@ -361,6 +361,7 @@ test("desktop engine downloads a video-extension payload from a local seeded tor
       magnet: seedTorrent.magnetURI
     }, {
       title: "Vivid integration fixture",
+      year: "2026",
       media_type: "movie"
     }), 10000, "download job start");
     const job = engine.jobs.get(started.id);
