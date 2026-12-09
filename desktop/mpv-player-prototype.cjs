@@ -12,14 +12,14 @@ function isSupportedFile(filePath) {
   return LOCAL_VIDEO_EXTENSIONS.includes(path.extname(String(filePath || "")).slice(1).toLowerCase());
 }
 
-function createMpvArguments({ ipcPath, mediaPath, hardwareDecode = "auto-safe", headless = false }) {
+function createMpvArguments({ ipcPath, mediaPath, hardwareDecode = "auto-safe", headless = false, startPaused = false }) {
   if (!ipcPath || !mediaPath) throw new Error("An IPC endpoint and media path are required.");
   if (!["auto-safe", "auto", "no"].includes(hardwareDecode)) throw new Error("Unsupported hardware decode mode.");
   return [
     "--no-config", "--terminal=no", "--force-window=yes", "--keep-open=no",
     "--input-default-bindings=yes", "--osc=yes", "--save-position-on-quit=no",
     "--input-ipc-server=" + ipcPath, "--hwdec=" + hardwareDecode,
-    ...(headless ? ["--vo=null", "--ao=null", "--pause=yes"] : []), "--", mediaPath
+    ...(headless || startPaused ? ["--pause=yes"] : []), ...(headless ? ["--vo=null", "--ao=null"] : []), "--", mediaPath
   ];
 }
 
@@ -104,7 +104,7 @@ function createMpvPlayerPrototype({
     });
   }
 
-  async function start(mediaPath, { executablePath, hardwareDecode = "auto-safe", headless = false } = {}) {
+  async function start(mediaPath, { executablePath, hardwareDecode = "auto-safe", headless = false, startPaused = false } = {}) {
     if (platform !== "win32") throw new Error("The mpv Windows player is available only on Windows.");
     if (child) throw new Error("The native player is already running.");
     if (!executablePath || !path.isAbsolute(executablePath)) throw new Error("A verified absolute mpv.exe path is required.");
@@ -124,7 +124,7 @@ function createMpvPlayerPrototype({
     pipePath = "\\\\\\\\.\\\\pipe\\\\vivid-mpv-" + nonce;
     buffer = "";
     nextRequestId = 1;
-    const args = createMpvArguments({ ipcPath: pipePath, mediaPath: media, hardwareDecode, headless });
+    const args = createMpvArguments({ ipcPath: pipePath, mediaPath: media, hardwareDecode, headless, startPaused });
     child = spawn(binary, args, {
       cwd: path.dirname(binary),
       windowsHide: false,
