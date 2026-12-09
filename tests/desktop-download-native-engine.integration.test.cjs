@@ -81,6 +81,7 @@ test("aria2 and libtorrent recover partial data across engines in both direction
       WebTorrent.UTP_SUPPORT = originalUtpSupport;
     }
     assert.match(torrent.magnetURI, /^magnet:\?xt=urn:btih:/);
+    assert.ok(decodeURIComponent(torrent.magnetURI).includes(trackerUrl), "seed magnet must advertise the local HTTP tracker");
 
     const aria2Path = path.join(root, "aria2-download");
     const aria2 = new Aria2Adapter({
