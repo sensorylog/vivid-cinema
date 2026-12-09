@@ -301,11 +301,14 @@ async function startNativePlayer(mediaPath, senderId, { jobId = null, fileIndex 
   if (!fs.existsSync(executablePath)) return { available: false, reason: "The native player runtime is not installed in this build." };
   await stopNativePlayer();
   const player = createMpvPlayerPrototype();
-  const result = await player.start(mediaPath, { executablePath, hardwareDecode: "auto-safe" });
+  const savedPosition = jobId ? ensureDownloadEngine().getPlaybackPosition(jobId, fileIndex) : 0;
+  const result = await player.start(mediaPath, { executablePath, hardwareDecode: "auto-safe", startPaused: Boolean(jobId) });
+  if (jobId && savedPosition > 0) await player.seek(savedPosition);
+  if (jobId) await player.play();
   nativePlayer = player;
   nativePlayerOwner = jobId ? activeDownloadOwner : null;
   nativePlayerSenderId = senderId;
-  nativePlayerPosition = jobId ? { jobId: String(jobId), fileIndex: Math.max(0, Number(fileIndex) || 0), ownerId: activeDownloadOwner, seconds: ensureDownloadEngine().getPlaybackPosition(jobId, fileIndex), duration: 0 } : null;
+  nativePlayerPosition = jobId ? { jobId: String(jobId), fileIndex: Math.max(0, Number(fileIndex) || 0), ownerId: activeDownloadOwner, seconds: savedPosition, duration: 0 } : null;
   nativePlayerLastSavedAt = 0;
   player.on("event", message => {
     if (message.event !== "property-change") return;
