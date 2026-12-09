@@ -347,3 +347,11 @@ test("reveal observers are skipped for Home/reduced-motion and batch dynamic DOM
   assert.ok(atmosphere.includes("const pendingRevealRoots=new Set()"));
   assert.ok(atmosphere.includes("revealFrame=requestAnimationFrame"));
 });
+
+
+test("liquid-glass animations respect the user's reduced-motion preference", async () => {
+  const css = await read("styles/vivid-liquid-glass.css");
+  assert.match(css, /@media \\(prefers-reduced-motion:\\s*reduce\\)/);
+  assert.match(css, /body\\.vivid-atmosphere::after\\s*\\{\\s*animation:\\s*none/);
+  assert.match(css, /animation-duration:\\s*\\.01ms/);
+});
