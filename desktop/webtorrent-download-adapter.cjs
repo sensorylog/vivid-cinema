@@ -29,8 +29,25 @@ class WebTorrentAdapter {
       torrent.on("metadata", () => {
         const files = torrent.files || [];
         const videos = files.filter(file => /\.(mp4|m4v|mkv|avi|mov|webm|ogv|mpg|mpeg|wmv|flv|ts|m2ts|3gp)$/i.test(file.name || ""));
-        const selected = videos.filter(file => !/(?:^|[ ._-])(?:sample|trailer|preview|featurette|bonus)(?:[ ._-]|$)/i.test(file.name || ""));
-        const payload = selected.length ? selected : videos;
+        const extras = /(?:^|[ ._-])(?:sample|trailer|preview|featurette|bonus|behind[ ._-]*the[ ._-]*scenes)(?:[ ._-]|$)/i;
+        let payload = videos.filter(file => !extras.test(file.name || ""));
+        if (!payload.length) payload = videos;
+        const selectedIndexes = Array.isArray(task.selectedFiles) ? task.selectedFiles.map(Number).filter(Number.isInteger) : [];
+        if (selectedIndexes.length) payload = selectedIndexes.map(index => files[index]).filter(file => file && videos.includes(file));
+        if (task.media?.media_type === "tv") {
+          const season = Number(task.media.season);
+          const episode = Number(task.media.episode);
+          if (Number.isInteger(season) && season >= 0 && Number.isInteger(episode) && episode >= 0) {
+            const seasonText = String(season).padStart(2, "0");
+            const episodeText = String(episode).padStart(2, "0");
+            const patterns = [
+              new RegExp("\\bs" + seasonText + "e" + episodeText + "\\b", "i"),
+              new RegExp("\\b" + season + "x" + episodeText + "\\b", "i")
+            ];
+            const exactEpisode = payload.filter(file => patterns.some(pattern => pattern.test(file.name || "")));
+            if (exactEpisode.length) payload = exactEpisode;
+          }
+        }
         for (const file of files) {
           if (payload.includes(file)) file.select();
           else file.deselect();
