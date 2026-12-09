@@ -32,9 +32,18 @@ class LibtorrentAdapter {
     const child = this.spawnProcess(this.workerPath, ["--stdio-json"], { windowsHide: true, stdio: ["pipe", "pipe", "pipe"] });
     this.worker = child;
     child.once("error", error => {
+      if (this.worker === child) {
+        this.worker = null;
+        this.reader?.close();
+        this.reader = null;
+      }
       for (const [id, pending] of this.pending) {
         pending.reject(error);
         this.pending.delete(id);
+      }
+      for (const [taskId, callbacks] of this.tasks) {
+        callbacks.onState?.("engine-error");
+        this.tasks.delete(taskId);
       }
     });
     this.reader = readline.createInterface({ input: child.stdout });
@@ -119,8 +128,16 @@ class LibtorrentAdapter {
   async close() {
     const worker = this.worker;
     if (!worker) return;
+    // A deliberate app shutdown must not look like an engine crash to Vivid.
+    this.tasks.clear();
     try { await this.request("shutdown"); } catch {}
-    if (this.worker === worker && !worker.killed) worker.kill();
+    if (this.worker === worker && worker.exitCode === null) {
+      await Promise.race([
+        new Promise(resolve => worker.once("exit", resolve)),
+        new Promise(resolve => setTimeout(resolve, 1500))
+      ]);
+    }
+    if (this.worker === worker && worker.exitCode === null && !worker.killed) worker.kill();
     if (this.worker === worker) this.worker = null;
   }
 }
