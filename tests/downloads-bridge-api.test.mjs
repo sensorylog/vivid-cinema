@@ -133,9 +133,9 @@ test("DurableTorrent bridge creates a protected async task and proxies its lifec
       "https://magnet-tracker-1.example/announce",
       "https://magnet-tracker-2.example/announce",
       "https://magnet-tracker-3.example/announce",
-      "https://tracker.aburaya.live/announce",
-      "https://track3r.site/announce",
-      "https://t1.hloli.org/announce"
+      "https://tracker.aburaya.live:443/announce",
+      "https://track3r.site:443/announce",
+      "https://t1.hloli.org:443/announce"
     ]);
 
     const started = await onRequest({
