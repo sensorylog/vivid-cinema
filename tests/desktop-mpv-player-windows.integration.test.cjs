@@ -28,23 +28,15 @@ test("staged Windows mpv decodes a generated video and responds to native playba
   assert.ok(fs.statSync(mediaPath).size > 0);
 
   const player = createMpvPlayerPrototype({ socketTimeoutMs: 5000, connectTimeoutMs: 10000 });
-  let fileLoadedResolve;
-  let fileLoadedReject;
-  const fileLoaded = new Promise((resolve, reject) => {
-    fileLoadedResolve = resolve;
-    fileLoadedReject = reject;
-  });
-  const fileLoadedTimer = setTimeout(() => fileLoadedReject(new Error("mpv did not emit file-loaded for the generated video.")), 15000);
-  // Subscribe before launching mpv: short fixtures can finish opening before
-  // start() returns, and duration is legitimately unavailable until file-loaded.
-  player.on("file-loaded", fileLoadedResolve);
   try {
     const started = await player.start(mediaPath, { executablePath, hardwareDecode: "no", headless: true });
     assert.equal(started.connected, true);
-    await fileLoaded;
+    // mpv opens the media during process startup. Its file-loaded event can
+    // precede the named-pipe connection, so readiness must be established
+    // from the live IPC properties rather than relying on a transient event.
     let duration = { data: 0 };
     let tracks = [];
-    const deadline = Date.now() + 10000;
+    const deadline = Date.now() + 15000;
     while (Date.now() < deadline) {
       try { duration = await player.getProperty("duration"); }
       catch (error) {
@@ -70,7 +62,6 @@ test("staged Windows mpv decodes a generated video and responds to native playba
     const paused = await player.getProperty("pause");
     assert.equal(paused.data, true);
   } finally {
-    clearTimeout(fileLoadedTimer);
     await player.stop();
     fs.rmSync(directory, { recursive: true, force: true });
   }
