@@ -31,9 +31,16 @@ test("staged Windows mpv decodes a generated video and responds to native playba
   try {
     const started = await player.start(mediaPath, { executablePath, hardwareDecode: "no", headless: true });
     assert.equal(started.connected, true);
-    const duration = await player.getProperty("duration");
+    let duration = { data: 0 };
+    let tracks = [];
+    const deadline = Date.now() + 10000;
+    while (Date.now() < deadline) {
+      duration = await player.getProperty("duration");
+      tracks = await player.getTracks();
+      if (Number(duration.data) > 0 && tracks.some(track => track.type === "video")) break;
+      await new Promise(resolve => setTimeout(resolve, 150));
+    }
     assert.ok(Number(duration.data) > 0, "mpv must decode media metadata");
-    const tracks = await player.getTracks();
     assert.ok(tracks.some(track => track.type === "video"), "video track should be enumerated");
     const audio = tracks.find(track => track.type === "audio");
     assert.ok(audio, "audio track should be enumerated");
