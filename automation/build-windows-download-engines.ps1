@@ -19,6 +19,11 @@ if (!(Test-Path $vcpkgExe)) { throw "vcpkg executable not found: $vcpkgExe" }
 $baseline = "cdf9806d2285c3a1894247ee2f53172f75f315e8"
 git -C $vcpkgRoot fetch --depth=1 origin $baseline
 if ($LASTEXITCODE -ne 0) { throw "Could not fetch the pinned vcpkg registry baseline." }
+git -C $vcpkgRoot checkout --detach $baseline
+if ($LASTEXITCODE -ne 0) { throw "Could not check out the pinned vcpkg registry baseline." }
+& (Join-Path $vcpkgRoot "bootstrap-vcpkg.bat") -disableMetrics
+if ($LASTEXITCODE -ne 0) { throw "Could not bootstrap the pinned vcpkg toolchain." }
+$vcpkgExe = Join-Path $vcpkgRoot "vcpkg.exe"
 
 Write-Host "Configuring pinned static x64 libtorrent and JSON dependencies..."
 $toolchain = Join-Path $vcpkgRoot "scripts\buildsystems\vcpkg.cmake"
