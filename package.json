@@ -111,6 +111,12 @@
         "releaseType": "draft"
       }
     ],
-    "extraResources": []
+    "extraResources": [
+      {
+        "from": "resources/download-engines",
+        "to": "download-engines",
+        "filter": ["**/*"]
+      }
+    ]
   }
 }
