@@ -170,7 +170,7 @@ test("Watch Rooms Stage 5 exposes trusted BingeAPI and CineSRC playback bridges"
   assert.ok(!client.includes('if (sendProviderCommand("play")) localStatus = "playing"'), "remote state must be confirmed by the provider, not optimistically assumed");
   assert.ok(client.includes("onSnapshot("));
   assert.ok(client.includes('doc(db, "rooms", requestedRoomId, "playback", "current")'));
-  assert.ok(watch.includes('event.origin === "https://vidsrc.sh"'));
+  assert.ok(watch.includes('event.origin === "https://bingeapi.st"'));
   assert.ok(watch.includes('new CustomEvent("vivid:provider-playback"'));
   assert.ok(page.includes('src="scripts/watch-room-playback.js"'));
 });
@@ -534,7 +534,7 @@ test("Watch Room Step 5 persists host-selected player and server through both tr
     assert.ok(operation.includes("requireRoomMemberInTransaction(tx, roomId, uid)"), "selection must re-check room membership transactionally");
     assert.ok(operation.includes('const isHost = room.hostUid === uid && member.role === "host"'));
     assert.ok(operation.includes('const isPermittedGuest = member.role === "guest" && room.allowGuestPlayerSelection === true'));
-    assert.ok(backend.includes('player1: new Set(["vidapi", "vidsrc", "vidlink", "vidplus", "vidking", "embedwave", "vidfast", "ezvidapi", "embedapistream", "moviesapi"])'));
+    assert.ok(backend.includes('player1: new Set(["bingeapi", "embedwave"])'));
     assert.ok(backend.includes('player2: new Set(["moviesapi", "vidsrc-embed", "cinesrc", "vidfast", "vidlink"])'));
     assert.ok(operation.includes("selectedPlayerId: playerId, selectedProviderId: providerId"));
     assert.ok(backend.includes("  setWatchRoomPlayerSelection,"));
