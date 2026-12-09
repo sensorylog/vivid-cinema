@@ -121,7 +121,12 @@ class Aria2Adapter {
           if (task.media?.media_type === "tv") {
             const season = String(task.media.season).padStart(2, "0");
             const episode = String(task.media.episode).padStart(2, "0");
-            const exact = selected.filter(file => new RegExp("\\bs" + season + "e" + episode + "\\b", "i").test(file.path || ""));
+            const patterns = [
+              new RegExp("\\bs" + season + "e" + episode + "\\b", "i"),
+              new RegExp("\\b" + Number(season) + "x" + episode + "\\b", "i"),
+              new RegExp("\\b(?:episode|ep)[ ._-]*" + episode + "\\b", "i")
+            ];
+            const exact = selected.filter(file => patterns.some(pattern => pattern.test(file.path || "")));
             if (exact.length) selected = exact;
           }
           const indexes = selected.map((file, index) => Number(file.index) || (status.files.indexOf(file) + 1)).filter(value => value > 0);
