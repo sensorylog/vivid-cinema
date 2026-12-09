@@ -54,7 +54,10 @@ function collectSnapshot() {
     for (const entry of entries) snapshot.largestContentfulPaint = round(entry.startTime);
   });
 
+  let reported = false;
   const report = () => {
+    if (reported) return;
+    reported = true;
     for (const observer of observers) observer.disconnect();
     console.info("[Vivid performance snapshot]", snapshot);
   };
