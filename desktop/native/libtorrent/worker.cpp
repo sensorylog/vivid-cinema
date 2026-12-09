@@ -18,12 +18,15 @@
 #include <thread>
 #include <vector>
 #include <stdexcept>
+#include <functional>
+#include <filesystem>
 
 namespace lt = libtorrent;
 using json = nlohmann::json;
 
 struct Task {
     std::string id;
+    std::string download_path;
     lt::torrent_handle handle;
     std::vector<int> selected_files;
     std::string media_type;
@@ -139,8 +142,25 @@ void monitor(lt::session& session) {
                             (!exact_episode_indexes.empty() ? exact_episode_indexes : video_indexes);
                         for (int index = 0; index < storage.num_files(); ++index) {
                             const bool keep = std::find(payload_indexes.begin(), payload_indexes.end(), index) != payload_indexes.end();
-                            handle.file_priority(index, keep ? 4 : 0);
+                            handle.file_priority(index, static_cast<lt::download_priority_t>(keep ? 4 : 0));
                         }
+                        bool has_partial_data = false;
+                        for (int index = 0; index < storage.num_files(); ++index) {
+                            std::error_code file_error;
+                            const auto file_path = std::filesystem::path([&]() {
+                                std::lock_guard<std::mutex> lock(tasks_mutex);
+                                auto found = tasks.find(id);
+                                return found == tasks.end() ? std::string{} : found->second.download_path;
+                            }()) / storage.file_path(index);
+                            if (std::filesystem::exists(file_path, file_error) &&
+                                std::filesystem::file_size(file_path, file_error) > 0) {
+                                has_partial_data = true;
+                                break;
+                            }
+                        }
+                        // Recheck existing pieces before resuming data written by a
+                        // different engine. Never trust another engine's resume map.
+                        if (has_partial_data) handle.force_recheck();
                     }
                 }
             }
@@ -194,7 +214,8 @@ int main() {
                     const auto media_type = media.value("media_type", std::string{});
                     const int season = media.contains("season") && media["season"].is_number_integer() ? media["season"].get<int>() : -1;
                     const int episode = media.contains("episode") && media["episode"].is_number_integer() ? media["episode"].get<int>() : -1;
-                    tasks[task_id] = Task{task_id, handle, selected_files, media_type, season, episode, false};
+                    const auto download_path = params.value("downloadPath", std::string{"."});
+                    tasks[task_id] = Task{task_id, download_path, handle, selected_files, media_type, season, episode, false};
                 }
                 result = {{"taskId",task_id}};
             } else if (method == "pause" || method == "resume" || method == "cancel" || method == "status") {
