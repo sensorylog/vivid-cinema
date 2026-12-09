@@ -317,3 +317,12 @@ test("root HTML pages do not include the same stylesheet URL more than once", as
     }
   }
 });
+
+
+test("ordinary Watch visits defer the Watch Room runtime while room routes initialize it immediately", async () => {
+  const watch = await read("scripts/watch.js");
+  const page = await read("watch.html");
+  assert.ok(watch.includes("if (isWatchRoomCinemaMode) await loadWatchRoomRuntime();"));
+  assert.ok(watch.includes("window.requestIdleCallback(load, { timeout: 2200 })"));
+  assert.ok(!page.includes('src="scripts/watch-room-playback.js"'));
+});
