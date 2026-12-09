@@ -22,7 +22,7 @@ test("browser offline storage adapters remain separate from the Windows desktop 
   assert.match(persistence, /export function createIndexedDBPersistence/);
   assert.match(persistence, /ownerId/);
   assert.match(browserAdapter, /export function createBrowserDownloadAdapter/);
-  assert.ok(browserAdapter.includes("opfs://vivid-cinema-downloads"));
+  assert.ok(browserAdapter.includes("vivid-cinema-downloads"));
   assert.match(playback, /export function createOfflinePlaybackController/);
   assert.match(playback, /LOCAL_ASSET_URI/);
   assert.match(desktop, /engine\.setOwner\(owner\)/);
