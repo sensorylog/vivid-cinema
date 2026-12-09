@@ -31,3 +31,59 @@ test("mpv prototype is Windows-only and validates command values", async () => {
   assert.throws(() => player.seek(-1), /non-negative/);
   assert.throws(() => player.setVolume(101), /between 0 and 100/);
 });
+
+test("mpv prototype sends bounded controls over its private named-pipe protocol", async () => {
+  const { EventEmitter } = await import("node:events");
+  const path = await import("node:path");
+  const mediaPath = path.resolve("prototype-fixture.mkv");
+  const executablePath = path.resolve("mpv.exe");
+  let child;
+  const commands = [];
+  const fakeFs = {
+    promises: {
+      realpath: async value => value,
+      stat: async () => ({ isFile: () => true })
+    }
+  };
+  const fakeConnect = () => {
+    const socket = new EventEmitter();
+    socket.destroyed = false;
+    socket.setEncoding = () => {};
+    socket.write = (line, callback) => {
+      const request = JSON.parse(line);
+      commands.push(request.command);
+      callback?.();
+      queueMicrotask(() => socket.emit("data", JSON.stringify({ request_id: request.request_id, error: "success", data: true }) + "\\n"));
+    };
+    socket.destroy = () => { socket.destroyed = true; socket.emit("close"); };
+    queueMicrotask(() => socket.emit("connect"));
+    return socket;
+  };
+  const player = createMpvPlayerPrototype({
+    platform: "win32",
+    fsModule: fakeFs,
+    randomBytes: () => Buffer.from("0123456789abcdef0123456789abcdef0123"),
+    spawn: () => {
+      child = new EventEmitter();
+      child.exitCode = null;
+      child.kill = () => { child.exitCode = 0; child.emit("exit", 0); };
+      return child;
+    },
+    connect: fakeConnect
+  });
+  const result = await player.start(mediaPath, { executablePath });
+  assert.equal(result.connected, true);
+  await player.play();
+  await player.pause();
+  await player.seek(42);
+  await player.setVolume(65);
+  await player.selectAudioTrack(1);
+  await player.selectSubtitleTrack(null);
+  assert.deepEqual(commands.map(command => command[0]), [
+    "set_property", "set_property", "seek", "set_property", "set_property", "set_property"
+  ]);
+  assert.deepEqual(commands[2], ["seek", 42, "absolute+exact"]);
+  assert.deepEqual(commands[4], ["set_property", "aid", 1]);
+  assert.deepEqual(commands[5], ["set_property", "sid", "no"]);
+  assert.equal(await player.stop(), true);
+});
