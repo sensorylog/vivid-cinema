@@ -123,7 +123,7 @@ function createMpvPlayerPrototype({
     if (!mediaStat.isFile() || mediaStat.size <= 0) throw new Error("The selected media file is empty or unavailable.");
 
     const nonce = randomBytes(24).toString("hex");
-    pipePath = "\\\\\\\\.\\\\pipe\\\\vivid-mpv-" + nonce;
+    pipePath = "\\\\.\\pipe\\vivid-mpv-" + nonce;
     buffer = "";
     nextRequestId = 1;
     const args = createMpvArguments({ ipcPath: pipePath, mediaPath: media, hardwareDecode, headless, startPaused, startAt });
