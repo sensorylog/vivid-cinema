@@ -117,6 +117,7 @@ test("native download pause, resume and cancel use the owning adapter", async t 
   const calls = [];
   const orchestrator = {
     tasks: new Map([["control-task", record]]),
+    availableAdapters: () => [{ id: "aria2" }],
     async getStatus() { return { progress: 0.4, downloadedBytes: 400, totalBytes: 1000 }; },
     async pause() { calls.push("pause"); record.status = "paused"; },
     async resume() { calls.push("resume"); record.status = "active"; },
