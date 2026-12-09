@@ -303,6 +303,6 @@ test("Phase 3 offline library separates active and saved shelves and renders pro
 test("mixed-status series episodes are assigned to their correct library shelves", async () => {
   const { readFile } = await import("node:fs/promises");
   const source = await readFile(new URL("../scripts/downloads/desktop-offline.js", import.meta.url), "utf8");
-  assert.match(source, /const shelf= \["downloading","queued","verifying"\]\.includes\(job\.status\) \? "active" : "saved"/);
+  assert.match(source, /const shelf=job\.status==="completed" \? "saved" : "active"/);
   assert.match(source, /String\(media\.id\|\|media\.title\|\|job\.title\)\.toLowerCase\(\)\+":"\+shelf/);
 });
