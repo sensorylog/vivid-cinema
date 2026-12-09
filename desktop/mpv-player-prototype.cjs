@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawn: nodeSpawn } = require("node:child_process");
 const net = require("node:net");
+const { EventEmitter } = require("node:events");
 const { LOCAL_VIDEO_EXTENSIONS } = require("./local-media.cjs");
 
 function isSupportedFile(filePath) {
@@ -15,14 +16,9 @@ function createMpvArguments({ ipcPath, mediaPath, hardwareDecode = "auto-safe" }
   if (!ipcPath || !mediaPath) throw new Error("An IPC endpoint and media path are required.");
   if (!["auto-safe", "auto", "no"].includes(hardwareDecode)) throw new Error("Unsupported hardware decode mode.");
   return [
-    "--no-config",
-    "--terminal=no",
-    "--force-window=yes",
-    "--keep-open=no",
-    "--input-ipc-server=" + ipcPath,
-    "--hwdec=" + hardwareDecode,
-    "--",
-    mediaPath
+    "--no-config", "--terminal=no", "--force-window=yes", "--keep-open=no",
+    "--input-default-bindings=yes", "--osc=yes", "--save-position-on-quit=no",
+    "--input-ipc-server=" + ipcPath, "--hwdec=" + hardwareDecode, "--", mediaPath
   ];
 }
 
@@ -32,7 +28,8 @@ function createMpvPlayerPrototype({
   connect = options => net.createConnection(options),
   fsModule = fs,
   randomBytes = crypto.randomBytes,
-  socketTimeoutMs = 5000
+  socketTimeoutMs = 5000,
+  connectTimeoutMs = 10000
 } = {}) {
   let child = null;
   let socket = null;
@@ -40,6 +37,7 @@ function createMpvPlayerPrototype({
   let nextRequestId = 1;
   let buffer = "";
   const pending = new Map();
+  const events = new EventEmitter();
 
   function rejectPending(error) {
     for (const entry of pending.values()) {
@@ -61,6 +59,11 @@ function createMpvPlayerPrototype({
         if (!line.trim()) continue;
         let message;
         try { message = JSON.parse(line); } catch { continue; }
+        if (message.event) {
+          events.emit("event", message);
+          events.emit(message.event, message);
+          continue;
+        }
         if (!Number.isInteger(message.request_id)) continue;
         const entry = pending.get(message.request_id);
         if (!entry) continue;
@@ -71,7 +74,10 @@ function createMpvPlayerPrototype({
       }
     });
     socket.on("error", error => rejectPending(error));
-    socket.on("close", () => rejectPending(new Error("mpv IPC connection closed.")));
+    socket.on("close", () => {
+      rejectPending(new Error("mpv IPC connection closed."));
+      events.emit("exit", { reason: "ipc-closed" });
+    });
   }
 
   function request(command, args = []) {
@@ -95,8 +101,8 @@ function createMpvPlayerPrototype({
   }
 
   async function start(mediaPath, { executablePath, hardwareDecode = "auto-safe" } = {}) {
-    if (platform !== "win32") throw new Error("The mpv Windows prototype is available only on Windows.");
-    if (child) throw new Error("The native player prototype is already running.");
+    if (platform !== "win32") throw new Error("The mpv Windows player is available only on Windows.");
+    if (child) throw new Error("The native player is already running.");
     if (!executablePath || !path.isAbsolute(executablePath)) throw new Error("A verified absolute mpv.exe path is required.");
     if (!mediaPath || !path.isAbsolute(mediaPath) || !isSupportedFile(mediaPath)) throw new Error("Choose an absolute path to a supported video file.");
     const [binary, media] = await Promise.all([
@@ -108,47 +114,78 @@ function createMpvPlayerPrototype({
       fsModule.promises.stat(media)
     ]);
     if (!binaryStat.isFile() || path.basename(binary).toLowerCase() !== "mpv.exe") throw new Error("The native player executable must be mpv.exe.");
-    if (!mediaStat.isFile()) throw new Error("The selected media path is not a file.");
+    if (!mediaStat.isFile() || mediaStat.size <= 0) throw new Error("The selected media file is empty or unavailable.");
 
-    const nonce = randomBytes(18).toString("hex");
-    pipePath = "\\\\.\\pipe\\vivid-mpv-" + nonce;
+    const nonce = randomBytes(24).toString("hex");
+    pipePath = "\\\\\\\\.\\\\pipe\\\\vivid-mpv-" + nonce;
+    buffer = "";
+    nextRequestId = 1;
     const args = createMpvArguments({ ipcPath: pipePath, mediaPath: media, hardwareDecode });
-    child = spawn(binary, args, { windowsHide: false, stdio: "ignore" });
-    child.once("error", error => rejectPending(error));
-    child.once("exit", () => {
+    child = spawn(binary, args, {
+      cwd: path.dirname(binary),
+      windowsHide: false,
+      stdio: "ignore",
+      env: { ...process.env, MPV_HOME: path.dirname(binary) }
+    });
+    child.once("error", error => {
+      rejectPending(error);
+      events.emit("error", error);
+    });
+    child.once("exit", (code, signal) => {
       rejectPending(new Error("The native player process exited."));
       if (socket && !socket.destroyed) socket.destroy();
       socket = null;
       child = null;
       pipePath = null;
+      events.emit("exit", { code, signal });
     });
 
     await new Promise((resolve, reject) => {
-      const deadline = Date.now() + 10000;
+      const deadline = Date.now() + connectTimeoutMs;
+      let settled = false;
       const attempt = () => {
-        if (!child) return reject(new Error("mpv exited before its IPC endpoint was ready."));
+        if (settled) return;
+        if (!child) { settled = true; reject(new Error("mpv exited before its IPC endpoint was ready.")); return; }
         const candidate = connect(pipePath);
-        candidate.once("connect", () => { attachSocket(candidate); resolve(); });
+        candidate.once("connect", () => {
+          if (settled) { candidate.destroy(); return; }
+          settled = true;
+          attachSocket(candidate);
+          resolve();
+        });
         candidate.once("error", () => {
           candidate.destroy();
-          if (Date.now() >= deadline) reject(new Error("Timed out connecting to the local mpv named pipe."));
+          if (settled) return;
+          if (Date.now() >= deadline) { settled = true; reject(new Error("Timed out connecting to the local mpv named pipe.")); }
           else setTimeout(attempt, 100);
         });
       };
       attempt();
     });
-    return { connected: true, backend: "mpv-ipc-prototype", hardwareDecode };
+    await Promise.all([
+      observeProperty("time-pos", 1),
+      observeProperty("duration", 2),
+      observeProperty("pause", 3),
+      observeProperty("track-list", 4)
+    ]);
+    return { connected: true, backend: "mpv-native-windows", hardwareDecode };
+  }
+
+  function observeProperty(name, id) {
+    return request("observe_property", [id, name]);
   }
 
   async function stop() {
     if (!child) return false;
-    try { await request("quit"); } catch {}
     const current = child;
+    try { await request("quit"); } catch {}
     if (socket && !socket.destroyed) socket.destroy();
     socket = null;
     child = null;
     pipePath = null;
-    if (current && current.exitCode === null) current.kill();
+    if (current && current.exitCode === null) {
+      try { current.kill(); } catch {}
+    }
     rejectPending(new Error("Native player stopped."));
     return true;
   }
@@ -177,6 +214,12 @@ function createMpvPlayerPrototype({
       return request("set_property", ["sid", id === null ? "no" : Number(id)]);
     },
     getProperty: name => request("get_property", [String(name)]),
+    getTracks: async () => {
+      const response = await request("get_property", ["track-list"]);
+      return Array.isArray(response.data) ? response.data : [];
+    },
+    on: (event, listener) => events.on(event, listener),
+    off: (event, listener) => events.off(event, listener),
     get connected() { return Boolean(child && socket && !socket.destroyed); }
   });
 }
