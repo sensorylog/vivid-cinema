@@ -37,6 +37,7 @@ Copy-Item $worker.FullName (Join-Path $libtorrentRoot "vivid-libtorrent-worker.e
 Write-Host "Downloading pinned aria2 1.37.0 Windows x64 release..."
 Invoke-WebRequest -Uri "https://github.com/aria2/aria2/releases/download/release-1.37.0/aria2-1.37.0-win-64bit-build1.zip" -OutFile $aria2Archive
 Expand-Archive -Path $aria2Archive -DestinationPath $aria2Extract -Force
+Copy-Item -Path (Join-Path $aria2Extract "*") -Destination $aria2Root -Recurse -Force
 $aria2Binary = Get-ChildItem -Path $aria2Extract -Recurse -File -Filter "aria2c.exe" | Select-Object -First 1
 if (!$aria2Binary) { throw "The pinned aria2 archive did not contain aria2c.exe." }
 Copy-Item $aria2Binary.FullName (Join-Path $aria2Root "aria2c.exe") -Force
