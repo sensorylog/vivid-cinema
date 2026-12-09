@@ -12,6 +12,16 @@ contextBridge.exposeInMainWorld("vividDownloads", Object.freeze({
   openLocalTranscode: () => ipcRenderer.invoke("vivid-transcode-open-local"),
   openDownloadTranscode: (id, fileIndex = 0) => ipcRenderer.invoke("vivid-transcode-open-download", id, fileIndex),
   stopTranscode: sessionId => ipcRenderer.invoke("vivid-transcode-stop", sessionId),
+  nativePlayerAvailable: () => ipcRenderer.invoke("vivid-native-player-available"),
+  openNativePlayerDownload: (id, fileIndex = 0) => ipcRenderer.invoke("vivid-native-player-open-download", id, fileIndex),
+  openNativePlayerLocal: () => ipcRenderer.invoke("vivid-native-player-open-local"),
+  nativePlayerCommand: (action, value) => ipcRenderer.invoke("vivid-native-player-command", action, value),
+  onNativePlayerState: callback => {
+    if (typeof callback !== "function") return () => {};
+    const listener = (_event, payload) => callback(payload);
+    ipcRenderer.on("vivid-native-player-state", listener);
+    return () => ipcRenderer.removeListener("vivid-native-player-state", listener);
+  },
   releaseLocalFile: token => ipcRenderer.invoke("vivid-local-media-release", token),
   getPlaybackPosition: (id, fileIndex = 0) => ipcRenderer.invoke("vivid-playback-position-get", id, fileIndex),
   setPlaybackPosition: (id, fileIndex = 0, seconds = 0) => ipcRenderer.invoke("vivid-playback-position-set", id, fileIndex, seconds),
