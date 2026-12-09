@@ -52,7 +52,7 @@ class Aria2Adapter {
       const args = [
         "--enable-rpc=true", "--rpc-listen-all=false", "--rpc-listen-port=" + this.port,
         "--rpc-secret=" + this.secret, "--rpc-allow-origin-all=false",
-        "--continue=true", "--always-resume=true", "--bt-check-integrity=true",
+        "--continue=true", "--always-resume=true",
         "--auto-file-renaming=false", "--summary-interval=0", "--console-log-level=warn", "--seed-time=0",
         "--file-allocation=none", "--allow-overwrite=false",
         "--dir=" + this.userDataPath
