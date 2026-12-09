@@ -107,6 +107,7 @@ class LibtorrentAdapter {
 
   async cancel(handle) {
     this.tasks.delete(handle.taskId);
+    if (!this.worker) return false;
     return this.request("cancel", { taskId: handle.taskId });
   }
 
@@ -115,10 +116,11 @@ class LibtorrentAdapter {
   }
 
   async close() {
-    if (!this.worker) return;
+    const worker = this.worker;
+    if (!worker) return;
     try { await this.request("shutdown"); } catch {}
-    this.worker.kill();
-    this.worker = null;
+    if (this.worker === worker && !worker.killed) worker.kill();
+    if (this.worker === worker) this.worker = null;
   }
 }
 
