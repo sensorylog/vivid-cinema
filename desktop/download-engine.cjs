@@ -574,14 +574,14 @@ class DesktopDownloadEngine {
       }
     }
     job.engineId = "webtorrent";
-    if (!this.client || this.client.destroyed) this.createClient();
     job.status = job.needsRescan ? "verifying" : "downloading";
     job.phase = job.needsRescan ? "Verifying saved download" : "Connecting to peers";
     job.error = null;
     const jobPath = job.downloadPath || this.downloadPath;
-    fs.mkdirSync(jobPath, { recursive: true });
     let torrent;
     try {
+      if (!this.client || this.client.destroyed) this.createClient();
+      fs.mkdirSync(jobPath, { recursive: true });
       torrent = this.client.add(job.magnet, { path: jobPath, uploads: 0, announce: FALLBACK_TRACKERS });
     } catch (error) {
       job.status = "failed";
@@ -690,6 +690,7 @@ class DesktopDownloadEngine {
       publish();
       this.send(job.status === "completed" ? "vivid-download-complete" : "vivid-download-error",
         job.status === "completed" ? { ...this.snapshot(job), filePath: job.filePath } : { id: job.id, message: job.error });
+      this.releaseDownloadSlot(job.id);
     });
     torrent.on("error", error => {
       if (job.statusTimer) clearInterval(job.statusTimer);
@@ -705,12 +706,14 @@ class DesktopDownloadEngine {
       publish();
       this.send("vivid-download-error", { id: job.id, message: job.error });
       void this.persist().catch(saveError => console.warn("Download state save failed:", saveError.message));
+      this.releaseDownloadSlot(job.id);
     });
     // A restored torrent may finish verification before the ready listener
     // is attached. Check its current state after all listeners are registered
     // so fast local stores cannot leave Resume stuck in verification.
     if (torrent.ready) handleTorrentReady();
     publish();
+    return true;
   }
 
   snapshot(job) {
