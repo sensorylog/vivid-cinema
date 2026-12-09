@@ -159,14 +159,29 @@ class DesktopDownloadEngine {
         job.phase = "Verifying downloaded files";
         void this.finalizeNativeJob(job);
       } else if (event.state === "engine-error" || event.state === "error") {
-        job.status = "failed";
-        job.phase = "Download engine stopped";
-        job.needsRescan = Number(job.downloaded) > 0;
-        job.error = "The " + (job.engineId || "selected") + " download engine stopped unexpectedly.";
+        const orchestrator = this.ensureNativeOrchestrator();
+        const failedEngine = job.engineId || "native";
         job.engineHandle = null;
-        this.ensureNativeOrchestrator().forget(job.id);
-        void this.persist().catch(error => console.warn("Download state save failed:", error.message));
-        this.send("vivid-download-error", { id: job.id, message: job.error });
+        job.needsRescan = Number(job.downloaded) > 0;
+        if (!job.engineFallbackAttempted) {
+          job.engineFallbackAttempted = true;
+          job.engineId = "webtorrent";
+          job.forceWebTorrent = true;
+          job.status = "queued";
+          job.phase = "Recovering with alternate download engine";
+          job.error = "Switching from " + failedEngine + " to WebTorrent; existing data will be rechecked.";
+          void orchestrator.cancel(job.id).catch(() => orchestrator.forget(job.id)).finally(() => {
+            this.attachTorrent(job);
+            void this.persist().catch(error => console.warn("Download state save failed:", error.message));
+          });
+        } else {
+          job.status = "failed";
+          job.phase = "Download engine stopped";
+          job.error = "The " + failedEngine + " download engine stopped unexpectedly.";
+          orchestrator.forget(job.id);
+          void this.persist().catch(error => console.warn("Download state save failed:", error.message));
+          this.send("vivid-download-error", { id: job.id, message: job.error });
+        }
       } else if (event.state === "paused") {
         job.status = "paused";
         job.phase = "Paused";
