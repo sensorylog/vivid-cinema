@@ -165,7 +165,8 @@ let downloadEngineOwner = null;
 let activeDownloadOwner = "guest";
 let downloadOwnerSwitchQueue = Promise.resolve();
 let transcodeEngine;
-let transcodeEngineStartPromise = null;\nlet nativePlayer = null;\nlet nativePlayerOwner = null;\nlet nativePlayerSenderId = null;\nlet nativePlayerPosition = null;\nlet nativePlayerLastSavedAt = 0;
+let transcodeEngineStartPromise = null;
+let nativePlayer = null;\nlet nativePlayerOwner = null;\nlet nativePlayerSenderId = null;\nlet nativePlayerPosition = null;\nlet nativePlayerLastSavedAt = 0;
 let autoUpdater = null;
 let autoUpdaterListenersInstalled = false;
 function markStartup(stage) {
