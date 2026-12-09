@@ -99,6 +99,10 @@ class DesktopDownloadEngine {
     this.statePath = this.legacyStorage
       ? path.join(app.getPath("userData"), "vivid-downloads.json")
       : path.join(app.getPath("userData"), "vivid-downloads", ownerHash + ".json");
+    // Keep each job's .torrent metadata outside the user-visible download
+    // folder so a resumed magnet can recover metadata without relying on a
+    // tracker or peer to resend it after every pause/restart.
+    this.torrentMetadataPath = this.statePath + ".metadata";
     fs.mkdirSync(this.downloadPath, { recursive: true });
     // The Windows library only needs the download index to display and play
     // completed files. Defer WebTorrent itself until a search/start/resume action.
@@ -596,7 +600,21 @@ class DesktopDownloadEngine {
     try {
       if (!this.client || this.client.destroyed) this.createClient();
       fs.mkdirSync(jobPath, { recursive: true });
-      torrent = this.client.add(job.magnet, { path: jobPath, uploads: 0, announce: FALLBACK_TRACKERS });
+      let torrentSource = job.magnet;
+      if (job.needsRescan) {
+        const cachedMetadataPath = path.join(this.torrentMetadataPath, job.id + ".torrent");
+        try {
+          const cachedMetadata = fs.readFileSync(cachedMetadataPath);
+          if (cachedMetadata.length) {
+            torrentSource = cachedMetadata;
+            job.resumeMetadataSource = "cached-torrent";
+          }
+        } catch (error) {
+          if (error.code !== "ENOENT") throw error;
+          job.resumeMetadataSource = "magnet";
+        }
+      }
+      torrent = this.client.add(torrentSource, { path: jobPath, uploads: 0, announce: FALLBACK_TRACKERS });
     } catch (error) {
       job.status = "failed";
       job.phase = "Could not restart saved download";
@@ -656,6 +674,22 @@ class DesktopDownloadEngine {
       const selection = selectVideoPayload(torrent, job.media);
       discovery.videoFiles = selection.videoFiles;
       discovery.deselectedFiles = selection.deselectedFiles;
+      // WebTorrent's ready event waits for metadata plus store verification.
+      // Persist the small .torrent descriptor so later resumes can load metadata
+      // locally instead of stalling while waiting for a metadata-extension peer.
+      const metadata = torrent.torrentFile;
+      if (metadata && metadata.length) {
+        const target = path.join(this.torrentMetadataPath, job.id + ".torrent");
+        const temporary = target + ".tmp";
+        job.metadataPersist = fsp.mkdir(this.torrentMetadataPath, { recursive: true })
+          .then(async () => {
+            await fsp.writeFile(temporary, Buffer.from(metadata));
+            await fsp.rename(temporary, target);
+          })
+          .catch(error => {
+            console.warn("Could not cache torrent metadata for resume:", error.message);
+          });
+      }
       publishWhenReady();
     });
     torrent.on("trackerAnnounce", () => { discovery.trackerAnnounces += 1; publishWhenReady(); });
@@ -865,6 +899,9 @@ class DesktopDownloadEngine {
       job.phase = "Paused";
       job.needsRescan = true;
       job.torrent = null;
+      // Metadata is required to reopen the existing piece store from disk.
+      // Finish its atomic cache write before detaching the live torrent.
+      if (job.metadataPersist) await job.metadataPersist;
       await new Promise(resolve => torrent.destroy({ destroyStore: false }, resolve));
       await this.persist();
       this.send("vivid-download-progress", this.snapshot(job));
@@ -897,6 +934,7 @@ class DesktopDownloadEngine {
         await fsp.rm(jobPath, { recursive: true, force: true })
           .catch(error => console.warn("Could not remove cancelled download data:", error.message));
       }
+      await fsp.rm(path.join(this.torrentMetadataPath, job.id + ".torrent"), { force: true }).catch(() => {});
       this.jobs.delete(job.id);
       await this.persist();
       this.send("vivid-download-progress", { id: job.id, status: "cancelled", removed: true });
@@ -940,6 +978,7 @@ class DesktopDownloadEngine {
       }
       job.torrent = null;
     }
+    await Promise.allSettled([...this.jobs.values()].map(job => job.metadataPersist).filter(Boolean));
     await this.persist().catch(error => console.warn("Could not persist downloads on exit:", error.message));
     if (nativeOrchestrator) await nativeOrchestrator.shutdown();
     if (this.client && !this.client.destroyed) {
