@@ -36,6 +36,12 @@ test("main-process start revalidates provider title and ignores renderer-supplie
   engine.ready = Promise.resolve();
   engine.searchResults = new Map([["trusted", { title: "The Odyssey 2026 1080p", magnet: trustedMagnet }]]);
   engine.jobs = new Map();
+  engine.activeDownloadIds = new Set();
+  engine.queuedDownloadIds = new Set();
+  engine.downloadQueue = [];
+  engine.maxConcurrentDownloads = 3;
+  engine.queuePumpRunning = false;
+  engine.isShuttingDown = false;
   engine.client = { destroyed: false };
   engine.downloadPath = "C:\\Vivid\\Downloads";
   engine.persist = async () => {};
