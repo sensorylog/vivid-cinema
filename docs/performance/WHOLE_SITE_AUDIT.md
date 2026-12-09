@@ -79,7 +79,7 @@ Many pages import `scripts/atmosphere.js`. It can install:
 
 The transition handler prevents normal navigation, activates an overlay, and waits **150 ms** before assigning `location.href`. That delay is added to ordinary same-origin page navigation and is a plausible contributor to the reported feeling that taps/pages are sluggish.
 
-**Action:** separate essential navigation from optional visual effects. Remove the fixed navigation wait or replace it with a non-blocking/progressive transition. Scope observers and ambient effects to pages that actually use them, and keep reduced-motion and constrained-device behaviour.
+**Action:** separate essential navigation from optional visual effects. Remove the manual click interception and use the existing CSS cross-document View Transitions API where supported. Scope observers and ambient effects to pages that actually use them, and keep reduced-motion and constrained-device behaviour.
 
 ### P1 — Watch Room runtime is eagerly loaded on ordinary Watch visits
 
@@ -181,7 +181,7 @@ The first implementation batch now:
 - Reduces the fixed same-origin navigation wait from 150 ms to 60 ms and shortens the fade.
 - Corrects the BingeAPI and EmbedWave Permissions-Policy origins.
 - Defers Watch Room runtime loading on ordinary Watch visits until after title metadata and parental policy complete; a URL carrying a room session loads the room runtime immediately, before player-adapter readiness events. Anime routes skip this optional runtime.
-- Adds regression tests for duplicate stylesheets, cache revalidation mode, navigation delay, provider permission origins, and Watch Room lazy loading.
+- Adds regression tests for duplicate stylesheets, cache revalidation mode, native navigation, provider permission origins, and Watch Room lazy loading.
 
 These changes are still awaiting the repository's CI and browser-smoke results. They have not been merged or deployed.
 
