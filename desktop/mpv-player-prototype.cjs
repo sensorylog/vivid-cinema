@@ -19,7 +19,7 @@ function createMpvArguments({ ipcPath, mediaPath, hardwareDecode = "auto-safe", 
     "--no-config", "--terminal=no", "--force-window=yes", "--keep-open=no",
     "--input-default-bindings=yes", "--osc=yes", "--save-position-on-quit=no",
     "--input-ipc-server=" + ipcPath, "--hwdec=" + hardwareDecode,
-    ...(headless ? ["--vo=null", "--ao=null"] : []), "--", mediaPath
+    ...(headless ? ["--vo=null", "--ao=null", "--pause=yes"] : []), "--", mediaPath
   ];
 }
 
