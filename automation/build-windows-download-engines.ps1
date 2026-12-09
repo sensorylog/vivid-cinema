@@ -16,12 +16,11 @@ if (!$vcpkgRoot) { throw "VCPKG_INSTALLATION_ROOT is not available on this Windo
 $vcpkgExe = Join-Path $vcpkgRoot "vcpkg.exe"
 if (!(Test-Path $vcpkgExe)) { throw "vcpkg executable not found: $vcpkgExe" }
 
-Write-Host "Installing static x64 libtorrent and JSON dependencies..."
-& $vcpkgExe install libtorrent nlohmann-json --triplet x64-windows-static --classic
-if ($LASTEXITCODE -ne 0) { throw "vcpkg failed to install libtorrent dependencies." }
-
+Write-Host "Configuring pinned static x64 libtorrent and JSON dependencies..."
 $toolchain = Join-Path $vcpkgRoot "scripts\buildsystems\vcpkg.cmake"
-cmake -S (Join-Path $repoRoot "desktop\native\libtorrent") -B $buildRoot "-DCMAKE_TOOLCHAIN_FILE=$toolchain" -DVCPKG_TARGET_TRIPLET=x64-windows-static -DVCPKG_MANIFEST_MODE=OFF -DCMAKE_BUILD_TYPE=Release
+$nativeSource = Join-Path $repoRoot "desktop\native\libtorrent"
+$installedRoot = Join-Path $buildRoot "vcpkg_installed"
+cmake -S $nativeSource -B $buildRoot "-DCMAKE_TOOLCHAIN_FILE=$toolchain" "-DVCPKG_MANIFEST_DIR=$nativeSource" "-DVCPKG_INSTALLED_DIR=$installedRoot" -DVCPKG_TARGET_TRIPLET=x64-windows-static -DVCPKG_MANIFEST_MODE=ON -DCMAKE_BUILD_TYPE=Release
 if ($LASTEXITCODE -ne 0) { throw "CMake configuration failed for the libtorrent worker." }
 
 cmake --build $buildRoot --config Release --parallel
@@ -49,7 +48,7 @@ Invoke-WebRequest -Uri "https://github.com/aria2/aria2/releases/download/release
 Invoke-WebRequest -Uri "https://raw.githubusercontent.com/arvidn/libtorrent/RC_2_0/LICENSE" -OutFile (Join-Path $licensesRoot "libtorrent-BSD-3-Clause.txt")
 Invoke-WebRequest -Uri "https://raw.githubusercontent.com/nlohmann/json/v3.12.0/LICENSE.MIT" -OutFile (Join-Path $licensesRoot "nlohmann-json-MIT.txt")
 
-$installedShare = Join-Path $vcpkgRoot "installed\x64-windows-static\share"
+$installedShare = Join-Path $installedRoot "x64-windows-static\share"
 if (Test-Path $installedShare) {
   Get-ChildItem -Path $installedShare -Directory | ForEach-Object {
     $copyright = Join-Path $_.FullName "copyright"
