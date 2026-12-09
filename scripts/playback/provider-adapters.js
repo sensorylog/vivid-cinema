@@ -44,17 +44,20 @@ const CINESRC_CAPABILITIES = Object.freeze({
 });
 
 // Player 1 provider IDs match scripts/watch.js source IDs.
+const BINGEAPI_CAPABILITIES = Object.freeze({
+  canPlay: true,
+  canPause: true,
+  canSeek: true,
+  canReadPosition: true,
+  canReadStatus: true,
+  canReportEnded: true
+});
+
+// Player 1 serves regular movies/TV through BingeAPI with EmbedWave as the
+// sole retained alternate. Anime's dedicated preview/premium players are separate.
 const PLAYER_1 = [
-  provider("player1", "vidapi", "VidAPI", "https://vaplayer.ru"),
-  provider("player1", "vidsrc", "VidSrc", "https://vidsrc.sh", VID_SRC_CAPABILITIES),
-  provider("player1", "vidlink", "VidLink", "https://vidlink.pro"),
-  provider("player1", "vidplus", "VidPlus", "https://player.vidplus.to"),
-  provider("player1", "vidking", "VidKing", "https://www.vidking.net"),
-  provider("player1", "embedwave", "EmbedWave", "https://embedwave.cc"),
-  provider("player1", "vidfast", "VidFast", "https://vidfast.to"),
-  provider("player1", "ezvidapi", "EZVidAPI", "https://ezvidapi.com"),
-  provider("player1", "embedapistream", "EmbedAPIStream", "https://watch.embed-api.stream"),
-  provider("player1", "moviesapi", "MoviesAPI", "https://moviesapi.to")
+  provider("player1", "bingeapi", "BingeAPI", "https://bingeapi.st", BINGEAPI_CAPABILITIES),
+  provider("player1", "embedwave", "EmbedWave", "https://embedwave.cc")
 ];
 
 // Player 2 IDs match buildTflixSecondaryServerUrl() in
