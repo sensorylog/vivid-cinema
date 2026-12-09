@@ -14,6 +14,8 @@
 #include <mutex>
 #include <string>
 #include <thread>
+#include <vector>
+#include <stdexcept>
 
 namespace lt = libtorrent;
 using json = nlohmann::json;
