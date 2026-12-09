@@ -35,9 +35,28 @@ Phase 2 remaining:
 - Complete and test cross-engine partial-data verification, especially aria2 recovery when resuming data originally written by another engine.
 - Run the adapter and Vivid integration tests, compile the C++ worker, and test each engine independently on Windows with interrupted transfers, provider failures, file selection, and corrupt/incomplete data.
 - Run the new Windows x64 native-engine build/package step in the Windows release workflow and verify the resulting installer/portable artifacts include the helpers and license/source materials.
+## Phase 3 — Premium offline library and native player
+
+Started on the same branch:
+- Reworked the offline library into distinct **In progress** and **Saved to your device** shelves, retaining the existing movie/series grouping, episode controls, profile scoping, parental-control filtering, search, sort and playback actions.
+- Added progressive rendering in batches of 24 library cards with a load-more control. Series season groups now start collapsed so a large season pack does not expand every episode row on initial render.
+- Kept poster images lazy-loaded and decoding asynchronously; retained the existing content-visibility layout hints and legacy-PC low-effects path.
+- Added regression coverage for the two library shelves and progressive rendering, and registered it in Windows CI.
+
+Native player evaluation:
+- The existing Chromium player remains the active playback path and FFmpeg/HLS remains the compatibility fallback. No native player binary or library is bundled yet.
+- Initial technical comparison favours **libmpv** for the first embedding prototype: upstream recommends libmpv when mpv is used as another application's playback backend, and its API exposes playback commands/properties and rendering integration. Windows JSON IPC is also available over named pipes for a lower-risk isolated prototype. The IPC endpoint is explicitly local-only and must never be exposed to untrusted origins.
+- libVLC remains the comparison candidate. Its embeddable C API and LGPL licensing are attractive, but the exact Windows plugin/runtime footprint, track/seek behaviour and Electron video-surface integration still need a reproducible prototype comparison.
+- Decision is provisional: libmpv is the lead candidate, not yet an integrated or verified production player. The prototype must prove stable video-surface embedding, audio/subtitle track selection, seeking, resume, hardware decoding with software fallback, shutdown/recovery, package size and licensing/source compliance before it replaces Chromium.
+
+Phase 3 remaining:
+- Complete the native player comparison with reproducible Windows x64 prototypes for libmpv and libVLC; measure cold start, memory, CPU, package size, codecs, tracks, seeking and recovery on the same sample set.
+- Integrate the winner behind a feature-detected player adapter while preserving the current Chromium player and FFmpeg/HLS compatibility path as fallback.
+- Complete the premium library polish and verify large-library rendering, active/completed state transitions, episode grouping, profile separation, parental controls and playback-position continuity.
+- Run packaged Windows tests on actual hardware; do not infer codec support or hardware decoding from metadata or CI alone.
+
 ## Planned remaining phases
 
-- Phase 3: redesign My Downloads and offline playback; compare and integrate libmpv/libVLC as planned, with safe fallback and preservation of existing playback data.
 - Phase 4: complete the whole-app Windows performance work and release verification.
 - Phase 5: the additional targeted performance pass discussed in the project plan.
 
