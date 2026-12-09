@@ -20,6 +20,12 @@ This is a targeted performance pass. It keeps the current Electron + static web 
 
 These choices follow Electron's official [performance guidance](https://www.electronjs.org/docs/latest/tutorial/performance): measure first, defer expensive module loading, keep the main process responsive, and schedule low-priority renderer work during idle time.
 
+## Phase 4 targeted work
+
+- Home's ambient artwork carousel now runs only while its artwork is in the viewport and the document is visible. It stops its interval when the art scrolls offscreen, the tab is hidden, reduced motion is requested, or the low-end performance profile is active.
+- Newsroom refreshes now use a single-flight guard and a short cooldown, so the five-minute timer and tab-visibility event cannot trigger overlapping or rapid duplicate fetches. Manual retry bypasses the cooldown.
+- The Windows workflow runs the performance regression tests alongside the desktop download and native-player tests. These checks protect the scheduling behaviour; they are not substitutes for real CPU, memory, GPU or paint measurements.
+
 ## Measurement, not guesswork
 
 Use the same device, network, account state, and cache state before and after a change. Compare cold start and warm start separately.
