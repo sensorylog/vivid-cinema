@@ -9,7 +9,7 @@ test("mpv prototype launches with isolated config, a local named pipe and hardwa
   const args = createMpvArguments({ ipcPath: "\\\\.\\pipe\\vivid-mpv-test", mediaPath: "C:\\Media\\film.mkv" });
   assert.ok(args.includes("--no-config"));
   assert.ok(args.includes("--input-ipc-server=\\\\.\\pipe\\vivid-mpv-test"));
-  assert.ok(args.includes("--hwdec=auto-safe"));
+  assert.ok(args.includes("--hwdec=auto-safe"));\n  assert.ok(args.includes("--osc=yes"));\n  assert.ok(args.includes("--input-default-bindings=yes"));
   assert.equal(args.at(-1), "C:\\Media\\film.mkv");
   assert.ok(!args.some(arg => arg.includes("tcp://") || arg.includes("0.0.0.0")));
 });
@@ -82,8 +82,8 @@ test("mpv prototype sends bounded controls over its private named-pipe protocol"
   assert.deepEqual(commands.map(command => command[0]), [
     "set_property", "set_property", "seek", "set_property", "set_property", "set_property"
   ]);
-  assert.deepEqual(commands[2], ["seek", 42, "absolute+exact"]);
-  assert.deepEqual(commands[4], ["set_property", "aid", 1]);
-  assert.deepEqual(commands[5], ["set_property", "sid", "no"]);
+  assert.deepEqual(commands[6], ["seek", 42, "absolute+exact"]);
+  assert.deepEqual(commands[8], ["set_property", "aid", 1]);
+  assert.deepEqual(commands[9], ["set_property", "sid", "no"]);
   assert.equal(await player.stop(), true);
 });
