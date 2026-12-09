@@ -1083,33 +1083,13 @@ function initCinematicFocusNavigation() {
   }, true);
 }
 
-function ensureDesignSystemStyles() {
-  const styles = ["tokens", "typography", "spacing", "motion", "theme"];
-  styles.forEach(name => {
-    if (document.querySelector(`link[data-vivid-design-system="${name}"]`)) return;
-    const link = document.createElement("link");
-    link.rel = "stylesheet";
-    link.href = `./styles/${name}.css?v=1`;
-    link.dataset.vividDesignSystem = name;
-    document.head.appendChild(link);
-  });
-}
-
-function ensureMediaLayoutStyles() {
-  if (!document.querySelector('link[data-vivid-media-layout]')) {
-    const link = document.createElement("link");
-    link.rel = "stylesheet";
-    link.href = "./styles/vivid-media-layout.css?v=1";
-    link.dataset.vividMediaLayout = "true";
-    document.head.appendChild(link);
-  }
-  if (!document.querySelector('link[data-vivid-premium-experience]')) {
-    const link = document.createElement("link");
-    link.rel = "stylesheet";
-    link.href = "./styles/vivid-premium-experience.css?v=3";
-    link.dataset.vividPremiumExperience = "true";
-    document.head.appendChild(link);
-  }
+function ensureAppShellStyles() {
+  if (document.querySelector('link[data-vivid-app-shell-styles]')) return;
+  const link = document.createElement("link");
+  link.rel = "stylesheet";
+  link.href = "./styles/vivid-app-shell.css?v=1";
+  link.dataset.vividAppShellStyles = "true";
+  document.head.appendChild(link);
 }
 
 function initHeaderScrollBehavior() {
@@ -1141,8 +1121,7 @@ function initAppShell() {
   if (initialized) return;
   initialized = true;
 
-  ensureDesignSystemStyles();
-  ensureMediaLayoutStyles();
+  ensureAppShellStyles();
   setStandaloneExperience();
   document.body.classList.add("vivid-app-experience");
   document.documentElement.dataset.vividReady = "false";
