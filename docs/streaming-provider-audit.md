@@ -8,7 +8,23 @@ This is a documentation and code-level audit of Vivid Cinema's player integratio
 
 Vivid's player must only embed media the site is authorized to distribute or embed. The integration should not bypass DRM, access restrictions, or provider controls.
 
-## Current providers
+## Current implementation target (2026-12-09)
+
+The regular movie/TV Player 1 integration is being simplified to exactly two choices:
+
+1. **BingeAPI (primary):** `https://bingeapi.st/embed/movie/{tmdb-or-imdb-id}` for films and `/embed/tv/{tmdb-or-imdb-id}/{season}/{episode}` for episodes. The official API uses one iframe, performs its own multi-server selection/failover, and exposes a documented postMessage event/command protocol. Vivid validates the iframe window and exact origin before accepting events. The integration respects Vivid's parental autoplay setting and forwards progress/completion into Vivid's playback history.
+   - Official documentation: https://bingeapi.com/docs/
+2. **EmbedWave (only alternate):** retained from Vivid's previous Player 1. It remains a manual alternate if BingeAPI cannot play a title.
+
+All other legacy movie/TV Player 1 providers are removed from the selectable server list. Legacy archive catalogue sources are not offered as Player 1 server choices.
+
+**Anime is deliberately out of scope:** Free Anime preview and Anime Premium provider lists, Sub/Dub behavior, and their existing playback flows are not part of this migration.
+
+**Player 2 is unchanged:** its provider implementation and server choices are preserved. Watch Room's Player 1 synchronization bridge is updated to BingeAPI's documented command/event contract; Player 2's CineSRC bridge remains as before.
+
+This code-level status does not prove real-world title availability, uptime, or successful playback. Live validation is still required on representative movie and TV titles across desktop and mobile.
+
+## Historical provider inventory (pre-migration baseline)
 
 ### 1. VidAPI (primary)
 - Current base: `https://vaplayer.ru` (configured in `scripts/config.js`).
