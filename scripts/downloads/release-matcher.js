@@ -23,7 +23,7 @@ function sequenceIndex(haystack, needle) {
 export function matchesSelectedRelease(media, result) {
   if (!media || !result || typeof result.title !== "string") return false;
   const titleWords = WORDS(media.title);
-  const releaseTitle = result.title.replace(/^(?:\\s*\\[[^\\]]{1,48}\\]\\s*)+/, "");
+  const releaseTitle = result.title.replace(/^(?:\s*\[[^\]]{1,48}\]\s*)+/, "");
   const releaseWords = WORDS(releaseTitle);
   const titleStart = sequenceIndex(releaseWords, titleWords);
   if (titleStart < 0) return false;
