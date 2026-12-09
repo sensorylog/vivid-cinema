@@ -110,17 +110,25 @@ class LibtorrentAdapter {
   }
 
   async start(task, callbacks = {}) {
-    const result = await this.request("start", {
-      taskId: task.id,
-      magnet: task.magnet,
-      downloadPath: path.resolve(task.downloadPath || process.cwd()),
-      selectedFiles: Array.isArray(task.selectedFiles) ? task.selectedFiles : [],
-      needsRescan: Boolean(task.needsRescan),
-      media: task.media || {}
-    });
+    // Register callbacks before the worker receives "start": tracker and peer
+    // alerts can arrive immediately, before the start response reaches Node.
     this.tasks.set(task.id, callbacks);
     this.diagnostics.set(task.id, []);
-    return { taskId: task.id, ...result };
+    try {
+      const result = await this.request("start", {
+        taskId: task.id,
+        magnet: task.magnet,
+        downloadPath: path.resolve(task.downloadPath || process.cwd()),
+        selectedFiles: Array.isArray(task.selectedFiles) ? task.selectedFiles : [],
+        needsRescan: Boolean(task.needsRescan),
+        media: task.media || {}
+      });
+      return { taskId: task.id, ...result };
+    } catch (error) {
+      this.tasks.delete(task.id);
+      this.diagnostics.delete(task.id);
+      throw error;
+    }
   }
 
   async pause(handle) {
