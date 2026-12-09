@@ -104,7 +104,9 @@ test("aria2 and libtorrent recover partial data across engines in both direction
 
     // Simulate a partial file left by aria2, then let libtorrent hash-check
     // and continue it without trusting the previous engine's resume metadata.
-    await fs.writeFile(sharedFile, payload.subarray(0, payload.length / 2));
+    const aria2Partial = Buffer.from(payload.subarray(0, payload.length / 2));
+    aria2Partial[0] ^= 0xff; // force a bad piece to be discarded and re-downloaded
+    await fs.writeFile(sharedFile, aria2Partial);
     const libtorrentHandle = await libtorrent.start({
       id: "libtorrent-cross-engine-resume", magnet: torrent.magnetURI,
       downloadPath: sharedPath, needsRescan: true, media: { media_type: "movie" }
@@ -117,7 +119,9 @@ test("aria2 and libtorrent recover partial data across engines in both direction
 
     // Repeat in the opposite direction: aria2 must verify and resume data
     // produced by libtorrent rather than relying on its old in-memory task.
-    await fs.writeFile(sharedFile, payload.subarray(0, payload.length / 2));
+    const libtorrentPartial = Buffer.from(payload.subarray(0, payload.length / 2));
+    libtorrentPartial[0] ^= 0xff;
+    await fs.writeFile(sharedFile, libtorrentPartial);
     const aria2ResumeHandle = await aria2.start({
       id: "aria2-cross-engine-resume", magnet: torrent.magnetURI,
       downloadPath: sharedPath, needsRescan: true, media: { media_type: "movie" }
