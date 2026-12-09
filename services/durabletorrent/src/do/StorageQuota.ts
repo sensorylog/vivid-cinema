@@ -59,23 +59,23 @@ export class StorageQuota extends DurableObject<Env> {
 
     this.ctx.storage.transactionSync(() => {
       this.sql.exec(`
-        CREATE TABLE IF NOT EXISTS sqlite_runtime_probe (
+        CREATE TABLE IF NOT EXISTS vivid_runtime_probe (
           id TEXT PRIMARY KEY,
           payload BLOB NOT NULL
         )
       `);
       const payload = expected.slice().buffer;
       this.sql.exec(
-        "INSERT OR REPLACE INTO sqlite_runtime_probe (id, payload) VALUES (?, ?)",
+        "INSERT OR REPLACE INTO vivid_runtime_probe (id, payload) VALUES (?, ?)",
         probeId,
         payload,
       );
       const row = this.sql.exec<{ payload: ArrayBuffer }>(
-        "SELECT payload FROM sqlite_runtime_probe WHERE id = ?",
+        "SELECT payload FROM vivid_runtime_probe WHERE id = ?",
         probeId,
       ).toArray()[0];
       if (row?.payload) probe.actual = new Uint8Array(row.payload).slice();
-      this.sql.exec("DELETE FROM sqlite_runtime_probe WHERE id = ?", probeId);
+      this.sql.exec("DELETE FROM vivid_runtime_probe WHERE id = ?", probeId);
     });
 
     const actual = probe.actual;
