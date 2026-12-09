@@ -12,7 +12,7 @@ Vivid's player must only embed media the site is authorized to distribute or emb
 
 The regular movie/TV Player 1 integration is being simplified to exactly two choices:
 
-1. **BingeAPI (primary):** `https://bingeapi.st/embed/movie/{tmdb-or-imdb-id}` for films and `/embed/tv/{tmdb-or-imdb-id}/{season}/{episode}` for episodes. The official API uses one iframe, performs its own multi-server selection/failover, and exposes a documented postMessage event/command protocol. Vivid validates the iframe window and exact origin before accepting events. The integration respects Vivid's parental autoplay setting and forwards progress/completion into Vivid's playback history.
+1. **BingeAPI (primary):** `https://bingeapi.st/embed/movie/{tmdb-or-imdb-id}` for films and `/embed/tv/{tmdb-or-imdb-id}/{season}/{episode}` for episodes. The official API uses one iframe, performs its own multi-server selection/failover, and exposes a documented postMessage event/command protocol. Vivid validates the iframe window and exact origin before accepting events. The integration respects Vivid's parental autoplay setting, forwards progress/completion into Vivid's playback history, and restores Vivid's saved resume position. The Cloudflare Pages CSP and Permissions-Policy explicitly allow the BingeAPI iframe, fullscreen, and autoplay.
    - Official documentation: https://bingeapi.com/docs/
 2. **EmbedWave (only alternate):** retained from Vivid's previous Player 1. It remains a manual alternate if BingeAPI cannot play a title.
 
