@@ -56,15 +56,16 @@ test("free anime previews are allowlisted and expose only one in-app player", ()
 
 
 
-test("movie and TV playback exposes ten sources while Free Anime is restricted", () => {
-  assert.match(source, /const order = \["vidapi", "vidsrc", "embedwave", "vidfast", "ezvidapi", "embedapistream", "moviesapi"\]/);
-  assert.match(source, /if \(source === "vidapi" \|\| source === "vidsrc" \|\| source === "vidfast" \|\| source === "embedapistream" \|\| source === "moviesapi"\) return hasFallbackId\(\)/);
-  assert.match(source, /button\.hidden = isAnimePlayback\(\) \? source !== "vidapi"/);
-  assert.match(source, /<span class="vivid-server-count">10 sources<\/span>/);
-  assert.doesNotMatch(source, /mountPlaybackServerSettings\(serverPanel/);
-  for (const provider of ["embedwave", "vidfast", "ezvidapi", "embedapistream", "moviesapi", "archive", "commons", "loc"]) {
-    assert.ok(source.includes(`data-player-source="${provider}"`), `${provider} should have a Player 1 button`);
-  }
+test("regular movie and TV Player 1 exposes only BingeAPI and EmbedWave; anime preview remains isolated", () => {
+  assert.match(source, /const order = \["bingeapi", "embedwave"\]/);
+  assert.match(source, /if \(source === "bingeapi"\) return hasFallbackId\(\)/);
+  assert.match(source, /button\.hidden = isAnimePlayback\(\) \? source !== "vidapi" : !\["bingeapi", "embedwave"\]\.includes\(source\)/);
+  assert.match(source, /<span class="vivid-server-count">2 sources<\/span>/);
+  assert.match(source, /data-player-source="bingeapi"/);
+  assert.match(source, /data-player-source="embedwave"/);
+  assert.match(source, /data-player-source="vidapi"/);
+  assert.doesNotMatch(source, /data-player-source="vidsrc"/);
+  assert.doesNotMatch(source, /data-player-source="vidfast"/);
 });
 
 
@@ -219,20 +220,18 @@ test("Archive Cinema is integrated as a rights-filtered movie fallback in Player
 });
 
 
-test("Internet Archive is a selectable movie source, not only an exhausted-server fallback", () => {
-  assert.match(source, /if \(\["archive", "commons", "loc"\]\.includes\(source\)\) return !isAnimePlayback\(\) && currentParams\?\.type === "movie"/);
-  assert.match(source, /data-player-source="archive"/);
-  assert.match(source, /if \(\["archive", "commons", "loc"\]\.includes\(source\)\) \{[\s\S]*?activeSource = source;[\s\S]*?showArchiveFallback\(\);[\s\S]*?return;/);
-  assert.match(source, /button\.hidden = isAnimePlayback\(\) \? source !== "vidapi" : !\[[^\]]*"loc"\]\.includes\(source\)/);
+test("legacy archive sources are not selectable Player 1 servers", () => {
+  assert.match(source, /if \(\["archive", "commons", "loc"\]\.includes\(source\)\) return false/);
+  assert.match(source, /button\.hidden = isAnimePlayback\(\) \? source !== "vidapi" : !\["bingeapi", "embedwave"\]\.includes\(source\)/);
 });
 
 
-test("open movie catalogues are selectable sources and never appear for anime", () => {
-  assert.match(source, /data-player-source="archive"/);
-  assert.match(source, /data-player-source="commons"/);
-  assert.match(source, /data-player-source="loc"/);
-  assert.match(source, /\["archive", "commons", "loc"\]\.includes\(source\)/);
-  assert.match(source, /button\.hidden = isAnimePlayback\(\) \? source !== "vidapi"/);
+test("BingeAPI is the regular Player 1 default and EmbedWave is its only alternate", () => {
+  assert.match(source, /let activeSource = route\.params\.get\("anime"\) === "1" \? "vidapi" : "bingeapi"/);
+  assert.match(source, /const BINGEAPI_ORIGINS = new Set\(\["https:\/\/bingeapi\.st"\]\)/);
+  assert.match(source, /provider: "bingeapi"/);
+  assert.match(source, /buildBingeApiUrl\(params, \{ tmdbId, imdbId \}\)/);
+  assert.match(source, /const order = \["bingeapi", "embedwave"\]/);
   assert.match(source, /directPlayer\.src = directUrl/);
 });
 
