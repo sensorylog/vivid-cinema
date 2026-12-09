@@ -90,6 +90,18 @@ class DownloadEngineOrchestrator {
     if (!record) return null;
     return { taskId, engine: record.adapter.id, status: record.status, ...(await record.adapter.getStatus(record.handle)) };
   }
+
+  forget(taskId) {
+    return this.tasks.delete(taskId);
+  }
+
+  async shutdown() {
+    const adapters = [...this.adapters.values()];
+    for (const adapter of adapters) {
+      if (typeof adapter.close === "function") await adapter.close().catch(() => {});
+    }
+    this.tasks.clear();
+  }
 }
 
 module.exports = { DownloadEngineOrchestrator, ENGINE_ORDER };
