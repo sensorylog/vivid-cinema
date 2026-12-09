@@ -2,6 +2,8 @@ $ErrorActionPreference = "Stop"
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $resourceRoot = Join-Path $repoRoot "resources\native-player"
+$sourceRoot = Join-Path $repoRoot "dist-native-player-sources"
+$sourceZip = Join-Path $repoRoot "dist-native-player-sources.zip"
 $archive = Join-Path $env:RUNNER_TEMP "vivid-mpv-x86_64-20261209.7z"
 $extractRoot = Join-Path $env:RUNNER_TEMP "vivid-mpv-extract"
 $archiveUrl = "https://github.com/shinchiro/mpv-winbuild-cmake/releases/download/20261209/mpv-x86_64-20261209-git-afd386480c.7z"
@@ -18,7 +20,9 @@ $sevenZipCommand = Get-Command "7z.exe" -ErrorAction SilentlyContinue
 $sevenZip = if ($sevenZipCommand) { $sevenZipCommand.Source } else { Join-Path $env:ProgramFiles "7-Zip\7z.exe" }
 if (!(Test-Path $sevenZip)) { throw "7-Zip is required to unpack the pinned mpv runtime." }
 if (Test-Path $extractRoot) { Remove-Item $extractRoot -Recurse -Force }
-New-Item -ItemType Directory -Force -Path $extractRoot, $resourceRoot | Out-Null
+if (Test-Path $sourceRoot) { Remove-Item $sourceRoot -Recurse -Force }
+if (Test-Path $sourceZip) { Remove-Item $sourceZip -Force }
+New-Item -ItemType Directory -Force -Path $extractRoot, $resourceRoot, $sourceRoot | Out-Null
 & $sevenZip x $archive "-o$extractRoot" -y | Out-Host
 if ($LASTEXITCODE -ne 0) { throw "Could not extract the pinned mpv archive." }
 
@@ -36,8 +40,11 @@ $licenseRoot = Join-Path $resourceRoot "licenses"
 New-Item -ItemType Directory -Force -Path $licenseRoot | Out-Null
 Invoke-WebRequest -Uri "https://raw.githubusercontent.com/mpv-player/mpv/afd386480c/COPYING" -OutFile (Join-Path $licenseRoot "mpv-COPYING.txt")
 Invoke-WebRequest -Uri "https://raw.githubusercontent.com/FFmpeg/FFmpeg/ebbe65a1f/COPYING.LGPLv2.1" -OutFile (Join-Path $licenseRoot "FFmpeg-LGPLv2.1.txt")
-Invoke-WebRequest -Uri "https://github.com/mpv-player/mpv/archive/afd386480c.tar.gz" -OutFile (Join-Path $licenseRoot "mpv-source-afd386480c.tar.gz")
-Invoke-WebRequest -Uri "https://github.com/FFmpeg/FFmpeg/archive/ebbe65a1f.tar.gz" -OutFile (Join-Path $licenseRoot "FFmpeg-source-ebbe65a1f.tar.gz")
+Invoke-WebRequest -Uri "https://raw.githubusercontent.com/FFmpeg/FFmpeg/ebbe65a1f/COPYING.GPLv3" -OutFile (Join-Path $licenseRoot "FFmpeg-GPLv3.txt")
+Invoke-WebRequest -Uri "https://github.com/mpv-player/mpv/archive/afd386480c.tar.gz" -OutFile (Join-Path $sourceRoot "mpv-source-afd386480c.tar.gz")
+Invoke-WebRequest -Uri "https://github.com/FFmpeg/FFmpeg/archive/ebbe65a1f.tar.gz" -OutFile (Join-Path $sourceRoot "FFmpeg-source-ebbe65a1f.tar.gz")
+Invoke-WebRequest -Uri "https://github.com/shinchiro/mpv-winbuild-cmake/archive/refs/tags/20261209.zip" -OutFile (Join-Path $sourceRoot "mpv-winbuild-cmake-source-20261209.zip")
+Compress-Archive -Path (Join-Path $sourceRoot "*") -DestinationPath $sourceZip -CompressionLevel Optimal
 @"
 Vivid Cinema native Windows player runtime
 
@@ -57,7 +64,7 @@ Source references:
 - FFmpeg: https://github.com/FFmpeg/FFmpeg/tree/ebbe65a1f
 - Windows build scripts: https://github.com/shinchiro/mpv-winbuild-cmake
 
-Review all bundled component licenses and source obligations before public redistribution.
+The matching mpv, FFmpeg and Windows build-recipe source archives are supplied separately as dist-native-player-sources.zip to avoid inflating the installed application. Review the complete transitive dependency notices against the pinned upstream build before public redistribution.
 "@ | Set-Content -Path (Join-Path $licenseRoot "VIVID-NATIVE-PLAYER-NOTICE.txt") -Encoding UTF8
 
 Get-ChildItem -Path $resourceRoot -Recurse -File | ForEach-Object {
