@@ -1458,7 +1458,20 @@ function handlePlayerEvent(event) {
   if (isBingeApi && activeSource === "bingeapi" && payload.source === "bingeapi_player") {
     const eventName = String(payload.event || "").toLowerCase();
     const info = payload.info;
-    if (eventName === "error") { triggerFallback("bingeapi_error"); return; }
+    if (eventName === "error") {
+      const errorMessage = String(info || "").toLowerCase();
+      if (/(all\\s+(?:available\\s+)?servers|no\\s+(?:streaming\\s+)?sources|could not find|title could not be found|episode is not available)/i.test(errorMessage)) {
+        triggerFallback("bingeapi_unavailable");
+      } else {
+        const status = $("player-status");
+        if (status) {
+          status.textContent = "BingeAPI reported a server issue and is trying its automatic failover.";
+          status.classList.remove("is-warning");
+          status.hidden = false;
+        }
+      }
+      return;
+    }
     if (!["play", "pause", "ended", "time", "duration", "seek", "serverchange", "buffering"].includes(eventName)) return;
     if (["play", "time", "duration", "serverchange"].includes(eventName)) {
       primaryHealthy = true; clearFallbackTimer(); updateSourceLabel();
