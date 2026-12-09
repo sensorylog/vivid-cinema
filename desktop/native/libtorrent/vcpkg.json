@@ -2,7 +2,10 @@
   "name": "vivid-libtorrent-worker",
   "version-string": "1.0.0",
   "dependencies": [
-    "libtorrent",
+    {
+      "name": "libtorrent",
+      "default-features": false
+    },
     "nlohmann-json"
   ],
   "builtin-baseline": "cdf9806d2285c3a1894247ee2f53172f75f315e8"
