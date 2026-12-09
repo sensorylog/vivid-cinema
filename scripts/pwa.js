@@ -8,6 +8,16 @@ function installGuideDismissed() {
 }
 function ensurePwaStyles() {
   if (document.querySelector('[data-vivid-pwa-styles]')) return;
+  // Pages may already include this stylesheet in their HTML. Reuse that link
+  // instead of appending a second copy when PWA initialization runs after idle.
+  const existing = [...document.querySelectorAll('link[rel="stylesheet"][href]')].find(link => {
+    try { return new URL(link.href, document.baseURI).pathname.endsWith("/styles/vivid-pwa.css"); }
+    catch { return false; }
+  });
+  if (existing) {
+    existing.dataset.vividPwaStyles = "true";
+    return;
+  }
   const link = document.createElement("link");
   link.rel = "stylesheet";
   link.href = "./styles/vivid-pwa.css";
