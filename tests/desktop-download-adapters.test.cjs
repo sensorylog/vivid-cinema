@@ -31,6 +31,7 @@ test("aria2 adapter starts private RPC, maps file indexes, reports status and co
       if (method === "aria2.getVersion") result = { version: "1.37.0" };
       if (method === "aria2.addUri") {
         assert.deepEqual(params[1]["select-file"], "1,3");
+        assert.equal(params[1]["bt-check-integrity"], "true");
         result = "gid-123";
       }
       if (method === "aria2.tellStatus") result = {
@@ -45,12 +46,12 @@ test("aria2 adapter starts private RPC, maps file indexes, reports status and co
 
   const started = await adapter.start({
     id: "aria-task", magnet, downloadPath: process.cwd(),
-    selectedFiles: [0, 2]
+    selectedFiles: [0, 2], needsRescan: true
   });
   assert.equal(started.gid, "gid-123");
   assert.match(calls[0].args.join(" "), /--rpc-listen-all=false/);
   assert.match(calls[0].args.join(" "), /--rpc-secret=/);
-  assert.match(calls[0].args.join(" "), /--bt-check-integrity=true/);
+  assert.equal(calls[0].args.includes("--bt-check-integrity=true"), false);
   const status = await adapter.getStatus(started);
   assert.equal(status.progress, 0.4);
   assert.equal(status.downloadSpeed, 250);
