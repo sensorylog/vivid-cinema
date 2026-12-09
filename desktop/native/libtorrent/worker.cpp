@@ -23,6 +23,7 @@
 #include <stdexcept>
 #include <functional>
 #include <filesystem>
+#include <cstdlib>
 #include <limits>
 
 namespace lt = libtorrent;
@@ -274,7 +275,9 @@ void monitor(lt::session& session) {
 
 int main() {
     lt::settings_pack settings;
-    settings.set_str(lt::settings_pack::listen_interfaces, "0.0.0.0:0");
+    const char* configured_interfaces = std::getenv("VIVID_LIBTORRENT_LISTEN_INTERFACES");
+    settings.set_str(lt::settings_pack::listen_interfaces,
+        configured_interfaces != nullptr && configured_interfaces[0] != '\0' ? configured_interfaces : "0.0.0.0:0");
     settings.set_bool(lt::settings_pack::enable_dht, true);
     settings.set_bool(lt::settings_pack::enable_lsd, true);
     // Magnets can carry multiple trackers (including a local tracker during
