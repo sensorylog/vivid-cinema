@@ -170,7 +170,7 @@ test("Watch Rooms Stage 5 exposes trusted BingeAPI and CineSRC playback bridges"
   assert.ok(!client.includes('if (sendProviderCommand("play")) localStatus = "playing"'), "remote state must be confirmed by the provider, not optimistically assumed");
   assert.ok(client.includes("onSnapshot("));
   assert.ok(client.includes('doc(db, "rooms", requestedRoomId, "playback", "current")'));
-  assert.ok(watch.includes('event.origin === "https://bingeapi.st"'));
+  assert.ok(watch.includes('const BINGEAPI_ORIGINS = new Set(["https://bingeapi.st"])'));
   assert.ok(watch.includes('new CustomEvent("vivid:provider-playback"'));
   assert.ok(page.includes('src="scripts/watch-room-playback.js"'));
 });
