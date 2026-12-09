@@ -7,7 +7,7 @@ This directory contains the Cloudflare Worker + SQLite Durable Object BitTorrent
 The transfer lifecycle is now implemented without an R2 binding:
 
 - Uploaded `.torrent` metadata is stored as a SQLite BLOB in the torrent session Durable Object.
-- Magnet metadata is resolved through the existing HTTP(S)-tracker / BEP 9 flow and then stored in the same SQLite metadata row.
+- Magnet metadata is resolved through the existing HTTP(S)-tracker / BEP 9 flow and stored in the same SQLite metadata row. Inspect-only metadata is reused by the subsequent start request and expires after 15 minutes if no task is created.
 - A piece is SHA-1 verified before its payload is committed to the SQLite `piece` row.
 - The account-wide `StorageQuota` Durable Object serializes storage reservations across sessions.
 - Completed downloads and HTTP byte ranges are streamed directly from verified SQLite piece BLOBs. The engine does not assemble a second full output copy.
