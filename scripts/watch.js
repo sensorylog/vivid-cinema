@@ -45,6 +45,7 @@ let persistDirectProgress = null;
 let activeSource = route.params.get("anime") === "1" ? "vidapi" : "bingeapi";
 const sourceAttempted = new Set();
 let primaryHealthy = false;
+let bingeApiDuration = 0;
 let fallbackTimer = null;
 let fallbackPromptDismissTimer = null;
 let directLoadGeneration = 0;
@@ -986,6 +987,7 @@ function renderShell(params) {
       '<div class="vivid-player-layout"><div class="vivid-player-main"><div class="vivid-player-frame"><div id="player-status" class="vivid-player-status" role="status" aria-live="polite">' + (resumeAt > 5 ? "Ready to resume when you choose a player." : "Choose a player to begin playback.") + '</div><button type="button" id="player-try-next" class="vivid-player-try-next" hidden>Try next server</button><iframe id="vidapi-player" title="' + escapeHtml(title) + ' player" allow="' + (window.vividKidsMode === true && window.vividKidsProfile?.autoplayEnabled !== true ? "fullscreen; picture-in-picture; encrypted-media; clipboard-write" : "autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-write") + '" allowfullscreen referrerpolicy="origin" loading="eager"></iframe><video id="vivid-direct-player" title="' + escapeHtml(title) + ' direct stream player" controls playsinline preload="metadata" hidden></video></div><footer class="vivid-player-dialog-foot"><span><i class="bi bi-keyboard" aria-hidden="true"></i> Press Esc to close</span><a href="' + escapeHtml(buildTitleUrl(media.id, media.media_type)) + '">Title details</a></footer></div>' +
       '<aside id="player-server-panel" class="vivid-server-panel" aria-label="Vivid Cinema playback servers" hidden><div class="vivid-server-panel-heading"><div><strong>Playback servers</strong><span>Choose a source</span></div><span class="vivid-server-count">2 sources</span></div><div id="vivid-archive-search" class="vivid-archive-search-host"></div>' +
       '<button type="button" class="vivid-player-source" data-player-source="bingeapi" aria-pressed="true"><span class="vivid-server-dot"></span><span><strong>BingeAPI</strong><small>Primary player · automatic multi-server failover</small></span><span class="vivid-server-state" data-server-state="bingeapi">Ready</span></button>' +
+      '<button type="button" class="vivid-player-source" data-player-source="vidapi" hidden aria-pressed="false"><span class="vivid-server-dot"></span><span><strong>VidAPI</strong><small>Anime preview only</small></span><span class="vivid-server-state" data-server-state="vidapi">Ready</span></button>' +
       '<button type="button" class="vivid-player-source" data-player-source="vidsrc" aria-pressed="false"><span class="vivid-server-dot"></span><span><strong>VidSrc</strong><small>Alternate streaming source · anime ID fallback</small></span><span class="vivid-server-state" data-server-state="vidsrc">Available</span></button>' +
       '<button type="button" class="vivid-player-source" data-player-source="vidlink" hidden aria-pressed="false"><span class="vivid-server-dot"></span><span><strong>VidLink</strong><small>Alternate streaming source</small></span><span class="vivid-server-state" data-server-state="vidlink">Available</span></button>' +
       '<button type="button" class="vivid-player-source" data-player-source="embedwave" aria-pressed="false"><span class="vivid-server-dot"></span><span><strong>EmbedWave</strong><small>Only alternate server</small></span><span class="vivid-server-state" data-server-state="embedwave">Ready</span></button>' +
@@ -1460,17 +1462,18 @@ function handlePlayerEvent(event) {
       const status = $("player-status"); if (status) status.hidden = true;
       if ($("player-try-next")) $("player-try-next").hidden = true;
     }
+    if (eventName === "duration") bingeApiDuration = Math.max(0, Number(info) || 0);
     const progress = eventName === "time" ? Math.max(0, Number(info) || 0) : 0;
-    const duration = eventName === "duration" ? Math.max(0, Number(info) || 0) : 0;
+    const duration = bingeApiDuration;
     if (progress > 0) {
-      savePlaybackProgress(progressKey(), { progress, duration: 0, season: currentParams?.season, episode: currentParams?.episode, title: media.title, media_type: media.media_type, id: media.id });
-      recordWatchActivity(progress, 0);
-      recordBehavior("playback_progress", media, { progress, duration: 0, percentage: 0, season: currentParams?.season, episode: currentParams?.episode });
+      savePlaybackProgress(progressKey(), { progress, duration, season: currentParams?.season, episode: currentParams?.episode, title: media.title, media_type: media.media_type, id: media.id });
+      recordWatchActivity(progress, duration);
+      recordBehavior("playback_progress", media, { progress, duration, percentage: duration ? Math.round(progress / duration * 100) : 0, season: currentParams?.season, episode: currentParams?.episode });
     }
     if (eventName === "ended") {
       recordBehavior("watch_completed", media, { season: currentParams?.season, episode: currentParams?.episode });
       upsertLibraryItem("history", { ...historyItem(), completion: 100, completedAt: Date.now(), updatedAt: Date.now() });
-      completePlaybackProgress(progressKey(), { duration: 0, season: currentParams?.season, episode: currentParams?.episode, title: media.title, media_type: media.media_type, id: media.id });
+      completePlaybackProgress(progressKey(), { duration: bingeApiDuration, season: currentParams?.season, episode: currentParams?.episode, title: media.title, media_type: media.media_type, id: media.id });
     }
     if (["play", "pause", "ended", "time", "seek", "serverchange"].includes(eventName)) {
       const normalizedStatus = eventName === "ended" ? "ended" : eventName === "play" ? "playing" : eventName === "pause" ? "paused" : eventName;
