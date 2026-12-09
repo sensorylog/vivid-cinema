@@ -150,11 +150,11 @@ void monitor(lt::session& session) {
                         bool has_partial_data = false;
                         for (int index = 0; index < storage.num_files(); ++index) {
                             std::error_code file_error;
-                            const auto file_path = std::filesystem::path([&]() {
+                            const auto file_path = std::filesystem::u8path([&]() {
                                 std::lock_guard<std::mutex> lock(tasks_mutex);
                                 auto found = tasks.find(id);
                                 return found == tasks.end() ? std::string{} : found->second.download_path;
-                            }()) / storage.file_path(index);
+                            }()) / std::filesystem::u8path(storage.file_path(lt::file_index_t{index}));
                             if (std::filesystem::exists(file_path, file_error) &&
                                 std::filesystem::file_size(file_path, file_error) > 0) {
                                 has_partial_data = true;
