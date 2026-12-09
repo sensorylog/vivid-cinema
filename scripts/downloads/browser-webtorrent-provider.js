@@ -695,21 +695,13 @@ export const browserWebTorrentProvider = Object.freeze({
   },
   async start(release, media, { onProgress = () => {}, signal } = {}) {
     const destination = await requestDestination();
-    try {
-      const bridge = await bridgeRequest("health", null, signal);
-      if (bridge?.available && Number(bridge.capacity) > 0) {
-        // Once the Cloudflare-native service reports ready, keep this transfer
-        // on DurableTorrent. Falling back here silently switches to the legacy
-        // browser/WebRTC engine and hides failures in the new transport.
-        return await downloadViaBridge(release, media, destination, onProgress, signal);
-      }
-    } catch (error) {
-      if (signal?.aborted) throw error;
+    // DurableTorrent is the active download system. Do not silently fall
+    // back to the retired browser/WebRTC or Node transfer implementations.
+    const bridge = await bridgeRequest("health", null, signal);
+    if (!bridge?.available || Number(bridge.capacity) <= 0) {
+      throw new Error("Vivid's Cloudflare download service is unavailable. Please try again later.");
     }
-    const [WebTorrent, FSAChunkStore] = await Promise.all([
-      getWebTorrent(),
-      destination.kind === "opfs" ? getFsaChunkStore() : Promise.resolve(null)
-    ]);
+    return await downloadViaBridge(release, media, destination, onProgress, signal);
     const client = torrentClient || (torrentClient = new WebTorrent({
       maxConns: 35,
       uploadLimit: 0,
