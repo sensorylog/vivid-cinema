@@ -12,9 +12,9 @@ test("player accepts JSON-string provider messages and validates parsed payloads
 });
 
 test("BingeAPI and the anime preview use exact provider origin checks", () => {
-  assert.match(source, /BINGEAPI_ORIGINS\\.has\\(event\\.origin\\)/);
-  assert.match(source, /VIDAPI_ORIGINS\\.has\\(event\\.origin\\)/);
-  assert.match(source, /event\\.source !== player\\.contentWindow/);
+  assert.match(source, /BINGEAPI_ORIGINS\.has\(event\.origin\)/);
+  assert.match(source, /VIDAPI_ORIGINS\.has\(event\.origin\)/);
+  assert.match(source, /event\.source !== player\.contentWindow/);
 });
 
 test("player iframe sends only the origin referrer for provider domain checks without sandboxing embeds", () => {
@@ -70,12 +70,12 @@ test("regular movie and TV Player 1 exposes only BingeAPI and EmbedWave; anime p
 
 
 test("movie/TV server picker keeps the two choices in a simple scrollable dropdown", async () => {
-  assert.match(source, /const toggleServerMenu = \\(\\) =>/);
+  assert.match(source, /const toggleServerMenu = \(\) =>/);
   assert.match(source, /positionServerPanel/);
   const styles = await readFile(new URL("../styles/vivid-cleanup.css", import.meta.url), "utf8");
-  assert.match(styles, /\\.vivid-server-panel\\s*\\{[\\s\\S]*?position:\\s*absolute/);
-  assert.match(styles, /overflow-y:\\s*(?:auto|scroll)/);
-  assert.match(styles, /touch-action:\\s*pan-y/);
+  assert.match(styles, /\.vivid-server-panel\s*\{[\s\S]*?position:\s*absolute/);
+  assert.match(styles, /overflow-y:\s*(?:auto|scroll)/);
+  assert.match(styles, /touch-action:\s*pan-y/);
 });
 
 test("watch artwork renders before optional anime lookup and TV episode metadata", () => {
@@ -138,8 +138,8 @@ test("TV episode navigation disables boundaries and excludes specials", () => {
 
 test("BingeAPI emits Watch Room events only from the active, exact iframe origin", () => {
   assert.match(source, /activeSource === "bingeapi" && isBingeApi/);
-  assert.match(source, /new CustomEvent\\("vivid:provider-playback"/);
-  assert.match(source, /contentId: String\\(currentParams\\?\\.id/);
+  assert.match(source, /new CustomEvent\("vivid:provider-playback"/);
+  assert.match(source, /contentId: String\(currentParams\?\.id/);
   assert.match(source, /BINGEAPI_ORIGINS\\.has\\(event\\.origin\\)/);
 });
 
@@ -192,9 +192,9 @@ test("cinema room player preserves a video aspect ratio and keeps close controls
 
 
 test("BingeAPI forwards playback progress, seek and completion through its documented event bridge", () => {
-  assert.match(source, /payload\\.source === "bingeapi_player"/);
-  assert.match(source, /eventName === "time" \\|\\| eventName === "seek"/);
-  assert.match(source, /eventName === "seek" \\? "seeked"/);
+  assert.match(source, /payload\.source === "bingeapi_player"/);
+  assert.match(source, /eventName === "time" \|\| eventName === "seek"/);
+  assert.match(source, /eventName === "seek" \? "seeked"/);
   assert.match(source, /eventName === "ended"/);
   assert.match(source, /source: "bingeapi_player_command"/);
 });
