@@ -79,7 +79,8 @@ test("mpv prototype sends bounded controls over its private named-pipe protocol"
   await player.setVolume(65);
   await player.selectAudioTrack(1);
   await player.selectSubtitleTrack(null);
-  assert.deepEqual(commands.map(command => command[0]), [
+  assert.deepEqual(commands.slice(0,4).map(command => command[0]), ["observe_property","observe_property","observe_property","observe_property"]);
+  assert.deepEqual(commands.slice(4).map(command => command[0]), [
     "set_property", "set_property", "seek", "set_property", "set_property", "set_property"
   ]);
   assert.deepEqual(commands[6], ["seek", 42, "absolute+exact"]);
