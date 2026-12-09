@@ -311,7 +311,7 @@ class DesktopDownloadEngine {
   async persist() {
     const rows = [...this.jobs.values()].map(job => ({
       id: job.id, title: job.title, resultTitle: job.resultTitle,
-      media: job.media, magnet: job.magnet, status: job.status, phase: job.phase || null, downloadPath: job.downloadPath || this.downloadPath,
+      media: job.media, magnet: job.magnet, engineId: job.engineId || "webtorrent", status: job.status, phase: job.phase || null, downloadPath: job.downloadPath || this.downloadPath,
       filePath: job.filePath || null, files: Array.isArray(job.files) ? job.files : [],
       error: job.error || null, progress: job.progress || 0, downloaded: job.downloaded || 0, total: job.total || 0,
       needsRescan: Boolean(job.needsRescan), createdAt: job.createdAt, updatedAt: Date.now()
@@ -434,7 +434,6 @@ class DesktopDownloadEngine {
     if (!matchesSelectedRelease(media, { title: safeText(source.title, 300) })) {
       throw new Error("This release does not match the selected title, year, season and episode. Search again and choose an exact match.");
     }
-    if (!this.client || this.client.destroyed) this.createClient();
     // Never accept a magnet URL supplied back by the renderer. Resolve only the
     // magnet attached to the server-side search result record.
     const magnet = source.magnet || await getTorrentSearchApi().getMagnet(source);
@@ -446,7 +445,7 @@ class DesktopDownloadEngine {
         title: safeText(media.title), year: safeText(media.year, 4), season: Number.isInteger(Number(media.season)) ? Number(media.season) : null,
         episode: Number.isInteger(Number(media.episode)) ? Number(media.episode) : null,
         episodeTitle: safeText(media.episodeTitle, 180) },
-      magnet, status: "queued", torrent: null, filePath: null, downloadPath: path.join(this.downloadPath, id), error: null, createdAt: Date.now()
+      magnet, status: "queued", engineId: "auto", torrent: null, filePath: null, downloadPath: path.join(this.downloadPath, id), error: null, createdAt: Date.now()
     };
     this.jobs.set(id, job);
     await this.persist();
@@ -455,6 +454,19 @@ class DesktopDownloadEngine {
   }
 
   attachTorrent(job) {
+    const nativeTask = {
+      id: job.id, magnet: job.magnet,
+      downloadPath: job.downloadPath || path.join(this.downloadPath, job.id),
+      media: job.media
+    };
+    if (!job.forceWebTorrent) {
+      const orchestrator = this.ensureNativeOrchestrator();
+      if (orchestrator.availableAdapters(nativeTask).length) {
+        void this.attachNativeEngine(job);
+        return true;
+      }
+    }
+    job.engineId = "webtorrent";
     if (!this.client || this.client.destroyed) this.createClient();
     job.status = job.needsRescan ? "verifying" : "downloading";
     job.phase = job.needsRescan ? "Verifying saved download" : "Connecting to peers";
@@ -617,8 +629,11 @@ class DesktopDownloadEngine {
         dhtEnabled: Boolean(this.client?.dht),
         dhtListening: Boolean(this.client?.dht && this.client.dht.listening)
       } : null,
-      speed: torrent?.downloadSpeed || 0, downloaded: torrent?.downloaded || job.downloaded || 0,
-      total: torrent?.length || job.total || fileSize || 0, peers: torrent?.numPeers || 0,
+      engine: job.engineId || "webtorrent",
+      speed: torrent?.downloadSpeed || job.nativeStats?.downloadSpeed || 0,
+      downloaded: torrent?.downloaded || job.downloaded || 0,
+      total: torrent?.length || job.total || fileSize || 0,
+      peers: torrent?.numPeers || job.nativeStats?.peers || 0,
       filePath: job.filePath || null,
       files: (job.files || []).map((file, index) => ({ index, name: file.name, size: file.size })),
       error: job.error || null, createdAt: job.createdAt
