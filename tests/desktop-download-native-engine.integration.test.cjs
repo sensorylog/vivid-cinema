@@ -40,7 +40,7 @@ async function waitForDownload(adapter, handle, destination, expectedBytes, labe
   throw new Error(label + " timed out: " + JSON.stringify(latest));
 }
 
-test("aria2 and libtorrent independently download a local seeded torrent", {
+test("aria2 and libtorrent recover partial data across engines in both directions", {
   skip: !shouldRun,
   timeout: 150000
 }, async t => {
