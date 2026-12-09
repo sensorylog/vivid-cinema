@@ -36,6 +36,10 @@ struct Task {
     int season = -1;
     int episode = -1;
     bool selection_applied = false;
+    bool needs_rescan = false;
+    bool recheck_started = false;
+    bool recheck_observed = false;
+    bool recheck_complete = true;
 };
 
 std::mutex tasks_mutex;
@@ -170,16 +174,42 @@ void monitor(lt::session& session) {
                         }
                         // Recheck existing pieces before resuming data written by a
                         // different engine. Never trust another engine's resume map.
+                        {
+                            std::lock_guard<std::mutex> lock(tasks_mutex);
+                            auto found = tasks.find(id);
+                            if (found != tasks.end()) {
+                                found->second.recheck_started = has_partial_data;
+                                found->second.recheck_complete = !has_partial_data;
+                            }
+                        }
                         if (has_partial_data) handle.force_recheck();
                     }
                 }
             }
-            emit({{"event","progress"},{"taskId",id},{"data",status_json(status)}});
-            const bool verifying = status.state == lt::torrent_status::checking_files ||
-                status.state == lt::torrent_status::checking_resume_data;
+            const auto current_status = handle.status();
+            bool needs_rescan = false;
+            bool recheck_complete = true;
+            {
+                std::lock_guard<std::mutex> lock(tasks_mutex);
+                auto found = tasks.find(id);
+                if (found != tasks.end()) {
+                    needs_rescan = found->second.needs_rescan;
+                    if (found->second.recheck_started) {
+                        const bool checking = current_status.state == lt::torrent_status::checking_files ||
+                            current_status.state == lt::torrent_status::checking_resume_data;
+                        if (checking) found->second.recheck_observed = true;
+                        else if (found->second.recheck_observed) found->second.recheck_complete = true;
+                    }
+                    recheck_complete = found->second.recheck_complete;
+                }
+            }
+            emit({{"event","progress"},{"taskId",id},{"data",status_json(current_status)}});
+            const bool verifying = current_status.state == lt::torrent_status::checking_files ||
+                current_status.state == lt::torrent_status::checking_resume_data ||
+                (needs_rescan && !recheck_complete);
             const auto torrent_flags = handle.flags();
             const bool paused = (torrent_flags & lt::torrent_flags::paused) != lt::torrent_flags_t{};
-            const char* state = status.is_finished ? "complete" :
+            const char* state = current_status.is_finished ? "complete" :
                 paused ? "paused" : verifying ? "verifying" : "downloading";
             emit({{"event","state"},{"taskId",id},{"state",state}});
             } catch (const std::exception& error) {
@@ -238,7 +268,8 @@ int main() {
                     const int season = media.contains("season") && media["season"].is_number_integer() ? media["season"].get<int>() : -1;
                     const int episode = media.contains("episode") && media["episode"].is_number_integer() ? media["episode"].get<int>() : -1;
                     const auto download_path = params.value("downloadPath", std::string{"."});
-                    tasks[task_id] = Task{task_id, download_path, handle, selected_files, media_type, season, episode, false};
+                    const bool needs_rescan = params.value("needsRescan", false);
+                    tasks[task_id] = Task{task_id, download_path, handle, selected_files, media_type, season, episode, false, needs_rescan, false, false, !needs_rescan};
                 }
                 result = {{"taskId",task_id}};
             } else if (method == "pause" || method == "resume" || method == "cancel" || method == "status") {
