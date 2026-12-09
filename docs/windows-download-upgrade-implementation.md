@@ -47,13 +47,17 @@ Native player evaluation:
 - The existing Chromium player remains the active playback path and FFmpeg/HLS remains the compatibility fallback. No native player binary or library is bundled yet.
 - Initial technical comparison favours **libmpv** for the first embedding prototype: upstream recommends libmpv when mpv is used as another application's playback backend, and its API exposes playback commands/properties and rendering integration. Windows JSON IPC is also available over named pipes for a lower-risk isolated prototype. The IPC endpoint is explicitly local-only and must never be exposed to untrusted origins.
 - libVLC remains the comparison candidate. Its embeddable C API and LGPL licensing are attractive, but the exact Windows plugin/runtime footprint, track/seek behaviour and Electron video-surface integration still need a reproducible prototype comparison.
-- Decision is provisional: libmpv is the lead candidate, not yet an integrated or verified production player. The prototype must prove stable video-surface embedding, audio/subtitle track selection, seeking, resume, hardware decoding with software fallback, shutdown/recovery, package size and licensing/source compliance before it replaces Chromium.
+- Added `desktop/mpv-player-prototype.cjs`: an isolated Windows-only mpv process/IPC spike. It requires an absolute verified `mpv.exe` and media path, uses a cryptographically random local named pipe (never TCP), disables user mpv configuration, supports hardware-decode auto-safe mode, and exposes play/pause/seek/volume/audio-track/subtitle-track/property commands. It is deliberately not wired into normal playback and does not replace the existing player.
+- Added regression tests for argument construction, local-only IPC configuration, supported media types, platform/path guards and command validation; registered them in the normal test suite and Windows CI.
+- Prototype boundary: this is an external-process IPC spike, not libmpv's embedded render API. It does not yet prove in-window video-surface embedding, track enumeration, resume persistence, hardware acceleration on real GPUs, or packaged runtime distribution. A real Windows mpv binary is not bundled.
+- libVLC remains the second candidate; no comparable Windows runtime prototype has been built yet. The source-level comparison is not enough to declare a winner.
 
 Phase 3 remaining:
-- Complete the native player comparison with reproducible Windows x64 prototypes for libmpv and libVLC; measure cold start, memory, CPU, package size, codecs, tracks, seeking and recovery on the same sample set.
-- Integrate the winner behind a feature-detected player adapter while preserving the current Chromium player and FFmpeg/HLS compatibility path as fallback.
-- Complete the premium library polish and verify large-library rendering, active/completed state transitions, episode grouping, profile separation, parental controls and playback-position continuity.
+- Build and run comparable Windows x64 libmpv and libVLC prototypes on the same media corpus; measure cold start, memory, CPU, package size, codec coverage, audio/subtitle selection, seeking and recovery.
+- If libmpv wins, replace the external-process spike with the embedded libmpv render API and integrate it behind a feature-detected player adapter. Keep Chromium and FFmpeg/HLS as the fallback until the native path passes parity tests.
+- Verify large-library rendering, active/completed state transitions, episode grouping, profile separation, parental controls and playback-position continuity in a packaged Windows build.
 - Run packaged Windows tests on actual hardware; do not infer codec support or hardware decoding from metadata or CI alone.
+- Complete binary redistribution, dependency notices, source/license compliance and installer-size review before bundling either engine.
 
 ## Planned remaining phases
 
