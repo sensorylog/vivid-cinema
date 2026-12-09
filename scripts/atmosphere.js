@@ -147,7 +147,7 @@ function setupPageTransitions(){
     if(url.protocol!=="http:"&&url.protocol!=="https:")return;
     event.preventDefault();
     layer.classList.add("is-active");
-    window.setTimeout(()=>{location.href=url.href},150);
+    window.setTimeout(()=>{location.href=url.href},60);
   });
   window.addEventListener("pageshow",()=>layer.classList.remove("is-active"));
 }
