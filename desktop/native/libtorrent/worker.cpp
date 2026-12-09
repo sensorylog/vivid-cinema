@@ -79,6 +79,15 @@ void monitor(lt::session& session) {
                     }
                 }
                 if (!task_id.empty()) emit({{"event","state"},{"taskId",task_id},{"state","engine-error"},{"error",error->error.message()}});
+            } else if (auto* checked = lt::alert_cast<lt::torrent_checked_alert>(alert)) {
+                std::lock_guard<std::mutex> lock(tasks_mutex);
+                for (auto& [id, task] : tasks) {
+                    if (task.handle == checked->handle && task.needs_rescan && task.recheck_started) {
+                        task.recheck_observed = true;
+                        task.recheck_complete = true;
+                        break;
+                    }
+                }
             }
         }
         std::vector<std::pair<std::string, lt::torrent_handle>> snapshot;
