@@ -15,6 +15,7 @@ class LibtorrentAdapter {
     this.reader = null;
     this.pending = new Map();
     this.tasks = new Map();
+    this.diagnostics = new Map();
     this.sequence = 0;
   }
 
@@ -72,6 +73,13 @@ class LibtorrentAdapter {
       if (!callbacks) return;
       if (message.event === "progress") callbacks.onProgress?.(message.data || {});
       else if (message.event === "state") callbacks.onState?.(message.state);
+      else if (message.event === "diagnostic") {
+        const entries = this.diagnostics.get(String(message.taskId)) || [];
+        entries.push(String(message.message || "Unknown libtorrent alert"));
+        if (entries.length > 80) entries.shift();
+        this.diagnostics.set(String(message.taskId), entries);
+        callbacks.onDiagnostic?.(entries[entries.length - 1]);
+      }
       return;
     }
     const pending = this.pending.get(String(message.id));
@@ -104,6 +112,7 @@ class LibtorrentAdapter {
       media: task.media || {}
     });
     this.tasks.set(task.id, callbacks);
+    this.diagnostics.set(task.id, []);
     return { taskId: task.id, ...result };
   }
 
@@ -117,12 +126,14 @@ class LibtorrentAdapter {
 
   async cancel(handle) {
     this.tasks.delete(handle.taskId);
+    this.diagnostics.delete(handle.taskId);
     if (!this.worker) return false;
     return this.request("cancel", { taskId: handle.taskId });
   }
 
   async getStatus(handle) {
-    return this.request("status", { taskId: handle.taskId });
+    const status = await this.request("status", { taskId: handle.taskId });
+    return { ...status, diagnostics: [...(this.diagnostics.get(handle.taskId) || [])] };
   }
 
   async close() {
