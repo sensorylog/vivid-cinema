@@ -39,7 +39,7 @@ Phase 2 remaining:
 
 Started on the same branch:
 - Reworked the offline library into distinct **In progress** and **Saved to your device** shelves, retaining the existing movie/series grouping, episode controls, profile scoping, parental-control filtering, search, sort and playback actions.
-- Added progressive rendering in batches of 24 library cards with a load-more control. Series season groups now start collapsed so a large season pack does not expand every episode row on initial render.
+- Added progressive rendering in batches of 24 library cards with a load-more control. Series season groups now start collapsed and episode rows are created only when a season is opened, avoiding thousands of hidden DOM rows for large season packs.
 - Kept poster images lazy-loaded and decoding asynchronously; retained the existing content-visibility layout hints and legacy-PC low-effects path.
 - Added regression coverage for the two library shelves and progressive rendering, and registered it in Windows CI.
 
