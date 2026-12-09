@@ -118,6 +118,13 @@
         "filter": [
           "**/*"
         ]
+      },
+      {
+        "from": "resources/native-player",
+        "to": "native-player",
+        "filter": [
+          "**/*"
+        ]
       }
     ]
   }
