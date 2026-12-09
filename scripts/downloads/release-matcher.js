@@ -23,7 +23,8 @@ function sequenceIndex(haystack, needle) {
 export function matchesSelectedRelease(media, result) {
   if (!media || !result || typeof result.title !== "string") return false;
   const titleWords = WORDS(media.title);
-  const releaseWords = WORDS(result.title);
+  const releaseTitle = result.title.replace(/^(?:\\s*\\[[^\\]]{1,48}\\]\\s*)+/, "");
+  const releaseWords = WORDS(releaseTitle);
   const titleStart = sequenceIndex(releaseWords, titleWords);
   if (titleStart < 0) return false;
 
@@ -37,7 +38,7 @@ export function matchesSelectedRelease(media, result) {
     const season = Number(media.season);
     const episode = Number(media.episode);
     if (!Number.isInteger(season) || season < 0 || !Number.isInteger(episode) || episode < 0) return false;
-    const text = result.title.toLowerCase();
+    const text = releaseTitle.toLowerCase();
     const coordinates = [
       new RegExp("\\bs" + String(season).padStart(2, "0") + "e" + String(episode).padStart(2, "0") + "\\b", "i"),
       new RegExp("\\b" + season + "x" + String(episode).padStart(2, "0") + "\\b", "i")
