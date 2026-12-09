@@ -25,15 +25,6 @@ function provider(playerId, providerId, label, origin, capabilities = NO_CAPABIL
   });
 }
 
-const VID_SRC_CAPABILITIES = Object.freeze({
-  canPlay: true,
-  canPause: true,
-  canSeek: true,
-  canReadPosition: true,
-  canReadStatus: true,
-  canReportEnded: true
-});
-
 const CINESRC_CAPABILITIES = Object.freeze({
   canPlay: true,
   canPause: true,
