@@ -114,11 +114,11 @@ jobs:
         run: |
           Write-Host "Native dependency cache hit: $env:VCPKG_CACHE_HIT"
           if ($env:VCPKG_CACHE_HIT -eq "true") {
-            $installed = Join-Path $env:RUNNER_TEMP "vivid-libtorrent-build\\vcpkg_installed\\x64-windows-static"
+            $installed = Join-Path $env:RUNNER_TEMP "vivid-libtorrent-build\vcpkg_installed\x64-windows-static"
             $required = @(
-              (Join-Path $installed "include\\libtorrent\\torrent_info.hpp"),
-              (Join-Path $installed "include\\nlohmann\\json.hpp"),
-              (Join-Path $installed "share\\LibtorrentRasterbar\\LibtorrentRasterbarConfig.cmake")
+              (Join-Path $installed "include\libtorrent\torrent_info.hpp"),
+              (Join-Path $installed "include\nlohmann\json.hpp"),
+              (Join-Path $installed "share\LibtorrentRasterbar\LibtorrentRasterbarConfig.cmake")
             )
             foreach ($file in $required) {
               if (!(Test-Path $file)) { throw "Restored native dependency cache is incomplete: $file" }

@@ -22,7 +22,9 @@ test("native libtorrent worker targets the pinned 2.1 public file-layout API", (
   assert.doesNotMatch(worker, /info->files\(\)/);
   assert.match(worker, /storage\.file_path\(lt::file_index_t\{index\}\)/);
   assert.match(worker, /storage\.pad_file_at\(lt::file_index_t\{index\}\)/);
-  assert.match(manifest.dependencies.find(item => item.name === "libtorrent")?.defaultFeatures === false ? "ok" : "", /ok/);
+  const libtorrent = manifest.dependencies.find(item => item.name === "libtorrent");
+  assert.ok(libtorrent, "the native worker must declare libtorrent");
+  assert.equal(libtorrent["default-features"], false);
 });
 
 test("native worker converts UTF-8 paths with the C++17 iterator overload", () => {
