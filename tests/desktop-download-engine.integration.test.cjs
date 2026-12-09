@@ -35,6 +35,19 @@ test("torrent selection leaves unknown-only payloads untouched", () => {
   assert.equal(touched, false);
 });
 
+test("episode selection narrows a season pack and skips sample videos", () => {
+  const calls = [];
+  const files = [
+    { name: "Series.S01E04.mkv", select() { calls.push("select:04"); }, deselect() { calls.push("deselect:04"); } },
+    { name: "Series.S01E05.mkv", select() { calls.push("select:05"); }, deselect() { calls.push("deselect:05"); } },
+    { name: "Series.S01E05.sample.mkv", select() { calls.push("select:sample"); }, deselect() { calls.push("deselect:sample"); } },
+    { name: "poster.jpg", select() { calls.push("select:poster"); }, deselect() { calls.push("deselect:poster"); } }
+  ];
+  assert.deepEqual(selectVideoPayload({ files }, { media_type: "tv", season: 1, episode: 5 }),
+    { videoFiles: 1, deselectedFiles: 3 });
+  assert.deepEqual(calls, ["deselect:04", "deselect:sample", "deselect:poster", "select:05"]);
+});
+
 function withTimeout(value, timeoutMs, description) {
   let timer;
   return Promise.race([
