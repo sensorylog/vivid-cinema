@@ -200,6 +200,9 @@ int main() {
                 auto add = lt::parse_magnet_uri(magnet, ec);
                 if (ec) throw std::runtime_error(ec.message());
                 add.save_path = params.value("downloadPath", std::string{"."});
+                // Keep every file deselected until torrent metadata has been
+                // inspected and the movie/episode payload has been chosen.
+                add.flags |= lt::torrent_flags::default_dont_download;
                 auto handle = session.add_torrent(std::move(add), ec);
                 if (ec) throw std::runtime_error(ec.message());
                 {
