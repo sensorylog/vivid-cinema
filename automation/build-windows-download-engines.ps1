@@ -16,6 +16,10 @@ if (!$vcpkgRoot) { throw "VCPKG_INSTALLATION_ROOT is not available on this Windo
 $vcpkgExe = Join-Path $vcpkgRoot "vcpkg.exe"
 if (!(Test-Path $vcpkgExe)) { throw "vcpkg executable not found: $vcpkgExe" }
 
+$baseline = "cdf9806d2285c3a1894247ee2f53172f75f315e8"
+git -C $vcpkgRoot fetch --depth=1 origin $baseline
+if ($LASTEXITCODE -ne 0) { throw "Could not fetch the pinned vcpkg registry baseline." }
+
 Write-Host "Configuring pinned static x64 libtorrent and JSON dependencies..."
 $toolchain = Join-Path $vcpkgRoot "scripts\buildsystems\vcpkg.cmake"
 $nativeSource = Join-Path $repoRoot "desktop\native\libtorrent"
