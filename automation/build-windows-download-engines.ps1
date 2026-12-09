@@ -37,6 +37,9 @@ Expand-Archive -Path $aria2Archive -DestinationPath $aria2Extract -Force
 $aria2Binary = Get-ChildItem -Path $aria2Extract -Recurse -File -Filter "aria2c.exe" | Select-Object -First 1
 if (!$aria2Binary) { throw "The pinned aria2 archive did not contain aria2c.exe." }
 Copy-Item $aria2Binary.FullName (Join-Path $aria2Root "aria2c.exe") -Force
+Get-ChildItem -Path $aria2Extract -Recurse -File -Filter "*.dll" | ForEach-Object {
+  Copy-Item $_.FullName (Join-Path $aria2Root $_.Name) -Force
+}
 $aria2Version = & (Join-Path $aria2Root "aria2c.exe") --version 2>&1 | Out-String
 if ($aria2Version -notmatch "aria2 version 1\.37\.0") { throw "Unexpected aria2 binary version: $aria2Version" }
 
