@@ -550,7 +550,7 @@ test("Vivid Native Player is integrated, packaged and isolated behind trusted IP
   assert.match(preload, /nativePlayerCommand/);
   assert.match(preload, /onNativePlayerState/);
   assert.match(page, /offline-open-native-file/);
-  assert.match(renderer, /data-action="native-play"/);
+  assert.match(renderer, /data-action=\\?"native-play\\?"/);
   assert.match(renderer, /openNativePlayerDownload/);
   assert.match(renderer, /isTitleAllowed/);
   assert.match(renderer, /Native Player is unavailable in this build/);
