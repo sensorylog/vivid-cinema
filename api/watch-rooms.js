@@ -647,7 +647,7 @@ async function reactToWatchRoomMessage(request) {
 
 
 const ROOM_PLAYER_PROVIDERS = Object.freeze({
-  player1: new Set(["vidapi", "vidsrc", "vidlink", "vidplus", "vidking", "embedwave", "vidfast", "ezvidapi", "embedapistream", "moviesapi"]),
+  player1: new Set(["bingeapi", "embedwave"]),
   player2: new Set(["moviesapi", "vidsrc-embed", "cinesrc", "vidfast", "vidlink"])
 });
 
