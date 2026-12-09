@@ -72,6 +72,9 @@ jobs:
       - name: Test multi-engine download adapters and Vivid job lifecycle
         timeout-minutes: 5
         run: node --test tests/desktop-download-orchestrator.test.cjs tests/desktop-download-adapters.test.cjs tests/desktop-download-native-integration.test.cjs
+      - name: Build and stage Windows x64 download engines
+        shell: pwsh
+        run: ./automation/build-windows-download-engines.ps1
       - name: Ensure matching release tag exists before publishing
         if: steps.release-decision.outputs.publish == 'true' && github.ref == 'refs/heads/main'
         shell: pwsh
