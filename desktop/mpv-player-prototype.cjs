@@ -17,10 +17,10 @@ function createMpvArguments({ ipcPath, mediaPath, hardwareDecode = "auto-safe", 
   if (!["auto-safe", "auto", "no"].includes(hardwareDecode)) throw new Error("Unsupported hardware decode mode.");
   if (!Number.isFinite(Number(startAt)) || Number(startAt) < 0) throw new Error("Start position must be a non-negative number.");
   return [
-    "--no-config", "--terminal=no", "--force-window=yes", "--keep-open=no",
+    "--no-config", "--terminal=no", ...(headless ? ["--force-window=no"] : ["--force-window=yes"]), "--keep-open=no",
     "--input-default-bindings=yes", "--osc=yes", "--save-position-on-quit=no",
     "--input-ipc-server=" + ipcPath, "--hwdec=" + hardwareDecode,
-    ...(headless || startPaused ? ["--pause=yes"] : []), ...(headless ? ["--force-window=no", "--vo=null", "--ao=null"] : []),
+    ...(headless || startPaused ? ["--pause=yes"] : []), ...(headless ? ["--vo=null", "--ao=null"] : []),
     ...(Number(startAt) > 0 ? ["--start=" + String(Number(startAt))] : []), "--", mediaPath
   ];
 }
