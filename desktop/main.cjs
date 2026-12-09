@@ -302,9 +302,7 @@ async function startNativePlayer(mediaPath, senderId, { jobId = null, fileIndex 
   await stopNativePlayer();
   const player = createMpvPlayerPrototype();
   const savedPosition = jobId ? ensureDownloadEngine().getPlaybackPosition(jobId, fileIndex) : 0;
-  const result = await player.start(mediaPath, { executablePath, hardwareDecode: "auto-safe", startPaused: Boolean(jobId) });
-  if (jobId && savedPosition > 0) await player.seek(savedPosition);
-  if (jobId) await player.play();
+  const result = await player.start(mediaPath, { executablePath, hardwareDecode: "auto-safe", startAt: savedPosition });
   nativePlayer = player;
   nativePlayerOwner = jobId ? activeDownloadOwner : null;
   nativePlayerSenderId = senderId;
