@@ -1473,7 +1473,7 @@ function handlePlayerEvent(event) {
       return;
     }
     if (!["play", "pause", "ended", "time", "duration", "seek", "serverchange", "buffering"].includes(eventName)) return;
-    if (["play", "time", "duration", "serverchange"].includes(eventName)) {
+    if (["play", "time", "seek", "duration", "serverchange"].includes(eventName)) {
       primaryHealthy = true; clearFallbackTimer(); updateSourceLabel();
       const status = $("player-status"); if (status) status.hidden = true;
       if ($("player-try-next")) $("player-try-next").hidden = true;
@@ -1485,7 +1485,7 @@ function handlePlayerEvent(event) {
         pendingBingeApiSeek = 0;
       }
     }
-    const progress = eventName === "time" ? Math.max(0, Number(info) || 0) : 0;
+    const progress = eventName === "time" || eventName === "seek" ? Math.max(0, Number(info) || 0) : 0;
     const duration = bingeApiDuration;
     if (progress > 0) {
       savePlaybackProgress(progressKey(), { progress, duration, season: currentParams?.season, episode: currentParams?.episode, title: media.title, media_type: media.media_type, id: media.id });
