@@ -1,6 +1,7 @@
 #include <libtorrent/alert.hpp>
 #include <libtorrent/alert_types.hpp>
 #include <libtorrent/download_priority.hpp>
+#include <libtorrent/file_index.hpp>
 #include <libtorrent/magnet_uri.hpp>
 #include <libtorrent/session.hpp>
 #include <libtorrent/settings_pack.hpp>
@@ -116,7 +117,7 @@ void monitor(lt::session& session) {
                             }
                         }
                         for (int index = 0; index < storage.num_files(); ++index) {
-                            auto filename = storage.file_path(index);
+                            auto filename = storage.file_path(lt::file_index_t{index});
                             auto dot = filename.find_last_of('.');
                             auto extension = dot == std::string::npos ? std::string{} : filename.substr(dot);
                             std::transform(extension.begin(), extension.end(), extension.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
@@ -144,7 +145,7 @@ void monitor(lt::session& session) {
                             (!exact_episode_indexes.empty() ? exact_episode_indexes : video_indexes);
                         for (int index = 0; index < storage.num_files(); ++index) {
                             const bool keep = std::find(payload_indexes.begin(), payload_indexes.end(), index) != payload_indexes.end();
-                            handle.file_priority(index, static_cast<lt::download_priority_t>(keep ? 4 : 0));
+                            handle.file_priority(lt::file_index_t{index}, keep ? lt::default_priority : lt::dont_download);
                         }
                         bool has_partial_data = false;
                         for (int index = 0; index < storage.num_files(); ++index) {
