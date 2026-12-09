@@ -102,7 +102,7 @@ class Aria2Adapter {
       "auto-file-renaming": "false",
       "seed-time": "0"
     };
-    if (task.needsRescan) options["bt-check-integrity"] = "true";
+    if (task.needsRescan) options["check-integrity"] = "true";
     if (Array.isArray(task.selectedFiles) && task.selectedFiles.length) {
       options["select-file"] = task.selectedFiles.map(value => Number(value)).filter(value => Number.isInteger(value) && value >= 0).map(value => value + 1).join(",");
     }
