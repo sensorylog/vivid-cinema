@@ -227,6 +227,7 @@ function setDownloadOwner(value) {
     }
     const previousOwner = activeDownloadOwner;
     const previousEngine = downloadEngine;
+    if (nativePlayerOwner === previousOwner) await stopNativePlayer();
     // Change the active key before awaiting shutdown so concurrent IPC calls
     // cannot keep using the outgoing profile's engine.
     activeDownloadOwner = nextOwner;
@@ -304,7 +305,7 @@ async function startNativePlayer(mediaPath, senderId, { jobId = null, fileIndex 
   nativePlayer = player;
   nativePlayerOwner = jobId ? activeDownloadOwner : null;
   nativePlayerSenderId = senderId;
-  nativePlayerPosition = jobId ? { jobId: String(jobId), fileIndex: Math.max(0, Number(fileIndex) || 0), ownerId: activeDownloadOwner, seconds: 0, duration: 0 } : null;
+  nativePlayerPosition = jobId ? { jobId: String(jobId), fileIndex: Math.max(0, Number(fileIndex) || 0), ownerId: activeDownloadOwner, seconds: ensureDownloadEngine().getPlaybackPosition(jobId, fileIndex), duration: 0 } : null;
   nativePlayerLastSavedAt = 0;
   player.on("event", message => {
     if (message.event !== "property-change") return;
