@@ -229,6 +229,7 @@ byId("offline-title-detail-watch").addEventListener("click",async event=>{
   byId("offline-title-dialog").close();
   try{await play(job,0);}catch(error){setMessage(error?.message||"Could not open this saved title.");}
 });
+let libraryVisibleCount=24;
 function render(){
   const visibleJobs=jobs.filter(job=>visibleJobIds.has(String(job.id)));
   const completedJobs=visibleJobs.filter(x=>x.status==="completed");
@@ -244,15 +245,16 @@ function render(){
   const seriesCount=new Set(visibleJobs.filter(job=>job.media?.media_type==="tv").map(job=>String(job.media.id||job.media.title||job.title))).size;
   const countNode=byId("offline-library-count");
   if(countNode)countNode.textContent=visibleJobs.length+" downloads · "+seriesCount+" series";
+  const list=byId("offline-jobs"),more=byId("offline-library-load-more");
   if(!visibleJobs.length){
-    byId("offline-jobs").innerHTML='<div class="offline-empty"><strong>Your cinema starts here</strong><p>Movies and episodes you save will appear here, ready for offline watching.</p></div>';
-    return;
+    list.innerHTML='<div class="offline-empty"><strong>Your cinema starts here</strong><p>Movies and episodes you save will appear here, ready for offline watching.</p></div>';
+    more.hidden=true;return;
   }
   if(!visible.length){
-    byId("offline-jobs").innerHTML='<div class="offline-empty"><strong>No matching titles</strong><p>Try another search or choose a different filter.</p></div>';
-    return;
+    list.innerHTML='<div class="offline-empty"><strong>No matching titles</strong><p>Try another search or choose a different filter.</p></div>';
+    more.hidden=true;return;
   }
-  const series=new Map(), movies=[];
+  const series=new Map(),movies=[];
   for(const job of visible){
     const media=job.media||{};
     if(media.media_type==="tv"){
@@ -268,9 +270,12 @@ function render(){
     const activeCount=group.filter(job=>["downloading","queued","verifying"].includes(job.status)).length;
     const savedCount=group.filter(job=>job.status==="completed").length;
     const newest=Math.max(...group.map(job=>Number(job.updatedAt||job.createdAt)||0));
-    const seasons=new Map();for(const episodeJob of group){const seasonNumber=Math.max(0,Math.floor(Number(episodeJob.media?.season)||0));if(!seasons.has(seasonNumber))seasons.set(seasonNumber,[]);seasons.get(seasonNumber).push(episodeJob);}const seasonMarkup=[...seasons.entries()].sort((a,b)=>a[0]-b[0]).map(([seasonNumber,episodes])=>'<details class="offline-season-group" open><summary>Season '+seasonNumber+' <span>'+episodes.length+' episodes</span></summary><div>'+episodes.map(episodeMarkup).join("")+'</div></details>').join("");const markup='<article class="offline-series-card"><header class="offline-series-card-heading">'+posterMarkup(media)+'<div><span class="offline-card-kicker">TV SERIES</span><h3>'+escapeHtml(title)+'</h3><p>'+group.length+' episodes · '+savedCount+' saved'+(activeCount?' · '+activeCount+' in progress':'')+'</p><button type="button" class="offline-details-button" data-action="details" data-id="'+escapeHtml(first.id)+'">Series details</button></div></header><div class="offline-series-episodes">'+seasonMarkup+'</div></article>';
+    const seasons=new Map();
+    for(const episodeJob of group){const seasonNumber=Math.max(0,Math.floor(Number(episodeJob.media?.season)||0));if(!seasons.has(seasonNumber))seasons.set(seasonNumber,[]);seasons.get(seasonNumber).push(episodeJob);}
+    const seasonMarkup=[...seasons.entries()].sort((a,b)=>a[0]-b[0]).map(([seasonNumber,episodes])=>'<details class="offline-season-group"><summary>Season '+seasonNumber+' <span>'+episodes.length+' episodes</span></summary><div>'+episodes.map(episodeMarkup).join("")+'</div></details>').join("");
+    const markup='<article class="offline-series-card"><header class="offline-series-card-heading">'+posterMarkup(media)+'<div><span class="offline-card-kicker">TV SERIES</span><h3>'+escapeHtml(title)+'</h3><p>'+group.length+' episodes · '+savedCount+' saved'+(activeCount?' · '+activeCount+' in progress':'')+'</p><button type="button" class="offline-details-button" data-action="details" data-id="'+escapeHtml(first.id)+'">Series details</button></div></header><div class="offline-series-episodes">'+seasonMarkup+'</div></article>';
     const size=group.reduce((sum,job)=>sum+(Array.isArray(job.files)?job.files.reduce((fileSum,file)=>fileSum+Math.max(0,Number(file.size)||0),0):Math.max(0,Number(job.total)||0)),0);
-    entries.push({time:newest,title,size,markup});
+    entries.push({time:newest,title,size,active:activeCount>0,markup});
   }
   for(const job of movies){
     const media=job.media||{},progress=Math.max(0,Math.min(100,Number(job.progress)||0));
@@ -278,10 +283,18 @@ function render(){
     const detail=statusText(job)+(job.status==="downloading"?" · "+Math.round(progress)+"%":"");
     const markup='<article class="offline-media-card" data-job-id="'+escapeHtml(job.id)+'">'+posterMarkup(media)+'<div class="offline-media-copy"><span class="offline-card-kicker">MOVIE</span><h3>'+escapeHtml(title)+'</h3><p class="offline-card-status">'+escapeHtml(detail)+'</p>'+progressMarkup(job)+transferMarkup(job)+errorMarkup(job)+fileMarkup(job)+actionMarkup(job)+'</div></article>';
     const size=Array.isArray(job.files)?job.files.reduce((sum,file)=>sum+Math.max(0,Number(file.size)||0),0):Math.max(0,Number(job.total)||0);
-    entries.push({time:Number(job.updatedAt||job.createdAt)||0,title,size,markup});
+    entries.push({time:Number(job.updatedAt||job.createdAt)||0,title,size,active:job.status!=="completed",markup});
   }
   entries.sort((a,b)=>librarySort==="title"?a.title.localeCompare(b.title,undefined,{sensitivity:"base"}):librarySort==="largest"?b.size-a.size||b.time-a.time:b.time-a.time);
-  byId("offline-jobs").innerHTML='<div class="offline-library-grid">'+entries.map(entry=>entry.markup).join("")+'</div>';
+  const activeEntries=entries.filter(entry=>entry.active),savedEntries=entries.filter(entry=>!entry.active);
+  const ordered=[...activeEntries,...savedEntries],shown=ordered.slice(0,libraryVisibleCount);
+  const activeShown=shown.filter(entry=>entry.active),savedShown=shown.filter(entry=>!entry.active);
+  const section=(heading,items,count)=>items.length?'<section class="offline-library-shelf"><div class="offline-shelf-heading"><h3>'+heading+'</h3><span>'+count+'</span></div><div class="offline-library-grid">'+items.map(entry=>entry.markup).join("")+'</div></section>':"";
+  list.innerHTML=section("In progress",activeShown,activeEntries.length+" active")+
+    section("Saved to your device",savedShown,savedEntries.length+" saved")+
+    (!shown.length?'<div class="offline-empty"><strong>No titles in this section</strong><p>Choose another filter to see your downloads.</p></div>':"");
+  more.hidden=ordered.length<=libraryVisibleCount;
+  more.textContent="Load more titles · "+Math.min(ordered.length-libraryVisibleCount,24)+" next";
 }
 async function renderContinueWatching(){
   const section=byId("offline-continue-section");
@@ -1525,16 +1538,23 @@ engine.onComplete(()=>{void refresh();setMessage("Download complete. Your movie 
 engine.onError(()=>{void refresh();setMessage("A download needs attention. Try Resume, or cancel it and choose another release.");});
 byId("offline-library-search").addEventListener("input",event=>{
   libraryQuery=event.target.value.trim().toLowerCase();
+  libraryVisibleCount=24;
   render();
 });
 byId("offline-library-sort").addEventListener("change",event=>{
   librarySort=event.target.value;
+  libraryVisibleCount=24;
+  render();
+});
+byId("offline-library-load-more").addEventListener("click",()=>{
+  libraryVisibleCount=Math.min(jobs.length,libraryVisibleCount+24);
   render();
 });
 byId("offline-library-tools").addEventListener("click",event=>{
   const button=event.target.closest("button[data-library-filter]");
   if(!button)return;
   libraryFilter=button.dataset.libraryFilter;
+  libraryVisibleCount=24;
   byId("offline-library-tools").querySelectorAll("button[data-library-filter]").forEach(item=>item.setAttribute("aria-pressed",String(item===button)));
   render();
 });
