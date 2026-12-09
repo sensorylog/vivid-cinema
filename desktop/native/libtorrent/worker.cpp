@@ -189,11 +189,13 @@ void monitor(lt::session& session) {
             const auto current_status = handle.status();
             bool needs_rescan = false;
             bool recheck_complete = true;
+            bool selection_applied = false;
             {
                 std::lock_guard<std::mutex> lock(tasks_mutex);
                 auto found = tasks.find(id);
                 if (found != tasks.end()) {
                     needs_rescan = found->second.needs_rescan;
+                    selection_applied = found->second.selection_applied;
                     if (found->second.recheck_started) {
                         const bool checking = current_status.state == lt::torrent_status::checking_files ||
                             current_status.state == lt::torrent_status::checking_resume_data;
@@ -206,10 +208,12 @@ void monitor(lt::session& session) {
             emit({{"event","progress"},{"taskId",id},{"data",status_json(current_status)}});
             const bool verifying = current_status.state == lt::torrent_status::checking_files ||
                 current_status.state == lt::torrent_status::checking_resume_data ||
-                (needs_rescan && !recheck_complete);
+                (needs_rescan && !recheck_complete) || !current_status.has_metadata || !selection_applied;
+            const bool complete = current_status.has_metadata && selection_applied &&
+                current_status.is_finished && (!needs_rescan || recheck_complete);
             const auto torrent_flags = handle.flags();
             const bool paused = (torrent_flags & lt::torrent_flags::paused) != lt::torrent_flags_t{};
-            const char* state = current_status.is_finished ? "complete" :
+            const char* state = complete ? "complete" :
                 paused ? "paused" : verifying ? "verifying" : "downloading";
             emit({{"event","state"},{"taskId",id},{"state",state}});
             } catch (const std::exception& error) {
