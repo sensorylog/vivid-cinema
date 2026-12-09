@@ -3,6 +3,7 @@ const path = require("node:path");
 const fs = require("node:fs");
 const fsp = require("node:fs/promises");
 const crypto = require("node:crypto");
+const { matchesSelectedRelease, classifyReleaseQuality } = require("./download-release-identity.cjs");
 let TorrentSearchApi = null;
 function getTorrentSearchApi() {
   if (!TorrentSearchApi) {
@@ -182,6 +183,7 @@ class DesktopDownloadEngine {
         seeds: Math.max(0, Number(source.seeds) || 0),
         peers: Math.max(0, Number(source.peers) || 0),
         size: safeText(source.size, 40),
+        quality: classifyReleaseQuality(source.title),
         magnet: typeof source.magnet === "string" ? source.magnet : null
       };
     });
@@ -200,14 +202,21 @@ class DesktopDownloadEngine {
     await this.ready;
     const source = result && this.searchResults.get(String(result.id));
     if (!source) throw new Error("Search result expired. Search again and choose a result.");
+    // Renderer data is untrusted: re-check the provider-owned title against the
+    // selected catalogue identity here, immediately before resolving the magnet.
+    if (!matchesSelectedRelease(media, { title: safeText(source.title, 300) })) {
+      throw new Error("This release does not match the selected title, year, season and episode. Search again and choose an exact match.");
+    }
     if (!this.client || this.client.destroyed) this.createClient();
-    const magnet = result.magnet || await getTorrentSearchApi().getMagnet(source);
+    // Never accept a magnet URL supplied back by the renderer. Resolve only the
+    // magnet attached to the server-side search result record.
+    const magnet = source.magnet || await getTorrentSearchApi().getMagnet(source);
     if (typeof magnet !== "string" || !magnet.startsWith("magnet:?")) throw new Error("No valid magnet link was returned.");
     const id = crypto.randomUUID();
     const job = {
-      id, title: safeText(media.title || result.title), resultTitle: safeText(result.title, 300),
+      id, title: safeText(media.title), resultTitle: safeText(source.title, 300),
       media: { id: safeText(media.id, 80), media_type: media.media_type === "tv" ? "tv" : "movie",
-        title: safeText(media.title || result.title), season: Number.isInteger(Number(media.season)) ? Number(media.season) : null,
+        title: safeText(media.title), year: safeText(media.year, 4), season: Number.isInteger(Number(media.season)) ? Number(media.season) : null,
         episode: Number.isInteger(Number(media.episode)) ? Number(media.episode) : null,
         episodeTitle: safeText(media.episodeTitle, 180) },
       magnet, status: "queued", torrent: null, filePath: null, downloadPath: path.join(this.downloadPath, id), error: null, createdAt: Date.now()
