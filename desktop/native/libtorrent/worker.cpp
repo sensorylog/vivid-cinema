@@ -23,6 +23,7 @@
 #include <stdexcept>
 #include <functional>
 #include <filesystem>
+#include <limits>
 
 namespace lt = libtorrent;
 using json = nlohmann::json;
@@ -106,7 +107,6 @@ void monitor(lt::session& session) {
                     std::lock_guard<std::mutex> lock(tasks_mutex);
                     auto found = tasks.find(id);
                     if (found != tasks.end() && !found->second.selection_applied) {
-                        found->second.selection_applied = true;
                         selected = found->second.selected_files;
                         apply_selection = true;
                     }
@@ -114,10 +114,17 @@ void monitor(lt::session& session) {
                 if (apply_selection) {
                     auto info = handle.torrent_file();
                     if (info) {
-                        const auto& storage = info->files();
+                        const auto& storage = info->layout();
                         std::vector<int> video_indexes;
                         std::vector<int> exact_episode_indexes;
-                        std::vector<int> explicit_indexes = selected;
+                        std::vector<int> explicit_indexes;
+                        explicit_indexes.reserve(selected.size());
+                        for (const int index : selected) {
+                            if (index >= 0 && index < storage.num_files() &&
+                                !storage.pad_file_at(lt::file_index_t{index})) {
+                                explicit_indexes.push_back(index);
+                            }
+                        }
                         std::string season_episode;
                         std::string alternate_episode;
                         std::string episode_label;
@@ -172,11 +179,12 @@ void monitor(lt::session& session) {
                         }
                         bool has_partial_data = false;
                         if (!download_root.empty()) {
-                            const auto root_path = std::filesystem::u8path(download_root);
+                            const auto root_path = std::filesystem::u8path(download_root.begin(), download_root.end());
                             for (int index = 0; index < storage.num_files(); ++index) {
                                 std::error_code file_error;
+                                const std::string relative_path = storage.file_path(lt::file_index_t{index});
                                 const auto file_path = root_path /
-                                    std::filesystem::u8path(storage.file_path(lt::file_index_t{index}));
+                                    std::filesystem::u8path(relative_path.begin(), relative_path.end());
                                 if (std::filesystem::exists(file_path, file_error) &&
                                     std::filesystem::file_size(file_path, file_error) > 0) {
                                     has_partial_data = true;
@@ -193,6 +201,11 @@ void monitor(lt::session& session) {
                                 found->second.recheck_started = has_partial_data;
                                 found->second.recheck_complete = !has_partial_data;
                             }
+                        }
+                        {
+                            std::lock_guard<std::mutex> lock(tasks_mutex);
+                            auto found = tasks.find(id);
+                            if (found != tasks.end()) found->second.selection_applied = true;
                         }
                         if (has_partial_data) handle.force_recheck();
                     }
@@ -261,11 +274,34 @@ int main() {
             json result = json::object();
             const auto task_id = params.value("taskId", std::string{});
             if (method == "start") {
+                if (task_id.empty()) throw std::runtime_error("A non-empty task ID is required");
+                {
+                    std::lock_guard<std::mutex> lock(tasks_mutex);
+                    if (tasks.find(task_id) != tasks.end()) throw std::runtime_error("Task ID is already active");
+                }
+                const auto magnet = params.value("magnet", std::string{});
+                const auto download_path = params.value("downloadPath", std::string{"."});
+                const auto media = params.value("media", json::object());
+                if (!media.is_object()) throw std::runtime_error("Task media must be an object");
+                const auto media_type = media.value("media_type", std::string{});
+                const int season = media.contains("season") && media["season"].is_number_integer() ? media["season"].get<int>() : -1;
+                const int episode = media.contains("episode") && media["episode"].is_number_integer() ? media["episode"].get<int>() : -1;
+                const bool needs_rescan = params.value("needsRescan", false);
+                std::vector<int> selected_files;
+                if (params.contains("selectedFiles") && params["selectedFiles"].is_array()) {
+                    for (const auto& index : params["selectedFiles"]) {
+                        if (index.is_number_integer()) {
+                            const auto value = index.get<std::int64_t>();
+                            if (value >= 0 && value <= (std::numeric_limits<int>::max)()) {
+                                selected_files.push_back(static_cast<int>(value));
+                            }
+                        }
+                    }
+                }
                 lt::error_code ec;
-                auto magnet = params.value("magnet", std::string{});
                 auto add = lt::parse_magnet_uri(magnet, ec);
                 if (ec) throw std::runtime_error(ec.message());
-                add.save_path = params.value("downloadPath", std::string{"."});
+                add.save_path = download_path;
                 // Keep every file deselected until torrent metadata has been
                 // inspected and the movie/episode payload has been chosen.
                 add.flags |= lt::torrent_flags::default_dont_download;
@@ -273,19 +309,7 @@ int main() {
                 if (ec) throw std::runtime_error(ec.message());
                 {
                     std::lock_guard<std::mutex> lock(tasks_mutex);
-                    std::vector<int> selected_files;
-                    if (params.contains("selectedFiles") && params["selectedFiles"].is_array()) {
-                        for (const auto& index : params["selectedFiles"]) {
-                            if (index.is_number_integer() && index.get<int>() >= 0) selected_files.push_back(index.get<int>());
-                        }
-                    }
-                    const auto media = params.value("media", json::object());
-                    const auto media_type = media.value("media_type", std::string{});
-                    const int season = media.contains("season") && media["season"].is_number_integer() ? media["season"].get<int>() : -1;
-                    const int episode = media.contains("episode") && media["episode"].is_number_integer() ? media["episode"].get<int>() : -1;
-                    const auto download_path = params.value("downloadPath", std::string{"."});
-                    const bool needs_rescan = params.value("needsRescan", false);
-                    tasks[task_id] = Task{task_id, download_path, handle, selected_files, media_type, season, episode, false, needs_rescan, false, false, !needs_rescan};
+                    tasks.emplace(task_id, Task{task_id, download_path, handle, selected_files, media_type, season, episode, false, needs_rescan, false, false, !needs_rescan});
                 }
                 result = {{"taskId",task_id}};
             } else if (method == "pause" || method == "resume" || method == "cancel" || method == "status") {

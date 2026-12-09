@@ -38,7 +38,7 @@ jobs:
       - name: Check JavaScript syntax
         run: npm run check:syntax
       - name: Run Windows download-engine regression tests
-        run: node --test tests/download-release-matcher.test.mjs tests/desktop-download-identity.test.cjs tests/desktop-download-orchestrator.test.cjs tests/desktop-download-adapters.test.cjs tests/desktop-download-native-integration.test.cjs tests/downloads-library-page.test.mjs tests/desktop-mpv-player-prototype.test.mjs tests/performance.test.mjs
+        run: node --test tests/download-release-matcher.test.mjs tests/desktop-download-identity.test.cjs tests/desktop-download-orchestrator.test.cjs tests/desktop-download-adapters.test.cjs tests/desktop-download-native-integration.test.cjs tests/desktop-libtorrent-worker-contract.test.cjs tests/downloads-library-page.test.mjs tests/desktop-mpv-player-prototype.test.mjs tests/performance.test.mjs
       - name: Decide whether this push publishes a release
         id: release-decision
         shell: pwsh
@@ -107,6 +107,23 @@ jobs:
           restore-keys: |
             vivid-win-x64-vcpkg-v2-${{ hashFiles('desktop/native/libtorrent/vcpkg.json') }}-
             vivid-win-x64-vcpkg-v2-
+      - name: Verify native dependency cache restore
+        shell: pwsh
+        env:
+          VCPKG_CACHE_HIT: ${{ steps.restore-native-cache.outputs.cache-hit }}
+        run: |
+          Write-Host "Native dependency cache hit: $env:VCPKG_CACHE_HIT"
+          if ($env:VCPKG_CACHE_HIT -eq "true") {
+            $installed = Join-Path $env:RUNNER_TEMP "vivid-libtorrent-build\\vcpkg_installed\\x64-windows-static"
+            $required = @(
+              (Join-Path $installed "include\\libtorrent\\torrent_info.hpp"),
+              (Join-Path $installed "include\\nlohmann\\json.hpp"),
+              (Join-Path $installed "share\\LibtorrentRasterbar\\LibtorrentRasterbarConfig.cmake")
+            )
+            foreach ($file in $required) {
+              if (!(Test-Path $file)) { throw "Restored native dependency cache is incomplete: $file" }
+            }
+          }
       - name: Build and stage Windows x64 download engines
         shell: pwsh
         run: ./automation/build-windows-download-engines.ps1
