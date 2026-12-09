@@ -1,4 +1,10 @@
 cmake_minimum_required(VERSION 3.24)
+
+# Match the x64-windows-static vcpkg triplet: both libtorrent and this
+# executable must use the static MSVC runtime (/MT), not mix /MT and /MD.
+cmake_policy(SET CMP0091 NEW)
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
 project(vivid_libtorrent_worker LANGUAGES CXX)
 
 find_package(LibtorrentRasterbar CONFIG REQUIRED)
