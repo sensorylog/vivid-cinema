@@ -158,9 +158,6 @@ void monitor(lt::session& session) {
                                      lower_name.find(short_episode) != std::string::npos)) exact_episode_indexes.push_back(index);
                             }
                         }
-                        if (video_indexes.empty()) {
-                            for (int index = 0; index < storage.num_files(); ++index) video_indexes.push_back(index);
-                        }
                         const auto& payload_indexes = !explicit_indexes.empty() ? explicit_indexes :
                             (!exact_episode_indexes.empty() ? exact_episode_indexes : video_indexes);
                         for (int index = 0; index < storage.num_files(); ++index) {
