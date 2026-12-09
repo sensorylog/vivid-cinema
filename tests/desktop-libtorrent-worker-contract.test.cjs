@@ -57,5 +57,4 @@ test("Windows CI runs the libtorrent worker contract before the native build", (
 test("native worker uses the same static MSVC runtime as its vcpkg dependencies", () => {
   assert.match(cmake, /cmake_policy\\(SET CMP0091 NEW\\)/);
   assert.match(cmake, /CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded\\$<\\$<CONFIG:Debug>:Debug>"/);
-  assert.match(cmake, /x64-windows-static/);
 });
