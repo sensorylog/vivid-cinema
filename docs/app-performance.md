@@ -53,3 +53,18 @@ Use Lighthouse/PageSpeed for hosted web-page comparisons and Electron DevTools f
 - Do not disable security features, sandboxing, context isolation, update verification, or media validation.
 - Keep visual enhancements; schedule them after first paint instead of deleting them.
 - Any further CSS consolidation, font self-hosting, route-level code splitting, or cache-policy changes should be driven by recorded waterfall/profile data and visual/regression tests.
+
+
+## Phase 5: opt-in baseline diagnostics
+
+Before making another broad optimization, the app now has a local-only measurement snapshot. Add `?vividPerf=1` to a page URL to enable it for that page load. It reports on page hide or after 15 seconds:
+
+- DOM interactive, DOMContentLoaded and load-event timings
+- First Paint and First Contentful Paint, when supported
+- Largest Contentful Paint and long-task count/duration, when supported
+- Resource count, aggregate transfer bytes and aggregate request duration
+- JavaScript heap use/limit when Chromium exposes those values
+
+The snapshot is printed only to the local developer console. It does not transmit data and deliberately excludes URLs, page text, titles, account details and media names. Unsupported browser metrics are omitted or reported as null. This is a measurement aid, not a replacement for DevTools traces or a physical-device comparison.
+
+For a useful Phase 5 comparison, capture the same route twice on the same Windows machine: once with a cold cache and once warm, with diagnostics enabled. Compare Home, My Downloads and Watch separately. Only optimize a subsystem when its trace shows repeatable CPU, scripting, layout, memory or transfer cost; keep the functional regression suite green.
