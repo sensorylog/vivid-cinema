@@ -106,10 +106,13 @@ class DesktopDownloadEngine {
     const { LibtorrentAdapter } = require("./libtorrent-download-adapter.cjs");
     const { Aria2Adapter } = require("./aria2-download-adapter.cjs");
     const ownerHash = crypto.createHash("sha256").update(this.ownerId).digest("hex").slice(0, 32);
+    const resourcesPath = this.app.isPackaged
+      ? process.resourcesPath
+      : path.join(this.app.getAppPath(), "resources");
     this.nativeAdapters = [
-      new LibtorrentAdapter({ resourcesPath: process.resourcesPath || process.cwd() }),
+      new LibtorrentAdapter({ resourcesPath }),
       new Aria2Adapter({
-        resourcesPath: process.resourcesPath || process.cwd(),
+        resourcesPath,
         userDataPath: path.join(this.app.getPath("userData"), "download-engines", "aria2", ownerHash)
       })
     ];
