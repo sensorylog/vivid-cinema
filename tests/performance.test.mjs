@@ -280,3 +280,14 @@ test("dynamic Home starts after DOMContentLoaded and recovers catalogue failures
   assert.ok(source.includes('window.addEventListener("online"'));
   assert.ok(!source.includes("data-retry-section"));
 });
+
+
+test("PWA stylesheet reuses an existing page link and shared pages do not duplicate audit CSS", async () => {
+  const pwa = await read("scripts/pwa.js");
+  assert.match(pwa, /link\\[rel="stylesheet"\\]\\[href\\]/);
+  assert.match(pwa, /pathname\\.endsWith\\("\/styles\/vivid-pwa\\.css"\\)/);
+  for (const page of ["discover.html", "collection.html"]) {
+    const html = await read(page);
+    assert.equal((html.match(/vivid-audit-fixes\\.css/g) || []).length, 1, page + " should load audit-fixes CSS once");
+  }
+});
