@@ -24,6 +24,7 @@ Implemented on the same branch:
 - libtorrent adapter: isolated worker process using a newline-delimited JSON protocol; progress/state, pause/resume/cancel/status; native worker source applies video/episode selection and rechecks existing partial files before resuming.
 - Native engine integration in the existing Vivid download lifecycle: persisted engine identity, progress snapshots, pause/resume/cancel, completion file verification, and fallback to WebTorrent after a native runtime failure. Completed native tasks are removed from the engine without deleting their media files.
 - Regression tests added for the three adapter contracts, orchestrator fallback/lifecycle, native job lifecycle, completion file filtering, and engine controls.
+- Added a Windows-only real-transfer integration test that seeds one local torrent and verifies aria2 and libtorrent independently download byte-identical output. The Windows release workflow builds the helpers first, then runs this test; the test has not yet been executed.
 
 Current routing is intentionally conservative: if no packaged native helper is present, Vivid continues using its existing WebTorrent engine. If a native helper is installed, the orchestrator tries libtorrent first and aria2 second; startup/runtime failures fall back to WebTorrent. The separate WebTorrent adapter contract is tested, while the existing mature WebTorrent integration remains the app's live third engine path.
 
