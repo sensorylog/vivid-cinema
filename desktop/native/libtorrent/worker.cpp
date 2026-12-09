@@ -167,7 +167,10 @@ void monitor(lt::session& session) {
                 }
             }
             emit({{"event","progress"},{"taskId",id},{"data",status_json(status)}});
-            const char* state = status.is_seeding ? "complete" : status.paused ? "paused" : "downloading";
+            const bool verifying = status.state == lt::torrent_status::checking_files ||
+                status.state == lt::torrent_status::checking_resume_data;
+            const char* state = status.is_finished ? "complete" :
+                status.paused ? "paused" : verifying ? "verifying" : "downloading";
             emit({{"event","state"},{"taskId",id},{"state",state}});
         }
         std::this_thread::sleep_for(std::chrono::seconds(2));
