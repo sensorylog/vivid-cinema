@@ -11,7 +11,9 @@ test("home trending animation avoids forced synchronous layout and repeated fall
   const source = await read("scripts/home-breathe.js");
   assert.doesNotMatch(source, /offsetWidth|offsetHeight|getBoundingClientRect\(/, "animation must not force synchronous layout");
   assert.ok(source.includes("document.hidden || !artVisible"), "background tabs and offscreen artwork should not keep cycling");
-  assert.match(source, /if\(!legacyPerformance&&!timer&&!window\.matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches\)/, "respect reduced-motion and legacy performance preferences");
+  assert.match(source, /const legacyPerformance = document\.documentElement\.classList\.contains\("vivid-performance-legacy"\)/, "detect the constrained-hardware profile");
+  assert.match(source, /const reduceMotion = window\.matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches/, "detect the user's reduced-motion preference");
+  assert.match(source, /if \(legacyPerformance \|\| reduceMotion \|\| !art \|\| !artVisible \|\| document\.hidden\)/, "stop ambient rotation for legacy hardware, reduced motion, missing/offscreen artwork, and background tabs");
   assert.doesNotMatch(source, /if \(!latest\.length\) latest = await loadDirectTrending\(\)/, "the interval must not repeatedly fetch TMDB when the rail is empty");
 });
 
