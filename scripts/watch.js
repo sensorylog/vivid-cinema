@@ -1460,7 +1460,7 @@ function handlePlayerEvent(event) {
     const info = payload.info;
     if (eventName === "error") {
       const errorMessage = String(info || "").toLowerCase();
-      if (/(all\s+(?:available\s+)?servers|no\s+(?:streaming\s+)?sources|could not find|title could not be found|episode is not available)/i.test(errorMessage)) {
+      if (/(all\s+(?:available\s+)?servers|no\s+(?:streaming\s+)?sources?|could not be found|not available)/i.test(errorMessage)) {
         triggerFallback("bingeapi_unavailable");
       } else {
         const status = $("player-status");
