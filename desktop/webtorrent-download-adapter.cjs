@@ -26,6 +26,7 @@ class WebTorrentAdapter {
         callbacks.onState?.("engine-error");
         if (!handle.ready) reject(error);
       });
+      torrent.once("done", () => callbacks.onState?.("complete"));
       torrent.on("metadata", () => {
         const files = torrent.files || [];
         const videos = files.filter(file => /\.(mp4|m4v|mkv|avi|mov|webm|ogv|mpg|mpeg|wmv|flv|ts|m2ts|3gp)$/i.test(file.name || ""));
