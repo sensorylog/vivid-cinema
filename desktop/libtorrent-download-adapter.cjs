@@ -7,10 +7,11 @@ const { spawn } = require("node:child_process");
 const readline = require("node:readline");
 
 class LibtorrentAdapter {
-  constructor({ resourcesPath = process.resourcesPath || process.cwd(), spawnProcess = spawn } = {}) {
+  constructor({ resourcesPath = process.resourcesPath || process.cwd(), spawnProcess = spawn, listenInterfaces = null } = {}) {
     this.id = "libtorrent";
     this.workerPath = path.join(resourcesPath, "download-engines", "libtorrent", "vivid-libtorrent-worker.exe");
     this.spawnProcess = spawnProcess;
+    this.listenInterfaces = typeof listenInterfaces === "string" && listenInterfaces.trim() ? listenInterfaces.trim() : null;
     this.worker = null;
     this.reader = null;
     this.pending = new Map();
@@ -30,7 +31,13 @@ class LibtorrentAdapter {
   ensureWorker() {
     if (this.worker && !this.worker.killed) return;
     if (!this.isAvailable()) throw new Error("The bundled libtorrent worker is not installed.");
-    const child = this.spawnProcess(this.workerPath, ["--stdio-json"], { windowsHide: true, stdio: ["pipe", "pipe", "pipe"] });
+    const spawnOptions = { windowsHide: true, stdio: ["pipe", "pipe", "pipe"] };
+    // Tests can constrain the native worker to loopback when using a loopback-only
+    // tracker. Production keeps libtorrent listening on all available interfaces.
+    if (this.listenInterfaces) {
+      spawnOptions.env = { ...process.env, VIVID_LIBTORRENT_LISTEN_INTERFACES: this.listenInterfaces };
+    }
+    const child = this.spawnProcess(this.workerPath, ["--stdio-json"], spawnOptions);
     this.worker = child;
     child.once("error", error => {
       if (this.worker === child) {
