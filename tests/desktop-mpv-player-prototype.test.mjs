@@ -11,6 +11,8 @@ test("mpv prototype launches with isolated config, a local named pipe and hardwa
   assert.ok(args.includes("--input-ipc-server=\\\\.\\pipe\\vivid-mpv-test"));
   assert.ok(args.includes("--hwdec=auto-safe"));\n  assert.ok(args.includes("--osc=yes"));\n  assert.ok(args.includes("--input-default-bindings=yes"));
   assert.equal(args.at(-1), "C:\\Media\\film.mkv");
+  const resumed = createMpvArguments({ ipcPath: "\\\\.\\pipe\\vivid-mpv-test", mediaPath: "C:\\Media\\film.mkv", startAt: 12.5 });
+  assert.ok(resumed.includes("--start=12.5"));
   assert.ok(!args.some(arg => arg.includes("tcp://") || arg.includes("0.0.0.0")));
 });
 
