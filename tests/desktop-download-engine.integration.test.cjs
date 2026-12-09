@@ -3,6 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
+const fsSync = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { EventEmitter } = require("node:events");
@@ -423,7 +424,7 @@ test("desktop engine downloads a video-extension payload from a local seeded tor
     const progressBeforePause = Number(job.torrent.progress) * 100;
     const bytesBeforePause = Number(job.torrent.downloaded);
     const cachedTorrentMetadata = path.join(engine.torrentMetadataPath, started.id + ".torrent");
-    assert.ok(fs.existsSync(cachedTorrentMetadata),
+    assert.ok(fsSync.existsSync(cachedTorrentMetadata),
       "the initial metadata must be cached before a partial download can be paused");
     assert.ok(bytesBeforePause >= 64 * 1024, "pause fixture must contain verified partial bytes");
     assert.ok(progressBeforePause >= 50 && progressBeforePause < 95, "pause fixture must contain substantial but incomplete data");
