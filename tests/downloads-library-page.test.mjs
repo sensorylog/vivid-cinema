@@ -169,11 +169,11 @@ test("Windows player runtime and stylesheet have cache-busting URLs", async () =
   const page = await readFile(new URL("../my-downloads.html", import.meta.url), "utf8");
   const script = await readFile(new URL("../scripts/my-downloads.js", import.meta.url), "utf8");
   const worker = await readFile(new URL("../service-worker.js", import.meta.url), "utf8");
-  assert.match(page, /my-downloads\.css\?v=offline-cinema-redesign-3/);
-  assert.match(script, /desktop-offline\.js\?windows-offline-hls-v7/);
+  assert.match(page, /my-downloads\.css\?v=offline-cinema-phase3-1/);
+  assert.match(script, /desktop-offline\.js\?windows-offline-hls-v8/);
   assert.match(worker, /vivid-cinema-shell-v\d+/);
-  assert.match(worker, /desktop-offline\.js\?windows-offline-hls-v7/);
-  assert.match(worker, /my-downloads\.css\?v=offline-cinema-redesign-3/);
+  assert.match(worker, /desktop-offline\.js\?windows-offline-hls-v8/);
+  assert.match(worker, /my-downloads\.css\?v=offline-cinema-phase3-1/);
 });
 
 test("offline library filters movies, sorts saved media, and reports on-device storage", async () => {
@@ -215,9 +215,9 @@ test("offline redesign provides title details, season grouping and continue watc
 test("offline redesign cache is versioned and precaches the active stylesheet", async () => {
   const page = await readFile(new URL("../my-downloads.html", import.meta.url), "utf8");
   const worker = await readFile(new URL("../service-worker.js", import.meta.url), "utf8");
-  assert.match(page, /my-downloads\.css\?v=offline-cinema-redesign-3/);
+  assert.match(page, /my-downloads\.css\?v=offline-cinema-phase3-1/);
   assert.match(worker, /vivid-cinema-shell-v\d+/);
-  assert.match(worker, /my-downloads\.css\?v=offline-cinema-redesign-3/);
+  assert.match(worker, /my-downloads\.css\?v=offline-cinema-phase3-1/);
 });
 
 test("My Downloads uses a clear discover, playback and offline-library hierarchy", async () => {
@@ -239,7 +239,7 @@ test("Windows offline library renders before loading the optional HLS compatibil
   const bootstrap = await readFile(new URL("../scripts/my-downloads.js", import.meta.url), "utf8");
   const desktop = await readFile(new URL("../scripts/downloads/desktop-offline.js", import.meta.url), "utf8");
   const transcode = await readFile(new URL("../scripts/downloads/transcode-player.js", import.meta.url), "utf8");
-  assert.match(bootstrap, /if \(window\.vividDownloads\?\.available\) \{[\s\S]*?import\("\.\/downloads\/desktop-offline\.js\?windows-offline-hls-v7"\)/);
+  assert.match(bootstrap, /if \(window\.vividDownloads\?\.available\) \{[\s\S]*?import\("\.\/downloads\/desktop-offline\.js\?windows-offline-hls-v8"\)/);
   assert.match(bootstrap, /\} else \{\s*await loadHlsRuntime\(\)/);
   assert.match(transcode, /function prepare\(\)/);
   assert.match(transcode, /async function load\(session\)/);
