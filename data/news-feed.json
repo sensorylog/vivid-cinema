@@ -1,10 +1,23 @@
 {
-  "generatedAt": "2026-12-09T05:19:24.438Z",
+  "generatedAt": "2026-12-09T05:20:47.119Z",
   "source": "Google News RSS search feeds",
   "count": 120,
   "failedQueries": 0,
   "feedCount": 21,
   "articles": [
+    {
+      "id": "1hikz8w",
+      "headline": "Fame Gurukul’ fame Mona Bhatt rekindles memories of ‘Aasmaa Ke Paar’ with Arijit Singh and Qazi Touqeer",
+      "publisher": "The Times of India",
+      "publisherUrl": "https://timesofindia.indiatimes.com",
+      "sourceUrl": "https://timesofindia.indiatimes.com/tv/news/hindi/fame-gurukul-fame-mona-bhatt-rekindles-memories-of-aasmaa-ke-paar-with-arijit-singh-and-qazi-touqeer/articleshow/136580767.cms",
+      "publishedAt": "2026-12-09T05:11:00.000Z",
+      "region": "india",
+      "category": "music",
+      "summary": "Former Fame Gurukul contestant Mona Bhatt recently got nostalgic and remembered the time she spent on the show with Arijit Singh and Qazi Touqeer.",
+      "imageUrl": "./data/news-thumbnails/1hikz8w.avif",
+      "imageFallbackUrl": "https://static.toiimg.com/thumb/msid-136580836,width-1280,height-720,resizemode-6,overlay-toi_sw,pt-32,y_pad-600/photo.jpg"
+    },
     {
       "id": "ftwjii",
       "headline": "Naseeruddin Shah refuses to comment on Delimitation Bill at Mumbai event, says ‘this is not a political meeting’ | Bollywood",
@@ -53,9 +66,9 @@
       "publishedAt": "2026-12-09T04:39:04.000Z",
       "region": "asia",
       "category": "television",
-      "summary": "The popularity of professional baseball is making its way onto television screens. Four dramas centered on the sport are set to be released in succ...",
-      "imageUrl": "./data/news-thumbnails/9wibde.jpg",
-      "imageFallbackUrl": "https://newsimg.koreatimes.co.kr/2026/12/09/e39020af-b3e1-4cd6-af33-502419891fa5.jpg"
+      "summary": "Will new baseball-themed dramas have their moment?",
+      "imageUrl": "https://www.koreatimes.co.kr/amp/entertainment/20261209/will-new-baseball-themed-dramas-have-their-moment",
+      "imageFallbackUrl": "https://www.koreatimes.co.kr/amp/entertainment/20261209/will-new-baseball-themed-dramas-have-their-moment"
     },
     {
       "id": "1rp0tr5",
@@ -133,7 +146,7 @@
       "category": "film",
       "summary": "The Batman and Superman film that DC fans had been waiting for, may have just been on the cards, if James Gunn had his way.",
       "imageUrl": "./data/news-thumbnails/1dbhieg.avif",
-      "imageFallbackUrl": "https://static.toiimg.com/thumb/msid-136579183,width-1280,height-720,resizemode-6,overlay-toi_sw,pt-32,y_pad-600/photo.jpg"
+      "imageFallbackUrl": "https://static.toiimg.com/thumb/msid-136579183,width-1280,height-720,imgsize-370536,resizemode-6,overlay-toi_sw,pt-32,y_pad-600/photo.jpg"
     },
     {
       "id": "1a6ulu4",
@@ -153,13 +166,13 @@
       "headline": "Dhamaal actor Manoj Kumar Bhatia dies, CINTAA pays tribute | Bollywood",
       "publisher": "Hindustan Times",
       "publisherUrl": "https://www.hindustantimes.com",
-      "sourceUrl": "https://www.hindustantimes.com/entertainment/bollywood/dhamaal-actor-manoj-kumar-bhatia-dies-on-december-7-cintaa-pays-tribute-101796785540759.html",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMi4AFBVV95cUxQRDE5eHpaNVMyOWRTRXE3SDk2ZDNYRlhvSGNCck5KZFBCb01tbkEzOHFNZ0JEX2VrbmMtZUE2WW9KbG15REJhZmJQTEtrXzNFYnhwWk9CLUgtSTlOU1hUb3g0Q3ZVZ1dlajV3c0ZYTERHLVBpWkxRSmVxWnJpeEwyU3YtaG1TSmRSd28tWUNjSzJWVXJqREQ5LWM3X3dSdHdTX1dsdGdpaVlZZHBNNVJDbkIzNElHZkVBcE56a1dGOEhBYURnVmZKY0NZREhwak8wZXZwWS1NclZxamNxQVgwd9IB5gFBVV95cUxQVnJfaE1MOVFDYWMwM1J0ZDFyelRTMTJ4TzFsRDRkdUR1VE5DX2l6amR3Um82RDVhRkwyWjNrcVlid2xlTUZmaDliSDgyRlZnR0t1ZHVwOGdOTUdtZFpxMDVmTWZybWN2Z2F0eC1taU12VHJlYmwwTElydGhDWnZULVJ4TWxDcVV5c0lld3J5N1lHZlNUbzhnME55TS05WjlJeGZXdUVmYWtrODVZSWozQmpZQTF4aGVIaUhOSGU2U2xMbFJRaXhPQUdscUJ4ZW5VRmVudTljZDN6dkdRY1cwa3ZPcEJvQQ?oc=5",
       "publishedAt": "2026-12-09T03:28:34.000Z",
       "region": "asia",
       "category": "television",
-      "summary": "Veteran actor Manoj Kumar Bhatia has passed away. The news of his demise was shared on the official Instagram handle of Cine &amp; TV Artistes' Association. | Bollywood",
-      "imageUrl": "https://www.hindustantimes.com/static-content/1y/2026/ht/trending_graph-arrow-increase@2x.png",
-      "imageFallbackUrl": "https://www.hindustantimes.com/static-content/1y/2026/ht/trending_graph-arrow-increase@2x.png"
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
     },
     {
       "id": "8e4apr",
@@ -747,6 +760,19 @@
       "imageFallbackUrl": ""
     },
     {
+      "id": "255ctp",
+      "headline": "SCV News | Dec. 12: 'Beyond the Box' Documentary Premieres at SCIFF",
+      "publisher": "SCVNews.com",
+      "publisherUrl": "https://scvnews.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMifkFVX3lxTE1lXzJnSngxN2E2a2psakUyOTJwSmw1UWZlWjFEZldQN194MWpTczY2MjRnMlplLXdYREp6WHpyNzIyanlEZUZINVByenhTS0dqdWROd2xkUjNQZlF0SFRhYUV1ektlbkYtOEJlbWdTTkNTQ2tzUUxxbWFBbkkzZw?oc=5",
+      "publishedAt": "2026-12-08T21:08:50.000Z",
+      "region": "global",
+      "category": "festivals",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
       "id": "wh107s",
       "headline": "Penn Badgley & Meghann Fahy Wage War Over Wedding in You Deserve Each Other Trailer",
       "publisher": "ComingSoon.net",
@@ -1228,6 +1254,19 @@
       "imageFallbackUrl": ""
     },
     {
+      "id": "1uq520z",
+      "headline": "‘Conjuring’ Scribes Chad and Carey Hayes Team With Bronte Studios on Screenwriting Competition",
+      "publisher": "The Hollywood Reporter",
+      "publisherUrl": "https://www.hollywoodreporter.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMivgFBVV95cUxOeE5Nc0VnVmZJM3Q5NlBxdVdHWWxOTmtmREVyM1R2WkNQdjllQjE2T2VrSXpnV2tZUzNLRGV2Yk9qUkZmRDhwR1ZsclpHNDNFYUdUZ19Iak5RVHRGQlQ3MF9EeU5TM1JqUzhRaTQ5RXFZMTNWRjRQZ0s3ci1pNlhfTVU3bG1tUFhwUEZqWUdrWWVPaWhJSTBrUVdYaGdpdDE4T0tFdHRoTC1QMnRYU1dUVUlPNTdfOG1TSFRtblNR?oc=5",
+      "publishedAt": "2026-12-08T17:06:22.000Z",
+      "region": "hollywood",
+      "category": "film",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
       "id": "1pwqa1u",
       "headline": "Samsung TV Plus adds Talk?Now! to FAST line-up",
       "publisher": "Broadband TV News",
@@ -1275,45 +1314,6 @@
       "publishedAt": "2026-12-08T17:00:24.000Z",
       "region": "hollywood",
       "category": "film",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "wdm4nt",
-      "headline": "This iconic Batman series is finally free to stream on Fire TVs - Pocket-lint",
-      "publisher": "Pocket-lint",
-      "publisherUrl": "https://www.pocket-lint.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMilwFBVV95cUxOd0VLUFVTTzRZNElvZ01oMzRieEMyaXlqcVJQY2RERzVvcGQ1a0gtaFFlSUFZZDRqSGU1d0N6X1BHREg5cUVLbElTb1o4d0JCZHFHOWtwY2R1R1dFeDZrRnRFS1lienZDeDVpcFdjMjdoWWJYVDRBT2lpNVJ5LXA0Q3JJekRKakZfdDFVUEFfZXIyU3FTU1M4?oc=5",
-      "publishedAt": "2026-12-08T17:00:19.000Z",
-      "region": "hollywood",
-      "category": "streaming",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "13934l8",
-      "headline": "What to watch tonight: 50 new shows and movies just added to Netflix, Hulu and more — including a heartwarming film guaranteed to boost your mood (Dec. 8)",
-      "publisher": "Tom's Guide",
-      "publisherUrl": "https://www.tomsguide.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiowJBVV95cUxPWUd5WFhVel81TWZUQUNGcHFyaWFJV1pzTDdSUVR2aklNcjRIa2JJU3E4V3FvVTRWZmhUS2V5OGpfZWJWa1pIQWN3QTh3N3h5QUNiUFJHN3ZrdTJqZlNieXBzUTJBRGpBenBCbkpWVTNWZ1MxZVoyR0gyMGRxVFUwUHM2UmNJdzNDdTYtQTRPLWgteGZ5OGdHRmRRWV9oLWJUYkdvMGxiT2RoaHpJWDMtbm11NXNGOHR0cTd4Y0RsNV92eS0wU1BwWDdaTm16dlBNOTRZamRwYzQ3ZTRWak5GVTEzQjdrSUdLOFVzalB4el9LVnA2RG9fYS1zbC0tZERReko0M2hLU2YwakFPa2pienJFMUl2T1NjQWpROGxOMllsTVE?oc=5",
-      "publishedAt": "2026-12-08T17:00:00.000Z",
-      "region": "hollywood",
-      "category": "streaming",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "1kku7yi",
-      "headline": "The Celebrities Donating Thousands to NYC Subway Victim’s Family",
-      "publisher": "Newsweek",
-      "publisherUrl": "https://www.newsweek.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMilgFBVV95cUxOWXFIMmdGY04xRHhQR19Ja1UwclRWQmMtMlVaa2twUmphNXBYbWRSa05sQnZuWHJmam11NHkya3padXV6ZnJCRmwtbnpWZF9WOUQ0ODVTd2I0YmtlQnJ3MDJOcXMzSDE3RVp0QU5zbk1vZVlQdTFpVnFwT2VXcUQ1Nkk2ZmVSRHRMRmpjVFRYajNOQXpSSlE?oc=5",
-      "publishedAt": "2026-12-08T16:46:00.000Z",
-      "region": "hollywood",
-      "category": "celebrity",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
