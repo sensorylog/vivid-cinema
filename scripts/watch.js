@@ -17,7 +17,8 @@ import { buildVidapiEmbedUrl, buildVidsrcEmbedUrl, buildVidlinkEmbedUrl, buildVi
 
 const $ = (id) => document.getElementById(id);
 const route = getRoute();
-let isWatchRoomCinemaMode = route.params.get("roomMode") === "1" && Boolean(route.params.get("roomId"));
+const hasWatchRoomSession = Boolean(route.params.get("roomId"));
+let isWatchRoomCinemaMode = route.params.get("roomMode") === "1" && hasWatchRoomSession;
 if (isWatchRoomCinemaMode) {
   document.body.classList.add("vivid-watch-room-mode");
   document.getElementById("wr-screening-player-host")?.removeAttribute("hidden");
@@ -1739,8 +1740,7 @@ async function load() {
   }
   media = normalizeMedia({ id: currentParams.id, overview: "", title: currentParams.type === "tv" ? "Loading episode…" : "Loading movie…", poster_path: "", backdrop_path: "" }, currentParams.type);
   renderShell(currentParams);
-  if (isWatchRoomCinemaMode) await loadWatchRoomRuntime();
-  else scheduleWatchRoomRuntime();
+  if (hasWatchRoomSession) await loadWatchRoomRuntime();
   try {
     details = currentParams.type === "tv" ? await tmdbApi.tvDetails(currentParams.id) : await tmdbApi.movieDetails(currentParams.id);
     if (!await isTitleAllowed({ ...details, id: currentParams.id, media_type: currentParams.type })) {
@@ -1820,6 +1820,11 @@ async function load() {
     console.warn("Vivid metadata unavailable on the watch page:", error);
     const overviewNode = $("watch-overview");
     if (overviewNode) overviewNode.textContent = "Playback is ready. Title information is temporarily unavailable.";
+  } finally {
+    // The Watch Room runtime is optional on ordinary visits. Start it only
+    // after the primary title/policy path has completed; room links initialize
+    // it immediately above so their initial sync events are not missed.
+    if (!hasWatchRoomSession) scheduleWatchRoomRuntime();
   }
 }
 
