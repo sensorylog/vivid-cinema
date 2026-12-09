@@ -422,6 +422,9 @@ test("desktop engine downloads a video-extension payload from a local seeded tor
     });
     const progressBeforePause = Number(job.torrent.progress) * 100;
     const bytesBeforePause = Number(job.torrent.downloaded);
+    const cachedTorrentMetadata = path.join(engine.torrentMetadataPath, started.id + ".torrent");
+    assert.ok(fs.existsSync(cachedTorrentMetadata),
+      "the initial metadata must be cached before a partial download can be paused");
     assert.ok(bytesBeforePause >= 64 * 1024, "pause fixture must contain verified partial bytes");
     assert.ok(progressBeforePause >= 50 && progressBeforePause < 95, "pause fixture must contain substantial but incomplete data");
     assert.equal(await engine.control(started.id, "pause"), true,
@@ -434,8 +437,26 @@ test("desktop engine downloads a video-extension payload from a local seeded tor
     assert.equal(await engine.control(started.id, "resume"), true,
       "a paused desktop download should resume");
     assert.equal(job.status, "verifying", "resume should reattach the torrent and verify its saved store before downloading");
-    await waitFor(() => job.status === "downloading" && job.needsRescan === false,
-      20000, "partial torrent verification to finish after resume");
+    try {
+      await waitFor(() => job.status === "downloading" && job.needsRescan === false,
+        20000, "partial torrent verification to finish after resume");
+    } catch (error) {
+      const live = job.torrent;
+      throw new Error(error.message + " | resume diagnostics: " + JSON.stringify({
+        status: job.status,
+        phase: job.phase,
+        needsRescan: job.needsRescan,
+        metadataSource: job.resumeMetadataSource || null,
+        ready: live?.ready ?? null,
+        hasMetadata: Boolean(live?.torrentFile),
+        peers: live?.numPeers ?? null,
+        downloaded: live?.downloaded ?? null,
+        progress: live?.progress ?? null,
+        warning: job.discovery?.lastWarning || null
+      }));
+    }
+    assert.equal(job.resumeMetadataSource, "cached-torrent",
+      "resume should use the cached torrent descriptor instead of waiting for peer metadata");
     assert.ok(job.progress >= progressBeforePause - 0.1,
       "resume must restore verified pieces rather than restart at zero");
     assert.ok(Number(job.torrent?.downloaded) >= bytesBeforePause,
