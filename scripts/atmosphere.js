@@ -126,13 +126,23 @@ function setupAmbientArtwork(){
 }
 setupAmbientArtwork();
 
-if(!legacyPerformance){
+if(!legacyPerformance && !reduceMotion && !document.body.matches(".vivid-cinema-home")){
+  // Batch dynamic reveal scans once per frame. Home has no reveal targets, and
+  // reduced-motion users should not pay for an observer that cannot reveal.
+  const pendingRevealRoots=new Set();
+  let revealFrame=0;
   const mutationObserver=new MutationObserver(records=>{
     for(const record of records){
       for(const node of record.addedNodes){
-        if(node.nodeType===1)setupReveals(node);
+        if(node.nodeType===1)pendingRevealRoots.add(node);
       }
     }
+    if(!pendingRevealRoots.size||revealFrame)return;
+    revealFrame=requestAnimationFrame(()=>{
+      revealFrame=0;
+      for(const node of pendingRevealRoots)setupReveals(node);
+      pendingRevealRoots.clear();
+    });
   });
   mutationObserver.observe(document.body,{childList:true,subtree:true});
 }
