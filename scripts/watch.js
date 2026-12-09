@@ -1475,6 +1475,7 @@ function handlePlayerEvent(event) {
     if (!["play", "pause", "ended", "time", "duration", "seek", "serverchange", "buffering"].includes(eventName)) return;
     if (["play", "time", "seek", "duration", "serverchange"].includes(eventName)) {
       primaryHealthy = true; clearFallbackTimer(); updateSourceLabel();
+      if (eventName === "play" || eventName === "time") rememberSuccessfulSource("bingeapi");
       const status = $("player-status"); if (status) status.hidden = true;
       if ($("player-try-next")) $("player-try-next").hidden = true;
     }
