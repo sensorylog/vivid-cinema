@@ -18,12 +18,14 @@ function findFreePort() {
 }
 
 class Aria2Adapter {
-  constructor({ resourcesPath = process.resourcesPath || process.cwd(), userDataPath, spawnProcess = spawn, fetchImpl = global.fetch } = {}) {
+  constructor({ resourcesPath = process.resourcesPath || process.cwd(), userDataPath, spawnProcess = spawn, fetchImpl = global.fetch, existsSync = fs.existsSync, platform = process.platform } = {}) {
     this.id = "aria2";
     this.resourcesPath = resourcesPath;
     this.userDataPath = userDataPath || path.join(process.cwd(), "vivid-downloads");
     this.spawnProcess = spawnProcess;
     this.fetchImpl = fetchImpl;
+    this.existsSync = existsSync;
+    this.platform = platform;
     this.binaryPath = path.join(resourcesPath, "download-engines", "aria2", "aria2c.exe");
     this.daemon = null;
     this.port = null;
@@ -32,7 +34,7 @@ class Aria2Adapter {
   }
 
   isAvailable() {
-    return process.platform === "win32" && fs.existsSync(this.binaryPath);
+    return this.platform === "win32" && this.existsSync(this.binaryPath);
   }
 
   supports(task) {
@@ -100,7 +102,7 @@ class Aria2Adapter {
       "seed-time": "0"
     };
     if (Array.isArray(task.selectedFiles) && task.selectedFiles.length) {
-      options["select-file"] = task.selectedFiles.map(value => Number(value)).filter(Number.isInteger).join(",");
+      options["select-file"] = task.selectedFiles.map(value => Number(value)).filter(value => Number.isInteger(value) && value >= 0).map(value => value + 1).join(",");
     }
     const gid = await this.rpc("aria2.addUri", [[task.magnet], options]);
     const handle = { gid, timer: null, stopped: false };
