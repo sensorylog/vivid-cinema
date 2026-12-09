@@ -324,5 +324,6 @@ test("ordinary Watch visits defer the Watch Room runtime while room routes initi
   const page = await read("watch.html");
   assert.ok(watch.includes("if (hasWatchRoomSession) await loadWatchRoomRuntime();"));
   assert.ok(watch.includes("window.requestIdleCallback(load, { timeout: 2200 })"));
+  assert.ok(watch.includes("!hasWatchRoomSession && parentalPolicyAllowed"));
   assert.ok(!page.includes('src="scripts/watch-room-playback.js"'));
 });
