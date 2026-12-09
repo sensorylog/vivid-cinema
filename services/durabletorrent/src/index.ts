@@ -84,8 +84,16 @@ export default {
         .fetch("https://do.internal/self-test", { method: "POST" });
       const quota = await quotaProbe.json().catch(() => ({ ok: false })) as { ok?: boolean };
       const piece = await pieceProbe.json().catch(() => ({ ok: false })) as { ok?: boolean };
-      const ok = quotaProbe.ok && pieceProbe.ok && quota.ok === true && piece.ok === true;
-      return json({ ok, quota, piece }, ok ? 200 : 500);
+      const apiReady = Boolean(env.API_TOKEN);
+      const ok = apiReady && quotaProbe.ok && pieceProbe.ok && quota.ok === true && piece.ok === true;
+      return json({
+        ok,
+        apiReady,
+        quota,
+        piece,
+        transferVerified: false,
+        note: "This verifies API configuration and SQLite storage only; it does not verify tracker discovery, peer connectivity, or a torrent transfer."
+      }, ok ? 200 : 503);
     }
 
     if (url.pathname === "/health") {
