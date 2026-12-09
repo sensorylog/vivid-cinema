@@ -91,6 +91,15 @@ class DownloadEngineOrchestrator {
     return { taskId, engine: record.adapter.id, status: record.status, ...(await record.adapter.getStatus(record.handle)) };
   }
 
+  async finish(taskId) {
+    const record = this.tasks.get(taskId);
+    if (!record) return false;
+    await record.adapter.cancel(record.handle);
+    this.tasks.delete(taskId);
+    this.onEvent({ type: "finished", taskId, engine: record.adapter.id });
+    return true;
+  }
+
   forget(taskId) {
     return this.tasks.delete(taskId);
   }
