@@ -355,3 +355,28 @@ test("liquid-glass animations respect the user's reduced-motion preference", asy
   assert.ok(css.includes("animation: none !important"));
   assert.ok(css.includes("animation-duration: .01ms !important"));
 });;
+
+
+test("shared app-shell styles ship as one ordered bundle instead of seven stylesheet requests", async () => {
+  const appShell = await read("scripts/app-shell.js");
+  const bundle = await read("styles/vivid-app-shell.css");
+  const sources = [
+    "styles/tokens.css",
+    "styles/typography.css",
+    "styles/spacing.css",
+    "styles/motion.css",
+    "styles/theme.css",
+    "styles/vivid-media-layout.css",
+    "styles/vivid-premium-experience.css"
+  ];
+  let cursor = 0;
+  for (const path of sources) {
+    const source = (await read(path)).trim();
+    const position = bundle.indexOf(source, cursor);
+    assert.ok(position >= cursor, path + " must remain in the original cascade order");
+    cursor = position + source.length;
+  }
+  assert.ok(appShell.includes("./styles/vivid-app-shell.css?v=1"));
+  assert.ok(!appShell.includes("./styles/vivid-media-layout.css?v=1"));
+  assert.ok(!appShell.includes("./styles/vivid-premium-experience.css?v=3"));
+});
