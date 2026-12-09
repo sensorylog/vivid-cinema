@@ -83,10 +83,18 @@ function setupAmbientArtwork(){
   // information, so reserve this effect for lighter discovery surfaces.
   if(legacyPerformance || reduceMotion || document.body.matches(".vivid-landing, .vivid-watch-page, .vivid-cinema-home") || document.body.dataset.vividPage === "home") return;
   const sources=()=>[...document.querySelectorAll("img[src]")].map(img=>img.currentSrc||img.src).filter(src=>/^https?:/i.test(src));
+  let observer=null;
   const ensure=()=>{
+    let host=document.querySelector(".vivid-ambient-art");
+    // Once the collage has been populated, stop observing the whole document.
+    // Checking this before collecting every image avoids repeated full-page scans
+    // as catalogue cards and other dynamic content are inserted.
+    if(host?.dataset.ready){
+      observer?.disconnect();
+      return;
+    }
     const list=[...new Set(sources())].slice(0,18);
     if(!list.length)return;
-    let host=document.querySelector(".vivid-ambient-art");
     if(!host){
       host=document.createElement("div");
       host.className="vivid-ambient-art";
@@ -94,7 +102,6 @@ function setupAmbientArtwork(){
       host.innerHTML='<div class="vivid-ambient-art-layer"></div><div class="vivid-ambient-art-layer"></div>';
       document.body.prepend(host);
     }
-    if(host.dataset.ready)return;
     host.dataset.ready="1";
     const layers=[...host.children];
     let index=0;
@@ -109,10 +116,13 @@ function setupAmbientArtwork(){
     };
     paint();
     if(list.length>1)window.setInterval(paint,9000);
+    observer?.disconnect();
   };
+  observer=new MutationObserver(ensure);
   ensure();
-  const observer=new MutationObserver(ensure);
-  observer.observe(document.body,{childList:true,subtree:true});
+  if(!document.querySelector(".vivid-ambient-art[data-ready='1']")){
+    observer.observe(document.body,{childList:true,subtree:true});
+  }
 }
 setupAmbientArtwork();
 
