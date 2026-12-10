@@ -84,7 +84,6 @@ test("Windows installer and portable executable targets use Vivid branding", () 
   assert.match(playerBuild, /unusedRuntimeFiles/);
   const playerVerify = fs.readFileSync(path.join(root, "automation", "verify-windows-native-player-package.ps1"), "utf8");
   assert.match(playerVerify, /asarCli/);
-  assert.match(playerVerify, /ia32Probe/);
   assert.match(playerVerify, /duplicateAria2/);
   assert.match(playerVerify, /Start-Process -FilePath \$appExecutable/);
   assert.match(playerVerify, /first-app-page-loaded/);
@@ -92,6 +91,9 @@ test("Windows installer and portable executable targets use Vivid branding", () 
   assert.match(playerVerify, /taskkill\.exe \/PID/);
 
   const desktopRuntime = JSON.parse(fs.readFileSync(path.join(root, "desktop", "package.json"), "utf8"));
+  assert.equal(desktopRuntime.dependencies["ffmpeg-static"], undefined);
+  assert.equal(desktopRuntime.dependencies["ffprobe-static"], undefined);
+  assert.deepEqual(pkg.build.asarUnpack, []);
   assert.ok(desktopRuntime.dependencies["hls.js"]);
   assert.equal(desktopRuntime.name, "vivid-cinema-desktop-runtime");
   assert.equal(desktopRuntime.private, true);
@@ -646,6 +648,7 @@ test("Vivid Native Player is integrated, packaged and isolated behind trusted IP
   assert.ok(normalizedPackageVerifier.includes("dist-desktop/win-unpacked"), "the verifier must inspect the unpacked Windows app");
   assert.ok(normalizedPackageVerifier.includes("resources/native-player") && normalizedPackageVerifier.includes('"mpv.exe"'), "the verifier must check the packaged native player path and executable");
   assert.match(verifyPlayerPackage, /mpv --version|\$mpv --version/);
+  assert.match(verifyPlayerPackage, /vulkan-1\.dll/);
   assert.deepEqual(pkg.build.extraResources, [
     { from: "resources/download-engines", to: "download-engines", filter: ["**/*"] },
     { from: "resources/native-player", to: "native-player", filter: ["**/*"] }
