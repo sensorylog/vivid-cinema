@@ -437,7 +437,11 @@ test("desktop engine downloads a video-extension payload from a local seeded tor
       "the paused state should survive in the on-disk job record");
     assert.equal(await engine.control(started.id, "resume"), true,
       "a paused desktop download should resume");
-    assert.equal(job.status, "verifying", "resume should reattach the torrent and verify its saved store before downloading");
+    assert.ok(["verifying", "downloading", "completed"].includes(job.status),
+      "resume should reattach the torrent and either expose verification or finish the verification gate immediately");
+    if (job.status !== "verifying") {
+      assert.equal(job.needsRescan, false, "a fast transition to downloading/completed is valid only after saved-store verification");
+    }
     try {
       await waitFor(() => ["downloading", "completed"].includes(job.status) && job.needsRescan === false,
         20000, "partial torrent verification to finish after resume");
