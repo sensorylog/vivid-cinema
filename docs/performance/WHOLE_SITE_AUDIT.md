@@ -273,3 +273,10 @@ These changes are still awaiting the repository's CI and browser-smoke results. 
 - Core Web Vitals thresholds and measurement: https://developers.google.com/search/docs/appearance/core-web-vitals
 
 **Release boundary:** all of the above remains draft. Do not build or publish the x64 installer until the owner explicitly approves the packaged-app acceptance step.
+
+
+### Additional Electron security/version findings
+
+- External popups are now accepted only when their referrer is the trusted Vivid app origin; Firebase sign-in popups are limited to the exact Vivid Firebase handler and Google Accounts. Other external links must be HTTPS, have no embedded credentials, use the default HTTPS port, and must not target localhost, local/internal names or IP literals. Remote provider frames cannot directly launch arbitrary external windows.
+- The current package pins Electron 45.2.1. Electron 45 is still within the currently supported three-major window, but Electron's current stable patch is 45.7.0 (released 2026-12-09). Upgrade the Electron patch and lockfile before release, then rerun the native-player, updater, WebView/Chromium and package tests. This patch bump is intentionally not applied without a lockfile install and native acceptance run.
+- Electron's security checklist discourages enabling experimental Blink features. Vivid currently enables only AudioVideoTracks because the Windows offline player exposes embedded audio-track selection through the HTMLMediaElement API. This remains a documented exception until the equivalent MPV/native path is proven to preserve the existing built-in-player experience; removing it now would risk a user-visible regression.
