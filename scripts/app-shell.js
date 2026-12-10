@@ -701,13 +701,15 @@ async function enforceProfileSelectionNow(user) {
   // Kids boundary and PIN-session presence. Avoid fetching every household
   // profile on ordinary catalogue pages; fetch the full summary only where
   // household metadata is actually required.
+  const hasPinClaim = typeof tokenResult.claims.profileHasPin === "boolean";
   const needsProfileSummary = claimedKids ||
-    ["my-downloads.html", "account.html", "parent-controls.html"].includes(page);
+    ["my-downloads.html", "account.html", "parent-controls.html"].includes(page) ||
+    !hasPinClaim;
   let activeProfile = {
     id: activeId,
     isOwner: activeId === "owner",
     isKids: claimedKids,
-    hasPin: typeof tokenResult.claims.profileSessionId === "string"
+    hasPin: hasPinClaim ? tokenResult.claims.profileHasPin : false
   };
   if (needsProfileSummary) {
     try {
@@ -731,7 +733,8 @@ async function enforceProfileSelectionNow(user) {
         window.vividKidsProfileReady = true;
         window.dispatchEvent(new CustomEvent("vivid:kids-profile-ready", { detail: window.vividKidsProfile }));
       }
-      if (typeof tokenResult.claims.profileSessionId === "string") {
+      if (tokenResult.claims.profileHasPin === true ||
+          (typeof tokenResult.claims.profileHasPin !== "boolean" && typeof tokenResult.claims.profileSessionId === "string")) {
         try {
           if (!await validateProfileSession(activeUser, activeId)) {
             redirectToProfiles();
