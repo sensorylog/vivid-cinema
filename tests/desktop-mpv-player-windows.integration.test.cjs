@@ -46,7 +46,16 @@ test("staged Windows mpv decodes a generated video and responds to native playba
   assert.ok(fs.existsSync(mediaPath), "the committed MP4 playback fixture must exist");
   assert.ok(fs.statSync(mediaPath).size > 0);
   const host = await createNativeHostWindow();
-  const player = createMpvPlayerPrototype({ socketTimeoutMs: 5000, connectTimeoutMs: 10000 });
+  let mpvStderr = "";
+  const player = createMpvPlayerPrototype({
+    socketTimeoutMs: 5000,
+    connectTimeoutMs: 10000,
+    spawn: (...args) => {
+      const child = spawn(...args);
+      child.stderr?.on("data", chunk => { mpvStderr += chunk.toString("utf8"); });
+      return child;
+    }
+  });
   try {
     // Render into a real native host window, matching Vivid's embedded-window contract.
     const started = await player.start(mediaPath, { executablePath, hardwareDecode: "auto-safe", headless: false, windowId: host.windowId });
@@ -71,14 +80,15 @@ test("staged Windows mpv decodes a generated video and responds to native playba
     }
     assert.ok(Number(duration.data) > 0, "mpv must expose decoded media duration after file-loaded");
     assert.ok(tracks.some(track => track.type === "video"), "video track should be enumerated");
-    const outputConfigured = await player.getProperty("vo-configured");
-    assert.equal(outputConfigured.data, true, "MPV must configure a video output against the supplied native host window");
     const audio = tracks.find(track => track.type === "audio");
     if (audio) await player.selectAudioTrack(audio.id);
     await player.selectSubtitleTrack(null);
     await player.setVolume(35);
     await player.seek(1);
     await player.play();
+    await new Promise(resolve => setTimeout(resolve, 750));
+    const outputConfigured = await player.getProperty("vo-configured");
+    assert.equal(outputConfigured.data, true, "MPV must configure a video output against the supplied native host window. MPV stderr: " + mpvStderr);
     await player.pause();
     const paused = await player.getProperty("pause");
     assert.equal(paused.data, true);
