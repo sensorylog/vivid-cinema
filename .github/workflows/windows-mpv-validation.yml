@@ -50,6 +50,9 @@ jobs:
       - name: Install Vivid root dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: Install Electron's native ZIP extractor
+        run: npm install --no-save --no-package-lock @electron-internal/extract-zip@1.0.11 --no-audit --no-fund
+
       - name: Verify MPV renders inside an Electron child window
         run: npx electron tests/desktop-mpv-electron-host.integration.cjs
 
