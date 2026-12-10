@@ -162,6 +162,7 @@ test("profile session restoration never overwrites a freshly selected profile wi
   assert.match(profiles, /const hasLiveProfileClaim =/);
   assert.match(profiles, /existing\.claims\.profileId !== stored\.profileId/);
   assert.match(profiles, /existing\.claims\.profileSessionId !== stored\.sessionId/);
+  assert.match(profiles, /typeof existing\.claims\.profileHasPin === "boolean"/);
   assert.match(profiles, /if \(hasLiveProfileClaim\) \{/);
   assert.match(profiles, /sessionId: existing\.claims\.profileSessionId/);
 });
