@@ -83,6 +83,8 @@ function renderResults(results, request, status, container) {
     status.dataset.state = "empty";
     status.textContent = "No exact matching releases were found. Try another episode or check back later.";
     container.innerHTML = "";
+    container._vividResults = [];
+    container._vividRequest = null;
     return;
   }
   status.dataset.state = "ready";
