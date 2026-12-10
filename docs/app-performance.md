@@ -87,3 +87,10 @@ For a useful Phase 5 comparison, capture the same route twice on the same Window
 - The existing constrained-device profile remains enabled: two-core/low-memory devices use the lighter visual stylesheet, and Electron continues to defer download, transcode, and updater dependencies until needed.
 - The Windows build remains x64. Electron 45 does not ship 32-bit Windows binaries; this release does not claim x86 compatibility.
 - This is a source-level optimization pass. Real-device LCP/INP, CPU/RAM, cold-start, and download throughput comparisons still need to be captured on the deployed website and a physical low-end Windows PC.
+
+### Native MPV player startup reliability
+- Launch MPV in idle mode with its private named-pipe IPC endpoint first; only send the selected media path through `loadfile` after the pipe is connected and property observers are registered.
+- This prevents a failed/unsupported media open or very fast exit from racing Vivid's IPC connection and being misreported as an IPC-startup failure.
+- Capture a bounded tail of MPV stderr and include the process exit code/signal in startup errors, rather than discarding all child-process output.
+- Clean up the MPV process if IPC setup or the initial media-load command fails.
+- Windows CI must exercise the real staged MPV binary: launch, decode a generated video, enumerate audio/video tracks, and verify playback controls before packaging.
