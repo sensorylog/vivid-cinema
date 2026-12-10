@@ -94,9 +94,9 @@ function renderResults(results, request, status, container) {
       (container._vividExpanded ? "All matching releases" : "Best matches · " + visible.length + " shown") + '</span></div>' +
       visible.map(item => {
         const large = item.sizeBytes > 15 * 1024 ** 3;
-        return '<article class="vivid-download-release"><div class="vivid-download-release-copy"><strong>' + escapeHtml(item.title) + '</strong><div class="vivid-download-release-meta"><span class="vivid-download-chip vivid-download-chip--quality">' + escapeHtml(item.quality) + '</span><span class="vivid-download-chip">' + escapeHtml(item.provider || "Vivid source") + '</span><span class="vivid-download-chip vivid-download-chip--size">' + escapeHtml(item.sizeLabel || item.size || "Size unknown") + '</span>' +
+        return '<article class="vivid-download-release"><div class="vivid-download-release-copy"><strong>' + escapeHtml(item.title) + '</strong><div class="vivid-download-release-meta"><span class="vivid-download-chip vivid-download-chip--quality">' + escapeHtml(item.quality) + '</span><span class="vivid-download-chip vivid-download-chip--size">' + escapeHtml(item.sizeLabel || item.size || "Size unknown") + '</span>' +
           (large ? '<span class="vivid-download-chip vivid-download-chip--large">Large file</span>' : '') +
-          '<span class="vivid-download-chip">' + Math.max(0, Number(item.seeds) || 0) + ' seeds</span></div></div><button class="vivid-download-release-action" type="button" data-release-index="' + ranked.indexOf(item) + '" aria-label="Download ' + escapeHtml(item.quality) + ' release"><i class="bi bi-download" aria-hidden="true"></i></button></article>';
+          '</div></div><button class="vivid-download-release-action" type="button" data-release-index="' + ranked.indexOf(item) + '" aria-label="Download ' + escapeHtml(item.quality) + ' release"><i class="bi bi-download" aria-hidden="true"></i></button></article>';
       }).join("") +
       (hiddenCount ? '<button class="vivid-download-show-more" type="button" data-show-all>' + (container._vividExpanded ? "Show fewer releases" : "Show all " + ranked.length + " releases") + '</button>' : '') +
       (!container._vividExpanded && largeCount ? '<p class="vivid-download-large-note">' + largeCount + ' large file option' + (largeCount === 1 ? '' : 's') + ' kept out of the first shortlist.</p>' : '');
@@ -172,11 +172,11 @@ export async function openTitleDownloadModal({ media, details, returnFocus = doc
   modal.className = "vivid-title-download-modal";
   modal.innerHTML = '<section class="vivid-title-download-dialog" role="dialog" aria-modal="true" aria-labelledby="vivid-download-heading" tabindex="-1">' +
     '<header class="vivid-download-hero"><button class="vivid-download-close" type="button" data-close aria-label="Close download search"><i class="bi bi-x-lg"></i></button><div class="vivid-download-hero-copy"><span class="vivid-title-kicker">VIVID DOWNLOADS</span><h2 id="vivid-download-heading">' + escapeHtml(media.title) + '</h2><p>Find a verified title match and choose your available quality.</p></div></header>' +
-    '<div class="vivid-download-body"><p class="vivid-download-intro">Searches use the Windows download engine. Your offline library remains in My Downloads.</p>' +
+    '<div class="vivid-download-body"><p class="vivid-download-intro">Search for a version that suits you. Your saved downloads are in My Downloads.</p>' +
     '<div class="vivid-title-download-controls"' + (media.media_type === "tv" ? "" : ' hidden') + '><label>Season<select data-season>' + seasons.map(item => '<option value="' + Number(item.season_number) + '"' + (item === firstSeason ? " selected" : "") + '>Season ' + Number(item.season_number) + '</option>').join("") + '</select></label><label>Episode<select data-episode><option value="">Choose an episode</option></select></label></div>' +
     '<div class="vivid-title-download-actions"><button class="vivid-download-search-button" type="button" data-search><i class="bi bi-search"></i> Find available versions</button></div>' +
     '<p class="vivid-title-download-status" role="status" aria-live="polite" data-status>Preparing your download search…</p><div class="vivid-title-download-results" data-results></div>' +
-    '<p class="vivid-title-download-note">Release titles are checked against the selected movie or episode before a download can start. Availability and quality depend on the source.</p></div></section>';
+    '<p class="vivid-title-download-note">Results are checked against the selected movie or episode. Available versions and quality may vary.</p></div></section>';
   document.body.appendChild(modal);
   document.body.classList.add("vivid-modal-open");
   activeModal = modal;
