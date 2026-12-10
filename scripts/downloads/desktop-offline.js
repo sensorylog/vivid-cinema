@@ -1364,14 +1364,6 @@ async function playLocalFile(){
     scheduleNativePlayerLayout();
   }catch(error){setPlayerLoading(false);throw error;}
 }
-byId("offline-open-native-file").addEventListener("click",async event=>{
-  const button=event.currentTarget;button.disabled=true;
-  try{
-    const result=await engine.openNativePlayerLocal();
-    if(result?.available)setMessage("Vivid Native Player opened your local video. Use its on-screen controls for playback, seeking, audio and subtitles.");
-  }catch(error){setMessage(error?.message||"Could not open that video in Native Player.");}
-  finally{button.disabled=false;}
-});
 byId("offline-open-local-file").addEventListener("click",async event=>{
   const button=event.currentTarget;button.disabled=true;
   try{await playLocalFile();}catch(error){setMessage(error?.message||"Could not open that video file.");}
@@ -1554,7 +1546,6 @@ byId("offline-jobs").addEventListener("error",event=>{
 },true);
 byId("offline-open-local-file").hidden=false;
 byId("offline-open-local-file").textContent="Open video file";
-byId("offline-open-native-file").hidden=true;
 byId("offline-owner").textContent="This device";
 byId("offline-list-title").textContent="Your library";
 byId("desktop-download-search").hidden=false;
@@ -1597,7 +1588,6 @@ async function switchDesktopProfileNow(user) {
     if(typeof engine.setOwner!=="function")throw new Error("This Vivid desktop build cannot safely separate offline downloads by profile. Update the app and retry.");
     await engine.setOwner(owner);
     nativePlayerEnabled=await engine.nativePlayerAvailable().catch(()=>false);
-    byId("offline-open-native-file").hidden=true;
     activeDesktopOwner=owner;
     await refresh();
     desktopProfileReady=true;
