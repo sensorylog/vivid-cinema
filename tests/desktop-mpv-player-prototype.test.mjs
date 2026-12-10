@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import path from "node:path";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
@@ -29,7 +30,7 @@ test("mpv prototype rejects unsafe or incomplete launch options", async () => {
   const player = createMpvPlayerPrototype({ platform: "win32" });
   await assert.rejects(player.start("relative.mkv"), /absolute mpv.exe/);
   await assert.rejects(player.start("C:\\Media\\film.mkv", { executablePath: "relative\\mpv.exe" }), /absolute mpv.exe/);
-  await assert.rejects(player.start("C:\\Media\\film.mkv", { executablePath: "C:\\Tools\\mpv.exe", startAt: -1 }), /non-negative/);
+  await assert.rejects(player.start(path.resolve("film.mkv"), { executablePath: path.resolve("mpv.exe"), startAt: -1 }), /non-negative/);
 });
 
 test("mpv prototype is Windows-only and validates command values", async () => {
