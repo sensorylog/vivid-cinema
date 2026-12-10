@@ -83,3 +83,94 @@ html.vivid-performance-legacy body.vivid-atmosphere .vivid-reveal {
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* Legacy Windows PCs: keep the document itself scrollable and avoid
+   accidentally turning a page into a fixed-height viewport. Search and
+   modal surfaces retain their deliberate scroll locks while they are open. */
+html.vivid-performance-legacy {
+  min-height: 100% !important;
+  height: auto !important;
+  overflow-y: auto !important;
+  overscroll-behavior-y: auto !important;
+}
+html.vivid-performance-legacy.vivid-search-open,
+html.vivid-performance-legacy:has(body.vivid-onboarding-active),
+html.vivid-performance-legacy:has(body.vivid-modal-open) {
+  overflow-y: hidden !important;
+}
+
+/* Liquid Glass is optional presentation. Large backdrop samples and animated
+   sheen layers are expensive on older integrated GPUs; retain the same panels,
+   controls, colours and layout with a simpler opaque/translucent surface. */
+html.vivid-performance-legacy body.vivid-atmosphere :is(
+  .vivid-filter-panel,
+  .vivid-collection-toolbar,
+  .vivid-library-tabs,
+  .account-card,
+  .auth-container,
+  .vivid-search-panel,
+  .vivid-release-popover,
+  .vivid-collection-card,
+  .vivid-mobile-nav,
+  .vivid-title-download-modal,
+  .vivid-title-download-dialog,
+  .vivid-download-dialog,
+  .vivid-onboarding-modal,
+  .vivid-onboarding-dialog,
+  .vivid-discovery-empty,
+  .vivid-discovery-error
+) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+html.vivid-performance-legacy body.vivid-atmosphere :is(
+  .vivid-filter-panel,
+  .vivid-search-panel,
+  .vivid-release-popover,
+  .auth-container,
+  .vivid-mobile-nav
+)::before,
+html.vivid-performance-legacy body.vivid-atmosphere :is(
+  .vivid-filter-panel,
+  .vivid-search-panel,
+  .vivid-release-popover,
+  .auth-container,
+  .vivid-mobile-nav
+)::after {
+  animation: none !important;
+  filter: none !important;
+  mix-blend-mode: normal !important;
+}
+
+html.vivid-performance-legacy body.vivid-app-experience :is(
+  .vivid-topbar,
+  .vivid-unified-header,
+  .vivid-discovery-nav,
+  .vivid-title-nav,
+  .vivid-library-nav,
+  .vivid-watch-nav
+) {
+  will-change: auto !important;
+  transition: none !important;
+}
+
+html.vivid-performance-legacy ::view-transition-old(root),
+html.vivid-performance-legacy ::view-transition-new(root),
+html.vivid-performance-legacy ::view-transition-group(root) {
+  animation: none !important;
+}
+
+html.vivid-performance-legacy body.vivid-atmosphere :is(
+  .vivid-card,
+  .vivid-feature-card,
+  .vivid-discovery-card,
+  .vivid-title-card,
+  .vivid-library-card,
+  .vivid-collection-card,
+  .vivid-watch-rec-card
+):hover {
+  transform: none !important;
+  transition: none !important;
+}
