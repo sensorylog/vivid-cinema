@@ -121,10 +121,10 @@ test("desktop runtime starts from the bundled local app and keeps hosted recover
   assert.match(main, /PROXIED_API_PATHS/);
   assert.match(main, /api\/anime-premium\/membership/);
   assert.match(main, /api\/anime-premium\/page-checkout/);
-  assert.match(main, /api\\/anime-premium\\/playback/);
-  assert.match(main, /api\\/african-stories\\/submissions/);
-  assert.match(main, /api\\/ai/);
-  assert.match(main, /AbortSignal\\.timeout\\(20000\\)/);
+  assert.match(main, /api\/anime-premium\/playback/);
+  assert.match(main, /api\/african-stories\/submissions/);
+  assert.match(main, /api\/ai/);
+  assert.match(main, /AbortSignal\.timeout\(20000\)/);
   assert.match(main, /Origin: HOSTED_APP_ORIGIN/);
   assert.match(main, /proxyCloudflareApiRequest/);
   assert.match(main, /cloudflare-api-unreachable/);
