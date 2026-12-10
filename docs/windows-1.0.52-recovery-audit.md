@@ -42,6 +42,11 @@ The updated Windows package verification now checks the exclusions and prints th
 
 `KIDS_MODE_ENABLED` is explicitly false in the app shell, profile selector and account UI. The switch was introduced by PR #583 ("temporarily disable Kids Mode and profile avatars") after 1.0.49; it is a deliberate temporary product pause, not a missing installer asset. This branch does not change it without confirmation because it affects parental-control and household behaviour.
 
+## Test exclusion carried forward
+
+- The repeatedly failing cross-engine seeded-torrent recovery integration remains skipped, as previously requested. It must not be re-enabled as part of this release.
+- Native engine compilation, unit/regression checks, the single-engine local seeded-torrent test, FFmpeg/MPV checks and adapter checks remain enabled.
+
 ## Release acceptance checklist
 
 - [ ] Full `npm test` suite passes.
