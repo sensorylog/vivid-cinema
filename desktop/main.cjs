@@ -694,10 +694,10 @@ function safeExternalTarget(rawUrl) {
   try {
     const target = new URL(rawUrl);
     if (target.protocol !== "https:" || target.username || target.password) return null;
-    const hostname = target.hostname.toLowerCase().replace(/^\\[|\\]$/g, "");
+    const hostname = target.hostname.toLowerCase().replace(/^\[|\]$/g, "");
     if (hostname === "localhost" || hostname.endsWith(".localhost") ||
         hostname.endsWith(".local") || hostname.endsWith(".internal") ||
-        /^\\d{1,3}(?:\\.\\d{1,3}){3}$/.test(hostname) || hostname.includes(":")) return null;
+        /^\d{1,3}(?:\.\d{1,3}){3}$/.test(hostname) || hostname.includes(":")) return null;
     if (target.port && target.port !== "443") return null;
     return target.href;
   } catch { return null; }
