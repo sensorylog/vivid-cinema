@@ -16,9 +16,10 @@ test("mpv prototype launches with isolated config, a local named pipe and hardwa
   assert.ok(args.includes("--osc=yes"));
   assert.ok(args.includes("--input-default-bindings=yes"));
   assert.equal(args.some(arg => arg.includes("film.mkv")), false, "media is loaded only after IPC connects");
-  const visible = createMpvArguments({ ipcPath: "\\\\.\\pipe\\vivid-mpv-test", headless: false });
-  assert.ok(visible.includes("--force-window=yes"));
-  assert.ok(!visible.includes("--force-window=no"));
+  const visible = createMpvArguments({ ipcPath: "\\\\.\\pipe\\vivid-mpv-test", headless: false, windowId: "12345" });
+  assert.ok(visible.includes("--force-window=no"));
+  assert.ok(visible.includes("--wid=12345"));
+  assert.ok(!visible.includes("--force-window=yes"));
   const resumed = createMpvArguments({ ipcPath: "\\\\.\\pipe\\vivid-mpv-test" });
   assert.ok(resumed.includes("--idle=once"));
   assert.ok(!args.some(arg => arg.includes("tcp://") || arg.includes("0.0.0.0")));
