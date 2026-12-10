@@ -16,7 +16,7 @@ test("movie and TV download buttons hand off to the profile-scoped My Downloads 
   assert.match(title, /seasons: media\.media_type === "tv"/);
   assert.doesNotMatch(title, /browser-webtorrent-provider|vividDownloadRequest|startVividGopeedDownload|startBrowserDownloadFallback|\/api\/downloads\/(?:service|direct)/);
   assert.doesNotMatch(title, /vivid-title-download-modal|Finding available versions|We’ll handle the rest|window\.vividDownloads\.search/);
-  assert.match(titlePage, /id="title-download"/);
+  assert.match(title, /id="title-download"/);
   assert.match(titlePage, /title-native-offline-handoff-1/);
   assert.doesNotMatch(titlePage, /vivid-title-download(?:-premium)?\.css/);
 
