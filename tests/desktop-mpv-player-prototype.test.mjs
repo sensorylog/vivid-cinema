@@ -29,6 +29,7 @@ test("mpv prototype rejects unsafe or incomplete launch options", async () => {
   const player = createMpvPlayerPrototype({ platform: "win32" });
   await assert.rejects(player.start("relative.mkv"), /absolute mpv.exe/);
   await assert.rejects(player.start("C:\\Media\\film.mkv", { executablePath: "relative\\mpv.exe" }), /absolute mpv.exe/);
+  await assert.rejects(player.start("C:\\Media\\film.mkv", { executablePath: "C:\\Tools\\mpv.exe", startAt: -1 }), /non-negative/);
 });
 
 test("mpv prototype is Windows-only and validates command values", async () => {
