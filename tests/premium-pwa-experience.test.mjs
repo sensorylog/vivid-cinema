@@ -136,3 +136,42 @@ test("all Vivid top navigation uses one safe-area inset without external top mar
     assert.match(html, /viewport-fit=cover/, path + " must opt into safe-area layout");
   }
 });
+
+
+test("desktop navigation exposes the complete destination set in grouped sections", () => {
+  const shell = read("../scripts/app-shell.js");
+  const start = shell.indexOf("function buildPrimaryLinks(page)");
+  const end = shell.indexOf("function buildSearchControl()", start);
+  const builder = shell.slice(start, end);
+  for (const destination of ["Home", "Discover", "For You", "Trending", "Movies", "Series", "Free Anime", "Premium", "Live", "News", "Library", "Offline", "Account", "African Stories"]) {
+    assert.ok(builder.includes(destination), "desktop navigation is missing " + destination);
+  }
+  assert.match(builder, /navGroup\("Explore"/);
+  assert.match(builder, /navGroup\("Your space"/);
+  assert.match(shell, /vivid-sidebar-layout/);
+  assert.match(shell, /data-vivid-sidebar-toggle/);
+  assert.match(shell, /aria-controls", "vivid-primary-navigation"/);
+});
+
+test("tablet and desktop navigation uses a responsive vertical sidebar without horizontal overflow", () => {
+  const css = read("../styles/vivid-app-shell.css");
+  assert.match(css, /body\.vivid-sidebar-layout\s*\{\s*padding-left:\s*256px/s);
+  assert.match(css, /@media\s*\(min-width:\s*641px\)\s*and\s*\(max-width:\s*1023px\)/);
+  assert.match(css, /body\.vivid-sidebar-layout\.vivid-sidebar-expanded/);
+  assert.match(css, /@media\s*\(min-width:\s*1024px\)/);
+  assert.match(css, /@media\s*\(max-width:\s*640px\)/);
+  assert.match(css, /overflow-y:\s*auto/);
+  assert.match(css, /prefers-reduced-motion:\s*reduce/);
+});
+
+test("mobile More menu keeps all primary destinations reachable", () => {
+  const shell = read("../scripts/app-shell.js");
+  const start = shell.indexOf("function syncMoreNavigation(");
+  const end = shell.indexOf("function syncMobileNavigation()", start);
+  const more = shell.slice(start, end);
+  for (const destination of ["Home", "Discover", "For You", "Trending", "Movies", "Series", "Premium", "Free Anime", "Live", "Library", "News", "Search", "Account"]) {
+    assert.ok(more.includes(destination), "mobile More menu is missing " + destination);
+  }
+  assert.match(more, /window\.vividDownloads\?\.available/);
+  assert.match(more, /event\.key === "Escape"/);
+});
