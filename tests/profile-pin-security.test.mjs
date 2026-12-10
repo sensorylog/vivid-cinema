@@ -63,6 +63,8 @@ test("server PIN endpoint verifies Firebase identity and applies brute-force pro
   assert.match(pinApi, /createProfileSession\(auth, profileReference, claims\.uid, profileId, record\.pinHash\)/);
   assert.match(pinApi, /createProfileSession\(auth, profileReference, claims\.uid, profileId, hashed\.pinHash\)/);
   assert.match(pinApi, /pinSnapshot\.exists/);
+  assert.match(pinApi, /profileHasPin: Boolean\(pinHash\)/);
+  assert.match(pinApi, /profileHasPin: pinSnapshot\.exists/);
   assert.match(pinApi, /session\.pinHash === pinSnapshot\.data\(\)\?\.pinHash/);
 });
 
@@ -157,6 +159,7 @@ test("every protected page trusts server-issued profile claims and recovers miss
   assert.match(shell, /setActiveProfileId\(activeUser.uid, claimedProfileId\)/);
   assert.match(shell, /activeProfile/);
   assert.match(shell, /tokenResult\.claims\.profileSessionId/);
+  assert.match(shell, /tokenResult\.claims\.profileHasPin/);
   assert.match(shell, /validateProfileSession\(user, activeId\)/);
 });
 
