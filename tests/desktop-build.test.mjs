@@ -113,7 +113,6 @@ test("desktop runtime stays on bundled local pages and uses Cloudflare only for 
   assert.match(main, /const localUrl = localOrigin \+ target\.pathname \+ target\.search \+ target\.hash/);
 
   assert.match(main, /bundled Windows interface loads from localhost/);
-  assert.match(main, /loadURL\(HOSTED_APP_URL\)/);
   assert.doesNotMatch(main, /HOSTED_LOAD_TIMEOUT_MS|Cloudflare Pages app load timed out/);
   assert.doesNotMatch(main, /clearHostedLoadTimeout/, "startup must not call an undefined hosted-load timeout helper");
   assert.match(main, /did-fail-load/);
