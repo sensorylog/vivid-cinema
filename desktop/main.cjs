@@ -302,11 +302,18 @@ async function stopNativePlayer() {
   if (position?.jobId && downloadEngine && downloadEngineOwner === position.ownerId && Number.isFinite(position.seconds)) {
     try { await downloadEngine.setPlaybackPosition(position.jobId, position.fileIndex, position.seconds); } catch {}
   }
+  // Hide the native host immediately so a stopped MPV surface can never
+  // remain as a black rectangle over the library while shutdown completes.
+  if (hostWindow && !hostWindow.isDestroyed()) {
+    try { hostWindow.hide(); } catch {}
+  }
   if (current) {
     try { await current.stop(); } catch (error) { console.warn("Vivid native player shutdown failed:", error?.message || error); }
   }
+  // This host exists only to embed MPV. Destroy it rather than relying on a
+  // normal close event (the window is deliberately marked non-closable).
   if (hostWindow && !hostWindow.isDestroyed()) {
-    try { hostWindow.close(); } catch {}
+    try { hostWindow.destroy(); } catch {}
   }
   return Boolean(current);
 }
