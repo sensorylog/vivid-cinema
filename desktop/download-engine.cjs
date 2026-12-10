@@ -91,7 +91,7 @@ function dedupeSearchRows(rows) {
     const size = safeText(source.size, 40).toLowerCase();
     const provider = safeText(source.provider || "Torrent provider", 80);
     // Provider must be initialized before it is used in the fallback key.
-    const key = hash ? "btih:" + hash.toLowerCase() : magnet ? "magnet:" + magnet : "unverified-release:" + normalizedTitle + "|" + size + "|" + provider;
+    const key = hash ? "btih:" + hash.toLowerCase() : magnet ? "magnet:" + magnet : "unverified-release:" + normalizedTitle + "|" + size;
     const existing = unique.get(key);
     if (!existing) {
       unique.set(key, { source, title, magnet, seeds: Math.max(0, Number(source.seeds) || 0), peers: Math.max(0, Number(source.peers) || 0), size: safeText(source.size, 40), providers: new Set([provider]) });
@@ -583,6 +583,7 @@ class DesktopDownloadEngine {
           provider: [...entry.providers].join(" · "),
           seeds: entry.seeds, peers: entry.peers, size: entry.size,
           quality: classifyReleaseQuality(entry.title),
+          sizeBytes: parseByteSize(entry.size),
           magnet: entry.magnet || null
         };
       });
