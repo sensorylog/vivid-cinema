@@ -16,7 +16,7 @@ test("mpv prototype launches with isolated config, a local named pipe and hardwa
   assert.ok(args.includes("--input-default-bindings=yes"));
   assert.equal(args.some(arg => arg.includes("film.mkv")), false, "media is loaded only after IPC connects");
   const resumed = createMpvArguments({ ipcPath: "\\\\.\\pipe\\vivid-mpv-test" });
-  assert.ok(resumed.includes("--idle=yes"));
+  assert.ok(resumed.includes("--idle=once"));
   assert.ok(!args.some(arg => arg.includes("tcp://") || arg.includes("0.0.0.0")));
 });
 
