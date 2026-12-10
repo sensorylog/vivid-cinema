@@ -694,7 +694,7 @@ function safeExternalTarget(rawUrl) {
   try {
     const target = new URL(rawUrl);
     if (target.protocol !== "https:" || target.username || target.password) return null;
-    const hostname = target.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+    const hostname = target.hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
     if (hostname === "localhost" || hostname.endsWith(".localhost") ||
         hostname.endsWith(".local") || hostname.endsWith(".internal") ||
         /^\d{1,3}(?:\.\d{1,3}){3}$/.test(hostname) || hostname.includes(":")) return null;
