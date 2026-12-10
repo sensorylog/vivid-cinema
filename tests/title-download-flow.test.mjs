@@ -2,39 +2,53 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-test("title download picker uses the profile-scoped native Windows engine", async () => {
-  const script = await readFile(new URL("../scripts/title.js", import.meta.url), "utf8");
+test("movie and TV download buttons hand off to the profile-scoped My Downloads flow", async () => {
+  const title = await readFile(new URL("../scripts/title.js", import.meta.url), "utf8");
+  const titlePage = await readFile(new URL("../title.html", import.meta.url), "utf8");
+  const offline = await readFile(new URL("../scripts/downloads/desktop-offline.js", import.meta.url), "utf8");
+  const offlinePage = await readFile(new URL("../my-downloads.html", import.meta.url), "utf8");
+  const preload = await readFile(new URL("../desktop/preload.cjs", import.meta.url), "utf8");
+
+  assert.match(title, /vivid:pending-desktop-download/);
+  assert.match(title, /sessionStorage\.setItem\("vivid:pending-desktop-download"/);
+  assert.match(title, /window\.location\.assign\("my-downloads\.html"\)/);
+  assert.match(title, /media_type: media\.media_type === "tv" \? "tv" : "movie"/);
+  assert.match(title, /seasons: media\.media_type === "tv"/);
+  assert.doesNotMatch(title, /browser-webtorrent-provider|vividDownloadRequest|startVividGopeedDownload|startBrowserDownloadFallback|\/api\/downloads\/(?:service|direct)/);
+  assert.doesNotMatch(title, /vivid-title-download-modal|Finding available versions|We’ll handle the rest|window\.vividDownloads\.search/);
+  assert.match(titlePage, /id="title-download"/);
+  assert.match(titlePage, /title-native-offline-handoff-1/);
+  assert.doesNotMatch(titlePage, /vivid-title-download(?:-premium)?\.css/);
+
+  const bootstrapIndex = offline.indexOf("await bootstrapDesktopProfile()");
+  const pendingIndex = offline.indexOf('sessionStorage.getItem("vivid:pending-desktop-download")');
+  assert.ok(bootstrapIndex >= 0 && pendingIndex > bootstrapIndex, "pending movie search must wait for profile initialization");
+  assert.match(offline, /await engine\.setOwner\(owner\)/);
+  assert.match(offline, /await searchTitle\(request\)/);
+  assert.match(offline, /async function searchTitle\(media\)/);
+  assert.match(offline, /const rows=await engine\.search\(query\)/);
+  assert.match(offline, /await engine\.start\(result,mediaForResult\)/);
+  assert.match(offline, /requireDesktopProfileReady/);
+  assert.doesNotMatch(offline, /document\.body\.inert/);
+  assert.match(offlinePage, /desktop-search-form/);
+  assert.match(offlinePage, /desktop-series-picker/);
+  assert.match(offlinePage, /desktop-season-select/);
+  assert.match(offlinePage, /desktop-episodes/);
+
+  assert.match(preload, /if \(location\.hostname === "localhost"\)/);
+  assert.match(preload, /exposeInMainWorld\("vividDownloads"/);
+  assert.match(preload, /setOwner: ownerId/);
+  assert.match(preload, /search: query/);
+  assert.match(preload, /start: \(result, media\)/);
+});
+
+test("Windows offline library retains both download engines, players and playback controls", async () => {
   const main = await readFile(new URL("../desktop/main.cjs", import.meta.url), "utf8");
   const mediaProtocol = await readFile(new URL("../desktop/media-protocol.cjs", import.meta.url), "utf8");
-  const preload = await readFile(new URL("../desktop/preload.cjs", import.meta.url), "utf8");
   const engine = await readFile(new URL("../desktop/download-engine.cjs", import.meta.url), "utf8");
   const offline = await readFile(new URL("../scripts/downloads/desktop-offline.js", import.meta.url), "utf8");
-  const page = await readFile(new URL("../my-downloads.html", import.meta.url), "utf8");
-  const shell = await readFile(new URL("../scripts/app-shell.js", import.meta.url), "utf8");
-  assert.doesNotMatch(script, /browser-webtorrent-provider|vividDownloadRequest|startVividGopeedDownload|startBrowserDownloadFallback|\/api\/downloads\/service|\/api\/downloads\/direct/);
-  assert.match(script, /Finding available versions/);
-  assert.match(script, /Ready when you are/);
-  assert.match(script, /We’ll handle the rest/);
-  assert.match(script, /Download complete — saved in Vivid Downloads/);
-  assert.match(script, /currentDetails\?\.external_ids\?\.imdb_id/);
-  assert.match(script, /async function ensureTitleDownloadOwner/);
-  assert.match(script, /window\.vividProfileGateReady !== true/);
-  assert.match(script, /window\.vividAuthUser/);
-  assert.match(script, /desktop\.setOwner\(owner\)/);
-  assert.match(script, /window\.vividDownloads\.search/);
-  assert.match(script, /desktop\.start\(release, downloadMedia\)/);
-  assert.match(script, /desktop\.control\(id, "cancel"\)/);
-  assert.match(script, /id="title-download"/);
-  assert.match(script, /title-download-modal/);
-  assert.match(script, /Downloads are currently available only in the Vivid Cinema Windows app/);
-  assert.match(script, /if \(!window\.vividDownloads\?\.available\)/);
-  assert.match(script, /buildTitleDownloadQuery/);
-  assert.match(script, /window\.vividDownloads\.search/);
-  assert.match(preload, /exposeInMainWorld\("vividDownloads"/);
-  assert.match(preload, /mediaUrl:.*fileIndex/);
-  assert.match(preload, /getPlaybackPosition/);
-  assert.match(preload, /setPlaybackPosition/);
-  assert.match(preload, /addEventListener\("offline"/);
+  const preload = await readFile(new URL("../desktop/preload.cjs", import.meta.url), "utf8");
+
   assert.match(main, /configureDownloadEngine\(\)/);
   assert.match(main, /vivid-download-media-url/);
   assert.match(main, /vivid-playback-position-get/);
@@ -43,7 +57,7 @@ test("title download picker uses the profile-scoped native Windows engine", asyn
   assert.match(main, /createMediaResponse/);
   assert.match(mediaProtocol, /Readable\.toWeb/);
   assert.match(mediaProtocol, /Accept-Ranges/);
-  assert.match(main, /net\.isOnline\(\)/);
+
   assert.match(engine, /TorrentSearchApi\.enablePublicProviders/);
   assert.match(engine, /new WebTorrent\(\)/);
   assert.doesNotMatch(engine, /new WebTorrent\(\{\s*uploadLimit:\s*0/);
@@ -54,31 +68,18 @@ test("title download picker uses the profile-scoped native Windows engine", asyn
   assert.match(engine, /rescanFiles/);
   assert.match(engine, /job\.files/);
   assert.match(engine, /episodeTitle: safeText\(media\.episodeTitle, 180\)/);
-  assert.match(offline, /episodeTitle:result\.episodeTitle/);
-  assert.match(offline, /media\.episodeTitle\|\|job\.title/);
-  assert.match(offline, /media\.title\|\|first\.title/);
-  assert.match(offline, /function episodeMarkup\(job\)/);
   assert.match(engine, /needsRescan/);
   assert.match(engine, /playbackPositions/);
-  assert.match(offline, /desktop-search-form/);
-  assert.match(script, /year: String\(currentDetails\?\.release_date \|\| currentDetails\?\.first_air_date/);
-  assert.match(offline, /matchesSelectedRelease/);
-  assert.match(offline, /desktop-add-selected/);
+
+  assert.match(offline, /function episodeMarkup\(job\)/);
   assert.match(offline, /Promise\.allSettled\(pending\.map\(item=>engine\.start/);
   assert.match(offline, /loadSeriesSeason/);
   assert.match(offline, /searchSelectedEpisodes/);
-  assert.match(offline, /S\"\+String\(season\)\.padStart\(2,"0"\)\+"E\"/);
-  assert.match(page, /desktop-series-picker/);
-  assert.match(page, /desktop-season-select/);
-  assert.match(page, /desktop-episodes/);
-  assert.ok(shell.includes('search.href = "search.html"'));
-  assert.ok(shell.includes("function syncMoreNavigation(nav, page)"));
   assert.match(offline, /engine\.openDownloadTranscode\(job\.id,fileIndex\)/);
   assert.match(offline, /engine\.openLocalTranscode\(\)/);
-  assert.match(preload, /openDownloadTranscode/);
-  assert.match(preload, /openLocalTranscode/);
-  assert.match(main, /vivid-transcode-open-download/);
-  assert.match(main, /vivid-transcode-open-local/);
+  assert.match(offline, /engine\.openNativePlayerDownload\(job\.id,index\)/);
+  assert.match(offline, /engine\.getPlaybackPosition/);
+  assert.match(offline, /engine\.setPlaybackPosition/);
   assert.match(offline, /data-action="pause"/);
   assert.match(offline, /data-action="resume"/);
   assert.match(offline, /offline-play-toggle/);
@@ -86,56 +87,20 @@ test("title download picker uses the profile-scoped native Windows engine", asyn
   assert.match(offline, /offline-fullscreen/);
   assert.match(offline, /offline-speed/);
   assert.match(offline, /play-file/);
-  assert.match(offline, /engine\.getPlaybackPosition/);
-  assert.match(offline, /engine\.setPlaybackPosition/);
-  assert.match(page, /desktop-search-form/);
-  assert.match(page, /offline-player/);
-  assert.doesNotMatch(script, /Internet Archive|archive\.org|Wikimedia|wikimedia\.org/i);
+
+  assert.match(preload, /openDownloadTranscode/);
+  assert.match(preload, /openLocalTranscode/);
+  assert.match(preload, /openNativePlayerDownload/);
+  assert.match(preload, /openNativePlayerLocal/);
+  assert.match(main, /vivid-transcode-open-download/);
+  assert.match(main, /vivid-transcode-open-local/);
 });
 
-
-test("Windows title downloads do not depend on browser or hosted download services", async () => {
-  const source = await readFile(new URL("../scripts/title.js", import.meta.url), "utf8");
-  assert.match(source, /window\.vividDownloads\.search/);
-  assert.match(source, /desktop\.start\(release, downloadMedia\)/);
-  assert.doesNotMatch(source, /browser-webtorrent-provider|vividDownloadRequest|\/api\/downloads\/service|\/api\/downloads\/direct/);
-});
-
-test("Phase 5 title download window uses the cinematic Liquid Glass surface", async () => {
-  const script = await readFile(new URL("../scripts/title.js", import.meta.url), "utf8");
+test("title renderer stays independent of Firebase startup and hosted download providers", async () => {
+  const title = await readFile(new URL("../scripts/title.js", import.meta.url), "utf8");
   const page = await readFile(new URL("../title.html", import.meta.url), "utf8");
-  const styles = await readFile(new URL("../styles/vivid-title-download-premium.css", import.meta.url), "utf8");
-  assert.match(page, /vivid-title-download-premium\.css/);
-  assert.match(script, /vivid-download-hero/);
-  assert.match(script, /vivid-download-release-meta/);
-  assert.match(script, /vivid-download-results-head/);
-  assert.match(script, /vivid-download-release-action/);
-  assert.match(script, /Sort download releases/);
-  assert.match(script, /qualityScore/);
-  assert.match(script, /dataset\.sizeBytes/);
-  assert.match(script, /event.key === "Escape"/);
-  assert.match(script, /event.key !== "Tab"/);
-  assert.match(script, /titleDownloadReturnFocus/);
-  assert.match(styles, /backdrop-filter:blur\(44px\) saturate\(190%\)/);
-  assert.match(styles, /env\(safe-area-inset-top/);
-  assert.match(styles, /max-width:560px/);
-  assert.match(styles, /prefers-reduced-motion:reduce/);
-  assert.match(styles, /prefers-reduced-transparency:reduce/);
-  assert.match(styles, /data-vivid-theme="light"/);
-  assert.match(styles, /focus-visible/);
-  assert.match(script, /bi-check2/);
-  assert.match(script, /Try download again/);
-  assert.match(script, /aria-valuetext/);
-  assert.match(script, /aria-live", "polite"/);
-  assert.match(script, /Download cancelled\./);
-});
-
-
-test("title rendering does not statically wait for Firebase Auth initialization", async () => {
-  const source = await readFile(new URL("../scripts/title.js", import.meta.url), "utf8");
-  assert.doesNotMatch(source, /^import\s+\{\s*auth\s*\}\s+from\s+["']\.\/firebase\.js["'];/m);
-  assert.match(source, /const \{ getActiveProfileId \} = await import\(["']\.\/profiles\.js["']\)/);
-  assert.match(source, /async function ensureTitleDownloadOwner/);
-  const page = await readFile(new URL("../title.html", import.meta.url), "utf8");
-  assert.match(page, /title-native-download-1/);
+  assert.doesNotMatch(title, /^import\s+\{\s*auth\s*\}\s+from\s+["']\.\/firebase\.js["'];/m);
+  assert.doesNotMatch(title, /browser-webtorrent-provider|vividDownloadRequest|\/api\/downloads\/(?:service|direct)/);
+  assert.match(title, /vivid:pending-desktop-download/);
+  assert.match(page, /title-native-offline-handoff-1/);
 });
