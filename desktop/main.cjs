@@ -334,7 +334,10 @@ async function createNativePlayerHost(parentWindow, bounds) {
     await host.loadURL("about:blank");
     const handle = host.getNativeWindowHandle();
     if (!Buffer.isBuffer(handle) || handle.length < 4) throw new Error("Could not obtain the embedded MPV host window handle.");
-    const windowId = handle.length >= 8 ? handle.readBigUInt64LE(0).toString() : String(handle.readUInt32LE(0));
+    // mpv's Win32 --wid contract is a uint32_t HWND, even in a 64-bit process.
+    const hwnd = handle.readUInt32LE(0);
+    if (!hwnd) throw new Error("The embedded MPV host returned a null HWND.");
+    const windowId = String(hwnd);
     host.show();
     return { host, windowId };
   } catch (error) {
