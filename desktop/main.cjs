@@ -305,8 +305,10 @@ function sendNativePlayerState(payload) {
 
 async function stopNativePlayer() {
   const current = nativePlayer;
+  const hostWindow = nativePlayerHostWindow;
   const position = nativePlayerPosition;
   nativePlayer = null;
+  nativePlayerHostWindow = null;
   nativePlayerOwner = null;
   nativePlayerSenderId = null;
   nativePlayerPosition = null;
@@ -316,17 +318,74 @@ async function stopNativePlayer() {
   if (current) {
     try { await current.stop(); } catch (error) { console.warn("Vivid native player shutdown failed:", error?.message || error); }
   }
+  if (hostWindow && !hostWindow.isDestroyed()) {
+    try { hostWindow.close(); } catch {}
+  }
   return Boolean(current);
 }
 
-async function startNativePlayer(mediaPath, senderId, { jobId = null, fileIndex = 0 } = {}) {
+function normalizeNativePlayerBounds(bounds) {
+  if (!bounds || typeof bounds !== "object") throw new Error("The Vivid player surface is not ready.");
+  const x = Number(bounds.x), y = Number(bounds.y), width = Number(bounds.width), height = Number(bounds.height);
+  if (![x, y, width, height].every(Number.isFinite) || width < 160 || height < 90) {
+    throw new Error("The Vivid player surface has invalid dimensions.");
+  }
+  return { x: Math.round(x), y: Math.round(y), width: Math.round(width), height: Math.round(height) };
+}
+
+async function createNativePlayerHost(parentWindow, bounds) {
+  if (!parentWindow || parentWindow.isDestroyed()) throw new Error("The Vivid app window is unavailable.");
+  const host = new BrowserWindow({
+    parent: parentWindow,
+    x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height,
+    show: false, frame: false, resizable: false, movable: false,
+    minimizable: false, maximizable: false, closable: false,
+    skipTaskbar: true, backgroundColor: "#000000",
+    webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true, webSecurity: true }
+  });
+  try {
+    await host.loadURL("about:blank");
+    const handle = host.getNativeWindowHandle();
+    if (!Buffer.isBuffer(handle) || handle.length < 4) throw new Error("Could not obtain the embedded MPV host window handle.");
+    const windowId = handle.length >= 8 ? handle.readBigUInt64LE(0).toString() : String(handle.readUInt32LE(0));
+    host.show();
+    return { host, windowId };
+  } catch (error) {
+    if (!host.isDestroyed()) host.destroy();
+    throw error;
+  }
+}
+
+function updateNativePlayerBounds(bounds) {
+  if (!nativePlayerHostWindow || nativePlayerHostWindow.isDestroyed()) return false;
+  nativePlayerHostWindow.setBounds(normalizeNativePlayerBounds(bounds));
+  return true;
+}
+
+async function startNativePlayer(mediaPath, senderId, { jobId = null, fileIndex = 0, bounds } = {}) {
   if (process.platform !== "win32") throw new Error("The native Vivid player is available in the Windows app.");
   const executablePath = nativePlayerExecutablePath();
   if (!fs.existsSync(executablePath)) return { available: false, reason: "The native player runtime is not installed in this build." };
   await stopNativePlayer();
+  const parentWindow = BrowserWindow.getAllWindows().find(win => !win.isDestroyed() && win.webContents.id === senderId);
+  const normalizedBounds = normalizeNativePlayerBounds(bounds);
+  const { host, windowId } = await createNativePlayerHost(parentWindow, normalizedBounds);
+  nativePlayerHostWindow = host;
+  host.once("closed", () => {
+    if (nativePlayerHostWindow !== host) return;
+    nativePlayerHostWindow = null;
+    void stopNativePlayer();
+  });
   const player = createMpvPlayerPrototype();
   const savedPosition = jobId ? ensureDownloadEngine().getPlaybackPosition(jobId, fileIndex) : 0;
-  const result = await player.start(mediaPath, { executablePath, hardwareDecode: "auto-safe", startAt: savedPosition });
+  let result;
+  try {
+    result = await player.start(mediaPath, { executablePath, hardwareDecode: "auto-safe", startAt: savedPosition, windowId });
+  } catch (error) {
+    nativePlayerHostWindow = null;
+    if (!host.isDestroyed()) host.destroy();
+    throw error;
+  }
   nativePlayer = player;
   nativePlayerOwner = jobId ? activeDownloadOwner : null;
   nativePlayerSenderId = senderId;
@@ -609,14 +668,14 @@ function configureDownloadEngine() {
     if (!isTrustedDownloadSender(event)) throw new Error("Untrusted native player request");
     return process.platform === "win32" && fs.existsSync(nativePlayerExecutablePath());
   });
-  ipcMain.handle("vivid-native-player-open-download", async (event, id, fileIndex = 0) => {
+  ipcMain.handle("vivid-native-player-open-download", async (event, id, fileIndex = 0, bounds) => {
     if (!isTrustedDownloadSender(event)) throw new Error("Untrusted native player request");
     const index = Math.max(0, Math.floor(Number(fileIndex) || 0));
     const mediaPath = ensureDownloadEngine().mediaFile(id, index);
     if (!mediaPath) throw new Error("This downloaded video is not ready to play.");
-    return startNativePlayer(mediaPath, event.sender.id, { jobId: id, fileIndex: index });
+    return startNativePlayer(mediaPath, event.sender.id, { jobId: id, fileIndex: index, bounds });
   });
-  ipcMain.handle("vivid-native-player-open-local", async event => {
+  ipcMain.handle("vivid-native-player-open-local", async (event, bounds) => {
     if (!isTrustedDownloadSender(event)) throw new Error("Untrusted native player request");
     const parent = BrowserWindow.fromWebContents(event.sender);
     const result = await dialog.showOpenDialog(parent, {
@@ -629,7 +688,11 @@ function configureDownloadEngine() {
     if (!isSupportedLocalVideoFile(selectedPath)) throw new Error("Choose a supported video file.");
     const stat = await fs.promises.stat(selectedPath);
     if (!stat.isFile() || stat.size <= 0) throw new Error("The selected video file is empty or unavailable.");
-    return startNativePlayer(selectedPath, event.sender.id);
+    return startNativePlayer(selectedPath, event.sender.id, { bounds });
+  });
+  ipcMain.handle("vivid-native-player-bounds", (event, bounds) => {
+    if (!isTrustedDownloadSender(event)) throw new Error("Untrusted native player layout request");
+    return updateNativePlayerBounds(bounds);
   });
   ipcMain.handle("vivid-native-player-command", async (event, action, value) => {
     if (!isTrustedDownloadSender(event)) throw new Error("Untrusted native player control request");
