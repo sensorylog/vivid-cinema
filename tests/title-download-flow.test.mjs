@@ -15,6 +15,8 @@ test("title download modal uses the existing profile-scoped Windows engine", asy
   assert.match(modal, /initializeProfileFoundation\(user\)/);
   assert.match(modal, /getActiveProfileId\(user\.uid\)/);
   assert.match(modal, /setOwner\(owner\)/);
+  assert.match(modal, /window\.addEventListener\("vivid:profile-changed"/);
+  assert.match(modal, /await prepareDesktopOwner\(\)/);
   assert.match(modal, /isTitleAllowed\(media\)/);
   assert.match(modal, /buildTitleDownloadQuery\(request\)/);
   assert.match(modal, /matchesSelectedRelease\(searchMedia, item\)/);
