@@ -24,6 +24,9 @@ try {
   $ia32Probe = Join-Path $appRoot "resources\app.asar.unpacked\desktop\node_modules\ffprobe-static\bin\win32\ia32\ffprobe.exe"
   if (Test-Path $ia32Probe) { throw "The x64 Windows app unexpectedly includes the unused 32-bit FFprobe binary." }
 
+  $duplicateAria2 = Join-Path $appRoot "resources\download-engines\aria2\aria2-1.37.0-win-64bit-build1\aria2c.exe"
+  if (Test-Path $duplicateAria2) { throw "The Windows app contains a duplicate aria2 executable." }
+
   $asarCli = Join-Path $repoRoot "node_modules\.bin\asar.cmd"
   if (!(Test-Path $asarCli)) { throw "The asar CLI is required to audit packaged app contents." }
   $asarEntries = & $asarCli list $asarPath
