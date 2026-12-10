@@ -62,6 +62,7 @@
       "!desktop/node_modules/hls.js/dist/hls.light.min.mjs",
       "!desktop/node_modules/hls.js/dist/hls-demo.js",
       "!desktop/node_modules/webtorrent/webtorrent.chromeapp.js",
+      "desktop/node_modules/hls.js/dist/hls.min.js",
       "!desktop/node_modules/ffprobe-static/bin/win32/ia32/**",
       "!desktop/node_modules/ffprobe-static/bin/darwin/**",
       "!desktop/node_modules/ffprobe-static/bin/linux/**",
