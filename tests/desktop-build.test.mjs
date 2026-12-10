@@ -42,6 +42,9 @@ test("Windows installer and portable executable targets use Vivid branding", () 
   assert.match(pkg.scripts["desktop:publish"], /electron-builder --win nsis --publish onTagOrDraft/);
   assert.deepEqual(pkg.build.publish[0], { provider: "github", owner: "sensorylog", repo: "vivid-cinema", releaseType: "draft" });
   assert.ok(pkg.build.files.includes("!node_modules/**"));
+  assert.ok(pkg.build.files.includes("!dist-native-player-sources/**"));
+  assert.ok(pkg.build.files.includes("!Vivid-Cinema-Native-Player-Sources.zip"));
+  assert.ok(pkg.build.files.includes("!desktop/node_modules/ffprobe-static/bin/win32/ia32/**"));
   assert.deepEqual(pkg.build.extraResources, [
     { from: "resources/download-engines", to: "download-engines", filter: ["**/*"] },
     { from: "resources/native-player", to: "native-player", filter: ["**/*"] }
@@ -50,6 +53,13 @@ test("Windows installer and portable executable targets use Vivid branding", () 
   const nativeBuild = fs.readFileSync(path.join(root, "automation", "build-windows-download-engines.ps1"), "utf8");
   assert.match(nativeBuild, /x64-windows-static/);
   assert.match(nativeBuild, /aria2-1\.37\.0-win-64bit-build1\.zip/);
+  assert.match(nativeBuild, /stagedArchiveBinary/);
+  const playerBuild = fs.readFileSync(path.join(root, "automation", "build-windows-native-player.ps1"), "utf8");
+  assert.match(playerBuild, /unusedRuntimeFiles/);
+  const playerVerify = fs.readFileSync(path.join(root, "automation", "verify-windows-native-player-package.ps1"), "utf8");
+  assert.match(playerVerify, /asarCli/);
+  assert.match(playerVerify, /ia32Probe/);
+  assert.match(playerVerify, /duplicateAria2/);
 
   const desktopRuntime = JSON.parse(fs.readFileSync(path.join(root, "desktop", "package.json"), "utf8"));
   assert.ok(desktopRuntime.dependencies["ffmpeg-static"]);
@@ -272,6 +282,8 @@ test("Windows workflow validates upgrade branches and gates release publication"
   assert.equal(workflow.includes("actions/setup-node@v4"), false);
   assert.equal(workflow.includes("actions/upload-artifact@v4"), false);
   assert.match(workflow, /npm --ignore-scripts run desktop:release/);
+  assert.match(workflow, /Run full application regression suite[\s\S]*?npm test/);
+  assert.ok(workflow.indexOf("Build and stage Windows x64 download engines") < workflow.indexOf("Verify native player inside the unpacked Windows application"));
   assert.match(workflow, /GH_TOKEN:.*secrets\.GITHUB_TOKEN/);
   assert.match(workflow, /contents: write/);
   assert.match(workflow, /Decide whether this push publishes a release/);
