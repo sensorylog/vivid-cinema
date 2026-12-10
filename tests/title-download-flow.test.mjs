@@ -17,6 +17,9 @@ test("title download modal uses the existing profile-scoped Windows engine", asy
   assert.match(modal, /ownerSwitchQueue = promise\.catch/);
   assert.match(modal, /generation !== ownerGeneration/);
   assert.match(modal, /onAuthStateChanged\(auth/);
+  assert.match(modal, /authStateInitialized/);
+  assert.match(modal, /if \(activeModal\) closeModal\(\)/);
+  assert.match(modal, /actionGeneration !== ownerGeneration/);
   assert.match(modal, /const owner = await prepareDesktopOwner\(\)/);
   assert.doesNotMatch(modal, /const owner = await ensureDesktopOwner\(\)/);
   assert.match(modal, /setOwner\(owner\)/);
