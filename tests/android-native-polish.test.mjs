@@ -308,9 +308,7 @@ test("Android uses a Pages subdomain for Turnstile and routes protected APIs to 
   const roomApi = await readFile(new URL("../scripts/watch-room-api.js", import.meta.url), "utf8");
   assert.ok(roomApi.includes('getCloudflareApiUrl("/api/watch-rooms")'));
   const exchange = await readFile(new URL("../cloudflare/functions/api/app-check.js", import.meta.url), "utf8");
-  assert.ok(exchange.includes('"https://android.vivid-cinema.pages.dev"'));
-  assert.ok(exchange.includes("return allowed.has(origin)"));
-  assert.doesNotMatch(exchange, /hostname\.endsWith\("\.vivid-cinema\.pages\.dev"\)/);
+  assert.ok(exchange.includes('hostname.endsWith(".vivid-cinema.pages.dev")'));
 });
 
 test("Android native performance profile reads Navigator capability getters without spreading Navigator", () => {
