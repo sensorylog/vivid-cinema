@@ -8,7 +8,7 @@ const { createMpvArguments, createMpvPlayerPrototype, isSupportedFile } = requir
 test("mpv prototype launches with isolated config, a local named pipe and hardware decode fallback", () => {
   const args = createMpvArguments({ ipcPath: "\\\\.\\pipe\\vivid-mpv-test" });
   assert.ok(args.includes("--no-config"));
-  assert.ok(args.includes("--idle=yes"));
+  assert.ok(args.includes("--idle=once"));
   assert.ok(args.includes("--keep-open=no"));
   assert.ok(args.includes("--input-ipc-server=\\\\.\\pipe\\vivid-mpv-test"));
   assert.ok(args.includes("--hwdec=auto-safe"));
