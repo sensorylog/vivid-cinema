@@ -141,9 +141,11 @@ export async function openTitleDownloadModal({ media, details, returnFocus = doc
     }
   }
   searchButton.addEventListener("click", async () => {
-    const season = media.media_type === "tv" ? Number(seasonSelect.value) : null;
-    const episode = media.media_type === "tv" ? Number(episodeSelect.value) : null;
-    if (media.media_type === "tv" && (!Number.isInteger(season) || !Number.isInteger(episode) || episode < 0)) {
+    const seasonValue = media.media_type === "tv" ? seasonSelect.value : "";
+    const episodeValue = media.media_type === "tv" ? episodeSelect.value : "";
+    const season = media.media_type === "tv" ? Number(seasonValue) : null;
+    const episode = media.media_type === "tv" ? Number(episodeValue) : null;
+    if (media.media_type === "tv" && (!seasonValue || !episodeValue || !Number.isInteger(season) || !Number.isInteger(episode) || episode < 0)) {
       status.textContent = "Choose a season and episode first.";
       return;
     }
