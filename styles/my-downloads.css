@@ -593,6 +593,29 @@ html.vivid-performance-legacy .offline-stat-card,.vivid-performance-legacy .offl
 html.vivid-performance-legacy .offline-media-card,.vivid-performance-legacy .offline-series-card,
 html.vivid-performance-legacy .offline-stat-card{background:#0d1320}
 
+/* Keep the full offline library responsive on dual-core / low-memory PCs. */
+html.vivid-performance-legacy .offline-media-card,
+html.vivid-performance-legacy .offline-series-card,
+html.vivid-performance-legacy .offline-library-load-more,
+html.vivid-performance-legacy .offline-progress span,
+html.vivid-performance-legacy .offline-player-heading,
+html.vivid-performance-legacy .offline-custom-controls,
+html.vivid-performance-legacy .offline-resume-prompt{
+  transition:none!important;
+}
+html.vivid-performance-legacy .offline-media-card:hover,
+html.vivid-performance-legacy .offline-series-card:hover{transform:none!important}
+html.vivid-performance-legacy .offline-seek-feedback.is-back,
+html.vivid-performance-legacy .offline-seek-feedback.is-forward,
+html.vivid-performance-legacy .offline-player-loading-spinner{animation:none!important}
+html.vivid-performance-legacy .offline-title-dialog,
+html.vivid-performance-legacy .offline-title-dialog::backdrop{
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+html.vivid-performance-legacy .offline-title-dialog::backdrop{background:rgba(2,4,9,.94)!important}
+
 /* Phase 3: premium offline shelves with progressive, low-cost library rendering. */
 .offline-library-shelf{margin:24px 0 30px}
 .offline-shelf-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 13px;padding:0 2px}
