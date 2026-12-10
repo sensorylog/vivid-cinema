@@ -15,8 +15,9 @@ contextBridge.exposeInMainWorld("vividDownloads", Object.freeze({
   openDownloadTranscode: (id, fileIndex = 0) => ipcRenderer.invoke("vivid-transcode-open-download", id, fileIndex),
   stopTranscode: sessionId => ipcRenderer.invoke("vivid-transcode-stop", sessionId),
   nativePlayerAvailable: () => ipcRenderer.invoke("vivid-native-player-available"),
-  openNativePlayerDownload: (id, fileIndex = 0) => ipcRenderer.invoke("vivid-native-player-open-download", id, fileIndex),
-  openNativePlayerLocal: () => ipcRenderer.invoke("vivid-native-player-open-local"),
+  openNativePlayerDownload: (id, fileIndex = 0, bounds) => ipcRenderer.invoke("vivid-native-player-open-download", id, fileIndex, bounds),
+  openNativePlayerLocal: bounds => ipcRenderer.invoke("vivid-native-player-open-local", bounds),
+  updateNativePlayerBounds: bounds => ipcRenderer.invoke("vivid-native-player-bounds", bounds),
   nativePlayerCommand: (action, value) => ipcRenderer.invoke("vivid-native-player-command", action, value),
   onNativePlayerState: callback => {
     if (typeof callback !== "function") return () => {};
