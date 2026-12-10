@@ -93,8 +93,8 @@ test("Android package keeps the simple Vivid Cinema display name and shared laun
   assert.match(iconScript, /ic_launcher_round\.png/);
 });
 
-test("public downloads page clearly marks Android APKs unavailable for the Windows-only release", () => {
-  const page = readFileSync(new URL("../downloads.html", import.meta.url), "utf8");
+test("public downloads page clearly marks Android APKs unavailable for the Windows-only release", async () => {
+  const page = await readFile(new URL("../downloads.html", import.meta.url), "utf8");
   assert.match(page, /Android APK is temporarily unavailable/);
   assert.match(page, /id="android-apk"[^>]*disabled/);
   assert.match(downloads, /Vivid-Cinema-Setup-/);
