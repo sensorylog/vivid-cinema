@@ -6,7 +6,7 @@ Scope: Windows x64 desktop app, release 1.0.51 regression review and 1.0.52 reco
 ## Confirmed architecture
 
 - The Windows app is an Electron application with a bundled local web interface served from a stable localhost origin.
-- The main window loads the bundled `home.html` first. Cloudflare Pages is the API/service origin, not the primary UI.
+- The main window loads the bundled `home.html` first. Cloudflare Pages is the API/service origin, not the primary UI. The UI intentionally shares its HTML/CSS with the website, but it is served from the installed app's local files.
 - The visible UI intentionally shares HTML/CSS with the website; native capabilities are supplied by the Electron preload bridge and main process.
 - The native MPV player, FFmpeg/FFprobe, aria2, libtorrent worker and WebTorrent fallback remain part of the desktop feature set.
 
@@ -15,7 +15,7 @@ Scope: Windows x64 desktop app, release 1.0.51 regression review and 1.0.52 reco
 1. **Movie downloads:** the title page was mixing the native search bridge with a hosted Gopeed/browser download path. The Windows flow now sets the active account/profile owner and uses the native download engine for search and start.
 2. **Profile-scoped downloads:** owner changes are serialized so rapid profile changes cannot race native engine ownership.
 3. **Local API routes:** the local server proxy now covers the relative Cloudflare routes used by Anime Premium playback, AI and African Stories submissions, in addition to the existing membership routes.
-4. **No silent website fallback:** if bundled local pages fail, the app shows a recovery screen instead of silently presenting the hosted website. Internal Cloudflare page links are mapped back to the bundled local route. Native IPC is restricted to the localhost app origin.
+4. **No silent website fallback:** If bundled local pages fail, the app shows a recovery screen instead of silently presenting the hosted website. Internal Cloudflare page links are mapped back to the bundled local route. Native IPC is restricted to the localhost app origin.
 5. **Low-end rendering:** the legacy profile explicitly preserves document scrolling and removes costly backdrop blur, view transitions and hover transforms on constrained hardware.
 6. **Packaging:** the x64 app excludes the unused 32-bit FFprobe binary and native-player source archives. The MPV staging script removes upstream docs and installer helpers, and the aria2 staging script removes its duplicate nested executable.
 7. **Release gate:** the Windows workflow runs the complete application test suite before packaging and measures the unpacked app only after both native download engines have been staged.
@@ -34,8 +34,8 @@ The updated Windows package verification now checks the exclusions and prints th
 ## Performance findings
 
 - Home content is held behind Firebase authentication and profile-session verification. That is a correctness/security gate, but it can delay the first visible Home content when the profile API is slow.
-- The app already lazy-initializes the download engine and defers some Home effects.
-- The legacy rendering profile was too narrow for a low-end Windows target. The new CSS profile removes expensive blur/compositing and preserves page scrolling.
+- The app already lazy-initializes the download engine and defers some Home effects. The My Downloads page previously processed the pending title request before profile ownership was initialized; that ordering is corrected.
+- The legacy rendering profile was too narrow for a low-end Windows target. The new CSS profile removes expensive blur/compositing and preserves page scrolling. My Downloads no longer sets `document.body.inert` during profile initialization (which blocked interaction and scrolling); download actions are gated individually until the correct profile owner is ready.
 - Actual frame rate, memory usage and page-transition latency still need runtime validation on a low-end PC; source-level tests alone cannot prove those measurements.
 
 ## Product switch requiring owner confirmation
