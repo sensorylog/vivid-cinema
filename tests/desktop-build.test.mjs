@@ -21,8 +21,10 @@ test("Windows offline engine partitions state and files by account/profile owner
   assert.match(engine, /vivid-downloads/);
   assert.match(offline, /engine\.setOwner\(owner\)/);
   assert.match(offline, /vivid:profile-changed/);
-  assert.match(offline, /document\.body\.inert = true/);
-  assert.match(offline, /document\.body\.inert = false/);
+  assert.match(offline, /requireDesktopProfileReady/);
+  assert.doesNotMatch(offline, /document\.body\.inert/);
+  assert.match(offline, /await searchTitle\(request\)/);
+  assert.ok(offline.indexOf("await bootstrapDesktopProfile()") < offline.indexOf('sessionStorage.getItem("vivid:pending-desktop-download")'));
 });
 
 test("desktop packaging is opt-in and preserves existing scripts", () => {
@@ -42,6 +44,9 @@ test("Windows installer and portable executable targets use Vivid branding", () 
   assert.match(pkg.scripts["desktop:publish"], /electron-builder --win nsis --publish onTagOrDraft/);
   assert.deepEqual(pkg.build.publish[0], { provider: "github", owner: "sensorylog", repo: "vivid-cinema", releaseType: "draft" });
   assert.ok(pkg.build.files.includes("!node_modules/**"));
+  assert.ok(pkg.build.files.includes("!dist-native-player-sources/**"));
+  assert.ok(pkg.build.files.includes("!Vivid-Cinema-Native-Player-Sources.zip"));
+  assert.ok(pkg.build.files.includes("!desktop/node_modules/ffprobe-static/bin/win32/ia32/**"));
   assert.deepEqual(pkg.build.extraResources, [
     { from: "resources/download-engines", to: "download-engines", filter: ["**/*"] },
     { from: "resources/native-player", to: "native-player", filter: ["**/*"] }
@@ -50,6 +55,13 @@ test("Windows installer and portable executable targets use Vivid branding", () 
   const nativeBuild = fs.readFileSync(path.join(root, "automation", "build-windows-download-engines.ps1"), "utf8");
   assert.match(nativeBuild, /x64-windows-static/);
   assert.match(nativeBuild, /aria2-1\.37\.0-win-64bit-build1\.zip/);
+  assert.match(nativeBuild, /stagedArchiveBinary/);
+  const playerBuild = fs.readFileSync(path.join(root, "automation", "build-windows-native-player.ps1"), "utf8");
+  assert.match(playerBuild, /unusedRuntimeFiles/);
+  const playerVerify = fs.readFileSync(path.join(root, "automation", "verify-windows-native-player-package.ps1"), "utf8");
+  assert.match(playerVerify, /asarCli/);
+  assert.match(playerVerify, /ia32Probe/);
+  assert.match(playerVerify, /duplicateAria2/);
 
   const desktopRuntime = JSON.parse(fs.readFileSync(path.join(root, "desktop", "package.json"), "utf8"));
   assert.ok(desktopRuntime.dependencies["ffmpeg-static"]);
@@ -82,8 +94,12 @@ test("Windows desktop navigation exposes the dedicated Offline library tab", () 
   assert.doesNotMatch(mobileNavigation, /my-downloads\.html/, "Offline remains Windows desktop-only");
 });
 
-test("desktop runtime starts from the bundled local app and keeps hosted recovery available", () => {
+test("desktop runtime stays on bundled local pages and uses Cloudflare only for APIs", () => {
   const main = fs.readFileSync(path.join(root, "desktop", "main.cjs"), "utf8");
+  const preload = fs.readFileSync(path.join(root, "desktop", "preload.cjs"), "utf8");
+  assert.match(preload, /if \(location\.hostname === "localhost"\)/);
+  assert.match(preload, /trustedHosts = new Set\(\["localhost"\]\)/);
+  assert.doesNotMatch(preload, /vivid-cinema\.pages\.dev/);
   assert.match(main, /app\.getAppPath\(\)/);
   assert.match(main, /"ETag": etag/);
   assert.match(main, /writeHead\(304, cacheHeaders\)/);
@@ -92,28 +108,38 @@ test("desktop runtime starts from the bundled local app and keeps hosted recover
   assert.match(main, /HOSTED_APP_URL = "https:\/\/vivid-cinema\.pages\.dev\/home\.html"/);
   assert.doesNotMatch(main, /vivid-cinema\.web\.app|FIREBASE_FALLBACK|fallbackToFirebase/);
   assert.match(main, /loadURL\(localOrigin \+ "\/home\.html"\)/);
-  assert.match(main, /bundled application first/);
-  assert.match(main, /trying the hosted app/);
-  assert.match(main, /loadURL\(HOSTED_APP_URL\)/);
+  assert.match(main, /loading bundled Windows interface/);
+  assert.doesNotMatch(main, /win\.loadURL\(HOSTED_APP_URL\)/);
+  assert.match(main, /const localUrl = localOrigin \+ target\.pathname \+ target\.search \+ target\.hash/);
+
+  assert.match(main, /bundled Windows interface loads from localhost/);
   assert.doesNotMatch(main, /HOSTED_LOAD_TIMEOUT_MS|Cloudflare Pages app load timed out/);
   assert.doesNotMatch(main, /clearHostedLoadTimeout/, "startup must not call an undefined hosted-load timeout helper");
   assert.match(main, /did-fail-load/);
   assert.match(main, /LOADING_HTML/);
   assert.match(main, /loadURL\(LOADING_URL\)/);
-  assert.match(main, /hostedLoadStarted/);
   assert.match(main, /localOrigin \+ "\/home\.html"/);
   assert.match(main, /nodeIntegration:\s*false/);
   assert.match(main, /contextIsolation:\s*true/);
   assert.match(main, /sandbox:\s*true/);
   assert.match(main, /setWindowOpenHandler/);
   assert.match(main, /isFirebaseAuthPopup/);
+  const downloadTrustStart = main.indexOf("function isTrustedDownloadSender");
+  const downloadTrustEnd = main.indexOf("\nfunction ", downloadTrustStart + 1);
+  const downloadTrust = main.slice(downloadTrustStart, downloadTrustEnd);
+  assert.doesNotMatch(downloadTrust, /HOSTED_APP_ORIGIN/);
   assert.match(main, /startsWith\(absoluteRoot \+ path\.sep\)/);
-  assert.match(main, /PREMIUM_API_PATHS/);
+  assert.match(main, /PROXIED_API_PATHS/);
   assert.match(main, /api\/anime-premium\/membership/);
   assert.match(main, /api\/anime-premium\/page-checkout/);
+  assert.match(main, /api\/anime-premium\/playback/);
+  assert.match(main, /api\/african-stories\/submissions/);
+  assert.match(main, /api\/ai/);
+  assert.match(main, /const timeoutMs = parsedUrl\.pathname === "\/api\/ai" \? 60000 : 20000/);
+  assert.match(main, /AbortSignal\.timeout\(timeoutMs\)/);
   assert.match(main, /Origin: HOSTED_APP_ORIGIN/);
-  assert.match(main, /proxyAnimePremiumRequest/);
-  assert.match(main, /premium-service-unreachable/);
+  assert.match(main, /proxyCloudflareApiRequest/);
+  assert.match(main, /cloudflare-api-unreachable/);
   assert.match(main, /request-too-large/);
   assert.match(main, /vivid-icon\.ico/);
   assert.match(main, /fullscreen:\s*true/);
@@ -234,7 +260,7 @@ test("Windows app checks for updates and offers download plus restart-to-install
   assert.match(main, /vivid-update-install/);
   assert.match(main, /PORTABLE_EXECUTABLE_FILE/);
   assert.match(preload, /Vivid Cinema update/);
-  assert.match(preload, /vivid-cinema\.pages\.dev/);
+  assert.match(preload, /trustedHosts = new Set\(\["localhost"\]\)/);
   assert.doesNotMatch(preload, /vivid-cinema\.web\.app/, "desktop update UI must not trust Firebase Hosting");
   assert.match(preload, /trustedHosts/);
   assert.match(preload, /hardwareConcurrency/);
@@ -272,6 +298,8 @@ test("Windows workflow validates upgrade branches and gates release publication"
   assert.equal(workflow.includes("actions/setup-node@v4"), false);
   assert.equal(workflow.includes("actions/upload-artifact@v4"), false);
   assert.match(workflow, /npm --ignore-scripts run desktop:release/);
+  assert.match(workflow, /Run full application regression suite[\s\S]*?npm test/);
+  assert.ok(workflow.indexOf("Build and stage Windows x64 download engines") < workflow.indexOf("Verify native player inside the unpacked Windows application"));
   assert.match(workflow, /GH_TOKEN:.*secrets\.GITHUB_TOKEN/);
   assert.match(workflow, /contents: write/);
   assert.match(workflow, /Decide whether this push publishes a release/);
@@ -600,10 +628,10 @@ test("Windows runtime is current, hardened, and the offline shell cache is inval
   assert.doesNotMatch(preload, /\bBuffer\b|\bsetImmediate\b|\bclearImmediate\b|require\(["'](?:events|timers|url)["']\)/);
   const serviceWorker = fs.readFileSync(path.join(root, "service-worker.js"), "utf8");
   assert.match(serviceWorker, /CACHE_NAME = "vivid-cinema-shell-v\d+"/);
-  assert.ok(serviceWorker.includes("./scripts/downloads/desktop-offline.js?windows-offline-hls-v9"));
+  assert.ok(serviceWorker.includes("./scripts/downloads/desktop-offline.js?windows-offline-hls-v10"));
   assert.ok(serviceWorker.includes("./scripts/downloads/transcode-player.js?windows-offline-hls-v7"));
   const offlineRenderer = fs.readFileSync(path.join(root, "scripts", "downloads", "desktop-offline.js"), "utf8");
   assert.ok(offlineRenderer.includes("./transcode-player.js?windows-offline-hls-v7"));
   const myDownloads = fs.readFileSync(path.join(root, "scripts", "my-downloads.js"), "utf8");
-  assert.ok(myDownloads.includes('import("./downloads/desktop-offline.js?windows-offline-hls-v9")'));
+  assert.ok(myDownloads.includes('import("./downloads/desktop-offline.js?windows-offline-hls-v10")'));
 });

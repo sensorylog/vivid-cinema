@@ -41,11 +41,11 @@ test("mobile navigation distributes all five destinations across the full bar", 
 test("premium PWA experience styles are loaded globally and respect reduced motion", () => {
   const shell = read("../scripts/app-shell.js");
   const worker = read("../service-worker.js");
-  const css = read("../styles/vivid-premium-experience.css");
+  const css = read("../styles/vivid-app-shell.css");
   assert.match(shell, /vivid-app-shell\.css\?v=1/);
   assert.match(shell, /vivid-app-experience/);
   assert.match(worker, /vivid-cinema-shell-v\d+/);
-  assert.match(worker, /vivid-premium-experience\.css\?v=3/);
+  assert.match(worker, /vivid-app-shell\.css\?v=1/);
   assert.match(css, /@view-transition\s*\{\s*navigation:\s*auto;/);
   assert.match(css, /grid-template-columns:\s*repeat\(5/);
   assert.match(css, /aria-current="page"/);
@@ -56,14 +56,14 @@ test("premium PWA experience styles are loaded globally and respect reduced moti
 test("installed iOS PWA gets a standalone app shell and safe-area-aware content", () => {
   const shell = read("../scripts/app-shell.js");
   const worker = read("../service-worker.js");
-  const css = read("../styles/vivid-premium-experience.css");
+  const css = read("../styles/vivid-app-shell.css");
   assert.match(shell, /function setStandaloneExperience\(\)/);
   assert.match(shell, /display-mode:\s*standalone/);
   assert.match(shell, /vivid-ios-standalone/);
   assert.match(shell, /apple-mobile-web-app-status-bar-style/);
-  assert.match(shell, /vivid-premium-experience\.css\?v=3/);
+  assert.match(shell, /vivid-app-shell\.css\?v=1/);
   assert.match(worker, /vivid-cinema-shell-v\d+/);
-  assert.match(worker, /vivid-premium-experience\.css\?v=3/);
+  assert.match(worker, /vivid-app-shell\.css\?v=1/);
   assert.match(css, /env\(safe-area-inset-bottom/);
   assert.match(css, /overscroll-behavior-y:\s*contain/);
 });
@@ -71,7 +71,7 @@ test("installed iOS PWA gets a standalone app shell and safe-area-aware content"
 
 test("installed iOS PWA supports an edge-swipe back gesture without hijacking players", () => {
   const shell = read("../scripts/app-shell.js");
-  const css = read("../styles/vivid-premium-experience.css");
+  const css = read("../styles/vivid-app-shell.css");
   assert.match(shell, /function initStandaloneBackGesture\(\)/);
   assert.match(shell, /touchstart/);
   assert.match(shell, /touchend/);
@@ -88,13 +88,15 @@ test("canonical design tokens are available to the app shell and public landing 
   const worker = read("../service-worker.js");
   const landing = read("../index.html");
   const tokenFiles = ["tokens", "typography", "spacing", "motion", "theme"];
-  assert.ok(shell.includes('const styles = ["tokens", "typography", "spacing", "motion", "theme"]'));
-  assert.ok(shell.includes("link.dataset.vividDesignSystem = name"));
-  assert.ok(shell.includes("link.href = `./styles/${name}.css?v=1`"));
+  const appShellCss = read("../styles/vivid-app-shell.css");
+  assert.match(shell, /function ensureAppShellStyles\(\)/);
+  assert.ok(shell.includes("vivid-app-shell.css?v=1"));
+  assert.ok(worker.includes("vivid-app-shell.css?v=1"));
   for (const name of tokenFiles) {
     assert.ok(worker.includes(`styles/${name}.css?v=1`));
     assert.ok(landing.includes(`styles/${name}.css?v=1`));
     assert.ok(landing.includes(`data-vivid-design-system="${name}"`));
+    assert.ok(appShellCss.includes(`styles/${name}.css`));
     assert.ok(read(`../styles/${name}.css`).length > 100);
   }
   assert.match(worker, /vivid-cinema-shell-v\d+/);

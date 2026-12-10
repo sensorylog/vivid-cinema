@@ -1,6 +1,8 @@
 const { ipcRenderer, contextBridge } = require("electron");
 
 
+// Native IPC is exposed only to the bundled localhost UI, never to the hosted website.
+if (location.hostname === "localhost") {
 contextBridge.exposeInMainWorld("vividDownloads", Object.freeze({
   available: true,
   setOwner: ownerId => ipcRenderer.invoke("vivid-download-set-owner", ownerId),
@@ -47,6 +49,7 @@ contextBridge.exposeInMainWorld("vividDownloads", Object.freeze({
     return () => ipcRenderer.removeListener("vivid-download-error", listener);
   }
 }));
+}
 
 // Older dual-core/low-memory PCs get a lighter visual layer without changing
 // application features. Modern machines retain the full cinematic styling.
@@ -73,7 +76,7 @@ contextBridge.exposeInMainWorld("vividDownloads", Object.freeze({
   }
 })();
 
-const trustedHosts = new Set(["vivid-cinema.pages.dev", "localhost"]);
+const trustedHosts = new Set(["localhost"]);
 if (trustedHosts.has(location.hostname)) {
   window.addEventListener("offline", async () => {
     try {

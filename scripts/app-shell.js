@@ -697,40 +697,56 @@ async function enforceProfileSelectionNow(user) {
   }
   const activeId = claimedProfileId;
 
-  let activeProfile;
-  try {
-    const summary = await listProfileSummaries(activeUser);
-    activeProfile = summary.profiles.find(profile => profile.id === activeId);
-  } catch (error) {
-    if (error?.code === "PROFILE_SESSION_REJECTED") {
-      clearActiveProfileId(activeUser.uid);
-      redirectToProfiles();
-      return;
-    }
-    // Network/App Check/edge failures are not evidence of a bad profile.
-    // Keep the already-authenticated route instead of bouncing between pages.
-    console.warn("Vivid profile verification is temporarily unavailable; preserving the selected route:", error);
-    if (claimedKids) syncNavigation();
-    if (claimedKids && page === "search.html") {
-      window.location.replace("home.html");
-      return;
-    }
-    if (claimedKids && page === "home.html") {
-      window.vividKidsProfileReady = true;
-      window.dispatchEvent(new CustomEvent("vivid:kids-profile-ready", { detail: window.vividKidsProfile }));
-    }
-    if (typeof tokenResult.claims.profileSessionId === "string") {
-      try {
-        if (!await validateProfileSession(activeUser, activeId)) {
-          redirectToProfiles();
-          return;
-        }
-        bindProfileActivity(activeUser, activeId);
-      } catch (validationError) {
-        console.warn("Vivid could not refresh profile-session verification:", validationError);
+  // The signed Firebase claims already identify the active profile, owner role,
+  // Kids boundary and PIN-session presence. Avoid fetching every household
+  // profile on ordinary catalogue pages; fetch the full summary only where
+  // household metadata is actually required.
+  const hasPinClaim = typeof tokenResult.claims.profileHasPin === "boolean";
+  const needsProfileSummary = claimedKids ||
+    ["my-downloads.html", "account.html", "parent-controls.html"].includes(page) ||
+    !hasPinClaim;
+  let activeProfile = {
+    id: activeId,
+    isOwner: activeId === "owner",
+    isKids: claimedKids,
+    hasPin: hasPinClaim ? tokenResult.claims.profileHasPin : false
+  };
+  if (needsProfileSummary) {
+    try {
+      const summary = await listProfileSummaries(activeUser);
+      activeProfile = summary.profiles.find(profile => profile.id === activeId);
+    } catch (error) {
+      if (error?.code === "PROFILE_SESSION_REJECTED") {
+        clearActiveProfileId(activeUser.uid);
+        redirectToProfiles();
+        return;
       }
+      // Network/App Check/edge failures are not evidence of a bad profile.
+      // Keep the already-authenticated route instead of bouncing between pages.
+      console.warn("Vivid profile verification is temporarily unavailable; preserving the selected route:", error);
+      if (claimedKids) syncNavigation();
+      if (claimedKids && page === "search.html") {
+        window.location.replace("home.html");
+        return;
+      }
+      if (claimedKids && page === "home.html") {
+        window.vividKidsProfileReady = true;
+        window.dispatchEvent(new CustomEvent("vivid:kids-profile-ready", { detail: window.vividKidsProfile }));
+      }
+      if (tokenResult.claims.profileHasPin === true ||
+          (typeof tokenResult.claims.profileHasPin !== "boolean" && typeof tokenResult.claims.profileSessionId === "string")) {
+        try {
+          if (!await validateProfileSession(activeUser, activeId)) {
+            redirectToProfiles();
+            return;
+          }
+          bindProfileActivity(activeUser, activeId);
+        } catch (validationError) {
+          console.warn("Vivid could not refresh profile-session verification:", validationError);
+        }
+      }
+      return;
     }
-    return;
   }
 
   if (!activeProfile) {

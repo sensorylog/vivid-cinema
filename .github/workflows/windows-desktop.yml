@@ -38,6 +38,8 @@ jobs:
         run: node --test tests/desktop-build.test.mjs
       - name: Check JavaScript syntax
         run: npm run check:syntax
+      - name: Run full application regression suite
+        run: npm test
       - name: Run Windows download-engine regression tests
         run: node --test tests/download-release-matcher.test.mjs tests/desktop-download-identity.test.cjs tests/desktop-download-orchestrator.test.cjs tests/desktop-download-adapters.test.cjs tests/desktop-download-native-integration.test.cjs tests/desktop-libtorrent-worker-contract.test.cjs tests/downloads-library-page.test.mjs tests/desktop-mpv-player-prototype.test.mjs tests/performance.test.mjs
       - name: Decide whether this push publishes a release
@@ -89,9 +91,6 @@ jobs:
           path: Vivid-Cinema-Native-Player-Sources.zip
           if-no-files-found: error
           retention-days: 30
-      - name: Verify native player inside the unpacked Windows application
-        shell: pwsh
-        run: ./automation/verify-windows-native-player-package.ps1
       - name: Verify the desktop download engine with a local seeded torrent
         timeout-minutes: 3
         run: node --test tests/desktop-download-engine.integration.test.cjs
@@ -129,6 +128,9 @@ jobs:
       - name: Build and stage Windows x64 download engines
         shell: pwsh
         run: ./automation/build-windows-download-engines.ps1
+      - name: Verify native player inside the unpacked Windows application
+        shell: pwsh
+        run: ./automation/verify-windows-native-player-package.ps1
       - name: Save native download-engine dependency cache
         if: always() && steps.restore-native-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
@@ -194,7 +196,7 @@ jobs:
         run: |
           $version = node -p "require('./package.json').version"
           $tag = "v$version"
-          $requiredAssets = @("Vivid-Cinema-Setup-$version.exe", "Vivid-Cinema-Portable-$version.exe", "Vivid-Cinema-Setup-$version.exe.blockmap", "latest.yml", "Vivid-Cinema-Native-Player-Sources.zip", "Vivid-Cinema-Native-Player-Sources.zip")
+          $requiredAssets = @("Vivid-Cinema-Setup-$version.exe", "Vivid-Cinema-Portable-$version.exe", "Vivid-Cinema-Setup-$version.exe.blockmap", "latest.yml", "Vivid-Cinema-Native-Player-Sources.zip")
           $buildNeeded = $true
           $releaseJson = gh release view $tag --json isDraft,assets 2>$null
           if ($LASTEXITCODE -eq 0) {

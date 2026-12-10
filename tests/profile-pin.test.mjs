@@ -46,6 +46,8 @@ test("profile PIN API enforces lockout, recent-auth recovery and server-issued s
   assert.match(api, /action === "validate"/);
   assert.match(api, /action === "restore"/);
   assert.match(api, /profileSessionId: sessionId/);
+  assert.match(api, /profileHasPin: Boolean\(pinHash\)/);
+  assert.match(api, /profileHasPin: pinSnapshot\.exists/);
   assert.match(api, /sessionId, sessionExpiresAt/);
   assert.match(api, /session\.uid !== claims\.uid/);
   assert.match(api, /SESSION_IDLE_TIMEOUT_MS = 30 \* 60 \* 1000/);

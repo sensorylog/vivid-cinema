@@ -7,6 +7,17 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (file) => readFile(path.join(root, file), "utf8");
 
+test("legacy Windows profile preserves document scrolling and removes GPU-heavy glass effects", async () => {
+  const css = await read("styles/vivid-performance.css");
+  const profile = await read("scripts/performance-profile.js");
+  assert.match(css, /html\.vivid-performance-legacy\s*\{[\s\S]*?overflow-y:\s*auto\s*!important/);
+  assert.match(css, /html\.vivid-performance-legacy\.vivid-search-open[\s\S]*?overflow-y:\s*hidden\s*!important/);
+  assert.match(css, /backdrop-filter:\s*none\s*!important/);
+  assert.match(css, /::view-transition-new\(root\)[\s\S]*?animation:\s*none\s*!important/);
+  assert.match(profile, /cores > 0 && cores <= 2/);
+  assert.match(profile, /memory > 0 && memory <= 4/);
+});
+
 test("home trending animation avoids forced synchronous layout and repeated fallback requests", async () => {
   const source = await read("scripts/home-breathe.js");
   assert.doesNotMatch(source, /offsetWidth|offsetHeight|getBoundingClientRect\(/, "animation must not force synchronous layout");
@@ -50,6 +61,14 @@ test("Newsroom refreshes are single-flight and visibility changes are throttled"
   assert.match(source, /loadNewsFeed\(\{ force: true \}\)/);
   assert.match(source, /finally \{\s*newsFeedLoading = false/);
   assert.match(source, /if \(!document.hidden\) loadNewsFeed\(\{ quiet: true \}\)/);
+});
+
+test("low-end Windows offline library disables expensive card motion and modal blur", async () => {
+  const css = await read("styles/my-downloads.css");
+  assert.match(css, /html\.vivid-performance-legacy \.offline-media-card[\s\S]*?transition:none!important/);
+  assert.match(css, /html\.vivid-performance-legacy \.offline-media-card:hover[\s\S]*?transform:none!important/);
+  assert.match(css, /html\.vivid-performance-legacy \.offline-player-loading-spinner\{animation:none!important\}/);
+  assert.match(css, /html\.vivid-performance-legacy \.offline-title-dialog::backdrop\{background:rgba\(2,4,9,\.94\)!important\}/);
 });
 
 test("offline progress updates patch only the matching download row", async () => {
@@ -398,6 +417,16 @@ test("shared app-shell styles ship as one ordered bundle instead of seven styles
   assert.ok(!appShell.includes("./styles/vivid-premium-experience.css?v=3"));
 });
 
+
+test("ordinary catalogue navigation skips the full household profile-list request", async () => {
+  const shell = await read("scripts/app-shell.js");
+  assert.match(shell, /const needsProfileSummary = claimedKids \|\|[\s\S]*my-downloads\.html[\s\S]*account\.html[\s\S]*parent-controls\.html/);
+  assert.match(shell, /const hasPinClaim = typeof tokenResult\.claims\.profileHasPin === "boolean"/);
+  assert.match(shell, /hasPin: hasPinClaim \? tokenResult\.claims\.profileHasPin : false/);
+  assert.match(shell, /!hasPinClaim/);
+  assert.match(shell, /if \(needsProfileSummary\) \{[\s\S]*await listProfileSummaries\(activeUser\)/);
+  assert.match(shell, /if \(activeProfile\.hasPin\) \{[\s\S]*await validateProfileSession\(user, activeId\)/);
+});
 
 test("Home starts auth/profile gate restoration immediately instead of waiting for idle", async () => {
   const shell = await read("scripts/app-shell.js");

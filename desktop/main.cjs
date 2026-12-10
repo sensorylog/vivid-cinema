@@ -42,16 +42,19 @@ else app.on("second-instance", () => {
   win.focus();
 });
 
-const PREMIUM_API_PATHS = new Set([
+const PROXIED_API_PATHS = new Set([
   "/api/anime-premium/pricing",
   "/api/anime-premium/membership",
   "/api/anime-premium/page-checkout",
   "/api/anime-premium/exchange-rate",
-  "/api/anime-premium/cancel"
+  "/api/anime-premium/cancel",
+  "/api/anime-premium/playback",
+  "/api/african-stories/submissions",
+  "/api/ai"
 ]);
 
-async function proxyAnimePremiumRequest(req, res, parsedUrl) {
-  if (!PREMIUM_API_PATHS.has(parsedUrl.pathname)) {
+async function proxyCloudflareApiRequest(req, res, parsedUrl) {
+  if (!PROXIED_API_PATHS.has(parsedUrl.pathname)) {
     res.writeHead(404, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" })
       .end(JSON.stringify({ ok: false, code: "api-route-not-found" }));
     return;
@@ -62,16 +65,18 @@ async function proxyAnimePremiumRequest(req, res, parsedUrl) {
     return;
   }
   try {
-    const headers = new Headers({ Accept: "application/json", Origin: HOSTED_APP_ORIGIN });
+    const headers = new Headers({ Accept: req.headers.accept || "application/json", Origin: HOSTED_APP_ORIGIN });
     if (req.headers.authorization) headers.set("Authorization", req.headers.authorization);
     if (req.headers["content-type"]) headers.set("Content-Type", req.headers["content-type"]);
+    if (req.headers["x-firebase-appcheck"]) headers.set("X-Firebase-AppCheck", req.headers["x-firebase-appcheck"]);
+    if (req.headers["x-app-check-token"]) headers.set("X-App-Check-Token", req.headers["x-app-check-token"]);
     let body;
     if (method === "POST") {
       const chunks = [];
       let size = 0;
       for await (const chunk of req) {
         size += chunk.length;
-        if (size > 32768) {
+        if (size > 262144) {
           res.writeHead(413, { "Content-Type": "application/json; charset=utf-8" })
             .end(JSON.stringify({ ok: false, code: "request-too-large" }));
           return;
@@ -81,19 +86,22 @@ async function proxyAnimePremiumRequest(req, res, parsedUrl) {
       body = Buffer.concat(chunks);
     }
     const upstreamUrl = new URL(parsedUrl.pathname + parsedUrl.search, HOSTED_APP_ORIGIN);
-    const upstream = await fetch(upstreamUrl, { method, headers, body });
+    const timeoutMs = parsedUrl.pathname === "/api/ai" ? 60000 : 20000;
+    const upstream = await fetch(upstreamUrl, { method, headers, body, signal: AbortSignal.timeout(timeoutMs) });
     const responseHeaders = {
       "Content-Type": upstream.headers.get("content-type") || "application/json; charset=utf-8",
       "Cache-Control": upstream.headers.get("cache-control") || "no-store"
     };
-    const retryAfter = upstream.headers.get("retry-after");
-    if (retryAfter) responseHeaders["Retry-After"] = retryAfter;
+    for (const name of ["retry-after", "etag", "last-modified", "content-disposition"]) {
+      const value = upstream.headers.get(name);
+      if (value) responseHeaders[name] = value;
+    }
     const payload = method === "OPTIONS" ? Buffer.alloc(0) : Buffer.from(await upstream.arrayBuffer());
     res.writeHead(upstream.status, responseHeaders).end(payload);
   } catch (error) {
-    console.warn("Vivid Anime Premium API proxy failed:", error?.message || error);
+    console.warn("Vivid Cloudflare API proxy failed:", error?.message || error);
     res.writeHead(502, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" })
-      .end(JSON.stringify({ ok: false, code: "premium-service-unreachable", message: "Vivid Premium services are unreachable. Reconnect to the internet and retry." }));
+      .end(JSON.stringify({ ok: false, code: "cloudflare-api-unreachable", message: "Vivid services are unreachable. Reconnect to the internet and retry." }));
   }
 }
 
@@ -109,8 +117,8 @@ function createLocalServer(root) {
       res.writeHead(400).end("Bad request");
       return;
     }
-    if (pathname.startsWith("/api/anime-premium/")) {
-      void proxyAnimePremiumRequest(req, res, parsedUrl);
+    if (PROXIED_API_PATHS.has(pathname)) {
+      void proxyCloudflareApiRequest(req, res, parsedUrl);
       return;
     }
     if (!["GET", "HEAD"].includes(req.method || "GET")) {
@@ -407,9 +415,9 @@ p{margin:18px 0 22px;color:#9ca6bb;font-size:14px;letter-spacing:.02em}
 </style></head><body><main role="status" aria-live="polite"><div class="brand">Vivid<span>Cinema</span></div><p>Preparing your cinema experience…</p><div class="track" aria-hidden="true"><span></span></div></main></body></html>`;
 const LOADING_URL = "data:text/html;charset=utf-8," + encodeURIComponent(LOADING_HTML);
 const RECOVERY_HTML = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reconnect · Vivid Cinema</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vivid Cinema recovery</title>
 <style>*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#050608;color:#f7f8fc;font-family:Segoe UI,system-ui,sans-serif}body{min-height:100vh;display:grid;place-items:center;text-align:center}main{max-width:520px;padding:32px}.brand{font-size:34px;font-weight:750;letter-spacing:-1px}.brand span{font-weight:400;color:#a8b2c7}p{color:#aab3c5;line-height:1.6}a{display:inline-block;margin:14px 6px 0;padding:12px 20px;border-radius:12px;background:#7565ff;color:white;text-decoration:none;font-weight:650}a.secondary{background:#252a3b}</style></head>
-<body><main role="status"><div class="brand">Vivid<span>Cinema</span></div><h1>Let's reconnect</h1><p>A page didn't load correctly. Your account data has not been cleared. Check your connection, then retry Vivid Cinema.</p><a href="https://vivid-cinema.pages.dev/home.html">Retry Vivid Cinema</a><!--LOCAL_RETRY_LINK--></main></body></html>`;
+<body><main role="status"><div class="brand">Vivid<span>Cinema</span></div><h1>We couldn’t open the bundled app</h1><p>Your account and downloads have not been cleared. Restart Vivid Cinema. If the problem continues, reinstall the latest Windows version.</p><a href="https://vivid-cinema.pages.dev/home.html" target="_blank" rel="noopener noreferrer">Open Vivid website in browser</a><!--LOCAL_RETRY_LINK--></main></body></html>`;
 const RECOVERY_URL = "data:text/html;charset=utf-8," + encodeURIComponent(RECOVERY_HTML);
 
 async function startLocalServer() {
@@ -443,8 +451,7 @@ function isTrustedUpdateSender(event) {
   try {
     if (event.senderFrame !== event.sender.mainFrame) return false;
     const target = new URL(event.senderFrame.url);
-    return target.origin === HOSTED_APP_ORIGIN ||
-      Boolean(localOrigin && target.origin === new URL(localOrigin).origin);
+    return Boolean(localOrigin && target.origin === new URL(localOrigin).origin);
   } catch { return false; }
 }
 
@@ -459,7 +466,7 @@ function isTrustedDownloadSender(event) {
   try {
     if (event.senderFrame !== event.sender.mainFrame) return false;
     const origin = new URL(event.senderFrame.url).origin;
-    return origin === HOSTED_APP_ORIGIN || Boolean(localOrigin && origin === new URL(localOrigin).origin);
+    return Boolean(localOrigin && origin === new URL(localOrigin).origin);
   } catch { return false; }
 }
 
@@ -671,8 +678,8 @@ function createWindow() {
   markStartup("window-created");
   win.webContents.once("destroyed", () => { void transcodeEngine?.stopOwner(win.webContents.id); if (nativePlayerSenderId === win.webContents.id) void stopNativePlayer(); });
 
-  // Show a tiny local splash immediately; the main app then loads on its trusted HTTPS origin.
-  // F11 or Escape returns to the normal desktop window.
+  // Show a tiny local splash immediately; the bundled Windows interface loads from localhost.
+  // Cloudflare remains the API origin, not the page UI. F11 or Escape exits full screen.
   win.webContents.on("before-input-event", (event, input) => {
     if (input.type !== "keyDown") return;
     if (input.key === "F11") {
@@ -688,7 +695,7 @@ function createWindow() {
 
   let localFallbackStarted = false;
   let hostedAppLoaded = false;
-  let hostedLoadStarted = false;
+  let initialLoadStarted = false;
   let navigationRecoveryInProgress = false;
   let recoveryPageShown = false;
   let localAppLoaded = false;
@@ -748,8 +755,8 @@ function createWindow() {
     markStartup("window-ready-to-show");
     win.setFullScreen(true);
     win.show();
-    if (hostedLoadStarted) return;
-    hostedLoadStarted = true;
+    if (initialLoadStarted) return;
+    initialLoadStarted = true;
     if (!net.isOnline()) {
       void win.loadURL(localOrigin + "/my-downloads.html").catch(error => console.warn("Vivid offline library could not be opened:", error?.message || error));
       return;
@@ -757,11 +764,10 @@ function createWindow() {
     // Load the bundled application first. The shell is local and should never
     // wait for a slow or unavailable internet connection to become interactive.
     // Catalogue, account and provider data continue to use their normal services.
+    console.info("Vivid Cinema loading bundled Windows interface:", localOrigin + "/home.html");
     void win.loadURL(localOrigin + "/home.html").catch(error => {
-      console.warn("Vivid bundled app could not be opened; trying the hosted app:", error?.message || error);
-      void win.loadURL(HOSTED_APP_URL).catch(hostedError => {
-        showAppRecoveryPage(hostedError?.message || error?.message || "Both local and hosted app startup failed");
-      });
+      console.warn("Vivid bundled app could not be opened:", error?.message || error);
+      showAppRecoveryPage(error?.message || "Bundled app startup failed");
     });
   });
   win.webContents.on("did-fail-load", (_event, errorCode, errorDescription, validatedURL, isMainFrame) => {
@@ -774,8 +780,8 @@ function createWindow() {
 
     const reason = errorCode + " " + errorDescription;
     if (isLocalApp && !localAppLoaded) {
-      console.warn("Vivid bundled app failed during startup; trying hosted recovery:", reason);
-      void win.loadURL(HOSTED_APP_URL).catch(error => showAppRecoveryPage(error?.message || reason));
+      console.warn("Vivid bundled app failed during startup:", reason);
+      showAppRecoveryPage(reason);
       return;
     }
     if (isHostedApp && !hostedAppLoaded && !localAppLoaded) {
@@ -783,13 +789,12 @@ function createWindow() {
       return;
     }
 
-    const retryUrl = isHostedApp ? HOSTED_APP_URL : localOrigin + "/home.html";
-    recoverAppNavigation(retryUrl, reason);
+    recoverAppNavigation(localOrigin + "/home.html", reason);
   });
   win.webContents.on("render-process-gone", (_event, details) => {
     const reason = "renderer process exited (" + (details?.reason || "unknown reason") + ")";
     if (hostedAppLoaded) {
-      recoverAppNavigation(HOSTED_APP_URL, reason);
+      recoverAppNavigation(localOrigin + "/home.html", reason);
       return;
     }
     if (localOrigin && (localAppLoaded || localFallbackStarted)) {
@@ -797,9 +802,7 @@ function createWindow() {
       return;
     }
     if (!localAppLoaded && localOrigin) {
-      void win.loadURL(localOrigin + "/home.html").catch(error => {
-        void win.loadURL(HOSTED_APP_URL).catch(hostedError => showAppRecoveryPage(hostedError?.message || error?.message || reason));
-      });
+      void win.loadURL(localOrigin + "/home.html").catch(error => showAppRecoveryPage(error?.message || reason));
       return;
     }
     if (!localFallbackStarted) fallbackToLocal(reason);
@@ -839,9 +842,14 @@ function createWindow() {
       event.preventDefault();
       return;
     }
-    const isTrustedAppOrigin = target.origin === HOSTED_APP_ORIGIN ||
-      Boolean(localOrigin && target.origin === new URL(localOrigin).origin);
-    if (isTrustedAppOrigin) return;
+    const localAppOrigin = localOrigin ? new URL(localOrigin).origin : null;
+    if (localAppOrigin && target.origin === localAppOrigin) return;
+    if (target.origin === HOSTED_APP_ORIGIN && localOrigin) {
+      event.preventDefault();
+      const localUrl = localOrigin + target.pathname + target.search + target.hash;
+      void win.loadURL(localUrl).catch(error => showAppRecoveryPage(error?.message || "Bundled page navigation failed"));
+      return;
+    }
     event.preventDefault();
     if (target.protocol === "https:" || target.protocol === "http:") void shell.openExternal(target.href);
   });

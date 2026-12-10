@@ -49,6 +49,11 @@ Copy-Item -Path (Join-Path $aria2Extract "*") -Destination $aria2Root -Recurse -
 $aria2Binary = Get-ChildItem -Path $aria2Extract -Recurse -File -Filter "aria2c.exe" | Select-Object -First 1
 if (!$aria2Binary) { throw "The pinned aria2 archive did not contain aria2c.exe." }
 Copy-Item $aria2Binary.FullName (Join-Path $aria2Root "aria2c.exe") -Force
+$stagedArchiveBinary = Join-Path (Join-Path $aria2Root (Split-Path $aria2Binary.DirectoryName -Leaf)) "aria2c.exe"
+if (Test-Path $stagedArchiveBinary) {
+  # The adapter launches the root aria2c.exe; the nested archive copy is redundant.
+  Remove-Item $stagedArchiveBinary -Force
+}
 Get-ChildItem -Path $aria2Extract -Recurse -File -Filter "*.dll" | ForEach-Object {
   Copy-Item $_.FullName (Join-Path $aria2Root $_.Name) -Force
 }

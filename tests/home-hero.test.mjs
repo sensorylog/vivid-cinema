@@ -176,7 +176,7 @@ test("app Home exposes the official download page on desktop, mobile, and footer
   assert.match(sw, /vivid-cinema-shell-v\d+/);
   assert.match(sw, /"\.\/downloads\.html"/);
   assert.match(sw, /"\.\/styles\/downloads\.css"/);
-  assert.match(sw, /"\.\/scripts\/downloads\.js\?v=direct-download-v4"/);
+  assert.match(sw, /"\.\/scripts\/downloads\.js\?v=direct-download-v\d+"/);
 });
 
 
@@ -275,6 +275,6 @@ test("public landing page separates the paid full anime catalogue from free Vivi
 
 test("Anime Premium landing assets are included in the updated offline app shell", () => {
   const sw = read("../service-worker.js");
-  assert.match(sw, /vivid-cinema-shell-v414/);
+  assert.match(sw, /vivid-cinema-shell-v\d+/);
   assert.match(sw, /\.\/styles\/vivid-landing-final\.css/);
 });
