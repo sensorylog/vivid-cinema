@@ -389,7 +389,7 @@ test("Windows workflow validates upgrade branches and gates release publication"
   assert.match(workflow, /latest\.yml/);
   assert.match(workflow, /workflow_dispatch/);
   assert.doesNotMatch(workflow, /pull_request/);
-  assert.match(workflow, /if: github.event_name == 'workflow_dispatch'/);
+  assert.match(workflow, /if: github\.ref == 'refs\/heads\/main' \|\| \(github\.event_name == 'workflow_dispatch' && inputs\.run_windows_package == true\)/);
   assert.match(workflow, /windows-latest/);
   assert.match(workflow, /run: npm run desktop:dist/);
   assert.match(workflow, /Vivid-Cinema-Setup/);
