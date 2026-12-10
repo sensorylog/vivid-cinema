@@ -74,6 +74,29 @@ test("native completion accepts a verified video whose size is consistent with t
   assert.equal(sent.at(-1).channel, "vivid-download-complete");
 });
 
+test("native completion event is rejected when byte counters show a partial transfer", async t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "vivid-native-incomplete-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const engine = makeEngine(root);
+  await engine.ready;
+  const job = {
+    id: "partial-task", title: "Film", engineId: "aria2", status: "downloading",
+    progress: 0, downloaded: 0, total: 0, nativeStats: {}
+  };
+  engine.jobs.set(job.id, job);
+  const sent = [];
+  engine.send = (channel, payload) => sent.push({ channel, payload });
+  engine.persist = async () => {};
+  engine.handleNativeEngineEvent({
+    type: "progress", taskId: job.id,
+    progress: { progress: 0.02, downloadedBytes: 2048, totalBytes: 100000, downloadSpeed: 0 }
+  });
+  engine.handleNativeEngineEvent({ type: "state", taskId: job.id, state: "complete" });
+  assert.equal(job.status, "failed");
+  assert.match(job.error, /before the full file size was received/i);
+  assert.equal(sent.at(-1).channel, "vivid-download-error");
+});
+
 test("native recovery keeps saved progress until hash verification completes", async t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "vivid-native-recheck-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
