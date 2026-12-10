@@ -25,9 +25,11 @@ test("mobile navigation distributes all five destinations across the full bar", 
   assert.match(glass, /grid-template-columns:\s*repeat\(5,\s*minmax\(0,\s*1fr\)\)/);
   assert.match(glass, /\.vivid-mobile-nav :is\(a, button\)/);
   const premium = read("../styles/vivid-premium-experience.css");
-  assert.match(premium, /grid-template-columns:\s*repeat\(5,minmax\(0,1fr\)\)/);
+  const appShellCss = read("../styles/vivid-app-shell.css");
+  assert.doesNotMatch(premium, /Unified Vivid navigation|vivid-sidebar-layout/);
+  assert.match(appShellCss, /Unified Vivid navigation/);
+  assert.match(appShellCss, /grid-template-columns:\s*repeat\(5/);
   assert.doesNotMatch(premium, /grid-template-columns:\s*repeat\(7/);
-  assert.match(premium, /:is\(a, button\)/);
   const appShell = read("../scripts/app-shell.js");
   const moreStart = appShell.indexOf("function syncMoreNavigation(");
   const moreEnd = appShell.indexOf("function syncMobileNavigation()", moreStart);
