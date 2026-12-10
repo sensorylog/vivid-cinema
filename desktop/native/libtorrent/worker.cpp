@@ -230,6 +230,13 @@ void monitor(lt::session& session) {
                             if (found != tasks.end()) found->second.selection_applied = true;
                         }
                         if (has_partial_data) handle.force_recheck();
+                        // The magnet's first announce is needed to discover peers and
+                        // fetch metadata. At that point every file is intentionally
+                        // deselected, so peers can reject the connection as upload-only.
+                        // Re-announce after applying the real file priorities (and
+                        // starting any disk recheck) so the swarm gets a fresh chance
+                        // to establish a useful download connection.
+                        handle.force_reannounce();
                     }
                 }
             }
