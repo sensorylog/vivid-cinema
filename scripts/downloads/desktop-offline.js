@@ -21,6 +21,7 @@ const bytes = value => {
   return size.toFixed(index?1:0)+" "+units[index];
 };
 const engine = window.vividDownloads;
+let nativePlayerEnabled=false;
 let currentMedia = null;
 let jobs = [];
 let visibleJobIds = new Set();
@@ -154,7 +155,10 @@ function actionMarkup(job){
   const actions=[];
   if(job.status==="downloading")actions.push('<button type="button" data-action="pause" data-id="'+escapeHtml(job.id)+'">Pause</button>');
   if(job.status==="paused"||job.status==="failed")actions.push('<button type="button" data-action="resume" data-id="'+escapeHtml(job.id)+'">Resume</button>');
-  if(job.status==="completed")actions.push('<button type="button" class="is-primary" data-action="play" data-id="'+escapeHtml(job.id)+'">Watch now</button>');
+  if(job.status==="completed"){
+    actions.push('<button type="button" class="is-primary" data-action="play" data-id="'+escapeHtml(job.id)+'">Watch now</button>');
+    if(nativePlayerEnabled)actions.push('<button type="button" data-action="native-play" data-id="'+escapeHtml(job.id)+'">Native Player</button>');
+  }
   actions.push('<button type="button" data-action="details" data-id="'+escapeHtml(job.id)+'">Details</button>');
   if(job.status==="completed"&&job.filePath)actions.push('<button type="button" data-action="show" data-id="'+escapeHtml(job.id)+'">Show in folder</button>');
   if(["downloading","verifying","paused","failed","queued"].includes(job.status))actions.push('<button type="button" data-action="cancel" data-id="'+escapeHtml(job.id)+'">Cancel</button>');
@@ -165,7 +169,7 @@ function fileMarkup(job){
   if(!files.length)return "";
   const total=files.reduce((sum,file)=>sum+Math.max(0,Number(file.size)||0),0);
   if(files.length===1)return '<p class="offline-file-meta">'+escapeHtml(files[0].name)+' · '+bytes(files[0].size)+'</p>';
-  return '<details class="offline-file-list"><summary>'+files.length+' playable files · '+bytes(total)+'</summary>'+files.map(file=>'<button type="button" data-action="play-file" data-id="'+escapeHtml(job.id)+'" data-index="'+Number(file.index)+'">'+escapeHtml(file.name)+' · '+bytes(file.size)+'</button>').join("")+'</details>';
+  return '<details class="offline-file-list"><summary>'+files.length+' playable files · '+bytes(total)+'</summary>'+files.map(file=>'<div class="offline-file-actions"><span>'+escapeHtml(file.name)+' · '+bytes(file.size)+'</span><button type="button" data-action="play-file" data-id="'+escapeHtml(job.id)+'" data-index="'+Number(file.index)+'">Watch</button>'+(nativePlayerEnabled?'<button type="button" data-action="native-play-file" data-id="'+escapeHtml(job.id)+'" data-index="'+Number(file.index)+'">Native</button>':'')+'</div>').join("")+'</details>';
 }
 function episodeMarkup(job){
   const media=job.media||{};
@@ -229,6 +233,8 @@ byId("offline-title-detail-watch").addEventListener("click",async event=>{
   byId("offline-title-dialog").close();
   try{await play(job,0);}catch(error){setMessage(error?.message||"Could not open this saved title.");}
 });
+let libraryVisibleCount=24;
+const expandedSeasonKeys=new Set();
 function render(){
   const visibleJobs=jobs.filter(job=>visibleJobIds.has(String(job.id)));
   const completedJobs=visibleJobs.filter(x=>x.status==="completed");
@@ -244,19 +250,21 @@ function render(){
   const seriesCount=new Set(visibleJobs.filter(job=>job.media?.media_type==="tv").map(job=>String(job.media.id||job.media.title||job.title))).size;
   const countNode=byId("offline-library-count");
   if(countNode)countNode.textContent=visibleJobs.length+" downloads · "+seriesCount+" series";
+  const list=byId("offline-jobs"),more=byId("offline-library-load-more");
   if(!visibleJobs.length){
-    byId("offline-jobs").innerHTML='<div class="offline-empty"><strong>Your cinema starts here</strong><p>Movies and episodes you save will appear here, ready for offline watching.</p></div>';
-    return;
+    list.innerHTML='<div class="offline-empty"><strong>Your cinema starts here</strong><p>Movies and episodes you save will appear here, ready for offline watching.</p></div>';
+    more.hidden=true;return;
   }
   if(!visible.length){
-    byId("offline-jobs").innerHTML='<div class="offline-empty"><strong>No matching titles</strong><p>Try another search or choose a different filter.</p></div>';
-    return;
+    list.innerHTML='<div class="offline-empty"><strong>No matching titles</strong><p>Try another search or choose a different filter.</p></div>';
+    more.hidden=true;return;
   }
-  const series=new Map(), movies=[];
+  const series=new Map(),movies=[];
   for(const job of visible){
     const media=job.media||{};
     if(media.media_type==="tv"){
-      const key=String(media.id||media.title||job.title).toLowerCase();
+      const shelf=job.status==="completed" ? "saved" : "active";
+      const key=String(media.id||media.title||job.title).toLowerCase()+":"+shelf;
       if(!series.has(key))series.set(key,[]);
       series.get(key).push(job);
     }else movies.push(job);
@@ -268,9 +276,17 @@ function render(){
     const activeCount=group.filter(job=>["downloading","queued","verifying"].includes(job.status)).length;
     const savedCount=group.filter(job=>job.status==="completed").length;
     const newest=Math.max(...group.map(job=>Number(job.updatedAt||job.createdAt)||0));
-    const seasons=new Map();for(const episodeJob of group){const seasonNumber=Math.max(0,Math.floor(Number(episodeJob.media?.season)||0));if(!seasons.has(seasonNumber))seasons.set(seasonNumber,[]);seasons.get(seasonNumber).push(episodeJob);}const seasonMarkup=[...seasons.entries()].sort((a,b)=>a[0]-b[0]).map(([seasonNumber,episodes])=>'<details class="offline-season-group" open><summary>Season '+seasonNumber+' <span>'+episodes.length+' episodes</span></summary><div>'+episodes.map(episodeMarkup).join("")+'</div></details>').join("");const markup='<article class="offline-series-card"><header class="offline-series-card-heading">'+posterMarkup(media)+'<div><span class="offline-card-kicker">TV SERIES</span><h3>'+escapeHtml(title)+'</h3><p>'+group.length+' episodes · '+savedCount+' saved'+(activeCount?' · '+activeCount+' in progress':'')+'</p><button type="button" class="offline-details-button" data-action="details" data-id="'+escapeHtml(first.id)+'">Series details</button></div></header><div class="offline-series-episodes">'+seasonMarkup+'</div></article>';
+    const seasons=new Map();
+    for(const episodeJob of group){const seasonNumber=Math.max(0,Math.floor(Number(episodeJob.media?.season)||0));if(!seasons.has(seasonNumber))seasons.set(seasonNumber,[]);seasons.get(seasonNumber).push(episodeJob);}
+    const seasonMarkup=[...seasons.entries()].sort((a,b)=>a[0]-b[0]).map(([seasonNumber,episodes])=>{
+      const seasonKey=String(media.id||media.title||first.id)+":"+seasonNumber;
+      const expanded=expandedSeasonKeys.has(seasonKey);
+      const episodeRows=expanded?episodes.map(episodeMarkup).join(""):"";
+      return '<details class="offline-season-group" data-season-key="'+escapeHtml(seasonKey)+'" data-job-ids="'+escapeHtml(JSON.stringify(episodes.map(job=>job.id)))+'"'+(expanded?" open":"")+'><summary>Season '+seasonNumber+' <span>'+episodes.length+' episodes</span></summary><div class="offline-season-episodes">'+episodeRows+'</div></details>';
+    }).join("");
+    const markup='<article class="offline-series-card"><header class="offline-series-card-heading">'+posterMarkup(media)+'<div><span class="offline-card-kicker">TV SERIES</span><h3>'+escapeHtml(title)+'</h3><p>'+group.length+' episodes · '+savedCount+' saved'+(activeCount?' · '+activeCount+' in progress':'')+'</p><button type="button" class="offline-details-button" data-action="details" data-id="'+escapeHtml(first.id)+'">Series details</button></div></header><div class="offline-series-episodes">'+seasonMarkup+'</div></article>';
     const size=group.reduce((sum,job)=>sum+(Array.isArray(job.files)?job.files.reduce((fileSum,file)=>fileSum+Math.max(0,Number(file.size)||0),0):Math.max(0,Number(job.total)||0)),0);
-    entries.push({time:newest,title,size,markup});
+    entries.push({time:newest,title,size,active:activeCount>0,markup});
   }
   for(const job of movies){
     const media=job.media||{},progress=Math.max(0,Math.min(100,Number(job.progress)||0));
@@ -278,10 +294,18 @@ function render(){
     const detail=statusText(job)+(job.status==="downloading"?" · "+Math.round(progress)+"%":"");
     const markup='<article class="offline-media-card" data-job-id="'+escapeHtml(job.id)+'">'+posterMarkup(media)+'<div class="offline-media-copy"><span class="offline-card-kicker">MOVIE</span><h3>'+escapeHtml(title)+'</h3><p class="offline-card-status">'+escapeHtml(detail)+'</p>'+progressMarkup(job)+transferMarkup(job)+errorMarkup(job)+fileMarkup(job)+actionMarkup(job)+'</div></article>';
     const size=Array.isArray(job.files)?job.files.reduce((sum,file)=>sum+Math.max(0,Number(file.size)||0),0):Math.max(0,Number(job.total)||0);
-    entries.push({time:Number(job.updatedAt||job.createdAt)||0,title,size,markup});
+    entries.push({time:Number(job.updatedAt||job.createdAt)||0,title,size,active:job.status!=="completed",markup});
   }
   entries.sort((a,b)=>librarySort==="title"?a.title.localeCompare(b.title,undefined,{sensitivity:"base"}):librarySort==="largest"?b.size-a.size||b.time-a.time:b.time-a.time);
-  byId("offline-jobs").innerHTML='<div class="offline-library-grid">'+entries.map(entry=>entry.markup).join("")+'</div>';
+  const activeEntries=entries.filter(entry=>entry.active),savedEntries=entries.filter(entry=>!entry.active);
+  const ordered=[...activeEntries,...savedEntries],shown=ordered.slice(0,libraryVisibleCount);
+  const activeShown=shown.filter(entry=>entry.active),savedShown=shown.filter(entry=>!entry.active);
+  const section=(heading,items,count)=>items.length?'<section class="offline-library-shelf"><div class="offline-shelf-heading"><h3>'+heading+'</h3><span>'+count+'</span></div><div class="offline-library-grid">'+items.map(entry=>entry.markup).join("")+'</div></section>':"";
+  list.innerHTML=section("In progress",activeShown,activeEntries.length+" active")+
+    section("Saved to your device",savedShown,savedEntries.length+" saved")+
+    (!shown.length?'<div class="offline-empty"><strong>No titles in this section</strong><p>Choose another filter to see your downloads.</p></div>':"");
+  more.hidden=ordered.length<=libraryVisibleCount;
+  more.textContent="Load more titles · "+Math.min(ordered.length-libraryVisibleCount,24)+" next";
 }
 async function renderContinueWatching(){
   const section=byId("offline-continue-section");
@@ -310,13 +334,14 @@ function renderSearch(items){
     return media&&matchesSelectedRelease(media,item);
   }):items;
   const quality=byId("desktop-quality").value;
-  const filtered=identityMatches.filter(item=>quality==="any"||new RegExp("(?:^|[^0-9])"+quality+"p?(?:[^0-9]|$)","i").test(item.title));
+  const requestedQuality=quality==="2160"?"2160p":quality==="1080"?"1080p":quality==="720"?"720p":quality==="480"?"480p":null;
+  const filtered=identityMatches.filter(item=>!requestedQuality||item.quality===requestedQuality);
   byId("desktop-add-selected").hidden=!filtered.length||!currentMedia;
   byId("desktop-search-results").innerHTML=filtered.length?filtered.map(item=>{
     const episodeLabel=Number.isInteger(item.episode)
       ? "S"+String(item.season).padStart(2,"0")+"E"+String(item.episode).padStart(2,"0")+(item.episodeTitle?" · "+item.episodeTitle:"")
       : "";
-    const checkbox=currentMedia?'<label class="offline-result-select"><input type="checkbox" data-batch-result="'+escapeHtml(item.id)+'"><span><strong>'+escapeHtml(item.title)+'</strong><p>'+(episodeLabel?'<b>'+escapeHtml(episodeLabel)+'</b> · ':"")+escapeHtml(item.provider)+' · '+escapeHtml(item.size||"Size unknown")+' · '+Math.max(0,Number(item.seeds)||0)+' seeds · '+Math.max(0,Number(item.peers)||0)+' peers</p></span></label>':'<div><strong>'+escapeHtml(item.title)+'</strong><p>'+escapeHtml(item.provider)+' · '+escapeHtml(item.size||"Size unknown")+'</p></div>';
+    const checkbox=currentMedia?'<label class="offline-result-select"><input type="checkbox" data-batch-result="'+escapeHtml(item.id)+'"><span><strong>'+escapeHtml(item.title)+'</strong><p>'+(episodeLabel?'<b>'+escapeHtml(episodeLabel)+'</b> · ':"")+escapeHtml(item.provider)+' · '+escapeHtml(item.size||"Size unknown")+(item.quality==="unknown"?" · Quality tag unavailable":" · Release label: "+item.quality)+' · '+Math.max(0,Number(item.seeds)||0)+' seeds · '+Math.max(0,Number(item.peers)||0)+' peers</p></span></label>':'<div><strong>'+escapeHtml(item.title)+'</strong><p>'+escapeHtml(item.provider)+' · '+escapeHtml(item.size||"Size unknown")+'</p></div>';
     return '<article class="offline-result">'+checkbox+'<button type="button" data-result="'+escapeHtml(item.id)+'">Download</button></article>';
   }).join(""):'<p class="offline-muted">'+(currentMedia&&items.length?"No releases matched this exact title and release identity.":"No matching releases. Try another quality or search term.")+'</p>';
   return filtered.length;
@@ -1324,6 +1349,14 @@ async function playLocalFile(){
   try{await player.play();setMessage("Opened "+file.fileName+" with Vivid compatibility playback.");}catch{setPlayerLoading(false);setMessage("Your video is ready. Press Play in the Vivid player to begin.");}
   syncPlayerControls();
 }
+byId("offline-open-native-file").addEventListener("click",async event=>{
+  const button=event.currentTarget;button.disabled=true;
+  try{
+    const result=await engine.openNativePlayerLocal();
+    if(result?.available)setMessage("Vivid Native Player opened your local video. Use its on-screen controls for playback, seeking, audio and subtitles.");
+  }catch(error){setMessage(error?.message||"Could not open that video in Native Player.");}
+  finally{button.disabled=false;}
+});
 byId("offline-open-local-file").addEventListener("click",async event=>{
   const button=event.currentTarget;button.disabled=true;
   try{await playLocalFile();}catch(error){setMessage(error?.message||"Could not open that video file.");}
@@ -1478,6 +1511,18 @@ byId("offline-jobs").addEventListener("click",async event=>{
   const {action,id}=button.dataset;button.disabled=true;
   try{
     if(action==="details"){const job=jobs.find(item=>item.id===id);if(job)await showTitleDetails(job);}
+    else if(action==="native-play"||action==="native-play-file"){
+      const job=jobs.find(item=>item.id===id);
+      if(job){
+        if(!await isTitleAllowed({...job.media,id:job.media?.id,media_type:job.media?.media_type}))throw new Error("This title is restricted by the active Kids profile.");
+        const index=action==="native-play-file"?Number(button.dataset.index)||0:0;
+        let result=null;
+        try{result=await engine.openNativePlayerDownload(job.id,index);}
+        catch(error){setMessage("Native Player could not start ("+(error?.message||"unknown error")+"). Opening the Vivid compatibility player instead.");await play(job,index);return;}
+        if(!result?.available){setMessage("Native Player is unavailable in this build. Opening the Vivid compatibility player instead.");await play(job,index);}
+        else setMessage("Vivid Native Player is playing "+(job.media?.episodeTitle||job.title)+". Use its on-screen controls for playback, seeking, audio and subtitles.");
+      }
+    }
     else if(action==="continue"||action==="play"||action==="play-file"){const job=jobs.find(item=>item.id===id);if(job)await play(job,action==="play-file"?Number(button.dataset.index)||0:0);}
     else {const ok=await engine.control(id,action);if(!ok)throw new Error("That action is not available.");await refresh();}
   }catch(error){setMessage(error?.message||"Action failed.");}
@@ -1522,25 +1567,49 @@ engine.onProgress(payload=>{
 });
 engine.onComplete(()=>{void refresh();setMessage("Download complete. Your movie is ready to watch offline.");});
 engine.onError(()=>{void refresh();setMessage("A download needs attention. Try Resume, or cancel it and choose another release.");});
+engine.onNativePlayerState(payload=>{if(payload?.type==="exit")setMessage("Vivid Native Player closed. Your playback progress has been saved.");});
 byId("offline-library-search").addEventListener("input",event=>{
   libraryQuery=event.target.value.trim().toLowerCase();
+  libraryVisibleCount=24;
   render();
 });
 byId("offline-library-sort").addEventListener("change",event=>{
   librarySort=event.target.value;
+  libraryVisibleCount=24;
+  render();
+});
+byId("offline-library-load-more").addEventListener("click",()=>{
+  libraryVisibleCount=Math.min(jobs.length,libraryVisibleCount+24);
   render();
 });
 byId("offline-library-tools").addEventListener("click",event=>{
   const button=event.target.closest("button[data-library-filter]");
   if(!button)return;
   libraryFilter=button.dataset.libraryFilter;
+  libraryVisibleCount=24;
   byId("offline-library-tools").querySelectorAll("button[data-library-filter]").forEach(item=>item.setAttribute("aria-pressed",String(item===button)));
   render();
+});
+byId("offline-jobs").addEventListener("click",event=>{
+  const summary=event.target.closest(".offline-season-group > summary");
+  if(!summary)return;
+  const details=summary.parentElement;
+  const key=details.dataset.seasonKey;
+  if(details.open){expandedSeasonKeys.delete(key);return;}
+  expandedSeasonKeys.add(key);
+  if(details.dataset.rendered==="true")return;
+  let ids=[];
+  try{ids=JSON.parse(details.dataset.jobIds||"[]");}catch{}
+  const container=details.querySelector(".offline-season-episodes");
+  if(!container)return;
+  container.innerHTML=ids.map(id=>jobs.find(job=>String(job.id)===String(id))).filter(Boolean).map(episodeMarkup).join("");
+  details.dataset.rendered="true";
 });
 byId("offline-jobs").addEventListener("error",event=>{
   if(event.target instanceof HTMLImageElement&&event.target.closest(".offline-poster"))event.target.remove();
 },true);
 byId("offline-open-local-file").hidden=false;
+byId("offline-open-native-file").hidden=!nativePlayerEnabled;
 byId("offline-owner").textContent="This device";
 byId("offline-list-title").textContent="Your library";
 byId("desktop-download-search").hidden=false;
@@ -1568,6 +1637,8 @@ async function switchDesktopProfile(user) {
   try{await playback?.stop();}catch{}
   if(typeof engine.setOwner!=="function")throw new Error("This Vivid desktop build cannot safely separate offline downloads by profile. Update the app and retry.");
   await engine.setOwner(owner);
+  nativePlayerEnabled=await engine.nativePlayerAvailable().catch(()=>false);
+  byId("offline-open-native-file").hidden=!nativePlayerEnabled;
   activeDesktopOwner=owner;
   await refresh();
   document.body.inert = false;

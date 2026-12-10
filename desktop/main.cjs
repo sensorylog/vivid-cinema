@@ -12,6 +12,7 @@ const crypto = require("node:crypto");
 const { createMediaResponse } = require("./media-protocol.cjs");
 const { isPermissionAllowed } = require("./permission-policy.cjs");
 const { createLocalMediaRegistry, isSupportedLocalVideoFile, LOCAL_VIDEO_EXTENSIONS } = require("./local-media.cjs");
+const { createMpvPlayerPrototype } = require("./mpv-player-prototype.cjs");
 protocol.registerSchemesAsPrivileged([{ scheme: "vivid-media", privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }]);
 
 const appRoot = app.getAppPath();
@@ -165,6 +166,11 @@ let activeDownloadOwner = "guest";
 let downloadOwnerSwitchQueue = Promise.resolve();
 let transcodeEngine;
 let transcodeEngineStartPromise = null;
+let nativePlayer = null;
+let nativePlayerOwner = null;
+let nativePlayerSenderId = null;
+let nativePlayerPosition = null;
+let nativePlayerLastSavedAt = 0;
 let autoUpdater = null;
 let autoUpdaterListenersInstalled = false;
 function markStartup(stage) {
@@ -221,6 +227,7 @@ function setDownloadOwner(value) {
     }
     const previousOwner = activeDownloadOwner;
     const previousEngine = downloadEngine;
+    if (nativePlayerOwner === previousOwner) await stopNativePlayer();
     // Change the active key before awaiting shutdown so concurrent IPC calls
     // cannot keep using the outgoing profile's engine.
     activeDownloadOwner = nextOwner;
@@ -255,6 +262,106 @@ async function ensureTranscodeEngine() {
     });
   }
   return transcodeEngineStartPromise;
+}
+
+
+function nativePlayerExecutablePath() {
+  const root = app.isPackaged
+    ? process.resourcesPath
+    : path.join(app.getAppPath(), "resources");
+  return path.join(root, "native-player", "mpv.exe");
+}
+
+function sendNativePlayerState(payload) {
+  const sender = nativePlayerSenderId
+    ? BrowserWindow.getAllWindows().find(win => !win.isDestroyed() && win.webContents.id === nativePlayerSenderId)?.webContents
+    : null;
+  if (sender && !sender.isDestroyed()) sender.send("vivid-native-player-state", payload);
+}
+
+async function stopNativePlayer() {
+  const current = nativePlayer;
+  const position = nativePlayerPosition;
+  nativePlayer = null;
+  nativePlayerOwner = null;
+  nativePlayerSenderId = null;
+  nativePlayerPosition = null;
+  if (position?.jobId && downloadEngine && downloadEngineOwner === position.ownerId && Number.isFinite(position.seconds)) {
+    try { await downloadEngine.setPlaybackPosition(position.jobId, position.fileIndex, position.seconds); } catch {}
+  }
+  if (current) {
+    try { await current.stop(); } catch (error) { console.warn("Vivid native player shutdown failed:", error?.message || error); }
+  }
+  return Boolean(current);
+}
+
+async function startNativePlayer(mediaPath, senderId, { jobId = null, fileIndex = 0 } = {}) {
+  if (process.platform !== "win32") throw new Error("The native Vivid player is available in the Windows app.");
+  const executablePath = nativePlayerExecutablePath();
+  if (!fs.existsSync(executablePath)) return { available: false, reason: "The native player runtime is not installed in this build." };
+  await stopNativePlayer();
+  const player = createMpvPlayerPrototype();
+  const savedPosition = jobId ? ensureDownloadEngine().getPlaybackPosition(jobId, fileIndex) : 0;
+  const result = await player.start(mediaPath, { executablePath, hardwareDecode: "auto-safe", startAt: savedPosition });
+  nativePlayer = player;
+  nativePlayerOwner = jobId ? activeDownloadOwner : null;
+  nativePlayerSenderId = senderId;
+  nativePlayerPosition = jobId ? { jobId: String(jobId), fileIndex: Math.max(0, Number(fileIndex) || 0), ownerId: activeDownloadOwner, seconds: savedPosition, duration: 0 } : null;
+  nativePlayerLastSavedAt = 0;
+  player.on("event", message => {
+    if (message.event !== "property-change") return;
+    const name = message.name;
+    const value = message.data;
+    if (name === "time-pos" && nativePlayerPosition && Number.isFinite(Number(value))) {
+      nativePlayerPosition.seconds = Math.max(0, Number(value));
+      const now = Date.now();
+      if (now - nativePlayerLastSavedAt >= 10000) {
+        nativePlayerLastSavedAt = now;
+        const current = nativePlayerPosition;
+        if (downloadEngine && downloadEngineOwner === current.ownerId) {
+          void downloadEngine.setPlaybackPosition(current.jobId, current.fileIndex, current.seconds).catch(() => {});
+        }
+      }
+    } else if (name === "duration" && nativePlayerPosition && Number.isFinite(Number(value))) {
+      nativePlayerPosition.duration = Math.max(0, Number(value));
+    }
+    sendNativePlayerState({ type: "property", name, value });
+  });
+  player.on("exit", detail => {
+    if (nativePlayer !== player) return;
+    const current = nativePlayerPosition;
+    if (current?.jobId && downloadEngine && downloadEngineOwner === current.ownerId && Number.isFinite(current.seconds)) {
+      void downloadEngine.setPlaybackPosition(current.jobId, current.fileIndex, current.seconds).catch(() => {});
+    }
+    nativePlayer = null;
+    nativePlayerOwner = null;
+    nativePlayerSenderId = null;
+    nativePlayerPosition = null;
+    sendNativePlayerState({ type: "exit", detail });
+  });
+  // mpv may load the media and emit its initial observed-property messages
+  // before the IPC client connects and before the renderer listeners exist.
+  // Reconcile the current state after subscribing so duration, tracks and
+  // resume position are not lost during process startup.
+  const initialProperties = await Promise.allSettled([
+    "time-pos", "duration", "pause", "track-list"
+  ].map(async name => {
+    const response = await player.getProperty(name);
+    const value = response?.data;
+    if (name === "time-pos" && nativePlayerPosition && Number.isFinite(Number(value))) {
+      nativePlayerPosition.seconds = Math.max(0, Number(value));
+    } else if (name === "duration" && nativePlayerPosition && Number.isFinite(Number(value))) {
+      nativePlayerPosition.duration = Math.max(0, Number(value));
+    }
+    sendNativePlayerState({ type: "property", name, value });
+  }));
+  for (const entry of initialProperties) {
+    if (entry.status === "rejected") {
+      console.warn("Could not read initial native-player property:", entry.reason?.message || entry.reason);
+    }
+  }
+  sendNativePlayerState({ type: "started", backend: result.backend, hardwareDecode: result.hardwareDecode });
+  return { available: true, backend: result.backend, hardwareDecode: result.hardwareDecode };
 }
 
 function ensureAutoUpdater() {
@@ -474,6 +581,48 @@ function configureDownloadEngine() {
     if (!isTrustedDownloadSender(event)) throw new Error("Untrusted transcode stop request");
     return transcodeEngine ? transcodeEngine.stopSession(sessionId, event.sender.id) : false;
   });
+
+  ipcMain.handle("vivid-native-player-available", event => {
+    if (!isTrustedDownloadSender(event)) throw new Error("Untrusted native player request");
+    return process.platform === "win32" && fs.existsSync(nativePlayerExecutablePath());
+  });
+  ipcMain.handle("vivid-native-player-open-download", async (event, id, fileIndex = 0) => {
+    if (!isTrustedDownloadSender(event)) throw new Error("Untrusted native player request");
+    const index = Math.max(0, Math.floor(Number(fileIndex) || 0));
+    const mediaPath = ensureDownloadEngine().mediaFile(id, index);
+    if (!mediaPath) throw new Error("This downloaded video is not ready to play.");
+    return startNativePlayer(mediaPath, event.sender.id, { jobId: id, fileIndex: index });
+  });
+  ipcMain.handle("vivid-native-player-open-local", async event => {
+    if (!isTrustedDownloadSender(event)) throw new Error("Untrusted native player request");
+    const parent = BrowserWindow.fromWebContents(event.sender);
+    const result = await dialog.showOpenDialog(parent, {
+      title: "Open a video in Vivid Native Player",
+      properties: ["openFile"],
+      filters: [{ name: "Video files", extensions: [...LOCAL_VIDEO_EXTENSIONS] }]
+    });
+    if (result.canceled || !result.filePaths?.length) return null;
+    const selectedPath = await fs.promises.realpath(result.filePaths[0]);
+    if (!isSupportedLocalVideoFile(selectedPath)) throw new Error("Choose a supported video file.");
+    const stat = await fs.promises.stat(selectedPath);
+    if (!stat.isFile() || stat.size <= 0) throw new Error("The selected video file is empty or unavailable.");
+    return startNativePlayer(selectedPath, event.sender.id);
+  });
+  ipcMain.handle("vivid-native-player-command", async (event, action, value) => {
+    if (!isTrustedDownloadSender(event)) throw new Error("Untrusted native player control request");
+    if (!nativePlayer?.connected) throw new Error("The native player is not running.");
+    switch (action) {
+      case "play": return nativePlayer.play();
+      case "pause": return nativePlayer.pause();
+      case "seek": return nativePlayer.seek(value);
+      case "volume": return nativePlayer.setVolume(value);
+      case "audio-track": return nativePlayer.selectAudioTrack(value);
+      case "subtitle-track": return nativePlayer.selectSubtitleTrack(value);
+      case "tracks": return nativePlayer.getTracks();
+      case "stop": return stopNativePlayer();
+      default: throw new Error("Unsupported native player command.");
+    }
+  });
   ipcMain.handle("vivid-offline-url", event => {
     if (!isTrustedDownloadSender(event)) throw new Error("Untrusted offline navigation request");
     return localOrigin + "/my-downloads.html";
@@ -520,7 +669,7 @@ function createWindow() {
   });
 
   markStartup("window-created");
-  win.webContents.once("destroyed", () => { void transcodeEngine?.stopOwner(win.webContents.id); });
+  win.webContents.once("destroyed", () => { void transcodeEngine?.stopOwner(win.webContents.id); if (nativePlayerSenderId === win.webContents.id) void stopNativePlayer(); });
 
   // Show a tiny local splash immediately; the main app then loads on its trusted HTTPS origin.
   // F11 or Escape returns to the normal desktop window.
@@ -744,13 +893,13 @@ app.on("window-all-closed", () => { if (process.platform !== "darwin") app.quit(
 let shutdownStarted = false;
 app.on("before-quit", event => {
   localMediaRegistry.clear();
-  if ((downloadEngine || transcodeEngine || transcodeEngineStartPromise) && !shutdownStarted) {
+  if ((downloadEngine || transcodeEngine || transcodeEngineStartPromise || nativePlayer) && !shutdownStarted) {
     event.preventDefault(); shutdownStarted = true;
     void (async () => {
       if (transcodeEngineStartPromise && !transcodeEngine) {
         await transcodeEngineStartPromise.catch(() => null);
       }
-      await Promise.allSettled([downloadEngine?.shutdown(), transcodeEngine?.shutdown()]);
+      await Promise.allSettled([stopNativePlayer(), downloadEngine?.shutdown(), transcodeEngine?.shutdown()]);
     })().finally(() => {
       if (localServer) localServer.close();
       app.quit();

@@ -10,8 +10,10 @@ const read = (file) => readFile(path.join(root, file), "utf8");
 test("home trending animation avoids forced synchronous layout and repeated fallback requests", async () => {
   const source = await read("scripts/home-breathe.js");
   assert.doesNotMatch(source, /offsetWidth|offsetHeight|getBoundingClientRect\(/, "animation must not force synchronous layout");
-  assert.ok(source.includes("if(document.hidden)return"), "background tabs should not keep cycling the artwork");
-  assert.match(source, /if\(!legacyPerformance&&!timer&&!window\.matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches\)/, "respect reduced-motion and legacy performance preferences");
+  assert.ok(source.includes("document.hidden || !artVisible"), "background tabs and offscreen artwork should not keep cycling");
+  assert.match(source, /const legacyPerformance = document\.documentElement\.classList\.contains\("vivid-performance-legacy"\)/, "detect the constrained-hardware profile");
+  assert.match(source, /const reduceMotion = window\.matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches/, "detect the user's reduced-motion preference");
+  assert.match(source, /if \(legacyPerformance \|\| reduceMotion \|\| !art \|\| !artVisible \|\| document\.hidden\)/, "stop ambient rotation for legacy hardware, reduced motion, missing/offscreen artwork, and background tabs");
   assert.doesNotMatch(source, /if \(!latest\.length\) latest = await loadDirectTrending\(\)/, "the interval must not repeatedly fetch TMDB when the rail is empty");
 });
 
@@ -31,8 +33,23 @@ test("Home ambient artwork shares trending data and TMDB uses browser HTTP cachi
   const home=await read("script.js"),breathe=await read("scripts/home-breathe.js"),tmdb=await read("scripts/tmdb.js");
   assert.match(home,/vivid:home-trending-ready/);
   assert.match(breathe,/vivid:home-trending-ready/);
+  assert.match(breathe, /new IntersectionObserver/);
+  assert.match(breathe, /artVisible/);
+  assert.match(breathe, /clearInterval\(timer\)/);
+  assert.match(breathe, /document.addEventListener\("visibilitychange", syncAmbientRotation\)/);
   assert.doesNotMatch(breathe,/tmdbApi|loadDirectTrending/);
   assert.match(tmdb,/cache: "default"/);
+});
+
+
+test("Newsroom refreshes are single-flight and visibility changes are throttled", async () => {
+  const source = await read("scripts/newsroom.js");
+  assert.match(source, /let newsFeedLoading = false/);
+  assert.match(source, /if \(newsFeedLoading\) return/);
+  assert.match(source, /now - lastNewsFetchAt < 30000/);
+  assert.match(source, /loadNewsFeed\(\{ force: true \}\)/);
+  assert.match(source, /finally \{\s*newsFeedLoading = false/);
+  assert.match(source, /if \(!document.hidden\) loadNewsFeed\(\{ quiet: true \}\)/);
 });
 
 test("offline progress updates patch only the matching download row", async () => {
@@ -300,7 +317,7 @@ test("navigation remains native and uses progressive CSS view transitions withou
   assert.ok(!atmosphere.includes("setupPageTransitions"));
   assert.ok(!atmosphere.includes("location.href=url.href"));
   assert.ok(premium.includes("@view-transition"));
-  assert.ok(!css.includes(".vivid-page-transition"));
+  assert.match(css, /\.vivid-page-transition\s*\{\s*display:\s*none\s*\}/, "legacy page-transition effects stay disabled; native navigation remains in control");
 });
 
 
@@ -391,4 +408,20 @@ test("Home starts auth/profile gate restoration immediately instead of waiting f
   const firstFrame = init.indexOf("requestAnimationFrame(() =>");
   assert.ok(authStart >= 0 && authStart < firstFrame);
   assert.ok(init.includes("if (!isHomePage) scheduleIdle(() => { syncAccountNavigation(); }, 1200)"));
+});
+
+
+test("Phase 5 diagnostics are opt-in, local-only, and avoid collecting page content or URLs", async () => {
+  const shell = await read("scripts/app-shell.js");
+  const diagnostics = await read("scripts/performance-diagnostics.js");
+  assert.match(shell, /new URLSearchParams\(location\.search\)\.get\("vividPerf"\) === "1"/);
+  assert.match(shell, /import\("\.\/performance-diagnostics\.js"\)/);
+  assert.match(diagnostics, /first-contentful-paint/);
+  assert.match(diagnostics, /largest-contentful-paint/);
+  assert.match(diagnostics, /longtask/);
+  assert.match(diagnostics, /transferBytes/);
+  assert.match(diagnostics, /usedJSHeapSize/);
+  assert.match(diagnostics, /pagehide/);
+  assert.match(diagnostics, /reported\) return/);
+  assert.doesNotMatch(diagnostics, /location\.href|document\.title|innerText|textContent|fetch\(|sendBeacon/);
 });

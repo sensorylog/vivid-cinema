@@ -3,6 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
+const fsSync = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { EventEmitter } = require("node:events");
@@ -33,6 +34,19 @@ test("torrent selection leaves unknown-only payloads untouched", () => {
   const files = [{ name: "archive.bin", select() { touched = true; }, deselect() { touched = true; } }];
   assert.deepEqual(selectVideoPayload({ files }), { videoFiles: 0, deselectedFiles: 0 });
   assert.equal(touched, false);
+});
+
+test("episode selection narrows a season pack and skips sample videos", () => {
+  const calls = [];
+  const files = [
+    { name: "Series.S01E04.mkv", select() { calls.push("select:04"); }, deselect() { calls.push("deselect:04"); } },
+    { name: "Series.S01E05.mkv", select() { calls.push("select:05"); }, deselect() { calls.push("deselect:05"); } },
+    { name: "Series.S01E05.sample.mkv", select() { calls.push("select:sample"); }, deselect() { calls.push("deselect:sample"); } },
+    { name: "poster.jpg", select() { calls.push("select:poster"); }, deselect() { calls.push("deselect:poster"); } }
+  ];
+  assert.deepEqual(selectVideoPayload({ files }, { media_type: "tv", season: 1, episode: 5 }),
+    { videoFiles: 1, deselectedFiles: 3 });
+  assert.deepEqual(calls, ["deselect:04", "deselect:sample", "deselect:poster", "select:05"]);
 });
 
 function withTimeout(value, timeoutMs, description) {
@@ -349,7 +363,7 @@ test("desktop engine downloads a video-extension payload from a local seeded tor
       engine.client.dht = null;
     }
     engine.searchResults.set("local-fixture", {
-      title: "Vivid integration fixture",
+      title: "Vivid integration fixture 2026",
       provider: "local-test",
       magnet: seedTorrent.magnetURI
     });
@@ -361,6 +375,7 @@ test("desktop engine downloads a video-extension payload from a local seeded tor
       magnet: seedTorrent.magnetURI
     }, {
       title: "Vivid integration fixture",
+      year: "2026",
       media_type: "movie"
     }), 10000, "download job start");
     const job = engine.jobs.get(started.id);
@@ -408,6 +423,9 @@ test("desktop engine downloads a video-extension payload from a local seeded tor
     });
     const progressBeforePause = Number(job.torrent.progress) * 100;
     const bytesBeforePause = Number(job.torrent.downloaded);
+    const cachedTorrentMetadata = path.join(engine.torrentMetadataPath, started.id + ".torrent");
+    assert.ok(fsSync.existsSync(cachedTorrentMetadata),
+      "the initial metadata must be cached before a partial download can be paused");
     assert.ok(bytesBeforePause >= 64 * 1024, "pause fixture must contain verified partial bytes");
     assert.ok(progressBeforePause >= 50 && progressBeforePause < 95, "pause fixture must contain substantial but incomplete data");
     assert.equal(await engine.control(started.id, "pause"), true,
@@ -420,12 +438,30 @@ test("desktop engine downloads a video-extension payload from a local seeded tor
     assert.equal(await engine.control(started.id, "resume"), true,
       "a paused desktop download should resume");
     assert.equal(job.status, "verifying", "resume should reattach the torrent and verify its saved store before downloading");
-    await waitFor(() => job.status === "downloading" && job.needsRescan === false,
-      20000, "partial torrent verification to finish after resume");
+    try {
+      await waitFor(() => ["downloading", "completed"].includes(job.status) && job.needsRescan === false,
+        20000, "partial torrent verification to finish after resume");
+    } catch (error) {
+      const live = job.torrent;
+      throw new Error(error.message + " | resume diagnostics: " + JSON.stringify({
+        status: job.status,
+        phase: job.phase,
+        needsRescan: job.needsRescan,
+        metadataSource: job.resumeMetadataSource || null,
+        ready: live?.ready ?? null,
+        hasMetadata: Boolean(live?.torrentFile),
+        peers: live?.numPeers ?? null,
+        downloaded: live?.downloaded ?? null,
+        progress: live?.progress ?? null,
+        warning: job.discovery?.lastWarning || null
+      }));
+    }
+    assert.equal(job.resumeMetadataSource, "cached-torrent",
+      "resume should use the cached torrent descriptor instead of waiting for peer metadata");
     assert.ok(job.progress >= progressBeforePause - 0.1,
       "resume must restore verified pieces rather than restart at zero");
-    assert.ok(Number(job.torrent?.downloaded) >= bytesBeforePause,
-      "resume must reuse previously downloaded bytes from the existing store");
+    assert.ok(Number(job.downloaded) >= bytesBeforePause,
+      "resume must reuse previously downloaded bytes from the existing store, even if the transfer completes during verification");
 
     try {
       await waitFor(

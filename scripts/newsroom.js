@@ -14,6 +14,8 @@ if (root) {
   let visibleCount = 12;
   let lastTrigger = null;
   let lastGeneratedAt = "";
+  let newsFeedLoading = false;
+  let lastNewsFetchAt = 0;
 
   const labelFor = value => ({
     film: "Film", television: "TV", streaming: "Streaming", celebrity: "People", music: "Music",
@@ -426,7 +428,12 @@ if (root) {
     return count + " headlines · updated " + when + " · auto-refresh on";
   }
 
-  async function loadNewsFeed({ quiet = false } = {}) {
+  async function loadNewsFeed({ quiet = false, force = false } = {}) {
+    if (newsFeedLoading) return;
+    const now = Date.now();
+    if (!force && now - lastNewsFetchAt < 30000) return;
+    newsFeedLoading = true;
+    lastNewsFetchAt = now;
     try {
       const response = await fetch("./data/news-feed.json", { cache: "no-store" });
       if (!response.ok) throw new Error("Static news feed returned HTTP " + response.status);
@@ -455,8 +462,10 @@ if (root) {
         "<p>Try again shortly. The newsroom refreshes automatically from public news feeds.</p>" +
         '<button type="button" class="vivid-editorial-retry" id="vivid-news-retry">Try again</button>' +
         "</div>";
-      document.getElementById("vivid-news-retry")?.addEventListener("click", () => loadNewsFeed());
+      document.getElementById("vivid-news-retry")?.addEventListener("click", () => loadNewsFeed({ force: true }));
       if (status) status.textContent = "News feed unavailable · retry";
+    } finally {
+      newsFeedLoading = false;
     }
   }
 

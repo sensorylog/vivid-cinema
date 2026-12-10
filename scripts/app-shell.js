@@ -10,6 +10,11 @@ import "./movie-quick-actions.js";
 // Electron preload may already have applied it; the helper is idempotent.
 applyPerformanceProfile();
 
+// Phase 5 diagnostics are completely opt-in and remain local to this browser session.
+if (new URLSearchParams(location.search).get("vividPerf") === "1") {
+  void import("./performance-diagnostics.js").catch(() => {});
+}
+
 const MOBILE_BREAKPOINT = 768;
 let initialized = false;
 let profileActivityBound = false;

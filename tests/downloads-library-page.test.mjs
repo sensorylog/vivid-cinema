@@ -5,37 +5,34 @@ import { readFile } from "node:fs/promises";
 test("Offline page exposes a native desktop download hub and local player", async () => {
   const page = await readFile(new URL("../my-downloads.html", import.meta.url), "utf8");
   assert.match(page, /data-vivid-page="downloads-library"/);
-  assert.match(page, /scripts\/my-downloads\.js/);
+  assert.ok(page.includes("scripts/my-downloads.js"));
   assert.match(page, /My <span>Downloads<\/span>/);
   assert.match(page, /desktop-search-form/);
   assert.match(page, /offline-player/);
   assert.match(page, /id="desktop-download-search" class="offline-desktop-search" hidden/);
 });
 
-test("browser library remains available separately from the native Electron manager", async () => {
-  const script = await readFile(new URL("../scripts/my-downloads.js", import.meta.url), "utf8");
+test("browser offline storage adapters remain separate from the Windows desktop manager", async () => {
+  const persistence = await readFile(new URL("../scripts/downloads/indexeddb-persistence.js", import.meta.url), "utf8");
+  const browserAdapter = await readFile(new URL("../scripts/downloads/browser-direct-adapter.js", import.meta.url), "utf8");
+  const playback = await readFile(new URL("../scripts/downloads/offline-playback.js", import.meta.url), "utf8");
   const desktop = await readFile(new URL("../scripts/downloads/desktop-offline.js", import.meta.url), "utf8");
-  assert.match(script, /createIndexedDBPersistence\(\{ownerId:owner\}\)/);
-  assert.match(script, /async function offlineOwnerKey\(uid, profileId\)/);
-  assert.match(script, /async function migrateLegacyOfflineJobs\(uid, profileId, scopedOwner\)/);
-  assert.match(script, /vivid:offline-profile-migration:v1:/);
-  assert.match(script, /Existing offline downloads could not be verified/);
-  assert.match(script, /migrateLegacyOfflineJobs\(user\.uid,profileId,owner\)/);
-  assert.match(script, /crypto\.subtle\.digest\("SHA-256"/);
-  assert.match(script, /getActiveProfileId\(user\.uid\)/);
+  const bootstrap = await readFile(new URL("../scripts/my-downloads.js", import.meta.url), "utf8");
+  const preload = await readFile(new URL("../desktop/preload.cjs", import.meta.url), "utf8");
+  assert.match(persistence, /export function createIndexedDBPersistence/);
+  assert.match(persistence, /ownerId/);
+  assert.match(browserAdapter, /export function createBrowserDownloadAdapter/);
+  assert.ok(browserAdapter.includes("vivid-cinema-downloads"));
+  assert.match(playback, /export function createOfflinePlaybackController/);
+  assert.match(playback, /LOCAL_ASSET_URI/);
   assert.match(desktop, /engine\.setOwner\(owner\)/);
   assert.match(desktop, /vivid:profile-changed/);
-  assert.match(script, /createBrowserDownloadAdapter/);
-  assert.match(script, /createOfflinePlaybackController/);
-  assert.match(script, /window\.vividDownloads\?\.available/);
-  assert.match(desktop, /engine\.list\(\)/);
-  assert.match(desktop, /engine\.openDownloadTranscode\(job\.id,fileIndex\)/);
-  assert.match(desktop, /engine\.openLocalTranscode\(\)/);
   assert.match(desktop, /createTranscodePlayer/);
   assert.match(desktop, /Downloads are saved to your computer/);
-  assert.doesNotMatch(script, /VIVID_DOWNLOADS|provider-integration|archive\.org|wikimedia\.org/i);
+  assert.match(bootstrap, /import\("\.\/downloads\/desktop-offline\.js\?windows-offline-hls-v9"\)/);
+  assert.match(preload, /mediaUrl: \(id, fileIndex = 0\)/);
+  assert.doesNotMatch(preload, /readFile|readFileSync/);
 });
-
 
 test("desktop downloads expose live transfer phases and accessible progress updates", async () => {
   const desktop = await readFile(new URL("../scripts/downloads/desktop-offline.js", import.meta.url), "utf8");
@@ -100,7 +97,7 @@ test("desktop download list removes cancelled jobs and search keeps peer-only re
   assert.match(desktop, /status!=="cancelled"/);
   assert.match(desktop, /payload\.status==="cancelled"\|\|payload\.removed/);
   assert.doesNotMatch(desktop, /Number\(item\.peers\|\|0\).*peers|seeders/);
-  assert.match(engine, /Number\(x\.seeds \|\| 0\) > 0 \|\| Number\(x\.peers \|\| 0\) > 0/);
+  assert.ok(engine.includes("Number(source.seeds || 0) > 0 || Number(source.peers || 0) > 0"));
   assert.match(engine, /announce: FALLBACK_TRACKERS/);
   assert.match(engine, /this\.jobs\.delete\(job\.id\)/);
 });
@@ -169,11 +166,11 @@ test("Windows player runtime and stylesheet have cache-busting URLs", async () =
   const page = await readFile(new URL("../my-downloads.html", import.meta.url), "utf8");
   const script = await readFile(new URL("../scripts/my-downloads.js", import.meta.url), "utf8");
   const worker = await readFile(new URL("../service-worker.js", import.meta.url), "utf8");
-  assert.match(page, /my-downloads\.css\?v=offline-cinema-redesign-3/);
-  assert.match(script, /desktop-offline\.js\?windows-offline-hls-v7/);
+  assert.match(page, /my-downloads\.css\?v=offline-cinema-phase3-1/);
+  assert.match(script, /desktop-offline\.js\?windows-offline-hls-v9/);
   assert.match(worker, /vivid-cinema-shell-v\d+/);
-  assert.match(worker, /desktop-offline\.js\?windows-offline-hls-v7/);
-  assert.match(worker, /my-downloads\.css\?v=offline-cinema-redesign-3/);
+  assert.match(worker, /desktop-offline\.js\?windows-offline-hls-v9/);
+  assert.match(worker, /my-downloads\.css\?v=offline-cinema-phase3-1/);
 });
 
 test("offline library filters movies, sorts saved media, and reports on-device storage", async () => {
@@ -215,9 +212,9 @@ test("offline redesign provides title details, season grouping and continue watc
 test("offline redesign cache is versioned and precaches the active stylesheet", async () => {
   const page = await readFile(new URL("../my-downloads.html", import.meta.url), "utf8");
   const worker = await readFile(new URL("../service-worker.js", import.meta.url), "utf8");
-  assert.match(page, /my-downloads\.css\?v=offline-cinema-redesign-3/);
+  assert.match(page, /my-downloads\.css\?v=offline-cinema-phase3-1/);
   assert.match(worker, /vivid-cinema-shell-v\d+/);
-  assert.match(worker, /my-downloads\.css\?v=offline-cinema-redesign-3/);
+  assert.match(worker, /my-downloads\.css\?v=offline-cinema-phase3-1/);
 });
 
 test("My Downloads uses a clear discover, playback and offline-library hierarchy", async () => {
@@ -239,8 +236,8 @@ test("Windows offline library renders before loading the optional HLS compatibil
   const bootstrap = await readFile(new URL("../scripts/my-downloads.js", import.meta.url), "utf8");
   const desktop = await readFile(new URL("../scripts/downloads/desktop-offline.js", import.meta.url), "utf8");
   const transcode = await readFile(new URL("../scripts/downloads/transcode-player.js", import.meta.url), "utf8");
-  assert.match(bootstrap, /if \(window\.vividDownloads\?\.available\) \{[\s\S]*?import\("\.\/downloads\/desktop-offline\.js\?windows-offline-hls-v7"\)/);
-  assert.match(bootstrap, /\} else \{\s*await loadHlsRuntime\(\)/);
+  assert.match(bootstrap, /if \(window\.vividDownloads\?\.available\) \{[\s\S]*?import\("\.\/downloads\/desktop-offline\.js\?windows-offline-hls-v9"\)/);
+  assert.doesNotMatch(bootstrap, /loadHlsRuntime/);
   assert.match(transcode, /function prepare\(\)/);
   assert.match(transcode, /async function load\(session\)/);
   assert.match(desktop, /transcodePlayer\.prepare\(\)/);
@@ -282,3 +279,37 @@ test("FFmpeg compatibility startup prioritises first video segment over subtitle
   assert.match(engine, /"-hls_time", "2"/);
 });
 
+
+
+test("Phase 3 offline library separates active and saved shelves and renders progressively", async () => {
+  const page = await readFile(new URL("../my-downloads.html", import.meta.url), "utf8");
+  const desktop = await readFile(new URL("../scripts/downloads/desktop-offline.js", import.meta.url), "utf8");
+  const styles = await readFile(new URL("../styles/my-downloads.css", import.meta.url), "utf8");
+  assert.match(page, /id="offline-library-load-more"/);
+  assert.match(desktop, /let libraryVisibleCount=24/);
+  assert.match(desktop, /const activeEntries=entries\.filter\(entry=>entry\.active\)/);
+  assert.match(desktop, /savedEntries=entries\.filter\(entry=>!entry\.active\)/);
+  assert.match(desktop, /section\("In progress"/);
+  assert.match(desktop, /section\("Saved to your device"/);
+  assert.match(desktop, /libraryVisibleCount\+24/);
+  assert.match(styles, /\.offline-library-shelf/);
+  assert.match(styles, /\.offline-library-load-more/);
+});
+
+
+test("mixed-status series episodes are assigned to their correct library shelves", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../scripts/downloads/desktop-offline.js", import.meta.url), "utf8");
+  assert.match(source, /const shelf=job\.status==="completed" \? "saved" : "active"/);
+  assert.match(source, /String\(media\.id\|\|media\.title\|\|job\.title\)\.toLowerCase\(\)\+":"\+shelf/);
+});
+
+
+test("season episode rows are created only when a collapsed season is opened", async () => {
+  const desktop = await readFile(new URL("../scripts/downloads/desktop-offline.js", import.meta.url), "utf8");
+  assert.match(desktop, /const expandedSeasonKeys=new Set\(\)/);
+  assert.match(desktop, /const episodeRows=expanded\?episodes\.map\(episodeMarkup\)\.join\(""\):""/);
+  assert.match(desktop, /data-job-ids=/);
+  assert.match(desktop, /const summary=event\.target\.closest\("\.offline-season-group > summary"\)/);
+  assert.match(desktop, /container\.innerHTML=ids\.map\(id=>jobs\.find/);
+});
