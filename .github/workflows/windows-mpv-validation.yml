@@ -11,6 +11,7 @@ on:
       - "automation/build-windows-native-player.ps1"
       - "automation/verify-windows-native-player-package.ps1"
       - "tests/desktop-mpv-player-*.test.*"
+      - "tests/desktop-mpv-electron-host.integration.cjs"
       - "my-downloads.html"
       - "scripts/downloads/desktop-offline.js"
       - "package.json"
@@ -44,6 +45,9 @@ jobs:
 
       - name: Install Vivid root dependencies
         run: npm ci --no-audit --no-fund
+
+      - name: Verify MPV renders inside an Electron child window
+        run: npx electron tests/desktop-mpv-electron-host.integration.cjs
 
       - name: Install Windows desktop runtime dependencies
         run: npm ci --prefix desktop --omit=dev --no-audit --no-fund
