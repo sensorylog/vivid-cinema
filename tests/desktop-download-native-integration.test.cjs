@@ -87,11 +87,11 @@ test("native completion event is rejected when byte counters show a partial tran
   const sent = [];
   engine.send = (channel, payload) => sent.push({ channel, payload });
   engine.persist = async () => {};
-  engine.handleNativeEngineEvent({
-    type: "progress", taskId: job.id,
-    progress: { progress: 0.02, downloadedBytes: 2048, totalBytes: 100000, downloadSpeed: 0 }
+  engine.ensureNativeOrchestrator = () => ({
+    getStatus: async () => ({ progress: 0.02, downloadedBytes: 2048, totalBytes: 100000 })
   });
   engine.handleNativeEngineEvent({ type: "state", taskId: job.id, state: "complete" });
+  await new Promise(resolve => setImmediate(resolve));
   assert.equal(job.status, "failed");
   assert.match(job.error, /before the full file size was received/i);
   assert.equal(sent.at(-1).channel, "vivid-download-error");
