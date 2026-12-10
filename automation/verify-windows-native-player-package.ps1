@@ -72,9 +72,30 @@ try {
   Write-Host ("Native player runtime size: {0:N1} MiB" -f ($nativeBytes / 1MB))
   Write-Host ("Native player DLL count: {0}" -f $dlls.Count)
   Write-Host "Largest packaged files:"
-  Get-ChildItem -Path $appRoot -Recurse -File | Sort-Object Length -Descending | Select-Object -First 12 | ForEach-Object {
+  Get-ChildItem -Path $appRoot -Recurse -File | Sort-Object Length -Descending | Select-Object -First 30 | ForEach-Object {
     Write-Host ("  {0:N1} MiB  {1}" -f ($_.Length / 1MB), $_.FullName)
   }
+
+  # app.asar is one large file in the unpacked app. Extract it in CI so the
+  # audit can identify oversized bundled assets and dependencies individually.
+  $asarAuditRoot = Join-Path $env:RUNNER_TEMP "vivid-app-asar-size-audit"
+  if (Test-Path $asarAuditRoot) { Remove-Item $asarAuditRoot -Recurse -Force }
+  & $asarCli extract $asarPath $asarAuditRoot
+  if ($LASTEXITCODE -ne 0) { throw "Could not extract app.asar for the packaged-file size audit." }
+  Write-Host "Largest files inside app.asar:"
+  Get-ChildItem -Path $asarAuditRoot -Recurse -File | Sort-Object Length -Descending | Select-Object -First 30 | ForEach-Object {
+    Write-Host ("  {0:N1} MiB  {1}" -f ($_.Length / 1MB), $_.FullName.Substring($asarAuditRoot.Length + 1))
+  }
+  Write-Host "Largest app.asar top-level folders:"
+  Get-ChildItem -Path $asarAuditRoot -Force | ForEach-Object {
+    if ($_.PSIsContainer) {
+      $bytes = (Get-ChildItem -Path $_.FullName -Recurse -File | Measure-Object -Property Length -Sum).Sum
+      Write-Host ("  {0:N1} MiB  {1}/" -f ($bytes / 1MB), $_.Name)
+    } elseif ($_.Length -gt 1048576) {
+      Write-Host ("  {0:N1} MiB  {1}" -f ($_.Length / 1MB), $_.Name)
+    }
+  }
+  Remove-Item $asarAuditRoot -Recurse -Force
   Write-Host "The unpacked Windows app contains the x64 native runtime without build-only source archives."
 }
 finally {
