@@ -431,32 +431,23 @@ test("legacy desktop profile removes continuous decorative work", () => {
 });
 
 
-test("Vivid Ultra Player keeps Chromium playback and adds guarded native media controls", () => {
+test("Vivid offline movie playback uses the embedded MPV surface instead of Chromium video", () => {
   const player = fs.readFileSync(path.join(root, "scripts", "downloads", "desktop-offline.js"), "utf8");
   const page = fs.readFileSync(path.join(root, "my-downloads.html"), "utf8");
   const styles = fs.readFileSync(path.join(root, "styles", "my-downloads.css"), "utf8");
-  const subtitleEngine = fs.readFileSync(path.join(root, "scripts", "downloads", "subtitle-engine.js"), "utf8");
-  assert.match(page, /<video id="offline-player" controls playsinline preload="metadata" crossorigin="anonymous"><\/video>/);
-  assert.match(page, /offline-skip-back/);
-  assert.match(page, /offline-skip-forward/);
-  assert.match(page, /offline-subtitle-file/);
-  assert.match(player, /parseSubtitleFile/);
-  assert.match(player, /renderSubtitleAtTime/);
-  assert.match(subtitleEngine, /WEBVTT/);
-  assert.match(player, /refreshAudioTracks/);
-  assert.match(player, /function audioTrackLabel\(track,index\)/);
-  assert.match(player, /if\(selectedIndex<0\)selectedIndex=0/);
-  assert.match(player, /tracks\[index\]\.enabled=index===selectedIndex/);
-  assert.match(player, /player\.addEventListener\("canplay",refreshAudioTracks\)/);
-  assert.match(player, /if\(!select\|\|!tracks/);
-  assert.match(player, /function describePlaybackError\(\)/);
-  assert.match(player, /player\.addEventListener\("waiting"/);
-  assert.match(player, /player\.addEventListener\("stalled"/);
-  assert.doesNotMatch(player, /webkitAudioDecodedByteCount/);
-  assert.match(styles, /offline-player-section\[data-subtitle-size="large"\]/);
+  const mpv = fs.readFileSync(path.join(root, "desktop", "mpv-player-prototype.cjs"), "utf8");
+  const main = fs.readFileSync(path.join(root, "desktop", "main.cjs"), "utf8");
+  assert.match(page, /id="offline-player-surface"/);
+  assert.match(page, /<video id="offline-player"[^>]*hidden/);
+  assert.match(player, /engine\.openNativePlayerDownload\(job\.id,fileIndex,getNativePlayerBounds\(\)\)/);
+  assert.match(player, /engine\.openNativePlayerLocal\(getNativePlayerBounds\(\)\)/);
+  assert.match(mpv, /--osc=yes/);
+  assert.match(mpv, /--wid=/);
+  assert.match(main, /audio-track/);
+  assert.match(main, /subtitle-track/);
+  assert.match(styles, /#offline-custom-controls[\s\S]*display:none!important/);
+  assert.doesNotMatch(player, /createTranscodePlayer|startCompatibilityPlayback/);
 });
-
-
 test("Ultra Player adds explicit resume choices, safe series-next matching and cinema auto-hide", () => {
   const player = fs.readFileSync(path.join(root, "scripts", "downloads", "desktop-offline.js"), "utf8");
   const page = fs.readFileSync(path.join(root, "my-downloads.html"), "utf8");
