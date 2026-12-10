@@ -33,7 +33,7 @@ The updated Windows package verification now checks the exclusions and prints th
 
 ## Performance findings
 
-- Home content is held behind Firebase authentication and profile-session verification. That is a correctness/security gate, but it can delay the first visible Home content when the profile API is slow.
+- Home content remains behind Firebase authentication and any required PIN-session verification. Ordinary catalogue pages now use the signed profileId/isKids/profileSessionId claims and skip the full household-profile list request; My Downloads, Account, Parent Controls and Kids-policy pages still fetch the full summary. This removes a redundant network request from common navigation without weakening PIN-session validation.
 - The app already lazy-initializes the download engine and defers some Home effects. The My Downloads page previously processed the pending title request before profile ownership was initialized; that ordering is corrected.
 - The legacy rendering profile was too narrow for a low-end Windows target. The new CSS profile removes expensive blur/compositing and preserves page scrolling. My Downloads no longer sets `document.body.inert` during profile initialization (which blocked interaction and scrolling); download actions are gated individually until the correct profile owner is ready.
 - Actual frame rate, memory usage and page-transition latency still need runtime validation on a low-end PC; source-level tests alone cannot prove those measurements.
