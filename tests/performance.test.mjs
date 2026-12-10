@@ -63,6 +63,14 @@ test("Newsroom refreshes are single-flight and visibility changes are throttled"
   assert.match(source, /if \(!document.hidden\) loadNewsFeed\(\{ quiet: true \}\)/);
 });
 
+test("low-end Windows offline library disables expensive card motion and modal blur", async () => {
+  const css = await read("styles/my-downloads.css");
+  assert.match(css, /html\.vivid-performance-legacy \.offline-media-card[\s\S]*?transition:none!important/);
+  assert.match(css, /html\.vivid-performance-legacy \.offline-media-card:hover[\s\S]*?transform:none!important/);
+  assert.match(css, /html\.vivid-performance-legacy \.offline-player-loading-spinner\{animation:none!important\}/);
+  assert.match(css, /html\.vivid-performance-legacy \.offline-title-dialog::backdrop\{background:rgba\(2,4,9,\.94\)!important\}/);
+});
+
 test("offline progress updates patch only the matching download row", async () => {
   const source=await read("scripts/downloads/desktop-offline.js");
   assert.match(source,/data-job-id=/);
