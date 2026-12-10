@@ -421,7 +421,9 @@ test("shared app-shell styles ship as one ordered bundle instead of seven styles
 test("ordinary catalogue navigation skips the full household profile-list request", async () => {
   const shell = await read("scripts/app-shell.js");
   assert.match(shell, /const needsProfileSummary = claimedKids \|\|[\s\S]*my-downloads\.html[\s\S]*account\.html[\s\S]*parent-controls\.html/);
-  assert.match(shell, /hasPin: typeof tokenResult\.claims\.profileSessionId === "string"/);
+  assert.match(shell, /const hasPinClaim = typeof tokenResult\.claims\.profileHasPin === "boolean"/);
+  assert.match(shell, /hasPin: hasPinClaim \? tokenResult\.claims\.profileHasPin : false/);
+  assert.match(shell, /!hasPinClaim/);
   assert.match(shell, /if \(needsProfileSummary\) \{[\s\S]*await listProfileSummaries\(activeUser\)/);
   assert.match(shell, /if \(activeProfile\.hasPin\) \{[\s\S]*await validateProfileSession\(user, activeId\)/);
 });
