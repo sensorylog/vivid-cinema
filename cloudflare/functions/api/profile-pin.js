@@ -241,7 +241,7 @@ export async function onRequestPost({ request, env }) {
       const targetSnapshot = await profileReference.get();
       await sessionSnapshot.ref.update({ lastActivityAt: Timestamp.fromMillis(Date.now()) });
       const customToken = await createFirebaseCustomToken(claims.uid, {
-        profileId, profileSessionId: sessionId, isKids: targetSnapshot.data()?.isKids === true
+        profileId, profileSessionId: sessionId, profileHasPin: pinSnapshot.exists, isKids: targetSnapshot.data()?.isKids === true
       }, serviceAccount);
       return json({ ok: true, customToken, sessionId, sessionExpiresAt: expiresAt }, 200, origin, env);
     }
