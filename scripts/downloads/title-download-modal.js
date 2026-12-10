@@ -12,6 +12,7 @@ let ownerSwitchQueue = Promise.resolve();
 let episodeRequest = 0;
 let profileListenerAttached = false;
 let authListenerAttached = false;
+let authStateInitialized = false;
 
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
@@ -115,7 +116,7 @@ function attachProfileChangeListener() {
   profileListenerAttached = true;
   window.addEventListener("vivid:profile-changed", () => {
     invalidateDesktopOwner();
-    if (activeModal) void ensureDesktopOwner().catch(error => console.warn("Vivid could not switch the title download owner:", error));
+    if (activeModal) closeModal();
   });
 }
 async function attachAuthStateListener() {
@@ -126,8 +127,12 @@ async function attachAuthStateListener() {
   ]);
   authListenerAttached = true;
   onAuthStateChanged(auth, () => {
+    if (!authStateInitialized) {
+      authStateInitialized = true;
+      return;
+    }
     invalidateDesktopOwner();
-    if (activeModal) void ensureDesktopOwner().catch(error => console.warn("Vivid could not switch the title download account:", error));
+    if (activeModal) closeModal();
   });
 }
 
@@ -219,6 +224,7 @@ export async function openTitleDownloadModal({ media, details, returnFocus = doc
       status.textContent = "Choose a season and episode first.";
       return;
     }
+    const actionGeneration = ownerGeneration;
     const request = { media, mode: media.media_type === "tv" ? "episode" : "title", season, episode };
     searchButton.disabled = true;
     if (seasonSelect) seasonSelect.disabled = true;
@@ -228,6 +234,7 @@ export async function openTitleDownloadModal({ media, details, returnFocus = doc
     resultsNode.innerHTML = "";
     try {
       await ensureDesktopOwner();
+      if (!activeModal || actionGeneration !== ownerGeneration) throw new Error("Your Vivid profile changed. Reopen the title download search.");
       if (!await isTitleAllowed(media)) throw new Error("This title is restricted by the active profile.");
       const query = buildTitleDownloadQuery(request);
       const rows = await window.vividDownloads.search(query);
@@ -249,11 +256,14 @@ export async function openTitleDownloadModal({ media, details, returnFocus = doc
     const result = resultsNode._vividResults?.[Number(button.dataset.releaseIndex)];
     const request = resultsNode._vividRequest;
     if (!result || !request) return;
+    const actionGeneration = ownerGeneration;
     button.disabled = true;
     button.innerHTML = '<i class="bi bi-arrow-repeat"></i>';
     try {
       await ensureDesktopOwner();
+      if (!activeModal || actionGeneration !== ownerGeneration) throw new Error("Your Vivid profile changed. Reopen the title download search.");
       if (!await isTitleAllowed(media)) throw new Error("This title is restricted by the active profile.");
+      if (!activeModal || actionGeneration !== ownerGeneration) throw new Error("Your Vivid profile changed. Reopen the title download search.");
       const downloadMedia = media.media_type === "tv"
         ? { ...media, season: request.season, episode: request.episode }
         : media;
