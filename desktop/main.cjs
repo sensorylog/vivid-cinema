@@ -640,7 +640,7 @@ function configureDownloadEngine() {
     if (!isTrustedDownloadSender(event)) throw new Error("Untrusted native player request");
     const parent = BrowserWindow.fromWebContents(event.sender);
     const result = await dialog.showOpenDialog(parent, {
-      title: "Open a video in Vivid Native Player",
+      title: "Open a video in Vivid Cinema MPV Player",
       properties: ["openFile"],
       filters: [{ name: "Video files", extensions: [...LOCAL_VIDEO_EXTENSIONS] }]
     });
