@@ -47,6 +47,10 @@ test("Windows installer and portable executable targets use Vivid branding", () 
   assert.ok(pkg.build.files.includes("!dist-native-player-sources/**"));
   assert.ok(pkg.build.files.includes("!Vivid-Cinema-Native-Player-Sources.zip"));
   assert.ok(pkg.build.files.includes("!desktop/node_modules/ffprobe-static/bin/win32/ia32/**"));
+  assert.ok(pkg.build.files.includes("!desktop/node_modules/ffprobe-static/bin/darwin/**"));
+  assert.ok(pkg.build.files.includes("!desktop/node_modules/ffprobe-static/bin/linux/**"));
+  assert.ok(!pkg.build.files.some(pattern => pattern.includes("ffprobe-static/bin/win32/x64")),
+    "the required Windows x64 FFprobe binary must remain packaged");
   assert.deepEqual(pkg.build.extraResources, [
     { from: "resources/download-engines", to: "download-engines", filter: ["**/*"] },
     { from: "resources/native-player", to: "native-player", filter: ["**/*"] }
