@@ -94,6 +94,10 @@ test("Windows desktop navigation exposes the dedicated Offline library tab", () 
 
 test("desktop runtime stays on bundled local pages and uses Cloudflare only for APIs", () => {
   const main = fs.readFileSync(path.join(root, "desktop", "main.cjs"), "utf8");
+  const preload = fs.readFileSync(path.join(root, "desktop", "preload.cjs"), "utf8");
+  assert.match(preload, /if \(location\.hostname === "localhost"\)/);
+  assert.match(preload, /trustedHosts = new Set\(\["localhost"\]\)/);
+  assert.doesNotMatch(preload, /vivid-cinema\.pages\.dev/);
   assert.match(main, /app\.getAppPath\(\)/);
   assert.match(main, /"ETag": etag/);
   assert.match(main, /writeHead\(304, cacheHeaders\)/);
@@ -119,6 +123,10 @@ test("desktop runtime stays on bundled local pages and uses Cloudflare only for 
   assert.match(main, /sandbox:\s*true/);
   assert.match(main, /setWindowOpenHandler/);
   assert.match(main, /isFirebaseAuthPopup/);
+  const downloadTrustStart = main.indexOf("function isTrustedDownloadSender");
+  const downloadTrustEnd = main.indexOf("\\nfunction ", downloadTrustStart + 1);
+  const downloadTrust = main.slice(downloadTrustStart, downloadTrustEnd);
+  assert.doesNotMatch(downloadTrust, /HOSTED_APP_ORIGIN/);
   assert.match(main, /startsWith\(absoluteRoot \+ path\.sep\)/);
   assert.match(main, /PROXIED_API_PATHS/);
   assert.match(main, /api\/anime-premium\/membership/);
