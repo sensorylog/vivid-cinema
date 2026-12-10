@@ -21,8 +21,10 @@ test("Windows offline engine partitions state and files by account/profile owner
   assert.match(engine, /vivid-downloads/);
   assert.match(offline, /engine\.setOwner\(owner\)/);
   assert.match(offline, /vivid:profile-changed/);
-  assert.match(offline, /document\.body\.inert = true/);
-  assert.match(offline, /document\.body\.inert = false/);
+  assert.match(offline, /requireDesktopProfileReady/);
+  assert.doesNotMatch(offline, /document\\.body\\.inert/);
+  assert.match(offline, /await searchTitle\\(request\\)/);
+  assert.ok(offline.indexOf("await bootstrapDesktopProfile()") < offline.indexOf('sessionStorage.getItem("vivid:pending-desktop-download")'));
 });
 
 test("desktop packaging is opt-in and preserves existing scripts", () => {
