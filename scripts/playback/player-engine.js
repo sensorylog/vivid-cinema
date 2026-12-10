@@ -206,6 +206,7 @@ export async function playDirectStream(video, stream, { startAt = 0, onError = (
   if (requestGeneration !== directPlaybackGeneration) throw new Error("Playback request was superseded.");
   activeVideo = video;
   attachVideoDiagnostics(video, onDiagnostics);
+  attachNetworkRecovery(video, onDiagnostics);
   video.controls = true;
   video.playsInline = true;
   video.preload = "metadata";
