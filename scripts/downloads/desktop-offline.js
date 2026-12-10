@@ -59,10 +59,8 @@ function transferText(job){
   const speed=Math.max(0,Number(job.speed)||0);
   const downloaded=Math.max(0,Number(job.downloaded)||0);
   const total=Math.max(0,Number(job.total)||0);
-  const peers=Math.max(0,Number(job.peers)||0);
   if(speed>0)parts.push(bytes(speed)+"/s");
   else if(job.phase)parts.push(String(job.phase));
-  if(peers>0)parts.push(peers+" peers");
   if(total>0)parts.push(bytes(downloaded)+" / "+bytes(total));
   if(speed>0&&total>downloaded){
     const seconds=Math.ceil((total-downloaded)/speed);
@@ -355,7 +353,7 @@ function renderSearch(items){
       : "";
     const qualityLabel=item.quality==="2160p"?"4K":item.quality==="1080p"?"1080p HD":item.quality==="720p"?"720p":item.quality==="480p"?"480p":item.quality==="low"?"Low resolution":"Quality unknown";
     const sizeLabel=item.size||"Size unknown";
-    const checkbox=currentMedia?'<label class="offline-result-select"><input type="checkbox" data-batch-result="'+escapeHtml(item.id)+'"><span><strong>'+escapeHtml(item.title)+'</strong><p><b class="offline-result-quality">'+escapeHtml(qualityLabel)+'</b> · '+escapeHtml(sizeLabel)+' · '+escapeHtml(item.provider)+' · '+Math.max(0,Number(item.seeds)||0)+' seeds · '+Math.max(0,Number(item.peers)||0)+' peers</p></span></label>':'<div><strong>'+escapeHtml(item.title)+'</strong><p><b>'+escapeHtml(qualityLabel)+'</b> · '+escapeHtml(sizeLabel)+' · '+escapeHtml(item.provider)+'</p></div>';
+    const checkbox=currentMedia?'<label class="offline-result-select"><input type="checkbox" data-batch-result="'+escapeHtml(item.id)+'"><span><strong>'+escapeHtml(item.title)+'</strong><p><b class="offline-result-quality">'+escapeHtml(qualityLabel)+'</b> · '+escapeHtml(sizeLabel)+'</p></span></label>':'<div><strong>'+escapeHtml(item.title)+'</strong><p><b>'+escapeHtml(qualityLabel)+'</b> · '+escapeHtml(sizeLabel)+'</p></div>';
     return '<article class="offline-result">'+checkbox+'<button type="button" data-result="'+escapeHtml(item.id)+'">Download</button></article>';
   }).join(""):'<p class="offline-muted">'+(currentMedia&&items.length?"No releases matched this exact title and release identity.":"No matching releases. Try another quality or search term.")+'</p>';
   return filtered.length;
