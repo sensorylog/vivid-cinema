@@ -1447,7 +1447,7 @@ async function play(job,fileIndex=0){
     const mediaUrl=await engine.mediaUrl(job.id,fileIndex);
     if(request!==playbackRequest)return;
     if(typeof mediaUrl!=="string"||!mediaUrl.startsWith("vivid-media://download/"))throw new Error("The saved video file is not available.");
-    player.preload="auto";player.src=mediaUrl;player.load();
+    player.preload="metadata";player.src=mediaUrl;player.load();
     nativeFallbackTimer=window.setTimeout(()=>{
       // Low readyState alone is not a codec failure: progressive playback can
       // already be running while the next range is buffered. Only transcode
@@ -1458,11 +1458,15 @@ async function play(job,fileIndex=0){
     catch(error){
       if(request!==playbackRequest)return;
       if(error?.name==="NotAllowedError"){
+        if(nativeFallbackTimer)window.clearTimeout(nativeFallbackTimer);
+        nativeFallbackTimer=0;
         setPlayerLoading(false);
         setMessage("Your movie is ready. Press Play in the Vivid player to begin.");
       }else if(error?.name==="NotSupportedError"||player.error){
         await startCompatibilityPlayback(job,fileIndex,request);
       }else{
+        if(nativeFallbackTimer)window.clearTimeout(nativeFallbackTimer);
+        nativeFallbackTimer=0;
         setPlayerLoading(false);
         setMessage("Your movie is ready. Press Play in the Vivid player to begin.");
       }
