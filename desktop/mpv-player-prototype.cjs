@@ -17,7 +17,7 @@ function createMpvArguments({ ipcPath, hardwareDecode = "auto-safe", headless = 
   if (!["auto-safe", "auto", "no"].includes(hardwareDecode)) throw new Error("Unsupported hardware decode mode.");
   return [
     "--no-config", "--terminal=no", ...(headless ? ["--force-window=no"] : ["--force-window=yes"]),
-    "--idle=yes", "--keep-open=no",
+    "--idle=once", "--keep-open=no",
     "--input-default-bindings=yes", "--osc=yes", "--save-position-on-quit=no",
     "--input-ipc-server=" + ipcPath, "--hwdec=" + hardwareDecode,
     ...(headless || startPaused ? ["--pause=yes"] : []), ...(headless ? ["--vo=null", "--ao=null"] : [])
