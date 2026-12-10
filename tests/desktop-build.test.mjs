@@ -592,7 +592,7 @@ test("Vivid Native Player is integrated, packaged and isolated behind trusted IP
   assert.match(renderer, /Native Player could not start/);
   assert.match(renderer, /onNativePlayerState/);
   assert.match(player, /--input-ipc-server=/);
-  assert.match(player, /"--idle=yes"/, "MPV must establish IPC before opening a selected media file");
+  assert.match(player, /"--idle=once"/, "MPV must establish IPC before opening a selected media file");
   assert.match(player, /request\("loadfile", \[media, "replace"/);
   assert.match(player, /MPV output:/, "startup errors must retain MPV diagnostics instead of hiding the exit reason");
   assert.match(player, /--hwdec=/);
