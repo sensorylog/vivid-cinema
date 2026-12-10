@@ -5,14 +5,14 @@ import { createAllowlistedFetchRequest, inferAuthorizedStreamType, normalizeAllo
 // This module deliberately has no default catalog or stream endpoint: a trusted
 // integration must register a resolver and its hosts must be allowlisted in config.js.
 
-const HLS_LIBRARY_URL = "https://cdn.jsdelivr.net/npm/hls.js@1.7.3/dist/hls.min.js";
+const HLS_LIBRARY_URL = typeof window !== "undefined" && window.vividDownloads?.available\n  ? "/desktop/node_modules/hls.js/dist/hls.min.js"\n  : "https://cdn.jsdelivr.net/npm/hls.js@1.7.3/dist/hls.min.js";
 const SHAKA_LIBRARY_URL = "https://cdn.jsdelivr.net/npm/shaka-player@5.2.12/dist/shaka-player.compiled.js";
 let activeHls = null;
 let activeShaka = null;
 let activeVideo = null;
 let directPlaybackGeneration = 0;
 const scriptLoads = new Map();
-let activeVideoDiagnostics = [];
+let activeVideoDiagnostics = [];\nlet activeNetworkCleanup = null;
 
 // Optional, privacy-preserving telemetry for streams Vivid is allowed to play directly.
 // Embedded cross-origin provider iframes remain outside this element's event boundary.
@@ -47,6 +47,39 @@ function attachVideoDiagnostics(video, callback) {
   });
 }
 
+
+function attachNetworkRecovery(video, callback) {
+  if (typeof window === "undefined") return;
+  const report = event => {
+    if (typeof callback !== "function") return;
+    try {
+      callback({
+        event: "network-" + event,
+        currentTime: Number.isFinite(video.currentTime) ? Math.round(video.currentTime * 10) / 10 : null,
+        bufferedAhead: 0,
+        readyState: Number(video.readyState),
+        networkState: Number(video.networkState),
+        errorCode: null
+      });
+    } catch { /* Network diagnostics must never interrupt playback. */ }
+  };
+  const onOffline = () => {
+    if (activeVideo === video) report("offline");
+  };
+  const onOnline = () => {
+    if (activeVideo !== video) return;
+    if (activeHls) {
+      try { activeHls.startLoad(); } catch {}
+    }
+    report("online");
+  };
+  window.addEventListener("offline", onOffline);
+  window.addEventListener("online", onOnline);
+  activeNetworkCleanup = () => {
+    window.removeEventListener("offline", onOffline);
+    window.removeEventListener("online", onOnline);
+  };
+}
 
 function allowedHosts() {
   return normalizeAllowedHosts(VIVID_CONFIG.api.directStreamHosts);
