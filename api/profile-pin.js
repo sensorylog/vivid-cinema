@@ -228,6 +228,7 @@ async function createProfileSession(auth, profileReference, uid, profileId, pinH
   const customToken = await auth.createCustomToken(uid, {
     profileId,
     profileSessionId: sessionId,
+    profileHasPin: Boolean(pinHash),
     isKids: profileSnapshot.data()?.isKids === true
   });
   return { customToken, sessionId, sessionExpiresAt: expiresAt.toMillis() };
@@ -336,6 +337,7 @@ export default async function handler(req, res) {
       const customToken = await auth.createCustomToken(claims.uid, {
         profileId,
         profileSessionId: sessionId,
+        profileHasPin: pinSnapshot.exists,
         isKids: targetSnapshot.data()?.isKids === true
       });
       return res.status(200).json({ ok: true, customToken, sessionId, sessionExpiresAt: expiresAt });
