@@ -27,6 +27,15 @@ test("Windows offline engine partitions state and files by account/profile owner
   assert.ok(offline.indexOf("await bootstrapDesktopProfile()") < offline.indexOf('sessionStorage.getItem("vivid:pending-desktop-download")'));
 });
 
+test("Windows upgrade PR pushes do not package before explicit acceptance", () => {
+  const workflow = fs.readFileSync(path.join(root, ".github/workflows/windows-desktop.yml"), "utf8");
+  assert.match(workflow, /branches:\s*\n\s*- main/);
+  assert.doesNotMatch(workflow, /- "windows-upgrade\/\*\*"/);
+  assert.match(workflow, /run_windows_package/);
+  assert.match(workflow, /inputs\.run_windows_package == true/);
+  assert.match(workflow, /github\.ref == 'refs\/heads\/main'/);
+});
+
 test("desktop packaging is opt-in and preserves existing scripts", () => {
   assert.equal(pkg.scripts["desktop:start"], "electron desktop/main.cjs");
   assert.match(pkg.scripts["desktop:dist"], /make-windows-icon\.cjs/);
