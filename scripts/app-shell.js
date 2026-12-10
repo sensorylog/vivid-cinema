@@ -1160,7 +1160,7 @@ function ensureAppShellStyles() {
   if (document.querySelector('link[data-vivid-app-shell-styles]')) return;
   const link = document.createElement("link");
   link.rel = "stylesheet";
-  link.href = "./styles/vivid-app-shell.css?v=1";
+  link.href = "./styles/vivid-app-shell.css?v=2";
   link.dataset.vividAppShellStyles = "true";
   document.head.appendChild(link);
 }
