@@ -22,7 +22,8 @@ function createMpvArguments({ ipcPath, hardwareDecode = "auto-safe", headless = 
   return [
     "--no-config", "--terminal=no", ...(headless ? ["--force-window=no"] : ["--force-window=yes", "--wid=" + String(windowId)]),
     "--idle=once", "--keep-open=no",
-    "--input-default-bindings=yes", "--osc=yes", "--save-position-on-quit=no",
+    "--input-default-bindings=yes", "--input-cursor=yes", "--osc=yes", "--osd-level=1", "--osd-duration=2500",
+    "--script-opts=osc-visibility=auto,osc-hidetimeout=2000,osc-deadzonesize=0", "--save-position-on-quit=no",
     "--input-ipc-server=" + ipcPath, "--hwdec=" + hardwareDecode,
     ...(headless || startPaused ? ["--pause=yes"] : []), ...(headless ? ["--vo=null", "--ao=null"] : [])
   ];
@@ -185,7 +186,7 @@ function createMpvPlayerPrototype({
             candidate.destroy();
             if (settled) return;
             if (Date.now() >= deadline) { settled = true; reject(new Error("Timed out connecting to the local mpv named pipe.")); }
-            else setTimeout(attempt, 100);
+            else setTimeout(attempt, 30);
           });
         };
         attempt();
