@@ -38,6 +38,9 @@ test("title download modal uses the existing profile-scoped Windows engine", asy
   assert.match(modal, /window\.vividDownloads\.search\(query\)/);
   assert.match(modal, /window\.vividDownloads\.start\(result, downloadMedia\)/);
   assert.match(modal, /rankTitleDownloadResults\(results\)/);
+  assert.doesNotMatch(modal, /item\\.provider|item\\.seeds|seeds<\\/span>|Torrent source|Vivid source/);
+  assert.match(modal, /item\\.quality/);
+  assert.match(modal, /item\\.sizeLabel/);
   assert.match(modal, /data-show-all/);
   assert.doesNotMatch(modal, /browser-webtorrent-provider|new WebTorrent|startVividGopeedDownload/);
   assert.match(preload, /if \(location\.hostname === "localhost"\)/);
