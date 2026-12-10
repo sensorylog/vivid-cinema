@@ -5,6 +5,8 @@ import path from "node:path";
 import vm from "node:vm";
 const root = process.cwd();
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+  assert.ok(pkg.build.files.includes("**/*"), "the canonical _headers file must ship with the local desktop server");
+  assert.ok(!pkg.build.files.includes("!_headers"), "the local desktop CSP source must not be excluded from packaging");
 
 
 test("Windows offline engine partitions state and files by account/profile owner", () => {
