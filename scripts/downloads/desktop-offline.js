@@ -21,7 +21,7 @@ const bytes = value => {
 };
 const sizeBytes = value => {
   if (typeof value === "number" && Number.isFinite(value) && value >= 0) return value;
-  const match = String(value ?? "").replace(/,/g, "").match(/([0-9]+(?:\\.[0-9]+)?)\\s*(B|KB|MB|GB|TB)?/i);
+  const match = String(value ?? "").replace(/,/g, "").match(/([0-9]+(?:\.[0-9]+)?)\s*(B|KB|MB|GB|TB)?/i);
   if (!match) return Number.POSITIVE_INFINITY;
   const units = {B:1,KB:1024,MB:1024**2,GB:1024**3,TB:1024**4};
   return Number(match[1]) * (units[String(match[2] || "B").toUpperCase()] || 1);
