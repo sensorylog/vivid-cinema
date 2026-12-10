@@ -4,6 +4,7 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - ".github/workflows/windows-mpv-validation.yml"
       - "desktop/mpv-player-prototype.cjs"
       - "desktop/main.cjs"
       - "desktop/preload.cjs"
