@@ -156,6 +156,15 @@ test("desktop runtime stays on bundled local pages and uses Cloudflare only for 
   assert.match(main, /sandbox:\s*true/);
   assert.match(main, /setWindowOpenHandler/);
   assert.match(main, /isFirebaseAuthPopup/);
+  assert.match(main, /function isTrustedAppReferrer\(referrerUrl\)/);
+  assert.match(main, /const trustedAppSource = isTrustedAppReferrer\(referrer\?\.url\)/);
+  assert.match(main, /target\.hostname === "vivid-cinema\.firebaseapp\.com"/);
+  assert.doesNotMatch(main, /target\.hostname\.endsWith\("\.firebaseapp\.com"\)/);
+  assert.match(main, /function safeExternalTarget\(rawUrl\)/);
+  assert.match(main, /target\.protocol !== "https:"/);
+  assert.match(main, /hostname\.endsWith\("\.localhost"\)/);
+  assert.match(main, /function openExternalUrl\(rawUrl\)/);
+  assert.match(main, /openExternalUrl\(target\.href\)/);
   const downloadTrustStart = main.indexOf("function isTrustedDownloadSender");
   const downloadTrustEnd = main.indexOf("\nfunction ", downloadTrustStart + 1);
   const downloadTrust = main.slice(downloadTrustStart, downloadTrustEnd);
