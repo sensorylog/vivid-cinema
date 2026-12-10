@@ -450,8 +450,7 @@ function isTrustedUpdateSender(event) {
   try {
     if (event.senderFrame !== event.sender.mainFrame) return false;
     const target = new URL(event.senderFrame.url);
-    return target.origin === HOSTED_APP_ORIGIN ||
-      Boolean(localOrigin && target.origin === new URL(localOrigin).origin);
+    return Boolean(localOrigin && target.origin === new URL(localOrigin).origin);
   } catch { return false; }
 }
 
@@ -466,7 +465,7 @@ function isTrustedDownloadSender(event) {
   try {
     if (event.senderFrame !== event.sender.mainFrame) return false;
     const origin = new URL(event.senderFrame.url).origin;
-    return origin === HOSTED_APP_ORIGIN || Boolean(localOrigin && origin === new URL(localOrigin).origin);
+    return Boolean(localOrigin && origin === new URL(localOrigin).origin);
   } catch { return false; }
 }
 
@@ -678,8 +677,8 @@ function createWindow() {
   markStartup("window-created");
   win.webContents.once("destroyed", () => { void transcodeEngine?.stopOwner(win.webContents.id); if (nativePlayerSenderId === win.webContents.id) void stopNativePlayer(); });
 
-  // Show a tiny local splash immediately; the main app then loads on its trusted HTTPS origin.
-  // F11 or Escape returns to the normal desktop window.
+  // Show a tiny local splash immediately; the bundled Windows interface loads from localhost.
+  // Cloudflare remains the API origin, not the page UI. F11 or Escape exits full screen.
   win.webContents.on("before-input-event", (event, input) => {
     if (input.type !== "keyDown") return;
     if (input.key === "F11") {
@@ -695,7 +694,7 @@ function createWindow() {
 
   let localFallbackStarted = false;
   let hostedAppLoaded = false;
-  let hostedLoadStarted = false;
+  let initialLoadStarted = false;
   let navigationRecoveryInProgress = false;
   let recoveryPageShown = false;
   let localAppLoaded = false;
@@ -755,8 +754,8 @@ function createWindow() {
     markStartup("window-ready-to-show");
     win.setFullScreen(true);
     win.show();
-    if (hostedLoadStarted) return;
-    hostedLoadStarted = true;
+    if (initialLoadStarted) return;
+    initialLoadStarted = true;
     if (!net.isOnline()) {
       void win.loadURL(localOrigin + "/my-downloads.html").catch(error => console.warn("Vivid offline library could not be opened:", error?.message || error));
       return;
