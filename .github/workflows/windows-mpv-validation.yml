@@ -1,0 +1,44 @@
+name: Vivid MPV Embedded Player Validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "desktop/mpv-player-prototype.cjs"
+      - "desktop/main.cjs"
+      - "desktop/preload.cjs"
+      - "automation/build-windows-native-player.ps1"
+      - "automation/verify-windows-native-player-package.ps1"
+      - "tests/desktop-mpv-player-*.test.*"
+      - "my-downloads.html"
+      - "scripts/downloads/desktop-offline.js"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-mpv:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Build pinned MPV and Vulkan runtime
+        shell: pwsh
+        run: ./automation/build-windows-native-player.ps1
+
+      - name: Test MPV IPC and embedded native-window rendering
+        run: node --test tests/desktop-mpv-player-prototype.test.mjs tests/desktop-mpv-player-windows.integration.test.cjs
+
+      - name: Verify staged runtime dependencies
+        shell: pwsh
+        run: |
+          if (!(Test-Path "resources/native-player/mpv.exe")) { throw "mpv.exe missing" }
+          if (!(Test-Path "resources/native-player/vulkan-1.dll")) { throw "vulkan-1.dll missing" }
