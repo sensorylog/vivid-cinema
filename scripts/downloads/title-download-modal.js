@@ -6,8 +6,12 @@ import { matchesSelectedRelease } from "./release-matcher.js";
 
 let activeModal = null;
 let ownerPromise = null;
+let ownerPromiseGeneration = -1;
+let ownerGeneration = 0;
+let ownerSwitchQueue = Promise.resolve();
 let episodeRequest = 0;
 let profileListenerAttached = false;
+let authListenerAttached = false;
 
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
@@ -15,9 +19,16 @@ function escapeHtml(value) {
 function qualityRank(value) {
   return ({ "4K":6, "1440p":5, "1080p":4, "720p":3, "480p":2, "360p":1 })[value] || 0;
 }
-async function prepareDesktopOwner() {
-  if (ownerPromise) return ownerPromise;
-  ownerPromise = (async () => {
+function invalidateDesktopOwner() {
+  ownerGeneration += 1;
+  ownerPromise = null;
+  ownerPromiseGeneration = -1;
+}
+function prepareDesktopOwner() {
+  const generation = ownerGeneration;
+  if (ownerPromise && ownerPromiseGeneration === generation) return ownerPromise;
+  ownerPromiseGeneration = generation;
+  const task = ownerSwitchQueue.catch(() => {}).then(async () => {
     if (!window.vividDownloads?.available) throw new Error("Title downloads are available in Vivid Cinema for Windows.");
     const [{ auth }] = await Promise.all([import("../firebase.js")]);
     if (typeof auth.authStateReady === "function") await auth.authStateReady();
@@ -29,10 +40,30 @@ async function prepareDesktopOwner() {
       const profileId = getActiveProfileId(user.uid);
       owner = String(user.uid) + "::" + String(profileId);
     }
+    // A profile/account change can occur while auth or profile setup is pending.
+    // Never let an obsolete request switch the engine back to an earlier owner.
+    if (generation !== ownerGeneration) return null;
     await window.vividDownloads.setOwner(owner);
+    if (generation !== ownerGeneration) return null;
     return owner;
-  })().catch(error => { ownerPromise = null; throw error; });
-  return ownerPromise;
+  });
+  const promise = task.catch(error => {
+    if (ownerPromiseGeneration === generation) {
+      ownerPromise = null;
+      ownerPromiseGeneration = -1;
+    }
+    throw error;
+  });
+  ownerPromise = promise;
+  ownerSwitchQueue = promise.catch(() => {});
+  return promise;
+}
+async function ensureDesktopOwner() {
+  while (true) {
+    const generation = ownerGeneration;
+    const owner = await ensureDesktopOwner();
+    if (generation === ownerGeneration && owner) return owner;
+  }
 }
 function closeModal() {
   episodeRequest += 1;
@@ -83,8 +114,20 @@ function attachProfileChangeListener() {
   if (profileListenerAttached) return;
   profileListenerAttached = true;
   window.addEventListener("vivid:profile-changed", () => {
-    ownerPromise = null;
-    void prepareDesktopOwner().catch(error => console.warn("Vivid could not switch the title download owner:", error));
+    invalidateDesktopOwner();
+    if (activeModal) void ensureDesktopOwner().catch(error => console.warn("Vivid could not switch the title download owner:", error));
+  });
+}
+async function attachAuthStateListener() {
+  if (authListenerAttached) return;
+  const [{ auth }, { onAuthStateChanged }] = await Promise.all([
+    import("../firebase.js"),
+    import("https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js")
+  ]);
+  authListenerAttached = true;
+  onAuthStateChanged(auth, () => {
+    invalidateDesktopOwner();
+    if (activeModal) void ensureDesktopOwner().catch(error => console.warn("Vivid could not switch the title download account:", error));
   });
 }
 
@@ -99,7 +142,10 @@ export async function openTitleDownloadModal({ media, details, returnFocus = doc
     return;
   }
   attachProfileChangeListener();
-  try { await prepareDesktopOwner(); }
+  try {
+    await attachAuthStateListener();
+    await ensureDesktopOwner();
+  }
   catch (error) { window.alert(error?.message || "Vivid could not prepare your profile-specific download library."); return; }
   closeModal();
   const seasons = (Array.isArray(details?.seasons) ? details.seasons : [])
@@ -181,7 +227,7 @@ export async function openTitleDownloadModal({ media, details, returnFocus = doc
     status.textContent = "Searching available versions…";
     resultsNode.innerHTML = "";
     try {
-      await prepareDesktopOwner();
+      await ensureDesktopOwner();
       if (!await isTitleAllowed(media)) throw new Error("This title is restricted by the active profile.");
       const query = buildTitleDownloadQuery(request);
       const rows = await window.vividDownloads.search(query);
@@ -206,7 +252,7 @@ export async function openTitleDownloadModal({ media, details, returnFocus = doc
     button.disabled = true;
     button.innerHTML = '<i class="bi bi-arrow-repeat"></i>';
     try {
-      await prepareDesktopOwner();
+      await ensureDesktopOwner();
       if (!await isTitleAllowed(media)) throw new Error("This title is restricted by the active profile.");
       const downloadMedia = media.media_type === "tv"
         ? { ...media, season: request.season, episode: request.episode }
