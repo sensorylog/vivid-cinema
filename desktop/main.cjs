@@ -400,6 +400,11 @@ async function startNativePlayer(mediaPath, senderId, { jobId = null, fileIndex 
     nativePlayerOwner = null;
     nativePlayerSenderId = null;
     nativePlayerPosition = null;
+    const hostWindow = nativePlayerHostWindow;
+    nativePlayerHostWindow = null;
+    if (hostWindow && !hostWindow.isDestroyed()) {
+      try { hostWindow.close(); } catch {}
+    }
     sendNativePlayerState({ type: "exit", detail });
   });
   // mpv may load the media and emit its initial observed-property messages
