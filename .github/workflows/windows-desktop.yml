@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: vivid-windows-${{ github.ref }}
+  group: vivid-windows-skip-torrent-${{ github.ref }}
   # Keep a queued validation run alive; rapid commits must not cancel the run being inspected.\n  cancel-in-progress: false
 
 jobs:
