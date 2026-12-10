@@ -104,7 +104,8 @@ export async function openTitleDownloadModal({ media, details, returnFocus = doc
   document.body.appendChild(modal);
   document.body.classList.add("vivid-modal-open");
   activeModal = modal;
-  const status = modal.querySelector("[data-status]");
+  modal.returnFocus = returnFocus;
+  const status = modal.querySelector("[data-status");
   const resultsNode = modal.querySelector("[data-results]");
   const seasonSelect = modal.querySelector("[data-season]");
   const episodeSelect = modal.querySelector("[data-episode]");
