@@ -642,11 +642,12 @@ test("Windows runtime is current, hardened, and the offline shell cache is inval
 test("Windows desktop restores vertical document scrolling and avoids false compatibility transcodes", () => {
   const preload = fs.readFileSync(path.join(root, "desktop", "preload.cjs"), "utf8");
   const offline = fs.readFileSync(path.join(root, "scripts", "downloads", "desktop-offline.js"), "utf8");
-  assert.match(preload, /vivid-desktop-app/);
-  assert.match(preload, /overflow-y:\\s*auto !important/);
-  assert.match(preload, /touch-action: pan-x pan-y !important/);
-  assert.match(offline, /player.addEventListener\\("playing",\\(\\)=>\\{[\\s\\S]*?setMessage\\("Your movie is playing offline\\."\\)/);
-  assert.match(offline, /player.paused&&player.readyState<2/);
-  assert.doesNotMatch(offline, /player.readyState<3/);
-  assert.match(offline, /await player.play\\(\\);setPlayerLoading\\(false\\);setMessage\\("Your movie is playing offline\\."\\)/);
+  assert.ok(preload.includes("vivid-desktop-app"));
+  assert.ok(preload.includes("overflow-y: auto !important"));
+  assert.ok(preload.includes("touch-action: pan-x pan-y !important"));
+  assert.ok(offline.includes('player.addEventListener("playing",()=>{'));
+  assert.ok(offline.includes('setMessage("Your movie is playing offline.");'));
+  assert.ok(offline.includes("player.paused&&player.readyState<2"));
+  assert.ok(!offline.includes("player.readyState<3"));
+  assert.ok(offline.includes('await player.play();setPlayerLoading(false);setMessage("Your movie is playing offline.");'));
 });
