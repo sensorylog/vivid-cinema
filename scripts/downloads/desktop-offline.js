@@ -1503,7 +1503,7 @@ engine.onProgress(payload=>{
 });
 engine.onComplete(()=>{void refresh();setMessage("Download complete. Your movie is ready to watch offline.");});
 engine.onError(()=>{void refresh();setMessage("A download needs attention. Try Resume, or cancel it and choose another release.");});
-engine.onNativePlayerState(payload=>{if(payload?.type==="exit")setMessage("Vivid Native Player closed. Your playback progress has been saved.");});
+engine.onNativePlayerState(payload=>{if(payload?.type==="exit"){nativePlayerActive=false;setMessage("MPV playback closed. Your progress has been saved.");}});
 byId("offline-library-search").addEventListener("input",event=>{
   libraryQuery=event.target.value.trim().toLowerCase();
   libraryVisibleCount=24;
