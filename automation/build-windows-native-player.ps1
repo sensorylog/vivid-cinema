@@ -52,6 +52,11 @@ $vulkanLoader = Get-ChildItem -Path $vulkanExtract -Recurse -File -Filter "vulka
 if (!$vulkanLoader) { throw "The official Vulkan runtime archive did not contain the x64 vulkan-1.dll loader." }
 Copy-Item $vulkanLoader.FullName (Join-Path $resourceRoot "vulkan-1.dll") -Force
 if (!(Test-Path (Join-Path $resourceRoot "vulkan-1.dll"))) { throw "The MPV runtime is missing vulkan-1.dll." }
+$vulkanLoaderPath = Join-Path $resourceRoot "vulkan-1.dll"
+$vulkanLoaderBytes = [System.IO.File]::ReadAllBytes($vulkanLoaderPath)
+$peOffset = [BitConverter]::ToInt32($vulkanLoaderBytes, 0x3c)
+$machine = [BitConverter]::ToUInt16($vulkanLoaderBytes, $peOffset + 4)
+if ($machine -ne 0x8664) { throw ("The staged Vulkan loader is not x64 (PE machine 0x{0:X4})." -f $machine) }
 
 
 # Vivid launches mpv.exe directly; upstream documentation, installer helpers and
