@@ -86,7 +86,8 @@ async function proxyCloudflareApiRequest(req, res, parsedUrl) {
       body = Buffer.concat(chunks);
     }
     const upstreamUrl = new URL(parsedUrl.pathname + parsedUrl.search, HOSTED_APP_ORIGIN);
-    const upstream = await fetch(upstreamUrl, { method, headers, body, signal: AbortSignal.timeout(20000) });
+    const timeoutMs = parsedUrl.pathname === "/api/ai" ? 60000 : 20000;
+    const upstream = await fetch(upstreamUrl, { method, headers, body, signal: AbortSignal.timeout(timeoutMs) });
     const responseHeaders = {
       "Content-Type": upstream.headers.get("content-type") || "application/json; charset=utf-8",
       "Cache-Control": upstream.headers.get("cache-control") || "no-store"
