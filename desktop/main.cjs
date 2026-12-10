@@ -42,16 +42,19 @@ else app.on("second-instance", () => {
   win.focus();
 });
 
-const PREMIUM_API_PATHS = new Set([
+const PROXIED_API_PATHS = new Set([
   "/api/anime-premium/pricing",
   "/api/anime-premium/membership",
   "/api/anime-premium/page-checkout",
   "/api/anime-premium/exchange-rate",
-  "/api/anime-premium/cancel"
+  "/api/anime-premium/cancel",
+  "/api/anime-premium/playback",
+  "/api/african-stories/submissions",
+  "/api/ai"
 ]);
 
-async function proxyAnimePremiumRequest(req, res, parsedUrl) {
-  if (!PREMIUM_API_PATHS.has(parsedUrl.pathname)) {
+async function proxyCloudflareApiRequest(req, res, parsedUrl) {
+  if (!PROXIED_API_PATHS.has(parsedUrl.pathname)) {
     res.writeHead(404, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" })
       .end(JSON.stringify({ ok: false, code: "api-route-not-found" }));
     return;
@@ -62,16 +65,18 @@ async function proxyAnimePremiumRequest(req, res, parsedUrl) {
     return;
   }
   try {
-    const headers = new Headers({ Accept: "application/json", Origin: HOSTED_APP_ORIGIN });
+    const headers = new Headers({ Accept: req.headers.accept || "application/json", Origin: HOSTED_APP_ORIGIN });
     if (req.headers.authorization) headers.set("Authorization", req.headers.authorization);
     if (req.headers["content-type"]) headers.set("Content-Type", req.headers["content-type"]);
+    if (req.headers["x-firebase-appcheck"]) headers.set("X-Firebase-AppCheck", req.headers["x-firebase-appcheck"]);
+    if (req.headers["x-app-check-token"]) headers.set("X-App-Check-Token", req.headers["x-app-check-token"]);
     let body;
     if (method === "POST") {
       const chunks = [];
       let size = 0;
       for await (const chunk of req) {
         size += chunk.length;
-        if (size > 32768) {
+        if (size > 262144) {
           res.writeHead(413, { "Content-Type": "application/json; charset=utf-8" })
             .end(JSON.stringify({ ok: false, code: "request-too-large" }));
           return;
@@ -81,19 +86,21 @@ async function proxyAnimePremiumRequest(req, res, parsedUrl) {
       body = Buffer.concat(chunks);
     }
     const upstreamUrl = new URL(parsedUrl.pathname + parsedUrl.search, HOSTED_APP_ORIGIN);
-    const upstream = await fetch(upstreamUrl, { method, headers, body });
+    const upstream = await fetch(upstreamUrl, { method, headers, body, signal: AbortSignal.timeout(20000) });
     const responseHeaders = {
       "Content-Type": upstream.headers.get("content-type") || "application/json; charset=utf-8",
       "Cache-Control": upstream.headers.get("cache-control") || "no-store"
     };
-    const retryAfter = upstream.headers.get("retry-after");
-    if (retryAfter) responseHeaders["Retry-After"] = retryAfter;
+    for (const name of ["retry-after", "etag", "last-modified", "content-disposition"]) {
+      const value = upstream.headers.get(name);
+      if (value) responseHeaders[name] = value;
+    }
     const payload = method === "OPTIONS" ? Buffer.alloc(0) : Buffer.from(await upstream.arrayBuffer());
     res.writeHead(upstream.status, responseHeaders).end(payload);
   } catch (error) {
-    console.warn("Vivid Anime Premium API proxy failed:", error?.message || error);
+    console.warn("Vivid Cloudflare API proxy failed:", error?.message || error);
     res.writeHead(502, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" })
-      .end(JSON.stringify({ ok: false, code: "premium-service-unreachable", message: "Vivid Premium services are unreachable. Reconnect to the internet and retry." }));
+      .end(JSON.stringify({ ok: false, code: "cloudflare-api-unreachable", message: "Vivid services are unreachable. Reconnect to the internet and retry." }));
   }
 }
 
@@ -109,8 +116,8 @@ function createLocalServer(root) {
       res.writeHead(400).end("Bad request");
       return;
     }
-    if (pathname.startsWith("/api/anime-premium/")) {
-      void proxyAnimePremiumRequest(req, res, parsedUrl);
+    if (PROXIED_API_PATHS.has(pathname)) {
+      void proxyCloudflareApiRequest(req, res, parsedUrl);
       return;
     }
     if (!["GET", "HEAD"].includes(req.method || "GET")) {
