@@ -1,0 +1,117 @@
+name: Vivid Cinema Android QA APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "windows-upgrade/**"
+    paths:
+      - ".github/workflows/android-qa-apk.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vivid-android-qa-apk-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-qa-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout current Vivid Cinema branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install dependencies
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+        run: npm ci --no-audit --no-fund
+
+      - name: Run Android-specific regression checks
+        run: |
+          node --test tests/android-auto-update.test.mjs tests/android-native-polish.test.mjs tests/android-icon.test.mjs tests/watch-player.test.mjs tests/watch-room-voice.test.mjs tests/watch-room-api.test.mjs tests/playback-structure.test.mjs
+          npm run check:syntax
+
+      - name: Build local web bundle
+        run: npm run build:static
+
+      - name: Generate and sync Capacitor Android project
+        run: |
+          npx cap add android
+          npm run cap:sync
+
+      - name: Configure Vivid Android native plugins and QA version
+        env:
+          VIVID_ANDROID_VERSION: "1.0.0"
+          VIVID_ANDROID_BUILD: ${{ github.run_number }}
+        run: node automation/configure-android-native-project.mjs
+
+      - name: Restore established Vivid Cinema Android signing identity
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          key_tag="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(any(.assets[]?; .name == "Vivid-Cinema-Debug.keystore")) | .tag_name' | head -n 1)"
+          if [ -z "$key_tag" ]; then
+            echo "::error::The established Vivid Android signing key was not found. Refusing to create an APK that cannot update an existing install."
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/vivid-android-key" "$HOME/.android"
+          gh release download "$key_tag" --repo "$GITHUB_REPOSITORY" --pattern "Vivid-Cinema-Debug.keystore" --dir "$RUNNER_TEMP/vivid-android-key"
+          test -s "$RUNNER_TEMP/vivid-android-key/Vivid-Cinema-Debug.keystore"
+          cp "$RUNNER_TEMP/vivid-android-key/Vivid-Cinema-Debug.keystore" "$HOME/.android/debug.keystore"
+
+      - name: Apply Vivid Cinema launcher icon
+        run: node automation/apply-android-icon.mjs
+
+      - name: Build and verify Android QA APK
+        shell: bash
+        env:
+          VIVID_ANDROID_VERSION: "1.0.0"
+          VIVID_ANDROID_BUILD: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          chmod +x android/gradlew
+          cd android
+          ./gradlew --no-daemon assembleDebug
+          cd ..
+          mkdir -p release-output
+          cp android/app/build/outputs/apk/debug/app-debug.apk release-output/Vivid-Cinema-Android-QA.apk
+          apksigner_path="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner -print -quit)"
+          aapt_path="$(find "$ANDROID_HOME/build-tools" -type f -name aapt -print -quit)"
+          test -n "$apksigner_path"
+          test -n "$aapt_path"
+          "$apksigner_path" verify --verbose release-output/Vivid-Cinema-Android-QA.apk
+          package_info="$("$aapt_path" dump badging release-output/Vivid-Cinema-Android-QA.apk | head -n 1)"
+          printf '%s\n' "$package_info"
+          printf '%s' "$package_info" | grep -F "package: name='com.vividcinema.app'"
+          printf '%s' "$package_info" | grep -F "versionName='$VIVID_ANDROID_VERSION'"
+          printf '%s' "$package_info" | grep -F "versionCode='$((100000 + VIVID_ANDROID_BUILD))'"
+          expected="$(sha256sum icons/vivid-icon-180.png | cut -d ' ' -f 1)"
+          actual="$(unzip -p release-output/Vivid-Cinema-Android-QA.apk res/drawable-nodpi/vivid_icon_foreground.png | sha256sum | cut -d ' ' -f 1)"
+          test "$actual" = "$expected"
+          sha256sum release-output/Vivid-Cinema-Android-QA.apk > release-output/SHA256.txt
+
+      - name: Upload Android QA APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: vivid-cinema-android-qa-${{ github.run_number }}
+          path: release-output/*
+          if-no-files-found: error
+          retention-days: 90
