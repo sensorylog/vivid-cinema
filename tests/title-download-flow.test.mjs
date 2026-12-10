@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-test("title download picker stays on the title page and sends browser torrents through the Gopeed backend", async () => {
+test("title download picker uses the profile-scoped native Windows engine", async () => {
   const script = await readFile(new URL("../scripts/title.js", import.meta.url), "utf8");
   const main = await readFile(new URL("../desktop/main.cjs", import.meta.url), "utf8");
   const mediaProtocol = await readFile(new URL("../desktop/media-protocol.cjs", import.meta.url), "utf8");
@@ -11,93 +11,25 @@ test("title download picker stays on the title page and sends browser torrents t
   const offline = await readFile(new URL("../scripts/downloads/desktop-offline.js", import.meta.url), "utf8");
   const page = await readFile(new URL("../my-downloads.html", import.meta.url), "utf8");
   const shell = await readFile(new URL("../scripts/app-shell.js", import.meta.url), "utf8");
-  const browserProvider = await readFile(new URL("../scripts/downloads/browser-webtorrent-provider.js", import.meta.url), "utf8");
-  const discoveryApi = await readFile(new URL("../cloudflare/functions/api/downloads/search.js", import.meta.url), "utf8");
-  const headers = await readFile(new URL("../_headers", import.meta.url), "utf8");
-  assert.match(script, /browser-webtorrent-provider/);
+  assert.doesNotMatch(script, /browser-webtorrent-provider|vividDownloadRequest|startVividGopeedDownload|startBrowserDownloadFallback|\/api\/downloads\/service|\/api\/downloads\/direct/);
   assert.match(script, /Finding available versions/);
-  assert.doesNotMatch(script, /reported seeds|reported peers|Waiting for WebRTC peers|browser-compatible peers|standard BitTorrent peers|WebRTC peers|search multiple torrent sources/);
   assert.match(script, /Ready when you are/);
   assert.match(script, /We’ll handle the rest/);
-  assert.match(script, /browser download has started/);
+  assert.match(script, /Download complete — saved in Vivid Downloads/);
   assert.match(script, /currentDetails\?\.external_ids\?\.imdb_id/);
-  assert.match(browserProvider, /webtorrent@3\.0\.21/);
-  assert.match(browserProvider, /fsa-chunk-store@1\.3\.0/);
-  assert.match(browserProvider, /rootDir: destination\.handle/);
-  assert.match(browserProvider, /store: \(chunkLength, storeOpts\)/);
-  assert.match(browserProvider, /WEBRTC_SUPPORT/);
-  assert.match(browserProvider, /downloadViaBridge/);
-  assert.match(browserProvider, /trying browser WebRTC peers/i);
-  assert.match(browserProvider, /return waitForTorrent\(/);
-  assert.match(browserProvider, /makeMagnetTrackers\(release\?\.magnet\)/);
-  assert.match(browserProvider, /bridgeRequest\("health"/);
-  assert.match(browserProvider, /torrent\.addWebSeed/);
-  assert.match(browserProvider, /safeWebSeed/);
-  assert.match(browserProvider, /saveSeasonPackZip/);
-  assert.match(browserProvider, /ZipPassThrough/);
-  assert.doesNotMatch(browserProvider, /showDirectoryPicker|showSaveFilePicker/);
-  assert.match(browserProvider, /hybrid-bridge/);
-  assert.match(browserProvider, /uploadLimit: 0/);
-  assert.match(browserProvider, /navigator\.storage\.getDirectory/);
-  assert.match(browserProvider, /getStoredFile/);
-  assert.match(browserProvider, /sendToBrowserDownloads/);
-  assert.doesNotMatch(browserProvider, /showDirectoryPicker|showSaveFilePicker/);
-  assert.match(browserProvider, /URL\.createObjectURL\(file\)/);
-  assert.match(browserProvider, /animeEpisodeMarker/);
-  assert.match(browserProvider, /This release isn't available to download right now/);
-  assert.match(browserProvider, /torrent\.downloaded/);
-  assert.match(browserProvider, /individual episode, not a complete season pack/);
-  assert.match(browserProvider, /does not identify the selected episode/);
-  assert.match(browserProvider, /hasSafeTorrentPaths/);
-  assert.match(browserProvider, /sample\|trailer\|preview\|proof/);
-  assert.match(browserProvider, /unsafe file path/);
-  assert.match(browserProvider, /destroyStore: Boolean\(error\)/);
-  assert.match(browserProvider, /512 \* 1024 \* 1024/);
-  assert.match(discoveryApi, /searchTorrentio/);
-  assert.match(discoveryApi, /searchEztv/);
-  assert.match(discoveryApi, /searchYts/);
-  assert.match(discoveryApi, /searchApibay/);
-  assert.match(discoveryApi, /searchTorrentsCsv/);
-  assert.match(discoveryApi, /searchNyaa/);
-  assert.match(discoveryApi, /transportCandidates/);
-  assert.match(discoveryApi, /webSeeds/);
-  assert.match(discoveryApi, /hybrid-bridge/);
-  const bridgeRoute = await readFile(new URL("../cloudflare/functions/api/downloads/bridge.js", import.meta.url), "utf8");
-  const bridgeService = await readFile(new URL("../services/download-bridge/server.mjs", import.meta.url), "utf8");
-  assert.match(bridgeRoute, /VIVID_DOWNLOAD_BRIDGE_URL/);
-  assert.match(bridgeRoute, /VIVID_DOWNLOAD_BRIDGE_TOKEN/);
-  assert.match(bridgeRoute, /redirect: "manual"/);
-  assert.match(bridgeService, /new WebTorrent/);
-  assert.match(bridgeService, /dht: true/);
-  assert.match(bridgeService, /torrentPort/);
-  assert.match(bridgeService, /dhtPort/);
-  assert.match(bridgeService, /TRUSTED_TRACKERS/);
-  assert.match(bridgeService, /timingSafeEqual/);
-  assert.match(bridgeService, /archiver\("zip"/);
-  assert.match(bridgeService, /uploadLimit: 0/);
-  assert.match(bridgeService, /MAX_JOBS/);
-  assert.match(bridgeService, /sanitizeMagnet/);
-  assert.match(headers, /https:\/\/esm\.sh/);
-  assert.match(headers, /wss:\/\/tracker\.openwebtorrent\.com/);
-  assert.match(headers, /wss:\/\/tracker\.webtorrent\.dev/);
-  assert.match(headers, /wss:\/\/tracker\.novage\.com\.ua/);
+  assert.match(script, /async function ensureTitleDownloadOwner/);
+  assert.match(script, /window\.vividProfileGateReady !== true/);
+  assert.match(script, /window\.vividAuthUser/);
+  assert.match(script, /desktop\.setOwner\(owner\)/);
+  assert.match(script, /window\.vividDownloads\.search/);
+  assert.match(script, /desktop\.start\(release, downloadMedia\)/);
+  assert.match(script, /desktop\.control\(id, "cancel"\)/);
   assert.match(script, /id="title-download"/);
   assert.match(script, /title-download-modal/);
   assert.match(script, /Downloads are currently available only in the Vivid Cinema Windows app/);
   assert.match(script, /if \(!window\.vividDownloads\?\.available\)/);
   assert.match(script, /buildTitleDownloadQuery/);
   assert.match(script, /window\.vividDownloads\.search/);
-  assert.match(script, /vividDownloadRequest\("create"/);
-  assert.match(script, /vividDownloadRequest\("status"/);
-  assert.match(script, /vividDownloadRequest\("token"/);
-  assert.match(script, /async function startBrowserDownloadFallback/);
-  assert.match(script, /provider\.start\(release, downloadMedia/);
-  assert.match(script, /serverError/);
-  assert.match(script, /browser transfer/);
-  assert.match(script, /vividGopeedJobCreated/);
-  assert.match(script, /vividDownloadRequest\("cancel", \{ jobId: job\.id \}\)/);
-  assert.match(script, /selectSingleVideoFile/);
-  assert.doesNotMatch(script, /window\.location\.assign\("my-downloads\.html"\)/);
   assert.match(preload, /exposeInMainWorld\("vividDownloads"/);
   assert.match(preload, /mediaUrl:.*fileIndex/);
   assert.match(preload, /getPlaybackPosition/);
@@ -162,12 +94,12 @@ test("title download picker stays on the title page and sends browser torrents t
 });
 
 
-test("curated direct-download entries still use Vivid browser delivery", async () => {
+test("Windows title downloads do not depend on browser or hosted download services", async () => {
   const source = await readFile(new URL("../scripts/title.js", import.meta.url), "utf8");
-  assert.match(source, /directUrl\.searchParams\.set\("url", release\.downloadUrl\)/);
-  assert.match(source, /directUrl\.searchParams\.set\("filename"/);
+  assert.match(source, /window\.vividDownloads\.search/);
+  assert.match(source, /desktop\.start\(release, downloadMedia\)/);
+  assert.doesNotMatch(source, /browser-webtorrent-provider|vividDownloadRequest|\/api\/downloads\/service|\/api\/downloads\/direct/);
 });
-
 
 test("Phase 5 title download window uses the cinematic Liquid Glass surface", async () => {
   const script = await readFile(new URL("../scripts/title.js", import.meta.url), "utf8");
@@ -203,7 +135,7 @@ test("title rendering does not statically wait for Firebase Auth initialization"
   const source = await readFile(new URL("../scripts/title.js", import.meta.url), "utf8");
   assert.doesNotMatch(source, /^import\s+\{\s*auth\s*\}\s+from\s+["']\.\/firebase\.js["'];/m);
   assert.match(source, /const \{ auth \} = await import\(["']\.\/firebase\.js["']\)/);
-  assert.match(source, /async function vividDownloadRequest/);
+  assert.match(source, /async function ensureTitleDownloadOwner/);
   const page = await readFile(new URL("../title.html", import.meta.url), "utf8");
   assert.match(page, /title-lazy-auth-8/);
 });
