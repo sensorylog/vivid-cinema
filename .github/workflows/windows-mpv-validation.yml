@@ -13,6 +13,10 @@ on:
       - "tests/desktop-mpv-player-*.test.*"
       - "my-downloads.html"
       - "scripts/downloads/desktop-offline.js"
+      - "package.json"
+      - "package-lock.json"
+      - "desktop/package.json"
+      - "desktop/package-lock.json"
   workflow_dispatch:
 
 permissions:
@@ -37,6 +41,16 @@ jobs:
 
       - name: Test MPV IPC and embedded native-window rendering
         run: node --test tests/desktop-mpv-player-prototype.test.mjs tests/desktop-mpv-player-windows.integration.test.cjs
+
+      - name: Install Vivid root dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Install Windows desktop runtime dependencies
+        run: npm ci --prefix desktop --omit=dev --no-audit --no-fund
+
+      - name: Verify the unpacked Windows application and native player
+        shell: pwsh
+        run: ./automation/verify-windows-native-player-package.ps1
 
       - name: Verify staged runtime dependencies
         shell: pwsh
