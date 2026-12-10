@@ -326,7 +326,13 @@ test("Windows workflow validates upgrade branches and gates release publication"
   assert.equal(workflow.includes("actions/checkout@v4"), false);
   assert.equal(workflow.includes("actions/setup-node@v4"), false);
   assert.equal(workflow.includes("actions/upload-artifact@v4"), false);
-  assert.match(workflow, /npm --ignore-scripts run desktop:release/);
+  assert.match(workflow, /npm --ignore-scripts run desktop:dist/);
+  assert.match(workflow, /gh release upload \$tag \$releaseFiles --clobber/);
+  const offlineDownloads = fs.readFileSync(path.join(root, "scripts", "downloads", "desktop-offline.js"), "utf8");
+  assert.match(offlineDownloads, /query\+" 480p"/);
+  assert.match(offlineDownloads, /query\+" 720p"/);
+  assert.match(offlineDownloads, /Results sorted by smallest file size first/);
+  assert.match(offlineDownloads, /sizeBytes\(a\.size\)-sizeBytes\(b\.size\)/);
   assert.match(workflow, /Run full application regression suite[\s\S]*?npm test/);
   assert.ok(workflow.indexOf("Build and stage Windows x64 download engines") < workflow.indexOf("Verify native player inside the unpacked Windows application"));
   assert.match(workflow, /GH_TOKEN:.*secrets\.GITHUB_TOKEN/);
