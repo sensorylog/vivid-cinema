@@ -1,7 +1,7 @@
 import { tmdbApi } from "../tmdb.js";
 import { getActiveProfileId, initializeProfileFoundation } from "../profiles.js";
 import { isTitleAllowed } from "../parental-controls.js";
-import { buildTitleDownloadQuery, parseReleaseQuality } from "./title-download-discovery.js";
+import { buildTitleDownloadQuery, rankTitleDownloadResults } from "./title-download-discovery.js";
 import { matchesSelectedRelease } from "./release-matcher.js";
 
 let activeModal = null;
@@ -16,9 +16,6 @@ let authStateInitialized = false;
 
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
-}
-function qualityRank(value) {
-  return ({ "4K":6, "1440p":5, "1080p":4, "720p":3, "480p":2, "360p":1 })[value] || 0;
 }
 function invalidateDesktopOwner() {
   ownerGeneration += 1;
@@ -77,8 +74,7 @@ function closeModal() {
   modal.returnFocus?.focus?.();
 }
 function renderResults(results, request, status, container) {
-  const ranked = results.map(item => ({ ...item, quality: parseReleaseQuality(item.title) }))
-    .sort((a, b) => qualityRank(b.quality) - qualityRank(a.quality) || (Number(b.seeds) || 0) - (Number(a.seeds) || 0));
+  const { ranked, shortlist, hiddenCount, largeCount } = rankTitleDownloadResults(results);
   if (!ranked.length) {
     status.dataset.state = "empty";
     status.textContent = "No exact matching releases were found. Try another episode or check back later.";
@@ -88,11 +84,25 @@ function renderResults(results, request, status, container) {
     return;
   }
   status.dataset.state = "ready";
-  status.textContent = ranked.length + " matching release" + (ranked.length === 1 ? "" : "s") + " found. Choose a quality and start your download.";
-  container.innerHTML = '<div class="vivid-download-results-head"><strong>Available versions</strong><span>Best quality first</span></div>' +
-    ranked.map((item, index) => '<article class="vivid-download-release"><div class="vivid-download-release-copy"><strong>' + escapeHtml(item.title) + '</strong><div class="vivid-download-release-meta"><span class="vivid-download-chip vivid-download-chip--quality">' + escapeHtml(item.quality) + '</span><span class="vivid-download-chip">' + escapeHtml(item.provider || "Vivid source") + '</span><span class="vivid-download-chip vivid-download-chip--size">' + escapeHtml(item.size || "Size unknown") + '</span><span class="vivid-download-chip">' + Math.max(0, Number(item.seeds) || 0) + ' seeds</span></div></div><button class="vivid-download-release-action" type="button" data-release-index="' + index + '" aria-label="Download ' + escapeHtml(item.quality) + ' release"><i class="bi bi-download" aria-hidden="true"></i></button></article>').join("");
+  status.textContent = ranked.length + " exact matching release" + (ranked.length === 1 ? "" : "s") + " found. Showing the best " + shortlist.length + " first.";
   container._vividResults = ranked;
   container._vividRequest = request;
+  container._vividExpanded = false;
+  const paint = () => {
+    const visible = container._vividExpanded ? ranked : shortlist;
+    container.innerHTML = '<div class="vivid-download-results-head"><strong>Available versions</strong><span>' +
+      (container._vividExpanded ? "All matching releases" : "Best matches · " + visible.length + " shown") + '</span></div>' +
+      visible.map(item => {
+        const large = item.sizeBytes > 15 * 1024 ** 3;
+        return '<article class="vivid-download-release"><div class="vivid-download-release-copy"><strong>' + escapeHtml(item.title) + '</strong><div class="vivid-download-release-meta"><span class="vivid-download-chip vivid-download-chip--quality">' + escapeHtml(item.quality) + '</span><span class="vivid-download-chip">' + escapeHtml(item.provider || "Vivid source") + '</span><span class="vivid-download-chip vivid-download-chip--size">' + escapeHtml(item.sizeLabel || item.size || "Size unknown") + '</span>' +
+          (large ? '<span class="vivid-download-chip vivid-download-chip--large">Large file</span>' : '') +
+          '<span class="vivid-download-chip">' + Math.max(0, Number(item.seeds) || 0) + ' seeds</span></div></div><button class="vivid-download-release-action" type="button" data-release-index="' + ranked.indexOf(item) + '" aria-label="Download ' + escapeHtml(item.quality) + ' release"><i class="bi bi-download" aria-hidden="true"></i></button></article>';
+      }).join("") +
+      (hiddenCount ? '<button class="vivid-download-show-more" type="button" data-show-all>' + (container._vividExpanded ? "Show fewer releases" : "Show all " + ranked.length + " releases") + '</button>' : '') +
+      (!container._vividExpanded && largeCount ? '<p class="vivid-download-large-note">' + largeCount + ' large file option' + (largeCount === 1 ? '' : 's') + ' kept out of the first shortlist.</p>' : '');
+  };
+  container._vividPaint = paint;
+  paint();
 }
 async function loadEpisodes(media, season, select, status) {
   const request = ++episodeRequest;
@@ -253,6 +263,12 @@ export async function openTitleDownloadModal({ media, details, returnFocus = doc
     }
   });
   resultsNode.addEventListener("click", async event => {
+    const showAll = event.target.closest("[data-show-all]");
+    if (showAll) {
+      resultsNode._vividExpanded = !resultsNode._vividExpanded;
+      resultsNode._vividPaint?.();
+      return;
+    }
     const button = event.target.closest("[data-release-index]");
     if (!button) return;
     const result = resultsNode._vividResults?.[Number(button.dataset.releaseIndex)];
