@@ -287,6 +287,12 @@ int main() {
     settings.set_bool(lt::settings_pack::announce_to_all_tiers, true);
     settings.set_bool(lt::settings_pack::enable_upnp, false);
     settings.set_bool(lt::settings_pack::enable_natpmp, false);
+    // Tracker and peer lifecycle alerts are required to diagnose discovery and
+    // reconnect failures. libtorrent defaults to error alerts only.
+    settings.set_int(lt::settings_pack::alert_mask,
+        lt::alert_category::error | lt::alert_category::tracker |
+        lt::alert_category::connect | lt::alert_category::peer |
+        lt::alert_category::status);
     lt::session session(settings);
 
     std::thread monitor_thread(monitor, std::ref(session));
@@ -336,13 +342,14 @@ int main() {
                 add.flags |= lt::torrent_flags::default_dont_download;
                 auto handle = session.add_torrent(std::move(add), ec);
                 if (ec) throw std::runtime_error(ec.message());
-                // Trigger an immediate announce so metadata discovery does not
-                // wait on a tracker's normal reannounce interval.
-                handle.force_reannounce();
                 {
                     std::lock_guard<std::mutex> lock(tasks_mutex);
                     tasks.emplace(task_id, Task{task_id, download_path, handle, selected_files, media_type, season, episode, false, needs_rescan, false, false, !needs_rescan});
                 }
+                // Register the handle before announcing: the monitor thread
+                // must be able to associate immediate tracker/peer alerts with
+                // this task instead of dropping them during startup.
+                handle.force_reannounce();
                 result = {{"taskId",task_id}};
             } else if (method == "pause" || method == "resume" || method == "cancel" || method == "status") {
                 lt::torrent_handle handle;
