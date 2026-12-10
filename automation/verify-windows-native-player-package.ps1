@@ -12,7 +12,25 @@ try {
   $resourceRoot = Join-Path $appRoot "resources\native-player"
   $mpv = Join-Path $resourceRoot "mpv.exe"
   if (!(Test-Path $mpv)) { throw "The packaged Windows app is missing resources/native-player/mpv.exe." }
-  if (!(Test-Path (Join-Path $appRoot "resources\app.asar"))) { throw "The packaged Windows app is missing app.asar." }
+  $asarPath = Join-Path $appRoot "resources\app.asar"
+  if (!(Test-Path $asarPath)) { throw "The packaged Windows app is missing app.asar." }
+
+  foreach ($unused in @("doc", "installer", "mpv.com", "mpv-register.bat", "mpv-unregister.bat", "updater.bat")) {
+    if (Test-Path (Join-Path $resourceRoot $unused)) {
+      throw "The packaged native player still contains unused upstream file: $unused"
+    }
+  }
+
+  $ia32Probe = Join-Path $appRoot "resources\app.asar.unpacked\desktop\node_modules\ffprobe-static\bin\win32\ia32\ffprobe.exe"
+  if (Test-Path $ia32Probe) { throw "The x64 Windows app unexpectedly includes the unused 32-bit FFprobe binary." }
+
+  $asarCli = Join-Path $repoRoot "node_modules\.bin\asar.cmd"
+  if (!(Test-Path $asarCli)) { throw "The asar CLI is required to audit packaged app contents." }
+  $asarEntries = & $asarCli list $asarPath
+  if ($LASTEXITCODE -ne 0) { throw "Could not inspect the packaged app.asar contents." }
+  if (($asarEntries -join [Environment]::NewLine) -match "dist-native-player-sources|Vivid-Cinema-Native-Player-Sources") {
+    throw "The native player source archive was incorrectly included inside the installed app."
+  }
 
   $dlls = @(Get-ChildItem -Path $resourceRoot -Recurse -File -Filter "*.dll")
   if ($dlls.Count -eq 0) { throw "The packaged native player is missing its runtime DLLs." }
@@ -38,7 +56,11 @@ try {
   Write-Host ("Unpacked Windows app size: {0:N1} MiB" -f ($totalBytes / 1MB))
   Write-Host ("Native player runtime size: {0:N1} MiB" -f ($nativeBytes / 1MB))
   Write-Host ("Native player DLL count: {0}" -f $dlls.Count)
-  Write-Host "The unpacked Windows app contains and can execute the packaged native mpv runtime."
+  Write-Host "Largest packaged files:"
+  Get-ChildItem -Path $appRoot -Recurse -File | Sort-Object Length -Descending | Select-Object -First 12 | ForEach-Object {
+    Write-Host ("  {0:N1} MiB  {1}" -f ($_.Length / 1MB), $_.FullName)
+  }
+  Write-Host "The unpacked Windows app contains the x64 native runtime without build-only source archives."
 }
 finally {
   Pop-Location
