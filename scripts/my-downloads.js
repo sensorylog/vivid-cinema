@@ -1,6 +1,6 @@
 // Offline movie and episode downloads are intentionally restricted to the Vivid Cinema Windows app.
 if (window.vividDownloads?.available) {
-  void import("./downloads/desktop-offline.js?windows-offline-hls-v10").catch(error => {
+  void import("./downloads/desktop-offline.js?windows-mpv-embedded-v1").catch(error => {
     console.error("Vivid offline library could not start:", error);
     const message = document.getElementById("offline-message");
     if (message) message.textContent = "Your offline library could not be opened. " + (error?.message || "Please restart Vivid Cinema.");
