@@ -92,7 +92,7 @@ test("Windows desktop navigation exposes the dedicated Offline library tab", () 
   assert.doesNotMatch(mobileNavigation, /my-downloads\.html/, "Offline remains Windows desktop-only");
 });
 
-test("desktop runtime starts from the bundled local app and keeps hosted recovery available", () => {
+test("desktop runtime stays on bundled local pages and uses Cloudflare only for APIs", () => {
   const main = fs.readFileSync(path.join(root, "desktop", "main.cjs"), "utf8");
   assert.match(main, /app\.getAppPath\(\)/);
   assert.match(main, /"ETag": etag/);
@@ -102,15 +102,17 @@ test("desktop runtime starts from the bundled local app and keeps hosted recover
   assert.match(main, /HOSTED_APP_URL = "https:\/\/vivid-cinema\.pages\.dev\/home\.html"/);
   assert.doesNotMatch(main, /vivid-cinema\.web\.app|FIREBASE_FALLBACK|fallbackToFirebase/);
   assert.match(main, /loadURL\(localOrigin \+ "\/home\.html"\)/);
-  assert.match(main, /bundled application first/);
-  assert.match(main, /trying the hosted app/);
+  assert.match(main, /loading bundled Windows interface/);
+  assert.doesNotMatch(main, /win\.loadURL\(HOSTED_APP_URL\)/);
+  assert.match(main, /const localUrl = localOrigin \+ target\.pathname \+ target\.search \+ target\.hash/);
+
+  assert.match(main, /bundled Windows interface loads from localhost/);
   assert.match(main, /loadURL\(HOSTED_APP_URL\)/);
   assert.doesNotMatch(main, /HOSTED_LOAD_TIMEOUT_MS|Cloudflare Pages app load timed out/);
   assert.doesNotMatch(main, /clearHostedLoadTimeout/, "startup must not call an undefined hosted-load timeout helper");
   assert.match(main, /did-fail-load/);
   assert.match(main, /LOADING_HTML/);
   assert.match(main, /loadURL\(LOADING_URL\)/);
-  assert.match(main, /hostedLoadStarted/);
   assert.match(main, /localOrigin \+ "\/home\.html"/);
   assert.match(main, /nodeIntegration:\s*false/);
   assert.match(main, /contextIsolation:\s*true/);
