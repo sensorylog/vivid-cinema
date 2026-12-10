@@ -19,6 +19,14 @@ const bytes = value => {
   while(size>=1024 && index<units.length-1){size/=1024;index++;}
   return size.toFixed(index?1:0)+" "+units[index];
 };
+const sizeBytes = value => {
+  if (typeof value === "number" && Number.isFinite(value) && value >= 0) return value;
+  const match = String(value ?? "").replace(/,/g, "").match(/([0-9]+(?:\\.[0-9]+)?)\\s*(B|KB|MB|GB|TB)?/i);
+  if (!match) return Number.POSITIVE_INFINITY;
+  const units = {B:1,KB:1024,MB:1024**2,GB:1024**3,TB:1024**4};
+  return Number(match[1]) * (units[String(match[2] || "B").toUpperCase()] || 1);
+};
+
 const engine = window.vividDownloads;
 let nativePlayerEnabled=false;
 let nativePlayerActive=false;
@@ -327,7 +335,12 @@ async function renderContinueWatching(){
   }).join("");
 }
 function renderSearch(items){
-  searchResults=[...items].sort((a,b)=>(Number(b.seeds)||0)-(Number(a.seeds)||0)||(Number(b.peers)||0)-(Number(a.peers)||0));
+  searchResults=[...items].sort((a,b)=>{
+    const sizeDelta=sizeBytes(a.size)-sizeBytes(b.size);
+    return (Number.isFinite(sizeDelta)&&sizeDelta!==0?sizeDelta:0)
+      || (Number(b.seeds)||0)-(Number(a.seeds)||0)
+      || (Number(b.peers)||0)-(Number(a.peers)||0);
+  });
   const identityMatches=currentMedia?searchResults.filter(item=>{
     const media=mediaForResult(item);
     return media&&matchesSelectedRelease(media,item);
@@ -340,7 +353,9 @@ function renderSearch(items){
     const episodeLabel=Number.isInteger(item.episode)
       ? "S"+String(item.season).padStart(2,"0")+"E"+String(item.episode).padStart(2,"0")+(item.episodeTitle?" · "+item.episodeTitle:"")
       : "";
-    const checkbox=currentMedia?'<label class="offline-result-select"><input type="checkbox" data-batch-result="'+escapeHtml(item.id)+'"><span><strong>'+escapeHtml(item.title)+'</strong><p>'+(episodeLabel?'<b>'+escapeHtml(episodeLabel)+'</b> · ':"")+escapeHtml(item.provider)+' · '+escapeHtml(item.size||"Size unknown")+(item.quality==="unknown"?" · Quality tag unavailable":" · Release label: "+item.quality)+' · '+Math.max(0,Number(item.seeds)||0)+' seeds · '+Math.max(0,Number(item.peers)||0)+' peers</p></span></label>':'<div><strong>'+escapeHtml(item.title)+'</strong><p>'+escapeHtml(item.provider)+' · '+escapeHtml(item.size||"Size unknown")+'</p></div>';
+    const qualityLabel=item.quality==="2160p"?"4K":item.quality==="1080p"?"1080p HD":item.quality==="720p"?"720p":item.quality==="480p"?"480p":item.quality==="low"?"Low resolution":"Quality unknown";
+    const sizeLabel=item.size||"Size unknown";
+    const checkbox=currentMedia?'<label class="offline-result-select"><input type="checkbox" data-batch-result="'+escapeHtml(item.id)+'"><span><strong>'+escapeHtml(item.title)+'</strong><p><b class="offline-result-quality">'+escapeHtml(qualityLabel)+'</b> · '+escapeHtml(sizeLabel)+' · '+escapeHtml(item.provider)+' · '+Math.max(0,Number(item.seeds)||0)+' seeds · '+Math.max(0,Number(item.peers)||0)+' peers</p></span></label>':'<div><strong>'+escapeHtml(item.title)+'</strong><p><b>'+escapeHtml(qualityLabel)+'</b> · '+escapeHtml(sizeLabel)+' · '+escapeHtml(item.provider)+'</p></div>';
     return '<article class="offline-result">'+checkbox+'<button type="button" data-result="'+escapeHtml(item.id)+'">Download</button></article>';
   }).join(""):'<p class="offline-muted">'+(currentMedia&&items.length?"No releases matched this exact title and release identity.":"No matching releases. Try another quality or search term.")+'</p>';
   return filtered.length;
@@ -1388,15 +1403,51 @@ async function play(job,fileIndex=0){
     throw error;
   }
 }
-byId("desktop-search-form").addEventListener("submit",async event=>{
-  event.preventDefault();if(!requireDesktopProfileReady())return;const query=byId("desktop-search-input").value.trim();
+let activeSearchRequest=0;
+let lastSearchQuery="";
+async function runDesktopReleaseSearch(query){
+  if(!requireDesktopProfileReady())return;
   if(query.length<2){setMessage("Enter at least two characters.");return;}
   if(!currentMedia){setMessage("Choose a movie or series from the Vivid catalogue and tap Download so its exact identity can be checked.");return;}
-  setMessage("Searching…");byId("desktop-search-results").innerHTML="";
-  try{if(!await isTitleAllowed(currentMedia)){setMessage("This title is restricted by the active Kids profile.");return;}renderSearch(await engine.search(query));setMessage("Choose a release to download.");}
+  if(!await isTitleAllowed(currentMedia)){setMessage("This title is restricted by the active Kids profile.");return;}
+  lastSearchQuery=query;
+  const requestId=++activeSearchRequest;
+  const selectedQuality=byId("desktop-quality").value;
+  const qualityTerms={2160:"2160p",1080:"1080p",720:"720p",480:"480p"};
+  const queries=selectedQuality==="any"
+    ? [query,query+" 480p",query+" 720p"]
+    : [query+" "+(qualityTerms[selectedQuality]||"")];
+  setMessage(selectedQuality==="any"?"Finding releases across qualities, including smaller 480p and 720p files…":"Searching for "+(qualityTerms[selectedQuality]||"selected quality")+" releases…");
+  byId("desktop-search-results").innerHTML="";
+  const settled=await Promise.allSettled(queries.map(term=>engine.search(term)));
+  if(requestId!==activeSearchRequest)return;
+  const rows=[];
+  const seen=new Set();
+  for(const result of settled){
+    if(result.status!=="fulfilled")continue;
+    for(const row of result.value||[]){
+      const key=String(row.id||[row.title,row.provider,row.size].join("|"));
+      if(seen.has(key))continue;
+      seen.add(key);rows.push(row);
+    }
+  }
+  if(!rows.length){
+    const failure=settled.find(result=>result.status==="rejected");
+    throw failure?.reason||new Error("No matching releases were found. Try another quality.");
+  }
+  renderSearch(rows);
+  setMessage("Results sorted by smallest file size first. Choose the quality and size you want.");
+}
+byId("desktop-search-form").addEventListener("submit",async event=>{
+  event.preventDefault();
+  try{await runDesktopReleaseSearch(byId("desktop-search-input").value.trim());}
   catch(error){setMessage(error?.message||"Search failed.");}
 });
-byId("desktop-quality").addEventListener("change",()=>renderSearch(searchResults));
+byId("desktop-quality").addEventListener("change",async()=>{
+  if(!lastSearchQuery)return;
+  try{await runDesktopReleaseSearch(lastSearchQuery);}
+  catch(error){setMessage(error?.message||"Search failed.");}
+});
 byId("desktop-add-selected").addEventListener("click",addSelectedToBatch);
 byId("desktop-batch-queue").addEventListener("click",async event=>{
   const remove=event.target.closest("button[data-batch-remove]");
