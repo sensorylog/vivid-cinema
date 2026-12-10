@@ -1,7 +1,8 @@
 import { tmdbApi } from "../tmdb.js";
 import { getActiveProfileId, initializeProfileFoundation } from "../profiles.js";
 import { isTitleAllowed } from "../parental-controls.js";
-import { buildTitleDownloadQuery, matchesTitleDownloadSelection, parseReleaseQuality } from "./title-download-discovery.js";
+import { buildTitleDownloadQuery, parseReleaseQuality } from "./title-download-discovery.js";
+import { matchesSelectedRelease } from "./release-matcher.js";
 
 let activeModal = null;
 let ownerPromise = null;
@@ -144,7 +145,8 @@ export async function openTitleDownloadModal({ media, details, returnFocus = doc
       if (!await isTitleAllowed(media)) throw new Error("This title is restricted by the active profile.");
       const query = buildTitleDownloadQuery(request);
       const rows = await window.vividDownloads.search(query);
-      const matches = (Array.isArray(rows) ? rows : []).filter(item => matchesTitleDownloadSelection(request, item));
+      const searchMedia = media.media_type === "tv" ? { ...media, season, episode } : media;
+      const matches = (Array.isArray(rows) ? rows : []).filter(item => matchesSelectedRelease(searchMedia, item));
       renderResults(matches, request, status, resultsNode);
     } catch (error) {
       status.dataset.state = "error";
