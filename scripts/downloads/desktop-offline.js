@@ -1151,8 +1151,8 @@ playerSection.addEventListener("pointerdown",showPlayerControls);
 playerSection.addEventListener("pointerleave",hidePlayerControls);
 playerSection.addEventListener("focusin",showPlayerControls);
 playerSection.addEventListener("focusout",()=>{if(!playerSection.matches(":focus-within"))showPlayerControls();});
-document.addEventListener("fullscreenchange",()=>{syncFullscreenButton();showPlayerControls();});
-document.addEventListener("webkitfullscreenchange",()=>{syncFullscreenButton();showPlayerControls();});
+document.addEventListener("fullscreenchange",()=>{syncFullscreenButton();showPlayerControls();scheduleNativePlayerLayout();});
+document.addEventListener("webkitfullscreenchange",()=>{syncFullscreenButton();showPlayerControls();scheduleNativePlayerLayout();});
 player.addEventListener("play",showPlayerControls);
 player.addEventListener("pause",showPlayerControls);
 player.addEventListener("timeupdate",()=>{
