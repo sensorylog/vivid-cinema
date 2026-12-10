@@ -418,6 +418,14 @@ test("shared app-shell styles ship as one ordered bundle instead of seven styles
 });
 
 
+test("ordinary catalogue navigation skips the full household profile-list request", async () => {
+  const shell = await read("scripts/app-shell.js");
+  assert.match(shell, /const needsProfileSummary = claimedKids \|\|[\s\S]*my-downloads\.html[\s\S]*account\.html[\s\S]*parent-controls\.html/);
+  assert.match(shell, /hasPin: typeof tokenResult\.claims\.profileSessionId === "string"/);
+  assert.match(shell, /if \(needsProfileSummary\) \{[\s\S]*await listProfileSummaries\(activeUser\)/);
+  assert.match(shell, /if \(activeProfile\.hasPin\) \{[\s\S]*await validateProfileSession\(user, activeId\)/);
+});
+
 test("Home starts auth/profile gate restoration immediately instead of waiting for idle", async () => {
   const shell = await read("scripts/app-shell.js");
   const start = shell.indexOf("function initAppShell()");
