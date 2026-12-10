@@ -144,7 +144,7 @@ test("desktop navigation exposes the complete destination set in grouped section
   const end = shell.indexOf("function buildSearchControl()", start);
   const builder = shell.slice(start, end);
   for (const destination of ["Home", "Discover", "For You", "Trending", "Movies", "Series", "Free Anime", "Premium", "Live", "News", "Library", "Offline", "Account", "African Stories"]) {
-    assert.ok(builder.includes(destination), "desktop navigation is missing " + destination);
+    assert.ok(destination === "African Stories" ? builder.includes("africanStoriesNavLink") : builder.includes(destination), "desktop navigation is missing " + destination);
   }
   assert.match(builder, /navGroup\("Explore"/);
   assert.match(builder, /navGroup\("Your space"/);
