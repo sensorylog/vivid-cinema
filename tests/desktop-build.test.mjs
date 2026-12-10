@@ -152,6 +152,13 @@ test("desktop runtime stays on bundled local pages and uses Cloudflare only for 
   const downloadTrust = main.slice(downloadTrustStart, downloadTrustEnd);
   assert.doesNotMatch(downloadTrust, /HOSTED_APP_ORIGIN/);
   assert.match(main, /startsWith\(absoluteRoot \+ path\.sep\)/);
+  const hostingHeaders = fs.readFileSync(path.join(root, "_headers"), "utf8");
+  const hostingCsp = hostingHeaders.match(/^\s*Content-Security-Policy:\s*(.+)$/m)?.[1]?.trim();
+  assert.ok(hostingCsp, "Vivid Hosting must define a canonical Content Security Policy");
+  assert.match(main, /readFileSync\(path\.join\(absoluteRoot, "_headers"\)/);
+  assert.match(main, /"Content-Security-Policy": contentSecurityPolicy/);
+  assert.match(main, /"Cross-Origin-Opener-Policy": "same-origin-allow-popups"/);
+  assert.match(main, /cacheHeaders\["Permissions-Policy"\] = permissionsPolicy/);
   assert.match(main, /PROXIED_API_PATHS/);
   assert.match(main, /api\/anime-premium\/membership/);
   assert.match(main, /api\/anime-premium\/page-checkout/);
