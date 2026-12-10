@@ -141,6 +141,7 @@ function createMpvPlayerPrototype({
     });
     child.once("error", error => {
       exitDetail = { error: String(error?.message || error) };
+      child = null;
       rejectPending(error);
       events.emit("error", error);
     });
@@ -163,7 +164,7 @@ function createMpvPlayerPrototype({
           if (!child) {
             settled = true;
             const detail = exitDetail?.error || (exitDetail ? "exit code " + exitDetail.code + (exitDetail.signal ? ", signal " + exitDetail.signal : "") : "unknown process exit");
-            const diagnostic = stderrTail.trim() ? "\\nMPV output: " + stderrTail.trim().slice(-4000) : "";
+            const diagnostic = stderrTail.trim() ? "\nMPV output: " + stderrTail.trim().slice(-4000) : "";
             reject(new Error("MPV exited before its IPC endpoint was ready (" + detail + ")." + diagnostic));
             return;
           }
@@ -196,14 +197,19 @@ function createMpvPlayerPrototype({
     // Start MPV in idle mode, establish its private IPC channel first, then
     // ask it to open the media. A bad/unsupported file can no longer kill the
     // process before Vivid has connected and learned the real media error.
-    await Promise.all([
-      observeProperty("time-pos", 1),
-      observeProperty("duration", 2),
-      observeProperty("pause", 3),
-      observeProperty("track-list", 4)
-    ]);
-    await request("loadfile", [media, "replace", Number(startAt) > 0 ? { start: Number(startAt) } : {}]);
-    return { connected: true, backend: "mpv-native-windows", hardwareDecode };
+    try {
+      await Promise.all([
+        observeProperty("time-pos", 1),
+        observeProperty("duration", 2),
+        observeProperty("pause", 3),
+        observeProperty("track-list", 4)
+      ]);
+      await request("loadfile", [media, "replace", Number(startAt) > 0 ? { start: Number(startAt) } : {}]);
+      return { connected: true, backend: "mpv-native-windows", hardwareDecode };
+    } catch (error) {
+      await stop();
+      throw error;
+    }
   }
 
   function observeProperty(name, id) {
