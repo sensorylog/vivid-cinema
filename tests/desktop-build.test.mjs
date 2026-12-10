@@ -674,17 +674,16 @@ test("Windows runtime is current, hardened, and the offline shell cache is inval
   assert.ok(myDownloads.includes('import("./downloads/desktop-offline.js?windows-mpv-embedded-v1")'));
 });
 
-test("Windows desktop restores vertical document scrolling and avoids false compatibility transcodes", () => {
+test("Windows desktop keeps MPV as the only offline movie player", () => {
   const preload = fs.readFileSync(path.join(root, "desktop", "preload.cjs"), "utf8");
   const offline = fs.readFileSync(path.join(root, "scripts", "downloads", "desktop-offline.js"), "utf8");
+  const page = fs.readFileSync(path.join(root, "my-downloads.html"), "utf8");
   assert.ok(preload.includes("vivid-desktop-app"));
   assert.ok(preload.includes("overflow-y: auto !important"));
   assert.ok(preload.includes("touch-action: pan-x pan-y !important"));
-  assert.ok(offline.includes('player.addEventListener("playing",()=>{'));
-  assert.ok(offline.includes('setMessage("Your movie is playing offline.");'));
-  assert.ok(offline.includes("nativeFallbackTimer=0;"));
-  assert.ok(offline.includes("player.paused&&player.readyState<2"));
-  assert.ok(offline.includes('player.preload="metadata";player.src=mediaUrl;player.load();'));
-  assert.ok(!offline.includes("player.readyState<3"));
-  assert.ok(offline.includes('await player.play();setPlayerLoading(false);setMessage("Your movie is playing offline.");'));
+  assert.match(page, /id="offline-player-surface"/);
+  assert.match(offline, /engine\.openNativePlayerDownload\(job\.id,fileIndex,getNativePlayerBounds\(\)\)/);
+  assert.match(offline, /engine\.openNativePlayerLocal\(getNativePlayerBounds\(\)\)/);
+  assert.doesNotMatch(offline, /startCompatibilityPlayback|createTranscodePlayer|openDownloadTranscode/);
+  assert.doesNotMatch(offline, /player\.src=mediaUrl/);
 });
