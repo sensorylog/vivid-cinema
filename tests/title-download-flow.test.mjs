@@ -127,7 +127,7 @@ test("Phase 5 title download window uses the cinematic Liquid Glass surface", as
   assert.match(script, /Try download again/);
   assert.match(script, /aria-valuetext/);
   assert.match(script, /aria-live", "polite"/);
-  assert.match(script, /Download cancelled — try again/);
+  assert.match(script, /Download cancelled\./);
 });
 
 
@@ -137,5 +137,5 @@ test("title rendering does not statically wait for Firebase Auth initialization"
   assert.match(source, /const \{ getActiveProfileId \} = await import\(["']\.\/profiles\.js["']\)/);
   assert.match(source, /async function ensureTitleDownloadOwner/);
   const page = await readFile(new URL("../title.html", import.meta.url), "utf8");
-  assert.match(page, /title-lazy-auth-8/);
+  assert.match(page, /title-native-download-1/);
 });
