@@ -49,6 +49,12 @@ test("Windows installer and portable executable targets use Vivid branding", () 
   assert.ok(pkg.build.files.includes("!desktop/node_modules/ffprobe-static/bin/win32/ia32/**"));
   assert.ok(pkg.build.files.includes("!desktop/node_modules/ffprobe-static/bin/darwin/**"));
   assert.ok(pkg.build.files.includes("!desktop/node_modules/ffprobe-static/bin/linux/**"));
+  assert.ok(pkg.build.files.includes("!cloudflare/node_modules/**"));
+  assert.ok(pkg.build.files.includes("!desktop/node_modules/hls.js/dist/**/*.map"));
+  assert.ok(pkg.build.files.includes("!desktop/node_modules/hls.js/dist/hls.js"));
+  assert.ok(pkg.build.files.includes("!desktop/node_modules/webtorrent/webtorrent.chromeapp.js"));
+  assert.ok(!pkg.build.files.includes("!desktop/node_modules/hls.js/dist/hls.min.js"));
+
   assert.ok(!pkg.build.files.some(pattern => pattern.includes("ffprobe-static/bin/win32/x64")),
     "the required Windows x64 FFprobe binary must remain packaged");
   assert.deepEqual(pkg.build.extraResources, [
