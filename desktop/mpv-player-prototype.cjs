@@ -23,6 +23,8 @@ function createMpvArguments({ ipcPath, hardwareDecode = "auto-safe", headless = 
     "--no-config", "--terminal=no", ...(headless ? ["--force-window=no"] : ["--force-window=yes", "--wid=" + String(windowId)]),
     "--idle=once", "--keep-open=no",
     "--input-default-bindings=yes", "--input-cursor=yes", "--osc=yes", "--osd-level=1", "--osd-duration=2500",
+    // Keep MPV frames available to Discord and other screen-sharing/capture apps.
+    "--window-affinity=default",
     "--script-opts=osc-visibility=auto,osc-hidetimeout=2000,osc-deadzonesize=0", "--save-position-on-quit=no",
     "--input-ipc-server=" + ipcPath, "--hwdec=" + hardwareDecode,
     ...(headless || startPaused ? ["--pause=yes"] : []), ...(headless ? ["--vo=null", "--ao=null"] : [])
