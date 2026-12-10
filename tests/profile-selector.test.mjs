@@ -30,7 +30,7 @@ test("successful sign-in opens the Who's Watching profile selector by default", 
   assert.match(selector, /personality\.textContent = avatarIdentity\.label \+ " · " \+ avatarIdentity\.personality/);
   assert.match(selector, /event\.key === "ArrowRight"/);
   assert.match(selector, /event\.key === "Home"/);
-  assert.match(selector, /renderAvatarPreview\(\);\n    editorStatus\.textContent = ""/);
+  assert.match(selector, /renderAvatarPreview\(\);\r?\n    editorStatus\.textContent = ""/);
   assert.match(selector, /image\.src = selectedAvatarData \|\| selectedAvatarUrl/);
   assert.match(styles, /Phase 1 finish — responsive identity and accessible focus states/);
   assert.match(styles, /Vivid character collection/);
