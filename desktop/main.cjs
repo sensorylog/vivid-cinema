@@ -190,6 +190,7 @@ let downloadOwnerSwitchQueue = Promise.resolve();
 let transcodeEngine;
 let transcodeEngineStartPromise = null;
 let nativePlayer = null;
+let nativePlayerHostWindow = null;
 let nativePlayerOwner = null;
 let nativePlayerSenderId = null;
 let nativePlayerPosition = null;
