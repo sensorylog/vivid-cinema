@@ -20,7 +20,7 @@ function createMpvArguments({ ipcPath, hardwareDecode = "auto-safe", headless = 
   }
   if (!headless && windowId === null) throw new Error("MPV must be attached to a Vivid host window.");
   return [
-    "--no-config", "--terminal=no", ...(headless ? ["--force-window=no"] : ["--force-window=no", "--wid=" + String(windowId)]),
+    "--no-config", "--terminal=no", ...(headless ? ["--force-window=no"] : ["--force-window=yes", "--wid=" + String(windowId)]),
     "--idle=once", "--keep-open=no",
     "--input-default-bindings=yes", "--osc=yes", "--save-position-on-quit=no",
     "--input-ipc-server=" + ipcPath, "--hwdec=" + hardwareDecode,
