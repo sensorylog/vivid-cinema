@@ -649,6 +649,7 @@ test("Windows desktop restores vertical document scrolling and avoids false comp
   assert.ok(offline.includes('setMessage("Your movie is playing offline.");'));
   assert.ok(offline.includes("nativeFallbackTimer=0;"));
   assert.ok(offline.includes("player.paused&&player.readyState<2"));
+  assert.ok(offline.includes('player.preload="metadata";player.src=mediaUrl;player.load();'));
   assert.ok(!offline.includes("player.readyState<3"));
   assert.ok(offline.includes('await player.play();setPlayerLoading(false);setMessage("Your movie is playing offline.");'));
 });
