@@ -107,6 +107,12 @@ async function proxyCloudflareApiRequest(req, res, parsedUrl) {
 
 function createLocalServer(root) {
   const absoluteRoot = path.resolve(root);
+  // Keep the localhost desktop shell under the exact CSP used by Vivid Hosting.
+  // Reading the canonical _headers file avoids a weaker, duplicated desktop policy.
+  const hostingHeaders = fs.readFileSync(path.join(absoluteRoot, "_headers"), "utf8");
+  const contentSecurityPolicy = hostingHeaders.match(/^\s*Content-Security-Policy:\s*(.+)$/m)?.[1]?.trim();
+  const permissionsPolicy = hostingHeaders.match(/^\s*Permissions-Policy:\s*(.+)$/m)?.[1]?.trim();
+  if (!contentSecurityPolicy) throw new Error("Vivid Hosting Content-Security-Policy is missing from _headers.");
   return http.createServer((req, res) => {
     let parsedUrl;
     let pathname;
@@ -148,8 +154,17 @@ function createLocalServer(root) {
         "Last-Modified": lastModified,
         "Cache-Control": "no-cache",
         "X-Content-Type-Options": "nosniff",
-        "Referrer-Policy": "strict-origin-when-cross-origin"
+        "Referrer-Policy": "strict-origin-when-cross-origin",
+        "Content-Security-Policy": contentSecurityPolicy,
+        "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
+        "Cross-Origin-Resource-Policy": "same-site",
+        "X-Permitted-Cross-Domain-Policies": "none",
+        "X-DNS-Prefetch-Control": "off"
       };
+      if (path.extname(target).toLowerCase() === ".html") {
+        cacheHeaders["X-Frame-Options"] = "SAMEORIGIN";
+        if (permissionsPolicy) cacheHeaders["Permissions-Policy"] = permissionsPolicy;
+      }
       if (notModified) {
         res.writeHead(304, cacheHeaders).end();
         return;
