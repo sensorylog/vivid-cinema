@@ -92,8 +92,9 @@ The official LunarG Vulkan runtime loader is staged as vulkan-1.dll beside mpv.e
 Vulkan runtime version: $vulkanVersion
 Vulkan runtime archive SHA-256: $expectedVulkanSha256
 
-This runtime is a separate process. Vivid communicates with it over a random local Windows named pipe.
-The app disables external mpv configuration and never exposes the IPC endpoint over TCP.
+MPV runs as a managed child process and renders into a Vivid-owned native child window inside the app.
+Vivid communicates with MPV over a random local Windows named pipe; the IPC endpoint is never exposed over TCP.
+The Vulkan loader is sourced from the official LunarG Vulkan Runtime Components archive.
 
 Source references:
 - mpv: https://github.com/mpv-player/mpv/tree/afd386480c
