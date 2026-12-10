@@ -5,14 +5,17 @@ import { createAllowlistedFetchRequest, inferAuthorizedStreamType, normalizeAllo
 // This module deliberately has no default catalog or stream endpoint: a trusted
 // integration must register a resolver and its hosts must be allowlisted in config.js.
 
-const HLS_LIBRARY_URL = typeof window !== "undefined" && window.vividDownloads?.available\n  ? "/desktop/node_modules/hls.js/dist/hls.min.js"\n  : "https://cdn.jsdelivr.net/npm/hls.js@1.7.3/dist/hls.min.js";
+const HLS_LIBRARY_URL = typeof window !== "undefined" && window.vividDownloads?.available
+  ? "/desktop/node_modules/hls.js/dist/hls.min.js"
+  : "https://cdn.jsdelivr.net/npm/hls.js@1.7.3/dist/hls.min.js";
 const SHAKA_LIBRARY_URL = "https://cdn.jsdelivr.net/npm/shaka-player@5.2.12/dist/shaka-player.compiled.js";
 let activeHls = null;
 let activeShaka = null;
 let activeVideo = null;
 let directPlaybackGeneration = 0;
 const scriptLoads = new Map();
-let activeVideoDiagnostics = [];\nlet activeNetworkCleanup = null;
+let activeVideoDiagnostics = [];
+let activeNetworkCleanup = null;
 
 // Optional, privacy-preserving telemetry for streams Vivid is allowed to play directly.
 // Embedded cross-origin provider iframes remain outside this element's event boundary.
