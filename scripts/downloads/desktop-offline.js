@@ -1208,23 +1208,6 @@ player.addEventListener("durationchange",()=>{
 });
 player.addEventListener("loadedmetadata",()=>{void updatePlaybackDiagnostics();});
 player.addEventListener("loadedmetadata",refreshAudioTracks);
-function describePlaybackError(){
-  byId("offline-audio-track").parentElement.hidden=true;
-  const code=Number(player.error?.code||0);
-  if(code===1){setMessage("Playback was interrupted. Press Play to continue.");return;}
-  if(code===2){setMessage("Vivid could not read this saved media file. Check that the download is complete and still exists.");return;}
-  if(code===3||code===4){setMessage("This video format is not supported by the built-in player. Try another copy encoded as MP4 (H.264 video and AAC audio).");return;}
-  setMessage("Vivid could not start this video. Check the file and try again.");
-}
-player.addEventListener("error",()=>{
-  if(player.dataset.nativeAttempt==="true"){
-    const job=jobs.find(item=>item.id===player.dataset.jobId);
-
-    else describePlaybackError();
-    return;
-  }
-  describePlaybackError();
-});
 player.addEventListener("waiting",()=>{
   if(!player.paused)setMessage("Buffering your saved video…");
 });
