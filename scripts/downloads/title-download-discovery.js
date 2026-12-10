@@ -91,6 +91,62 @@ export function parseReleaseQuality(value) {
   return QUALITY_PATTERNS.find(([, pattern]) => pattern.test(title))?.[0] || "Unspecified";
 }
 
+const RESULT_QUALITY_RANK = Object.freeze({ "4K": 6, "1440p": 5, "1080p": 4, "720p": 3, "480p": 2, "360p": 1, "Unspecified": 0 });
+const LARGE_RELEASE_BYTES = 15 * 1024 ** 3;
+const RESULT_SHORTLIST_LIMIT = 5;
+
+export function parseReleaseSizeBytes(value) {
+  if (typeof value === "number" && Number.isFinite(value) && value > 0) return Math.floor(value);
+  const match = String(value ?? "").trim().replace(/,/g, "").match(/^([0-9]+(?:\.[0-9]+)?)\s*(B|KB|KIB|MB|MIB|GB|GIB|TB|TIB)?$/i);
+  if (!match) return 0;
+  const amount = Number(match[1]);
+  const unit = String(match[2] || "B").toUpperCase();
+  const powers = { B: 1, KB: 1024, KIB: 1024, MB: 1024 ** 2, MIB: 1024 ** 2, GB: 1024 ** 3, GIB: 1024 ** 3, TB: 1024 ** 4, TIB: 1024 ** 4 };
+  return Number.isFinite(amount) && amount > 0 ? Math.floor(amount * powers[unit]) : 0;
+}
+
+export function formatReleaseSize(bytes) {
+  const value = Number(bytes);
+  if (!Number.isFinite(value) || value <= 0) return "Size unknown";
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  const index = value >= 1024 ** 4 ? 4 : value >= 1024 ** 3 ? 3 : value >= 1024 ** 2 ? 2 : value >= 1024 ? 1 : 0;
+  const amount = value / (1024 ** index);
+  return (amount >= 10 ? amount.toFixed(1) : amount.toFixed(2)).replace(/\.?0+$/, "") + " " + units[index];
+}
+
+/** Collapse mirrors and rank only by explicit resolution tags and reported size. */
+export function rankTitleDownloadResults(results) {
+  const unique = new Map();
+  for (const source of Array.isArray(results) ? results : []) {
+    if (!source || !String(source.title || "").trim()) continue;
+    const title = String(source.title).trim();
+    const sizeBytes = Number(source.sizeBytes) > 0 ? Number(source.sizeBytes) : parseReleaseSizeBytes(source.size);
+    const infoHash = String(source.infoHash || source.info_hash || "").toLowerCase();
+    const identity = infoHash ? "hash:" + infoHash : "release:" + title.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() + "|" + sizeBytes;
+    const candidate = { ...source, sizeBytes, quality: parseReleaseQuality(title), sizeLabel: formatReleaseSize(sizeBytes) };
+    const current = unique.get(identity);
+    if (!current) unique.set(identity, candidate);
+    else {
+      const preferred = (Number(candidate.seeds) || 0) > (Number(current.seeds) || 0) ? candidate : current;
+      const providers = [...new Set([current.provider, candidate.provider].filter(Boolean))];
+      unique.set(identity, { ...preferred, provider: providers.join(" · "), seeds: Math.max(Number(current.seeds) || 0, Number(candidate.seeds) || 0), peers: Math.max(Number(current.peers) || 0, Number(candidate.peers) || 0) });
+    }
+  }
+  const ranked = [...unique.values()].sort((a, b) =>
+    (RESULT_QUALITY_RANK[b.quality] || 0) - (RESULT_QUALITY_RANK[a.quality] || 0) ||
+    (a.sizeBytes || Number.MAX_SAFE_INTEGER) - (b.sizeBytes || Number.MAX_SAFE_INTEGER) ||
+    (Number(b.seeds) || 0) - (Number(a.seeds) || 0)
+  );
+  const standard = ranked.filter(item => !item.sizeBytes || item.sizeBytes <= LARGE_RELEASE_BYTES);
+  const shortlist = (standard.length ? standard : ranked).slice(0, RESULT_SHORTLIST_LIMIT);
+  return {
+    ranked,
+    shortlist,
+    hiddenCount: Math.max(0, ranked.length - shortlist.length),
+    largeCount: ranked.filter(item => item.sizeBytes > LARGE_RELEASE_BYTES).length
+  };
+}
+
 /** Accept the API's automatic transport label as well as its legacy browser label. */
 export function isBrowserCompatibleTorrent(source) {
   return Boolean(source &&
