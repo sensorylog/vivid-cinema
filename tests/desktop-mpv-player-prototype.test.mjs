@@ -8,6 +8,8 @@ const { createMpvArguments, createMpvPlayerPrototype, isSupportedFile } = requir
 test("mpv prototype launches with isolated config, a local named pipe and hardware decode fallback", () => {
   const args = createMpvArguments({ ipcPath: "\\\\.\\pipe\\vivid-mpv-test" });
   assert.ok(args.includes("--no-config"));
+  assert.ok(args.includes("--idle=yes"));
+  assert.ok(args.includes("--keep-open=no"));
   assert.ok(args.includes("--input-ipc-server=\\\\.\\pipe\\vivid-mpv-test"));
   assert.ok(args.includes("--hwdec=auto-safe"));
   assert.ok(args.includes("--osc=yes"));
@@ -75,7 +77,7 @@ test("mpv prototype sends bounded controls over its private named-pipe protocol"
     },
     connect: fakeConnect
   });
-  const result = await player.start(mediaPath, { executablePath });
+  const result = await player.start(mediaPath, { executablePath, startAt: 12.5 });
   assert.equal(result.connected, true);
   await player.play();
   await player.pause();
@@ -84,13 +86,13 @@ test("mpv prototype sends bounded controls over its private named-pipe protocol"
   await player.selectAudioTrack(1);
   await player.selectSubtitleTrack(null);
   assert.deepEqual(commands.slice(0,4).map(command => command[0]), ["observe_property","observe_property","observe_property","observe_property"]);
-  assert.deepEqual(commands[4], ["loadfile", mediaPath, "replace", {}], "media must be opened after the IPC channel is ready");
+  assert.deepEqual(commands[4], ["loadfile", mediaPath, "replace", { start: 12.5 }], "media and resume position must be sent only after the IPC channel is ready");
   assert.deepEqual(commands.slice(5).map(command => command[0]), [
     "set_property", "set_property", "seek", "set_property", "set_property", "set_property"
   ]);
-  assert.deepEqual(commands[6], ["seek", 42, "absolute+exact"]);
-  assert.deepEqual(commands[8], ["set_property", "aid", 1]);
-  assert.deepEqual(commands[9], ["set_property", "sid", "no"]);
+  assert.deepEqual(commands[7], ["seek", 42, "absolute+exact"]);
+  assert.deepEqual(commands[9], ["set_property", "aid", 1]);
+  assert.deepEqual(commands[10], ["set_property", "sid", "no"]);
   assert.equal(await player.stop(), true);
 });
 
