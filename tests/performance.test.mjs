@@ -458,8 +458,7 @@ test("Phase 5 diagnostics are opt-in, local-only, and avoid collecting page cont
 
 test("title first paint overlaps profile-policy readiness with metadata and prioritizes artwork", async () => {
   const title = await read("scripts/title.js");
-  const policy = await read("scripts/parental-controls.js");
-  policy.replace(/\r\n/g, "\n");
+  const policy = (await read("scripts/parental-controls.js")).replace(/\r\n/g, "\n");
   const page = await read("title.html");
   assert.ok(policy.includes("export async function prepareTitlePolicy()"));
   assert.ok(policy.includes("await waitForProfileGate();\n  await getActiveProfile();"));
