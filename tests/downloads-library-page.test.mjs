@@ -27,7 +27,8 @@ test("browser offline storage adapters remain separate from the Windows desktop 
   assert.match(playback, /LOCAL_ASSET_URI/);
   assert.match(desktop, /engine\.setOwner\(owner\)/);
   assert.match(desktop, /vivid:profile-changed/);
-  assert.match(desktop, /createTranscodePlayer/);
+  assert.match(desktop, /engine\.openNativePlayerDownload/);
+  assert.doesNotMatch(desktop, /createTranscodePlayer|startCompatibilityPlayback/);
   assert.match(desktop, /Downloads are saved to your computer/);
   assert.match(bootstrap, /import\("\.\/downloads\/desktop-offline\.js\?windows-mpv-embedded-v1"\)/);
   assert.match(preload, /mediaUrl: \(id, fileIndex = 0\)/);
@@ -136,30 +137,27 @@ test("offline player fullscreen fills the viewport and floats controls over the 
 });
 
 
-test("MKV playback selects a default audio track and reports decoder failures", async () => {
+test("MPV exposes native audio and subtitle track selection for downloaded MKV files", async () => {
   const desktop = await readFile(new URL("../scripts/downloads/desktop-offline.js", import.meta.url), "utf8");
-  assert.match(desktop, /function audioTrackLabel\(track,index\)/);
-  assert.match(desktop, /choosePreferredTrack\(tracks,currentPlaybackPreferences\.audioTrackLanguage\|\|currentPlaybackPreferences\.audioLanguage\)/);
-  assert.match(desktop, /if\(selectedIndex<0\)selectedIndex=0;/);
-  assert.match(desktop, /tracks\[index\]\.enabled=index===selectedIndex/);
-  assert.match(desktop, /function describePlaybackError\(\)/);
-  assert.match(desktop, /code===3/);
-  assert.match(desktop, /code===4/);
-  assert.doesNotMatch(desktop, /webkitAudioDecodedByteCount/);
-  assert.match(desktop, /select\.value=String\(selectedIndex\)/);
-  assert.match(desktop, /player\.addEventListener\("canplay",refreshAudioTracks\)/);
+  const main = await readFile(new URL("../desktop/main.cjs", import.meta.url), "utf8");
+  const mpv = await readFile(new URL("../desktop/mpv-player-prototype.cjs", import.meta.url), "utf8");
+  assert.match(desktop, /engine\.openNativePlayerDownload\(job\.id,fileIndex,getNativePlayerBounds\(\)\)/);
+  assert.match(main, /case "audio-track": return nativePlayer\.selectAudioTrack\(value\)/);
+  assert.match(main, /case "subtitle-track": return nativePlayer\.selectSubtitleTrack\(value\)/);
+  assert.match(main, /case "tracks": return nativePlayer\.getTracks\(\)/);
+  assert.match(mpv, /--osc=yes/);
+  assert.doesNotMatch(desktop, /createTranscodePlayer|startCompatibilityPlayback/);
 });
 
-
-test("fullscreen uses only Vivid overlay controls and pointer movement can hide them", async () => {
+test("MPV owns the offline fullscreen controls and renders inside the Vivid surface", async () => {
   const desktop = await readFile(new URL("../scripts/downloads/desktop-offline.js", import.meta.url), "utf8");
   const css = await readFile(new URL("../styles/my-downloads.css", import.meta.url), "utf8");
-  assert.match(desktop, /player\.controls=!active/);
-  assert.match(desktop, /function hasKeyboardFocusedPlayerControl\(\)/);
-  assert.match(desktop, /controlsHideTimer=setTimeout\(\(\)=>\{\s*hidePlayerControlsNow\(\);/);
-  assert.ok(desktop.includes("setTimeout(hidePlayerControlsNow,280)"));
-  assert.doesNotMatch(desktop, /!section.matches/);
-  assert.match(css, /\.offline-player-section:fullscreen\.controls-hidden \.offline-custom-controls\s*\{[\s\S]*?visibility:\s*hidden/);
+  const mpv = await readFile(new URL("../desktop/mpv-player-prototype.cjs", import.meta.url), "utf8");
+  assert.match(desktop, /engine\.openNativePlayerDownload/);
+  assert.match(desktop, /scheduleNativePlayerLayout/);
+  assert.match(css, /#offline-custom-controls[\s\S]*display:none!important/);
+  assert.match(mpv, /--osc=yes/);
+  assert.match(mpv, /--wid=/);
 });
 
 test("Windows player runtime and stylesheet have cache-busting URLs", async () => {
