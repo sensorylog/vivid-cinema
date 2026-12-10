@@ -52,6 +52,8 @@
       "!dist-native-player-sources/**",
       "!Vivid-Cinema-Native-Player-Sources.zip",
       "!desktop/node_modules/ffprobe-static/bin/win32/ia32/**",
+      "!styles/vivid-title-download.css",
+      "!styles/vivid-title-download-premium.css",
       "!coverage/**",
       "!LICENSE",
       "!android/**",
