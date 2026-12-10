@@ -1234,6 +1234,8 @@ player.addEventListener("stalled",()=>{
   if(!player.paused)setMessage("The local media stream has paused while reading data. Checking playback…");
 });
 player.addEventListener("playing",()=>{
+  if(nativeFallbackTimer)window.clearTimeout(nativeFallbackTimer);
+  nativeFallbackTimer=0;
   setPlayerLoading(false);
   // A playing event is authoritative: clear stale opening/processing copy even
   // when the title-specific status text did not match the old generic message.
