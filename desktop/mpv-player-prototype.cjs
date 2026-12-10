@@ -12,7 +12,7 @@ function isSupportedFile(filePath) {
   return LOCAL_VIDEO_EXTENSIONS.includes(path.extname(String(filePath || "")).slice(1).toLowerCase());
 }
 
-function createMpvArguments({ ipcPath, hardwareDecode = "auto-safe", headless = false, startPaused = false, windowId = null }) {
+function createMpvArguments({ ipcPath, hardwareDecode = "auto-safe", headless = true, startPaused = false, windowId = null }) {
   if (!ipcPath) throw new Error("An IPC endpoint is required.");
   if (!["auto-safe", "auto", "no"].includes(hardwareDecode)) throw new Error("Unsupported hardware decode mode.");
   if (windowId !== null && (!/^\\d+$/.test(String(windowId)) || BigInt(windowId) <= 0n)) {
@@ -111,7 +111,7 @@ function createMpvPlayerPrototype({
     });
   }
 
-  async function start(mediaPath, { executablePath, hardwareDecode = "auto-safe", headless = false, startPaused = false, startAt = 0, windowId = null } = {}) {
+  async function start(mediaPath, { executablePath, hardwareDecode = "auto-safe", headless = true, startPaused = false, startAt = 0, windowId = null } = {}) {
     if (platform !== "win32") throw new Error("The mpv Windows player is available only on Windows.");
     if (child) throw new Error("The native player is already running.");
     if (!executablePath || !path.isAbsolute(executablePath)) throw new Error("A verified absolute mpv.exe path is required.");
