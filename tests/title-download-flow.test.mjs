@@ -17,7 +17,7 @@ test("movie and TV download buttons hand off to the profile-scoped My Downloads 
   assert.doesNotMatch(title, /browser-webtorrent-provider|vividDownloadRequest|startVividGopeedDownload|startBrowserDownloadFallback|\/api\/downloads\/(?:service|direct)/);
   assert.doesNotMatch(title, /vivid-title-download-modal|Finding available versions|We’ll handle the rest|window\.vividDownloads\.search/);
   assert.match(title, /id="title-download"/);
-  assert.match(titlePage, /title-native-offline-handoff-1/);
+  assert.match(titlePage, /title-fast-path-1/);
   assert.doesNotMatch(titlePage, /vivid-title-download(?:-premium)?\.css/);
 
   const bootstrapIndex = offline.indexOf("await bootstrapDesktopProfile()");

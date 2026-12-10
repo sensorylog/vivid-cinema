@@ -81,7 +81,7 @@ function setupAmbientArtwork(){
   // Home already has a cinematic hero and dense poster catalogue. The fixed,
   // blurred poster collage adds substantial paint/GPU work without adding useful
   // information, so reserve this effect for lighter discovery surfaces.
-  if(legacyPerformance || reduceMotion || document.body.matches(".vivid-landing, .vivid-watch-page, .vivid-cinema-home") || document.body.dataset.vividPage === "home") return;
+  if(legacyPerformance || reduceMotion || document.body.matches(".vivid-title-page, .vivid-landing, .vivid-watch-page, .vivid-cinema-home") || document.body.dataset.vividPage === "home") return;
   const sources=()=>[...document.querySelectorAll("img[src]")].map(img=>img.currentSrc||img.src).filter(src=>/^https?:/i.test(src));
   let observer=null;
   const ensure=()=>{
