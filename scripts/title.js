@@ -443,32 +443,19 @@ function render(details, externalCertification = "", externalCertificationNote =
 
 function openTitleDownload() {
   if (!media) return;
-  if (!window.vividDownloads?.available) {
-    const isAndroidApp = window.Capacitor?.isNativePlatform?.() && window.Capacitor?.getPlatform?.() === "android";
-    window.alert(isAndroidApp
-      ? "Movie and TV offline downloads are coming to the Vivid Cinema Android app. This feature is not available on Android yet. For offline watching today, use Vivid Cinema for Windows."
-      : "Download movies and TV episodes in the Vivid Cinema Windows app, then watch them offline in My Downloads. Android offline downloads are in development, and website downloads are still being developed.");
-    return;
-  }
-  try {
-    sessionStorage.setItem("vivid:pending-desktop-download", JSON.stringify({
-      id: media.id,
-      title: media.title,
-      year: String(currentDetails?.release_date || currentDetails?.first_air_date || "").slice(0, 4) || String(media.year || ""),
-      media_type: media.media_type === "tv" ? "tv" : "movie",
-      seasons: media.media_type === "tv" && Array.isArray(currentDetails?.seasons)
-        ? currentDetails.seasons.map(season => ({
-            season_number: Number(season.season_number),
-            name: String(season.name || ""),
-            episode_count: Number(season.episode_count) || 0
-          })).filter(season => Number.isInteger(season.season_number) && season.season_number >= 0 && season.episode_count > 0)
-        : []
-    }));
-    window.location.assign("my-downloads.html");
-  } catch (error) {
-    console.error("Could not open Vivid Offline:", error);
-    window.location.assign("my-downloads.html");
-  }
+  void import("./downloads/title-download-modal.js")
+    .then(({ openTitleDownloadModal }) => openTitleDownloadModal({
+      media: {
+        ...media,
+        year: String(currentDetails?.release_date || currentDetails?.first_air_date || "").slice(0, 4) || String(media.year || "")
+      },
+      details: currentDetails,
+      returnFocus: $("title-download")
+    }))
+    .catch(error => {
+      console.error("Could not open Vivid title downloads:", error);
+      window.alert(error?.message || "Vivid could not open the title download search.");
+    });
 }
 
 function renderPersonPage(person) {
