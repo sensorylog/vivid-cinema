@@ -22,8 +22,8 @@ test("Windows offline engine partitions state and files by account/profile owner
   assert.match(offline, /engine\.setOwner\(owner\)/);
   assert.match(offline, /vivid:profile-changed/);
   assert.match(offline, /requireDesktopProfileReady/);
-  assert.doesNotMatch(offline, /document\\.body\\.inert/);
-  assert.match(offline, /await searchTitle\\(request\\)/);
+  assert.doesNotMatch(offline, /document\.body\.inert/);
+  assert.match(offline, /await searchTitle\(request\)/);
   assert.ok(offline.indexOf("await bootstrapDesktopProfile()") < offline.indexOf('sessionStorage.getItem("vivid:pending-desktop-download")'));
 });
 
