@@ -53,3 +53,6 @@ The updated Windows package verification now checks the exclusions and prints th
 - [ ] Offline library, local file playback and resume positions work.
 - [ ] Installer and portable executable launch without silently switching to the hosted website.
 - [ ] Low-end PC runtime test confirms acceptable page opening, scrolling and memory use.
+
+
+Validation build: latest recovery branch snapshot, version 1.0.52.
