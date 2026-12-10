@@ -12,6 +12,8 @@ try {
   $resourceRoot = Join-Path $appRoot "resources\native-player"
   $mpv = Join-Path $resourceRoot "mpv.exe"
   if (!(Test-Path $mpv)) { throw "The packaged Windows app is missing resources/native-player/mpv.exe." }
+  $vulkanLoader = Join-Path $resourceRoot "vulkan-1.dll"
+  if (!(Test-Path $vulkanLoader)) { throw "The packaged Windows app is missing the MPV Vulkan loader (vulkan-1.dll)." }
   $asarPath = Join-Path $appRoot "resources\app.asar"
   if (!(Test-Path $asarPath)) { throw "The packaged Windows app is missing app.asar." }
 
@@ -76,6 +78,7 @@ try {
     }
   }
 
+  $env:PATH = $resourceRoot + ";" + $env:PATH
   $version = & $mpv --version 2>&1 | Out-String
   if ($LASTEXITCODE -ne 0 -or $version -notmatch "mpv") { throw "The packaged mpv executable failed its version check." }
 
@@ -84,6 +87,7 @@ try {
   Write-Host ("Unpacked Windows app size: {0:N1} MiB" -f ($totalBytes / 1MB))
   Write-Host ("Native player runtime size: {0:N1} MiB" -f ($nativeBytes / 1MB))
   Write-Host ("Native player DLL count: {0}" -f $dlls.Count)
+  Write-Host "Vulkan loader staged and resolved: $vulkanLoader"
   Write-Host "Largest packaged files:"
   Get-ChildItem -Path $appRoot -Recurse -File | Sort-Object Length -Descending | Select-Object -First 30 | ForEach-Object {
     Write-Host ("  {0:N1} MiB  {1}" -f ($_.Length / 1MB), $_.FullName)
