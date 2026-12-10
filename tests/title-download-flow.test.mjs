@@ -103,5 +103,5 @@ test("title renderer stays independent of Firebase startup and hosted download p
   assert.doesNotMatch(title, /^import\s+\{\s*auth\s*\}\s+from\s+["']\.\/firebase\.js["'];/m);
   assert.doesNotMatch(title, /browser-webtorrent-provider|vividDownloadRequest|\/api\/downloads\/(?:service|direct)/);
   assert.match(title, /vivid:pending-desktop-download/);
-  assert.match(page, /title-native-offline-handoff-1/);
+  assert.match(page, /title-fast-path-1/);
 });
