@@ -497,19 +497,20 @@ async function ensureTitleDownloadOwner() {
     const { getActiveProfileId } = await import("./profiles.js");
     owner = String(user.uid) + "::" + String(getActiveProfileId(user.uid));
   }
-  if (owner === titleDownloadOwner) return owner;
-  if (titleDownloadOwnerTask) {
-    await titleDownloadOwnerTask;
+  if (owner === titleDownloadOwner && !titleDownloadOwnerTask) return owner;
+  const previous = titleDownloadOwnerTask || Promise.resolve();
+  const task = previous.catch(() => {}).then(async () => {
     if (owner === titleDownloadOwner) return owner;
-  }
-  const task = desktop.setOwner(owner).then(() => {
+    await desktop.setOwner(owner);
     titleDownloadOwner = owner;
     return owner;
-  }).finally(() => {
-    if (titleDownloadOwnerTask === task) titleDownloadOwnerTask = null;
   });
   titleDownloadOwnerTask = task;
-  return task;
+  try {
+    return await task;
+  } finally {
+    if (titleDownloadOwnerTask === task) titleDownloadOwnerTask = null;
+  }
 }
 
 function updateDesktopTitleDownload(snapshot) {
