@@ -660,3 +660,11 @@ html.vivid-performance-legacy .offline-title-dialog::backdrop{background:rgba(2,
 .offline-player-section:has(.offline-player-loading:not([hidden])) video{opacity:.2}
 @keyframes offline-player-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.offline-player-loading-spinner{animation:none}}
+
+/* MPV owns offline movie rendering and its on-screen controls. */
+#offline-custom-controls,
+#offline-subtitle-overlay,
+#offline-seek-feedback,
+#offline-resume-prompt,
+.offline-diagnostics{display:none!important}
+#offline-open-native-file{display:none!important}
