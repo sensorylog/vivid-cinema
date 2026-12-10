@@ -17,7 +17,7 @@ test("title download modal uses the existing profile-scoped Windows engine", asy
   assert.match(modal, /setOwner\(owner\)/);
   assert.match(modal, /isTitleAllowed\(media\)/);
   assert.match(modal, /buildTitleDownloadQuery\(request\)/);
-  assert.match(modal, /matchesTitleDownloadSelection\(request, item\)/);
+  assert.match(modal, /matchesSelectedRelease\(searchMedia, item\)/);
   assert.match(modal, /window\.vividDownloads\.search\(query\)/);
   assert.match(modal, /window\.vividDownloads\.start\(result, downloadMedia\)/);
   assert.match(modal, /parseReleaseQuality\(item\.title\)/);
