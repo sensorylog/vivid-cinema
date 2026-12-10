@@ -9,7 +9,7 @@ test("title download modal uses the existing profile-scoped Windows engine", asy
   const preload = await readFile(new URL("../desktop/preload.cjs", import.meta.url), "utf8");
   const engine = await readFile(new URL("../desktop/download-engine.cjs", import.meta.url), "utf8");
 
-  assert.match(title, /import\("\.\/downloads\/title-download-modal\.js"\)/);
+  assert.match(title, /import\("\.\/downloads\/title-download-modal\.js\?v=phase2-1"\)/);
   assert.match(title, /openTitleDownloadModal/);
   assert.match(titlePage, /vivid-title-download-premium\.css/);
   assert.match(modal, /initializeProfileFoundation\(user\)/);
@@ -78,7 +78,7 @@ test("title renderer keeps the download integration lazy and local", async () =>
   const title = await readFile(new URL("../scripts/title.js", import.meta.url), "utf8");
   const page = await readFile(new URL("../title.html", import.meta.url), "utf8");
   assert.doesNotMatch(title, /^import\s+\{\s*auth\s*\}\s+from\s+["']\.\/firebase\.js["'];/m);
-  assert.match(title, /import\("\.\/downloads\/title-download-modal\.js"\)/);
+  assert.match(title, /import\("\.\/downloads\/title-download-modal\.js\?v=phase2-1"\)/);
   assert.match(page, /title-fast-path-1/);
   assert.match(page, /vivid-title-download-premium\.css/);
 });
