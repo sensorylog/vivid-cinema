@@ -23,6 +23,18 @@ try {
 
   $ia32Probe = Join-Path $appRoot "resources\app.asar.unpacked\desktop\node_modules\ffprobe-static\bin\win32\ia32\ffprobe.exe"
   if (Test-Path $ia32Probe) { throw "The x64 Windows app unexpectedly includes the unused 32-bit FFprobe binary." }
+  $unusedFfprobePlatforms = @(
+    "darwin\arm64\ffprobe",
+    "darwin\x64\ffprobe",
+    "linux\x64\ffprobe",
+    "linux\ia32\ffprobe"
+  )
+  foreach ($relativePath in $unusedFfprobePlatforms) {
+    $unusedProbe = Join-Path $appRoot ("resources\app.asar.unpacked\desktop\node_modules\ffprobe-static\bin\" + $relativePath)
+    if (Test-Path $unusedProbe) { throw "The Windows x64 app unexpectedly includes an unused FFprobe platform binary: $relativePath" }
+  }
+  $requiredProbe = Join-Path $appRoot "resources\app.asar.unpacked\desktop\node_modules\ffprobe-static\bin\win32\x64\ffprobe.exe"
+  if (!(Test-Path $requiredProbe)) { throw "The Windows x64 app is missing its required FFprobe binary." }
 
   $duplicateAria2 = Join-Path $appRoot "resources\download-engines\aria2\aria2-1.37.0-win-64bit-build1\aria2c.exe"
   if (Test-Path $duplicateAria2) { throw "The Windows app contains a duplicate aria2 executable." }
