@@ -763,11 +763,10 @@ function createWindow() {
     // Load the bundled application first. The shell is local and should never
     // wait for a slow or unavailable internet connection to become interactive.
     // Catalogue, account and provider data continue to use their normal services.
+    console.info("Vivid Cinema loading bundled Windows interface:", localOrigin + "/home.html");
     void win.loadURL(localOrigin + "/home.html").catch(error => {
-      console.warn("Vivid bundled app could not be opened; trying the hosted app:", error?.message || error);
-      void win.loadURL(HOSTED_APP_URL).catch(hostedError => {
-        showAppRecoveryPage(hostedError?.message || error?.message || "Both local and hosted app startup failed");
-      });
+      console.warn("Vivid bundled app could not be opened:", error?.message || error);
+      showAppRecoveryPage(error?.message || "Bundled app startup failed");
     });
   });
   win.webContents.on("did-fail-load", (_event, errorCode, errorDescription, validatedURL, isMainFrame) => {
@@ -780,8 +779,8 @@ function createWindow() {
 
     const reason = errorCode + " " + errorDescription;
     if (isLocalApp && !localAppLoaded) {
-      console.warn("Vivid bundled app failed during startup; trying hosted recovery:", reason);
-      void win.loadURL(HOSTED_APP_URL).catch(error => showAppRecoveryPage(error?.message || reason));
+      console.warn("Vivid bundled app failed during startup:", reason);
+      showAppRecoveryPage(reason);
       return;
     }
     if (isHostedApp && !hostedAppLoaded && !localAppLoaded) {
@@ -789,13 +788,12 @@ function createWindow() {
       return;
     }
 
-    const retryUrl = isHostedApp ? HOSTED_APP_URL : localOrigin + "/home.html";
-    recoverAppNavigation(retryUrl, reason);
+    recoverAppNavigation(localOrigin + "/home.html", reason);
   });
   win.webContents.on("render-process-gone", (_event, details) => {
     const reason = "renderer process exited (" + (details?.reason || "unknown reason") + ")";
     if (hostedAppLoaded) {
-      recoverAppNavigation(HOSTED_APP_URL, reason);
+      recoverAppNavigation(localOrigin + "/home.html", reason);
       return;
     }
     if (localOrigin && (localAppLoaded || localFallbackStarted)) {
@@ -803,9 +801,7 @@ function createWindow() {
       return;
     }
     if (!localAppLoaded && localOrigin) {
-      void win.loadURL(localOrigin + "/home.html").catch(error => {
-        void win.loadURL(HOSTED_APP_URL).catch(hostedError => showAppRecoveryPage(hostedError?.message || error?.message || reason));
-      });
+      void win.loadURL(localOrigin + "/home.html").catch(error => showAppRecoveryPage(error?.message || reason));
       return;
     }
     if (!localFallbackStarted) fallbackToLocal(reason);
@@ -845,9 +841,14 @@ function createWindow() {
       event.preventDefault();
       return;
     }
-    const isTrustedAppOrigin = target.origin === HOSTED_APP_ORIGIN ||
-      Boolean(localOrigin && target.origin === new URL(localOrigin).origin);
-    if (isTrustedAppOrigin) return;
+    const localAppOrigin = localOrigin ? new URL(localOrigin).origin : null;
+    if (localAppOrigin && target.origin === localAppOrigin) return;
+    if (target.origin === HOSTED_APP_ORIGIN && localOrigin) {
+      event.preventDefault();
+      const localUrl = localOrigin + target.pathname + target.search + target.hash;
+      void win.loadURL(localUrl).catch(error => showAppRecoveryPage(error?.message || "Bundled page navigation failed"));
+      return;
+    }
     event.preventDefault();
     if (target.protocol === "https:" || target.protocol === "http:") void shell.openExternal(target.href);
   });
