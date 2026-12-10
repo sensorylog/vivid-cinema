@@ -209,25 +209,10 @@ class DesktopDownloadEngine {
     } else if (event.type === "state") {
       if (event.state === "complete") {
         if (job.nativeFinalizing) return;
-        const totalBytes = Number(job.total) || 0;
-        const downloadedBytes = Number(job.downloaded) || 0;
-        const progress = Number(job.progress) || 0;
-        // Do not trust a completion event unless the engine's byte counters
-        // prove that the complete selected payload was received.
-        if (totalBytes <= 0 || downloadedBytes + 1 < totalBytes || progress < 99.9) {
-          job.status = "failed";
-          job.phase = "Download integrity check failed";
-          job.error = "The download engine reported completion before the full file size was received. The partial file was not marked as saved.";
-          job.nativeFinalizing = false;
-          void this.persist().catch(error => console.warn("Download state save failed:", error.message));
-          this.send("vivid-download-error", { id: job.id, message: job.error });
-          this.releaseDownloadSlot(job.id);
-          return;
-        }
         job.nativeFinalizing = true;
         job.status = "verifying";
-        job.phase = "Verifying downloaded files";
-        void this.finalizeNativeJob(job);
+        job.phase = "Checking final download size";
+        void this.verifyNativeCompletion(job);
       } else if (event.state === "engine-error" || event.state === "error") {
         const orchestrator = this.ensureNativeOrchestrator();
         const failedEngine = job.engineId || "native";
@@ -276,6 +261,36 @@ class DesktopDownloadEngine {
         this.send("vivid-download-error", { id: job.id, message: job.error });
         this.releaseDownloadSlot(job.id);
       }
+    }
+  }
+
+  async verifyNativeCompletion(job) {
+    try {
+      // Read the final counters directly from the owning engine. This is
+      // important after resume: the last progress event may have been emitted
+      // while a saved torrent was still being hash-checked.
+      const status = await this.ensureNativeOrchestrator().getStatus(job.id);
+      if (!status) throw new Error("The download engine could not verify the completed task.");
+      const progress = Number(status.progress);
+      const downloadedBytes = Number(status.downloadedBytes);
+      const totalBytes = Number(status.totalBytes);
+      if (Number.isFinite(progress)) job.progress = Math.round(progress * 1000) / 10;
+      if (Number.isFinite(downloadedBytes)) job.downloaded = downloadedBytes;
+      if (Number.isFinite(totalBytes)) job.total = totalBytes;
+      if (job.total <= 0 || job.downloaded + 1 < job.total || job.progress < 99.9) {
+        throw new Error("The download engine reported completion before the full file size was received. The partial file was not marked as saved.");
+      }
+      job.needsRescan = false;
+      job.phase = "Verifying downloaded files";
+      await this.finalizeNativeJob(job);
+    } catch (error) {
+      job.status = "failed";
+      job.phase = "Download integrity check failed";
+      job.nativeFinalizing = false;
+      job.error = safeText(error?.message || "The completed download failed its size check.", 300);
+      await this.persist().catch(saveError => console.warn("Download state save failed:", saveError.message));
+      this.send("vivid-download-error", { id: job.id, message: job.error });
+      this.releaseDownloadSlot(job.id);
     }
   }
 
