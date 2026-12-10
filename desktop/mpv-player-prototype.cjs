@@ -12,11 +12,15 @@ function isSupportedFile(filePath) {
   return LOCAL_VIDEO_EXTENSIONS.includes(path.extname(String(filePath || "")).slice(1).toLowerCase());
 }
 
-function createMpvArguments({ ipcPath, hardwareDecode = "auto-safe", headless = false, startPaused = false }) {
+function createMpvArguments({ ipcPath, hardwareDecode = "auto-safe", headless = false, startPaused = false, windowId = null }) {
   if (!ipcPath) throw new Error("An IPC endpoint is required.");
   if (!["auto-safe", "auto", "no"].includes(hardwareDecode)) throw new Error("Unsupported hardware decode mode.");
+  if (windowId !== null && (!/^\\d+$/.test(String(windowId)) || BigInt(windowId) <= 0n)) {
+    throw new Error("A valid native host window handle is required for embedded playback.");
+  }
+  if (!headless && windowId === null) throw new Error("MPV must be attached to a Vivid host window.");
   return [
-    "--no-config", "--terminal=no", ...(headless ? ["--force-window=no"] : ["--force-window=yes"]),
+    "--no-config", "--terminal=no", ...(headless ? ["--force-window=no"] : ["--force-window=no", "--wid=" + String(windowId)]),
     "--idle=once", "--keep-open=no",
     "--input-default-bindings=yes", "--osc=yes", "--save-position-on-quit=no",
     "--input-ipc-server=" + ipcPath, "--hwdec=" + hardwareDecode,
@@ -107,7 +111,7 @@ function createMpvPlayerPrototype({
     });
   }
 
-  async function start(mediaPath, { executablePath, hardwareDecode = "auto-safe", headless = false, startPaused = false, startAt = 0 } = {}) {
+  async function start(mediaPath, { executablePath, hardwareDecode = "auto-safe", headless = false, startPaused = false, startAt = 0, windowId = null } = {}) {
     if (platform !== "win32") throw new Error("The mpv Windows player is available only on Windows.");
     if (child) throw new Error("The native player is already running.");
     if (!executablePath || !path.isAbsolute(executablePath)) throw new Error("A verified absolute mpv.exe path is required.");
@@ -130,10 +134,10 @@ function createMpvPlayerPrototype({
     stderrTail = "";
     buffer = "";
     nextRequestId = 1;
-    const args = createMpvArguments({ ipcPath: pipePath, hardwareDecode, headless, startPaused });
+    const args = createMpvArguments({ ipcPath: pipePath, hardwareDecode, headless, startPaused, windowId });
     child = spawn(binary, args, {
       cwd: path.dirname(binary),
-      // Hide only the console host; --force-window=yes keeps mpv's video window visible.
+      // MPV renders into Vivid's native child-window surface; it never creates a detached window.
       windowsHide: true,
       stdio: ["ignore", "ignore", "pipe"],
       env: { ...process.env, MPV_HOME: path.dirname(binary) }
