@@ -49,8 +49,9 @@ test("parental controls cover every discovery, saved-library and playback entry 
   for (const source of [
     content, searchPage, discover, title, watch, searchEngine, collection,
     libraryPage, animePremiumLibrary, freeAnime, animePremiumDiscovery,
-    animeTitle, animeWatch, person, offline, browserOffline
+    animeTitle, animeWatch, person, offline
   ]) assert.match(source, /parental-controls/);
+  assert.match(browserOffline, /downloads\/desktop-offline\.js/);
 
   // The filtered Collection route uses direct TMDB discovery calls when filters
   // are active, so it must independently apply the policy before rendering.
