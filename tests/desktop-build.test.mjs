@@ -83,7 +83,7 @@ test("Windows installer and portable executable targets use Vivid branding", () 
   assert.match(releaseTriplet, /VCPKG_BUILD_TYPE release/);
   assert.match(releaseTriplet, /VCPKG_TARGET_ARCHITECTURE x64/);
   const windowsWorkflow = fs.readFileSync(path.join(root, ".github", "workflows", "windows-desktop.yml"), "utf8");
-  assert.match(windowsWorkflow, /vivid-win-x64-vcpkg-v3-/);
+  assert.match(windowsWorkflow, /vivid-win-x64-vcpkg-v4-/);
   assert.match(windowsWorkflow, /automation\/vcpkg-triplets\/x64-windows-static\.cmake/);
 
   const playerBuild = fs.readFileSync(path.join(root, "automation", "build-windows-native-player.ps1"), "utf8");
@@ -667,7 +667,7 @@ test("Vivid Native Player is integrated, packaged and isolated behind trusted IP
 });
 
 test("Windows runtime is current, hardened, and the offline shell cache is invalidated", () => {
-  assert.equal(pkg.devDependencies.electron, "45.2.1");
+  assert.equal(pkg.devDependencies.electron, "45.7.0");
   assert.match(pkg.version, /^\d+\.\d+\.\d+$/);
   assert.deepEqual(pkg.build.electronFuses, {
     runAsNode: false,
