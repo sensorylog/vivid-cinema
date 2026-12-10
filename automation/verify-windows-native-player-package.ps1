@@ -47,6 +47,17 @@ try {
     throw "The native player source archive was incorrectly included inside the installed app."
   }
 
+  $asarEntryPaths = ($asarEntries -join [Environment]::NewLine).Replace("\\", "/")
+  if ($asarEntryPaths -match "(?m)^/?cloudflare/node_modules/") {
+    throw "The installed Windows app contains Cloudflare build-time node_modules that are not used by the desktop runtime."
+  }
+  if ($asarEntryPaths -match "(?m)^/?desktop/node_modules/hls\.js/dist/.*\.map$") {
+    throw "The installed Windows app contains HLS source maps that are not needed at runtime."
+  }
+  if ($asarEntryPaths -notmatch "(?m)^/?desktop/node_modules/hls\.js/dist/hls\.min\.js$") {
+    throw "The installed Windows app is missing the local minified HLS runtime required by offline playback."
+  }
+
   $dlls = @(Get-ChildItem -Path $resourceRoot -Recurse -File -Filter "*.dll")
   if ($dlls.Count -eq 0) { throw "The packaged native player is missing its runtime DLLs." }
 
