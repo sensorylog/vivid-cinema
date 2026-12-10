@@ -40,7 +40,7 @@ The updated Windows package verification now checks the exclusions and prints th
 
 ## Product switch requiring owner confirmation
 
-`KIDS_MODE_ENABLED` is explicitly false in the current app shell and was also false in 1.0.49. The code labels it a temporary product switch. This branch does not change it without confirmation because it affects parental-control behaviour.
+`KIDS_MODE_ENABLED` is explicitly false in the app shell, profile selector and account UI. The switch was introduced by PR #583 ("temporarily disable Kids Mode and profile avatars") after 1.0.49; it is a deliberate temporary product pause, not a missing installer asset. This branch does not change it without confirmation because it affects parental-control and household behaviour.
 
 ## Release acceptance checklist
 
