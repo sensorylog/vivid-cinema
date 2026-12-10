@@ -182,7 +182,7 @@ test("fresh Android v1 workflow builds and publishes an independent APK release"
   assert.ok(independentWorkflow.includes(".github/workflows/android-direct-release.yml"));
   assert.ok(independentWorkflow.includes("release-guard:"));
   assert.ok(independentWorkflow.includes("needs.release-guard.outputs.should_build"));
-  assert.ok(independentWorkflow.includes('default: "1.0.0"'));
+  assert.ok(independentWorkflow.includes('default: "1.0.53"'));
   assert.ok(independentWorkflow.includes('tag="android-v$ANDROID_VERSION_INPUT"'));
   assert.ok(independentWorkflow.includes("VIVID_ANDROID_VERSION_CODE"));
   assert.ok(independentWorkflow.includes("build_number=$((2000000 + GITHUB_RUN_NUMBER))"));
