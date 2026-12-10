@@ -297,6 +297,7 @@ function syncDesktopNavigation() {
   const languageControl = nav.querySelector(".vivid-language, [data-vivid-language], .vivid-language-selector");
   nav.innerHTML = "";
   nav.classList.add("vivid-v3-sidebar-nav");
+  document.body.classList.add("vivid-sidebar-layout");
 
   const brandRow = document.createElement("div");
   brandRow.className = "vivid-nav-brand-row";
@@ -486,6 +487,7 @@ function syncMobileNavigation() {
 }
 
 function syncKidsNavigation() {
+  document.body.classList.remove("vivid-sidebar-layout", "vivid-sidebar-expanded");
   const page = currentPage();
   if (!document.querySelector('link[data-vivid-kids-styles]')) {
     const style = document.createElement("link");
