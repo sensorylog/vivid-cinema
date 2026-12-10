@@ -73,7 +73,7 @@ function createMpvPlayerPrototype({
         if (!entry) continue;
         pending.delete(message.request_id);
         clearTimeout(entry.timer);
-        if (message.error && message.error !== "success") entry.reject(new Error("mpv " + command + ": " + message.error));
+        if (message.error && message.error !== "success") entry.reject(new Error("mpv " + entry.command + ": " + message.error));
         else entry.resolve(message);
       }
     });
@@ -95,7 +95,7 @@ function createMpvPlayerPrototype({
         pending.delete(requestId);
         reject(new Error("mpv command timed out."));
       }, socketTimeoutMs);
-      pending.set(requestId, { resolve, reject, timer });
+      pending.set(requestId, { resolve, reject, timer, command });
       socket.write(JSON.stringify({ command: [command, ...args], request_id: requestId }) + "\n", error => {
         if (!error) return;
         const entry = pending.get(requestId);

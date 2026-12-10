@@ -1234,16 +1234,19 @@ player.addEventListener("stalled",()=>{
   if(!player.paused)setMessage("The local media stream has paused while reading data. Checking playback…");
 });
 player.addEventListener("playing",()=>{
+  if(nativeFallbackTimer)window.clearTimeout(nativeFallbackTimer);
+  nativeFallbackTimer=0;
   setPlayerLoading(false);
-  const status=byId("offline-message").textContent;
-  if(/buffering|local media stream has paused|opening your movie/i.test(status))setMessage("Your movie is playing offline.");
+  // A playing event is authoritative: clear stale opening/processing copy even
+  // when the title-specific status text did not match the old generic message.
+  setMessage("Your movie is playing offline.");
 });
 player.addEventListener("canplay",()=>{
   if(player.dataset.nativeAttempt==="true"){
     if(nativeFallbackTimer)window.clearTimeout(nativeFallbackTimer);
     nativeFallbackTimer=0;
     setPlayerLoading(false);
-    setMessage("Your movie is ready to watch offline.");
+    setMessage(player.paused?"Your movie is ready to watch offline.":"Your movie is playing offline.");
   }
 });
 player.addEventListener("transcodestatuschange",()=>{
@@ -1444,19 +1447,26 @@ async function play(job,fileIndex=0){
     const mediaUrl=await engine.mediaUrl(job.id,fileIndex);
     if(request!==playbackRequest)return;
     if(typeof mediaUrl!=="string"||!mediaUrl.startsWith("vivid-media://download/"))throw new Error("The saved video file is not available.");
-    player.preload="auto";player.src=mediaUrl;player.load();
+    player.preload="metadata";player.src=mediaUrl;player.load();
     nativeFallbackTimer=window.setTimeout(()=>{
-      if(request===playbackRequest&&player.dataset.nativeAttempt==="true"&&player.readyState<3)void startCompatibilityPlayback(job,fileIndex,request);
-    },7000);
-    try{await player.play();}
+      // Low readyState alone is not a codec failure: progressive playback can
+      // already be running while the next range is buffered. Only transcode
+      // when no current frame is available and the built-in player is stalled.
+      if(request===playbackRequest&&player.dataset.nativeAttempt==="true"&&player.paused&&player.readyState<2)void startCompatibilityPlayback(job,fileIndex,request);
+    },12000);
+    try{await player.play();setPlayerLoading(false);setMessage("Your movie is playing offline.");}
     catch(error){
       if(request!==playbackRequest)return;
       if(error?.name==="NotAllowedError"){
+        if(nativeFallbackTimer)window.clearTimeout(nativeFallbackTimer);
+        nativeFallbackTimer=0;
         setPlayerLoading(false);
         setMessage("Your movie is ready. Press Play in the Vivid player to begin.");
       }else if(error?.name==="NotSupportedError"||player.error){
         await startCompatibilityPlayback(job,fileIndex,request);
       }else{
+        if(nativeFallbackTimer)window.clearTimeout(nativeFallbackTimer);
+        nativeFallbackTimer=0;
         setPlayerLoading(false);
         setMessage("Your movie is ready. Press Play in the Vivid player to begin.");
       }

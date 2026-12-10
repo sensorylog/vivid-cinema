@@ -638,3 +638,18 @@ test("Windows runtime is current, hardened, and the offline shell cache is inval
   const myDownloads = fs.readFileSync(path.join(root, "scripts", "my-downloads.js"), "utf8");
   assert.ok(myDownloads.includes('import("./downloads/desktop-offline.js?windows-offline-hls-v10")'));
 });
+
+test("Windows desktop restores vertical document scrolling and avoids false compatibility transcodes", () => {
+  const preload = fs.readFileSync(path.join(root, "desktop", "preload.cjs"), "utf8");
+  const offline = fs.readFileSync(path.join(root, "scripts", "downloads", "desktop-offline.js"), "utf8");
+  assert.ok(preload.includes("vivid-desktop-app"));
+  assert.ok(preload.includes("overflow-y: auto !important"));
+  assert.ok(preload.includes("touch-action: pan-x pan-y !important"));
+  assert.ok(offline.includes('player.addEventListener("playing",()=>{'));
+  assert.ok(offline.includes('setMessage("Your movie is playing offline.");'));
+  assert.ok(offline.includes("nativeFallbackTimer=0;"));
+  assert.ok(offline.includes("player.paused&&player.readyState<2"));
+  assert.ok(offline.includes('player.preload="metadata";player.src=mediaUrl;player.load();'));
+  assert.ok(!offline.includes("player.readyState<3"));
+  assert.ok(offline.includes('await player.play();setPlayerLoading(false);setMessage("Your movie is playing offline.");'));
+});

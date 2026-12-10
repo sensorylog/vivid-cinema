@@ -141,3 +141,22 @@ test("mpv startup failure includes the process exit code and captured stderr", a
     /exit code 1[\s\S]*D3D11 device creation failed/
   );
 });
+
+test("mpv IPC errors identify the command that failed", async () => {
+  const { EventEmitter } = await import("node:events");
+  const mediaPath = path.resolve("prototype-fixture.mkv");
+  const executablePath = path.resolve("mpv.exe");
+  const fakeFs = { promises: { realpath: async value => value, stat: async () => ({ isFile: () => true, size: 10 }) } };
+  const player = createMpvPlayerPrototype({
+    platform: "win32", fsModule: fakeFs,
+    spawn: () => { const child = new EventEmitter(); child.exitCode = null; child.kill = () => { child.exitCode = 0; child.emit("exit", 0); }; return child; },
+    connect: () => {
+      const socket = new EventEmitter(); socket.destroyed = false; socket.setEncoding = () => {};
+      socket.write = (line, callback) => { const request = JSON.parse(line); callback?.(); queueMicrotask(() => socket.emit("data", JSON.stringify({ request_id: request.request_id, error: "invalid parameter" }) + "\n")); };
+      socket.destroy = () => { socket.destroyed = true; socket.emit("close"); };
+      queueMicrotask(() => socket.emit("connect"));
+      return socket;
+    }
+  });
+  await assert.rejects(player.start(mediaPath, { executablePath }), /mpv observe_property: invalid parameter/);
+});

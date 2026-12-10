@@ -51,6 +51,38 @@ contextBridge.exposeInMainWorld("vividDownloads", Object.freeze({
 }));
 }
 
+// Give the Windows desktop document a reliable vertical scroll surface.
+// The shared mobile layout contains touch-action: pan-x on horizontal poster rails;
+// on Windows touchscreens this can swallow vertical gestures when they start on a rail.
+if (location.hostname === "localhost") {
+  const applyDesktopScrollPolicy = () => {
+    if (!document.documentElement) return;
+    document.documentElement.classList.add("vivid-desktop-app");
+    if (!document.head || document.querySelector("[data-vivid-desktop-scroll-policy]")) return;
+    const style = document.createElement("style");
+    style.dataset.vividDesktopScrollPolicy = "true";
+    style.textContent = `
+      html.vivid-desktop-app:not(.vivid-search-active),
+      html.vivid-desktop-app:not(.vivid-search-active) body {
+        height: auto !important;
+        min-height: 100% !important;
+        max-height: none !important;
+        overflow-y: auto !important;
+        overscroll-behavior-y: auto !important;
+      }
+      html.vivid-desktop-app .vivid-rail,
+      html.vivid-desktop-app .vivid-feature-track {
+        touch-action: pan-x pan-y !important;
+      }
+    `;
+    document.head.appendChild(style);
+  };
+  applyDesktopScrollPolicy();
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", applyDesktopScrollPolicy, { once: true });
+  }
+}
+
 // Older dual-core/low-memory PCs get a lighter visual layer without changing
 // application features. Modern machines retain the full cinematic styling.
 (() => {
