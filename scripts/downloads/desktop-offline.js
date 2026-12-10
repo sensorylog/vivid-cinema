@@ -1326,6 +1326,7 @@ async function releaseLocalMedia(){
   if(token){try{await engine.releaseLocalFile(token);}catch{}}
 }
 async function playLocalFile(){
+  if(!requireDesktopProfileReady())return;
   const request=++playbackRequest;
   playbackCleanupPromise=releaseLocalMedia();
   const section=byId("offline-player-section");
@@ -1419,6 +1420,7 @@ async function startCompatibilityPlayback(job,fileIndex,request){
   return nativeFallbackPromise;
 }
 async function play(job,fileIndex=0){
+  if(!requireDesktopProfileReady())return;
   const media=job.media||{};
   if(!await isTitleAllowed({...media,id:media.id,media_type:media.media_type}))throw new Error("This title is restricted by the active Kids profile.");
   const request=++playbackRequest;
