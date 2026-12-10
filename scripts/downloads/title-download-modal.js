@@ -7,6 +7,7 @@ import { matchesSelectedRelease } from "./release-matcher.js";
 let activeModal = null;
 let ownerPromise = null;
 let episodeRequest = 0;
+let profileListenerAttached = false;
 
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
@@ -77,6 +78,15 @@ async function loadEpisodes(media, season, select, status) {
     status.textContent = error?.message || "Could not load this season's episodes.";
   }
 }
+function attachProfileChangeListener() {
+  if (profileListenerAttached) return;
+  profileListenerAttached = true;
+  window.addEventListener("vivid:profile-changed", () => {
+    ownerPromise = null;
+    void prepareDesktopOwner().catch(error => console.warn("Vivid could not switch the title download owner:", error));
+  });
+}
+
 export async function openTitleDownloadModal({ media, details, returnFocus = document.activeElement } = {}) {
   if (!media || !["movie", "tv"].includes(media.media_type)) return;
   if (!window.vividDownloads?.available) {
@@ -87,6 +97,7 @@ export async function openTitleDownloadModal({ media, details, returnFocus = doc
     window.alert("This title is restricted by the active profile.");
     return;
   }
+  attachProfileChangeListener();
   try { await prepareDesktopOwner(); }
   catch (error) { window.alert(error?.message || "Vivid could not prepare your profile-specific download library."); return; }
   closeModal();
@@ -142,6 +153,7 @@ export async function openTitleDownloadModal({ media, details, returnFocus = doc
     status.textContent = "Searching available versions…";
     resultsNode.innerHTML = "";
     try {
+      await prepareDesktopOwner();
       if (!await isTitleAllowed(media)) throw new Error("This title is restricted by the active profile.");
       const query = buildTitleDownloadQuery(request);
       const rows = await window.vividDownloads.search(query);
@@ -164,6 +176,7 @@ export async function openTitleDownloadModal({ media, details, returnFocus = doc
     button.disabled = true;
     button.innerHTML = '<i class="bi bi-arrow-repeat"></i>';
     try {
+      await prepareDesktopOwner();
       if (!await isTitleAllowed(media)) throw new Error("This title is restricted by the active profile.");
       const downloadMedia = media.media_type === "tv"
         ? { ...media, season: request.season, episode: request.episode }
