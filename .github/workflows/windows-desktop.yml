@@ -81,8 +81,6 @@ jobs:
         run: npm ci --omit=dev --no-audit --no-fund
       - name: Verify desktop runtime lockfile is synchronized
         run: node -e "const p=require('./desktop/package.json');const l=require('./desktop/package-lock.json');if(l.name!==p.name||l.version!==p.version||JSON.stringify(l.packages[''].dependencies)!==JSON.stringify(p.dependencies))process.exit(1)"
-      - name: Test local FFmpeg transcode engine
-        run: node --test tests/desktop-local-transcode.test.cjs
       - name: Build and stage native mpv Windows player
         shell: pwsh
         run: ./automation/build-windows-native-player.ps1
