@@ -113,7 +113,7 @@ function addSelectedToBatch(){
   setMessage(added?added+" item(s) added to your batch. "+(duplicates?duplicates+" duplicate title/episode selection(s) skipped.":""):"Batch is full or those titles are already selected.");
 }
 async function startBatch(){
-  if(!batchQueue.length)return;
+  if(!requireDesktopProfileReady()||!batchQueue.length)return;
   const pending=[...batchQueue];
   const allowed=await Promise.all(pending.map(item=>isTitleAllowed(item.media)));
   if(allowed.some(value=>!value)){setMessage("One or more selected downloads are restricted by this Kids profile.");return;}
@@ -347,6 +347,7 @@ function renderSearch(items){
   return filtered.length;
 }
 async function loadSeriesSeason(seasonNumber){
+  if(!requireDesktopProfileReady())return;
   const requestId=++seasonRequestId;
   const list=byId("desktop-episodes");
   byId("desktop-episode-select-all").textContent="Select all";
@@ -369,6 +370,7 @@ async function loadSeriesSeason(seasonNumber){
   }
 }
 async function searchSelectedEpisodes(){
+  if(!requireDesktopProfileReady())return;
   if(!currentMedia||!await isTitleAllowed(currentMedia)){setMessage("This series is restricted by the active Kids profile.");return;}
   const selected=[...byId("desktop-episodes").querySelectorAll('input[data-episode]:checked')]
     .map(input=>currentSeasonEpisodes.find(episode=>Number(episode.episode_number)===Number(input.dataset.episode)))
@@ -393,6 +395,7 @@ async function searchSelectedEpisodes(){
   }finally{byId("desktop-episode-search").disabled=false;}
 }
 async function searchTitle(media){
+  if(!requireDesktopProfileReady())return;
   if(!await isTitleAllowed(media)){currentMedia=null;setMessage("This title is restricted by the active Kids profile.");return;}
   currentMedia=media;
   byId("desktop-search-input").value=media.title||"";
@@ -1462,7 +1465,7 @@ async function play(job,fileIndex=0){
   syncPlayerControls();
 }
 byId("desktop-search-form").addEventListener("submit",async event=>{
-  event.preventDefault();const query=byId("desktop-search-input").value.trim();
+  event.preventDefault();if(!requireDesktopProfileReady())return;const query=byId("desktop-search-input").value.trim();
   if(query.length<2){setMessage("Enter at least two characters.");return;}
   if(!currentMedia){setMessage("Choose a movie or series from the Vivid catalogue and tap Download so its exact identity can be checked.");return;}
   setMessage("Searching…");byId("desktop-search-results").innerHTML="";
@@ -1486,6 +1489,7 @@ byId("desktop-episode-select-all").addEventListener("click",()=>{
 });
 byId("desktop-episode-search").addEventListener("click",()=>{void searchSelectedEpisodes();});
 byId("desktop-search-results").addEventListener("click",async event=>{
+  if(!requireDesktopProfileReady())return;
   const button=event.target.closest("button[data-result]");if(!button)return;
   const result=searchResults.find(item=>item.id===button.dataset.result);if(!result)return;
   button.disabled=true;button.textContent="Starting…";
@@ -1507,6 +1511,7 @@ byId("desktop-search-results").addEventListener("click",async event=>{
 });
 byId("offline-continue-list").addEventListener("click",async event=>{const button=event.target.closest("button[data-action=\"continue\"]");if(!button)return;const job=jobs.find(item=>item.id===button.dataset.id);if(!job)return;button.disabled=true;try{await play(job,0);}catch(error){setMessage(error?.message||"Could not resume this title.");}finally{button.disabled=false;}});
 byId("offline-jobs").addEventListener("click",async event=>{
+  if(!requireDesktopProfileReady())return;
   const button=event.target.closest("button[data-action]");if(!button)return;
   const {action,id}=button.dataset;button.disabled=true;
   try{
@@ -1618,13 +1623,17 @@ byId("offline-library-count").hidden=false;
 renderBatchQueue();
 byId("offline-notice-copy").textContent="Downloads are saved to your computer in the Vivid Cinema folder. They remain available without an internet connection.";
 byId("offline-footnote").textContent="Your videos are stored on this device in the Vivid Cinema folder inside Downloads. Removing a download from Vivid does not silently delete your video files.";
-const pending=sessionStorage.getItem("vivid:pending-desktop-download");
-if(pending){sessionStorage.removeItem("vivid:pending-desktop-download");try{void searchTitle(JSON.parse(pending));}catch{setMessage("Open a movie page and tap Download to find a release.");}}
-else setMessage("Your offline library is ready.");
-
 let desktopAuth = null;
 let activeDesktopOwner = null;
-document.body.inert = true;
+let desktopProfileReady = false;
+let desktopProfileSwitching = false;
+function requireDesktopProfileReady() {
+  if (desktopProfileReady && !desktopProfileSwitching && activeDesktopOwner) return true;
+  setMessage(desktopProfileSwitching
+    ? "Preparing your profile-specific offline library. You can keep browsing while this finishes."
+    : "Your profile-specific offline library is not ready yet. Please retry in a moment.");
+  return false;
+}
 async function switchDesktopProfile(user) {
   if(user?.uid){
     try{await initializeProfileFoundation(user);}
@@ -1632,16 +1641,22 @@ async function switchDesktopProfile(user) {
   }
   const profileId=user?.uid?getActiveProfileId(user.uid):"guest";
   const owner=user?.uid?String(user.uid)+"::"+String(profileId):"guest";
-  if(owner===activeDesktopOwner)return;
-  document.body.inert = true;
-  try{await playback?.stop();}catch{}
-  if(typeof engine.setOwner!=="function")throw new Error("This Vivid desktop build cannot safely separate offline downloads by profile. Update the app and retry.");
-  await engine.setOwner(owner);
-  nativePlayerEnabled=await engine.nativePlayerAvailable().catch(()=>false);
-  byId("offline-open-native-file").hidden=!nativePlayerEnabled;
-  activeDesktopOwner=owner;
-  await refresh();
-  document.body.inert = false;
+  if(owner===activeDesktopOwner&&desktopProfileReady)return;
+  desktopProfileSwitching=true;
+  desktopProfileReady=false;
+  setMessage("Preparing your profile-specific offline library…");
+  try{
+    try{await playback?.stop();}catch{}
+    if(typeof engine.setOwner!=="function")throw new Error("This Vivid desktop build cannot safely separate offline downloads by profile. Update the app and retry.");
+    await engine.setOwner(owner);
+    nativePlayerEnabled=await engine.nativePlayerAvailable().catch(()=>false);
+    byId("offline-open-native-file").hidden=!nativePlayerEnabled;
+    activeDesktopOwner=owner;
+    await refresh();
+    desktopProfileReady=true;
+  }finally{
+    desktopProfileSwitching=false;
+  }
 }
 async function bootstrapDesktopProfile() {
   const [{auth},{onAuthStateChanged}]=await Promise.all([
@@ -1662,9 +1677,20 @@ async function bootstrapDesktopProfile() {
 }
 try {
   await bootstrapDesktopProfile();
+  const pending=sessionStorage.getItem("vivid:pending-desktop-download");
+  if(pending){
+    try{
+      const request=JSON.parse(pending);
+      sessionStorage.removeItem("vivid:pending-desktop-download");
+      await searchTitle(request);
+    }catch(error){
+      sessionStorage.removeItem("vivid:pending-desktop-download");
+      setMessage(error?.message||"Could not open the selected title. Search for it again.");
+    }
+  }else setMessage("Your offline library is ready.");
 } catch(error) {
+  desktopProfileReady=false;
+  desktopProfileSwitching=false;
   setMessage(error?.message||"Could not initialize the profile-specific offline library.");
-  document.body.inert = true;
 }
-
 }
