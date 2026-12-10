@@ -7,8 +7,17 @@ const { PassThrough } = require("node:stream");
 const { Aria2Adapter } = require("../desktop/aria2-download-adapter.cjs");
 const { LibtorrentAdapter } = require("../desktop/libtorrent-download-adapter.cjs");
 const { WebTorrentAdapter } = require("../desktop/webtorrent-download-adapter.cjs");
+const { parseByteSize } = require("../desktop/download-engine.cjs");
 
 const magnet = "magnet:?xt=urn:btih:0123456789012345678901234567890123456789";
+
+test("download size parser converts provider sizes to bytes without guessing unknown formats", () => {
+  assert.equal(parseByteSize("1.5 GB"), 1500000000);
+  assert.equal(parseByteSize("700 MiB"), 700 * 1024 * 1024);
+  assert.equal(parseByteSize("900"), 900);
+  assert.equal(parseByteSize("size unknown"), 0);
+  assert.equal(parseByteSize(""), 0);
+});
 
 test("aria2 adapter starts private RPC, maps file indexes, reports status and controls task", async () => {
   const calls = [];
