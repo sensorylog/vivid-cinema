@@ -1219,7 +1219,7 @@ function describePlaybackError(){
 player.addEventListener("error",()=>{
   if(player.dataset.nativeAttempt==="true"){
     const job=jobs.find(item=>item.id===player.dataset.jobId);
-    if(job)void startCompatibilityPlayback(job,Number(player.dataset.fileIndex)||0,playbackRequest);
+
     else describePlaybackError();
     return;
   }
@@ -1307,7 +1307,6 @@ window.addEventListener("keydown",event=>{
 async function releaseLocalMedia(){
   if(nativeFallbackTimer)window.clearTimeout(nativeFallbackTimer);
   nativeFallbackTimer=0;
-  const sessionId=player.dataset.transcodeSessionId;
   const token=player.dataset.localMediaToken;
   player.dataset.transcodeSessionId="";
   player.dataset.transcodeCodecs="";
@@ -1321,8 +1320,6 @@ async function releaseLocalMedia(){
   player.removeAttribute("src");
   player.load();
   if(sessionId){
-    transcodePlayer.reset();
-    try{await engine.stopTranscode(sessionId);}catch{}
   }
   if(token){try{await engine.releaseLocalFile(token);}catch{}}
 }
@@ -1382,59 +1379,6 @@ byId("offline-open-local-file").addEventListener("click",async event=>{
   try{await playLocalFile();}catch(error){setMessage(error?.message||"Could not open that video file.");}
   finally{button.disabled=false;}
 });
-async function startCompatibilityPlayback(job,fileIndex,request){
-  if(request!==playbackRequest)return;
-  if(nativeFallbackRequest===request&&nativeFallbackPromise)return nativeFallbackPromise;
-  if(player.dataset.nativeAttempt!=="true"&&player.dataset.transcodePreparing!=="true")return;
-  if(nativeFallbackTimer)window.clearTimeout(nativeFallbackTimer);
-  nativeFallbackTimer=0;
-  player.dataset.nativeAttempt="false";
-  player.dataset.transcodePreparing="true";
-  setPlayerLoading(true,"Preparing compatibility playback","This video needs format conversion. Vivid is preparing the first playable segment…");
-  setMessage("Preparing this video for the Vivid compatibility player…");
-  player.pause();player.removeAttribute("src");player.load();
-  const task=(async()=>{
-    let media=null;
-    try{
-      // Finish retiring any previous FFmpeg session before starting another.
-      await playbackCleanupPromise.catch(()=>{});
-      if(request!==playbackRequest)return;
-      // Load HLS.js while FFmpeg prepares the first segment.
-      const hlsReady=transcodePlayer.prepare().catch(()=>null);
-      media=await engine.openDownloadTranscode(job.id,fileIndex);
-      await hlsReady;
-      if(!media)throw new Error("The saved video file is not available.");
-      if(request!==playbackRequest){void engine.stopTranscode(media.sessionId);return;}
-      player.dataset.transcodeSessionId=media.sessionId;
-      player.dataset.transcodeCodecs=JSON.stringify(media.codecs||{});
-      player.dataset.mediaFilename=media.fileName||job.title||"Saved media";
-      await transcodePlayer.load(media);
-      if(request!==playbackRequest){void engine.stopTranscode(media.sessionId);return;}
-      player.dataset.transcodePreparing="false";
-      if(player.muted&&player.volume>0)player.muted=false;
-      try{await player.play();}
-      catch(error){
-        if(error?.name==="NotAllowedError"){
-          setPlayerLoading(false);
-          setMessage("Your movie is ready. Press Play in the Vivid player to begin.");
-        }else throw error;
-      }
-      syncPlayerControls();
-    }catch(error){
-      if(media?.sessionId)void engine.stopTranscode(media.sessionId);
-      if(request===playbackRequest){
-        player.dataset.transcodePreparing="false";
-        setPlayerLoading(false);
-        setMessage("Vivid could not prepare this video for playback. "+(error?.message||"Try another copy of the file."));
-      }
-    }
-  })();
-  nativeFallbackRequest=request;
-  nativeFallbackPromise=task.finally(()=>{
-    if(nativeFallbackRequest===request){nativeFallbackPromise=null;nativeFallbackRequest=0;}
-  });
-  return nativeFallbackPromise;
-}
 async function play(job,fileIndex=0){
   if(!requireDesktopProfileReady())return;
   if(!nativePlayerEnabled)throw new Error("The embedded MPV player runtime is unavailable in this Windows build.");
@@ -1535,7 +1479,7 @@ byId("offline-jobs").addEventListener("click",async event=>{
         else setMessage("Vivid Native Player is playing "+(job.media?.episodeTitle||job.title)+". Use its on-screen controls for playback, seeking, audio and subtitles.");
       }
     }
-    else if(action==="continue"||action==="play"||action==="play-file"){const job=jobs.find(item=>item.id===id);if(job)await play(job,action==="play-file"?Number(button.dataset.index)||0:0);}
+    else if(action==="continue"||action==="play"||action==="play-file"||action==="native-play"||action==="native-play-file"){const job=jobs.find(item=>item.id===id);if(job)await play(job,action==="play-file"?Number(button.dataset.index)||0:0);}
     else {const ok=await engine.control(id,action);if(!ok)throw new Error("That action is not available.");await refresh();}
   }catch(error){setMessage(error?.message||"Action failed.");}
   finally{button.disabled=false;}
