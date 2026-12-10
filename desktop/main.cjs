@@ -414,9 +414,9 @@ p{margin:18px 0 22px;color:#9ca6bb;font-size:14px;letter-spacing:.02em}
 </style></head><body><main role="status" aria-live="polite"><div class="brand">Vivid<span>Cinema</span></div><p>Preparing your cinema experience…</p><div class="track" aria-hidden="true"><span></span></div></main></body></html>`;
 const LOADING_URL = "data:text/html;charset=utf-8," + encodeURIComponent(LOADING_HTML);
 const RECOVERY_HTML = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reconnect · Vivid Cinema</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vivid Cinema recovery</title>
 <style>*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#050608;color:#f7f8fc;font-family:Segoe UI,system-ui,sans-serif}body{min-height:100vh;display:grid;place-items:center;text-align:center}main{max-width:520px;padding:32px}.brand{font-size:34px;font-weight:750;letter-spacing:-1px}.brand span{font-weight:400;color:#a8b2c7}p{color:#aab3c5;line-height:1.6}a{display:inline-block;margin:14px 6px 0;padding:12px 20px;border-radius:12px;background:#7565ff;color:white;text-decoration:none;font-weight:650}a.secondary{background:#252a3b}</style></head>
-<body><main role="status"><div class="brand">Vivid<span>Cinema</span></div><h1>Let's reconnect</h1><p>A page didn't load correctly. Your account data has not been cleared. Check your connection, then retry Vivid Cinema.</p><a href="https://vivid-cinema.pages.dev/home.html">Retry Vivid Cinema</a><!--LOCAL_RETRY_LINK--></main></body></html>`;
+<body><main role="status"><div class="brand">Vivid<span>Cinema</span></div><h1>We couldn’t open the bundled app</h1><p>Your account and downloads have not been cleared. Restart Vivid Cinema. If the problem continues, reinstall the latest Windows version.</p><a href="https://vivid-cinema.pages.dev/home.html" target="_blank" rel="noopener noreferrer">Open Vivid website in browser</a><!--LOCAL_RETRY_LINK--></main></body></html>`;
 const RECOVERY_URL = "data:text/html;charset=utf-8," + encodeURIComponent(RECOVERY_HTML);
 
 async function startLocalServer() {
