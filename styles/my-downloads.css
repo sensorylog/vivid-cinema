@@ -663,6 +663,7 @@ html.vivid-performance-legacy .offline-title-dialog::backdrop{background:rgba(2,
 
 /* MPV owns offline movie rendering and its on-screen controls. */
 #offline-custom-controls,
+.offline-player-settings,
 #offline-subtitle-overlay,
 #offline-seek-feedback,
 #offline-resume-prompt,
