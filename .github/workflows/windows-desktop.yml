@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - "windows-upgrade/**"
+      - main
 
 permissions:
   contents: write
@@ -17,7 +18,7 @@ jobs:
   # Windows upgrade branch pushes run validation and produce CI artifacts only.
   # Release publication remains gated to versioned commits on main.
   windows-build:
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/heads/windows-upgrade/')
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/heads/windows-upgrade/') || github.ref == 'refs/heads/main'
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
