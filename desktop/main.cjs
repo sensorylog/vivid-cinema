@@ -682,6 +682,34 @@ function scheduleUpdateChecks() {
   setInterval(check, 6 * 60 * 60 * 1000);
 }
 
+function isTrustedAppReferrer(referrerUrl) {
+  try {
+    const source = new URL(referrerUrl);
+    const localAppOrigin = localOrigin ? new URL(localOrigin).origin : null;
+    return source.origin === HOSTED_APP_ORIGIN || Boolean(localAppOrigin && source.origin === localAppOrigin);
+  } catch { return false; }
+}
+
+function safeExternalTarget(rawUrl) {
+  try {
+    const target = new URL(rawUrl);
+    if (target.protocol !== "https:" || target.username || target.password) return null;
+    const hostname = target.hostname.toLowerCase().replace(/^\\[|\\]$/g, "");
+    if (hostname === "localhost" || hostname.endsWith(".localhost") ||
+        hostname.endsWith(".local") || hostname.endsWith(".internal") ||
+        /^\\d{1,3}(?:\\.\\d{1,3}){3}$/.test(hostname) || hostname.includes(":")) return null;
+    if (target.port && target.port !== "443") return null;
+    return target.href;
+  } catch { return null; }
+}
+
+function openExternalUrl(rawUrl) {
+  const safeUrl = safeExternalTarget(rawUrl);
+  if (!safeUrl) return false;
+  void shell.openExternal(safeUrl).catch(error => console.warn("Vivid could not open the external link:", error));
+  return true;
+}
+
 function createWindow() {
   const win = new BrowserWindow({
     width: 1440, height: 900, minWidth: 960, minHeight: 640,
@@ -827,13 +855,14 @@ function createWindow() {
   win.on("closed", () => {
   });
 
-  win.webContents.setWindowOpenHandler(({ url }) => {
+  win.webContents.setWindowOpenHandler(({ url, referrer }) => {
     try {
       const target = new URL(url);
+      const trustedAppSource = isTrustedAppReferrer(referrer?.url);
       const isFirebaseAuthPopup =
+        trustedAppSource &&
         target.protocol === "https:" &&
-        (target.hostname === "accounts.google.com" ||
-          target.hostname.endsWith(".firebaseapp.com"));
+        (target.hostname === "accounts.google.com" || target.hostname === "vivid-cinema.firebaseapp.com");
       if (isFirebaseAuthPopup) {
         return {
           action: "allow",
@@ -847,7 +876,7 @@ function createWindow() {
           }
         };
       }
-      if (target.protocol === "https:" || target.protocol === "http:") void shell.openExternal(target.href);
+      if (trustedAppSource) openExternalUrl(target.href);
     } catch { /* Ignore malformed or unsupported URLs. */ }
     return { action: "deny" };
   });
@@ -866,7 +895,7 @@ function createWindow() {
       return;
     }
     event.preventDefault();
-    if (target.protocol === "https:" || target.protocol === "http:") void shell.openExternal(target.href);
+    openExternalUrl(target.href);
   });
   // The splash is self-contained, so it appears immediately without a network request.
   void win.loadURL(LOADING_URL).catch(error => {
