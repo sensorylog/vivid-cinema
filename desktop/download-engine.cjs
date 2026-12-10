@@ -27,6 +27,15 @@ const FALLBACK_TRACKERS = Object.freeze([
 ]);
 const safeText = (value, max = 180) => String(value || "").replace(/[\u0000-\u001f]/g, "").trim().slice(0, max);
 const roundProgress = torrent => Math.round((Number(torrent?.progress) || 0) * 1000) / 10;
+function parseByteSize(value) {
+  if (typeof value === "number" && Number.isFinite(value) && value > 0) return Math.floor(value);
+  const match = String(value || "").trim().match(/^([0-9]+(?:\.[0-9]+)?)\s*(B|KB|KIB|MB|MIB|GB|GIB|TB|TIB)?$/i);
+  if (!match) return 0;
+  const amount = Number(match[1]);
+  const unit = String(match[2] || "B").toUpperCase();
+  const powers = { B: 1, KB: 1e3, MB: 1e6, GB: 1e9, TB: 1e12, KIB: 1024, MIB: 1024 ** 2, GIB: 1024 ** 3, TIB: 1024 ** 4 };
+  return Number.isFinite(amount) && amount > 0 ? Math.floor(amount * powers[unit]) : 0;
+}
 
 // Movie torrents often bundle samples, trailers and unrelated extras. The
 // selector skips those and narrows identifiable season packs to the requested
@@ -200,6 +209,21 @@ class DesktopDownloadEngine {
     } else if (event.type === "state") {
       if (event.state === "complete") {
         if (job.nativeFinalizing) return;
+        const totalBytes = Number(job.total) || 0;
+        const downloadedBytes = Number(job.downloaded) || 0;
+        const progress = Number(job.progress) || 0;
+        // Do not trust a completion event unless the engine's byte counters
+        // prove that the complete selected payload was received.
+        if (totalBytes <= 0 || downloadedBytes + 1 < totalBytes || progress < 99.9) {
+          job.status = "failed";
+          job.phase = "Download integrity check failed";
+          job.error = "The download engine reported completion before the full file size was received. The partial file was not marked as saved.";
+          job.nativeFinalizing = false;
+          void this.persist().catch(error => console.warn("Download state save failed:", error.message));
+          this.send("vivid-download-error", { id: job.id, message: job.error });
+          this.releaseDownloadSlot(job.id);
+          return;
+        }
         job.nativeFinalizing = true;
         job.status = "verifying";
         job.phase = "Verifying downloaded files";
@@ -286,6 +310,16 @@ class DesktopDownloadEngine {
         }
       }
       selected.sort((a, b) => b.size - a.size);
+      const payloadBytes = selected.reduce((sum, file) => sum + file.size, 0);
+      const advertisedBytes = Number(job.expectedSizeBytes) || 0;
+      const minimumExpectedBytes = advertisedBytes > 0 && job.media?.media_type !== "tv"
+        ? Math.max(256 * 1024, advertisedBytes * 0.25)
+        : 256 * 1024;
+      if (!selected.length || payloadBytes < minimumExpectedBytes) {
+        throw new Error(advertisedBytes > 0 && job.media?.media_type !== "tv"
+          ? "The downloaded video is much smaller than the size advertised by the selected release. It may be incomplete or the source may be incorrect."
+          : "The downloaded video is too small to be a complete movie or episode. The partial file was not marked as saved.");
+      }
       job.files = selected;
       job.filePath = selected[0]?.path || null;
       job.status = selected.length ? "completed" : "failed";
@@ -398,7 +432,8 @@ class DesktopDownloadEngine {
   async persist() {
     const rows = [...this.jobs.values()].map(job => ({
       id: job.id, title: job.title, resultTitle: job.resultTitle,
-      media: job.media, magnet: job.magnet, engineId: job.engineId || "webtorrent", status: job.status, phase: job.phase || null, downloadPath: job.downloadPath || this.downloadPath,
+      media: job.media, magnet: job.magnet, expectedSizeBytes: Number(job.expectedSizeBytes) || 0,
+      engineId: job.engineId || "webtorrent", status: job.status, phase: job.phase || null, downloadPath: job.downloadPath || this.downloadPath,
       filePath: job.filePath || null, files: Array.isArray(job.files) ? job.files : [],
       error: job.error || null, progress: job.progress || 0, downloaded: job.downloaded || 0, total: job.total || 0,
       needsRescan: Boolean(job.needsRescan), createdAt: job.createdAt, updatedAt: Date.now()
@@ -576,7 +611,8 @@ class DesktopDownloadEngine {
         title: safeText(media.title), year: safeText(media.year, 4), season: Number.isInteger(Number(media.season)) ? Number(media.season) : null,
         episode: Number.isInteger(Number(media.episode)) ? Number(media.episode) : null,
         episodeTitle: safeText(media.episodeTitle, 180) },
-      magnet, status: "queued", engineId: "auto", torrent: null, filePath: null, downloadPath: path.join(this.downloadPath, id), error: null, createdAt: Date.now()
+      magnet, expectedSizeBytes: parseByteSize(source.size), status: "queued", engineId: "auto",
+      torrent: null, filePath: null, downloadPath: path.join(this.downloadPath, id), error: null, createdAt: Date.now()
     };
     this.jobs.set(id, job);
     this.enqueueDownload(job);
@@ -734,7 +770,12 @@ class DesktopDownloadEngine {
       job.files = [...torrent.files]
         .filter(item => VIDEO_EXTENSIONS.test(item.name) && (item.done === true || Number(item.progress) >= 1))
         .map(item => ({ name: safeText(item.name, 300), path: path.resolve(jobPath, item.path), size: Number(item.length) || 0 }))
-        .filter(item => fs.existsSync(item.path) && fs.statSync(item.path).isFile())
+        .filter(item => {
+          try {
+            const stat = fs.statSync(item.path);
+            return stat.isFile() && item.size >= 256 * 1024 && stat.size === item.size;
+          } catch { return false; }
+        })
         .sort((a, b) => b.size - a.size);
       job.filePath = job.files[0]?.path || null;
       job.status = job.files.length ? "completed" : "failed";
@@ -994,4 +1035,4 @@ class DesktopDownloadEngine {
     }
   }
 }
-module.exports = { DesktopDownloadEngine, FALLBACK_TRACKERS, selectVideoPayload, dedupeSearchRows };
+module.exports = { DesktopDownloadEngine, FALLBACK_TRACKERS, selectVideoPayload, dedupeSearchRows, parseByteSize };
