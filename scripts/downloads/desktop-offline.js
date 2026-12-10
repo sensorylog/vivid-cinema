@@ -1319,8 +1319,6 @@ async function releaseLocalMedia(){
   player.pause();
   player.removeAttribute("src");
   player.load();
-  if(sessionId){
-  }
   if(token){try{await engine.releaseLocalFile(token);}catch{}}
 }
 function getNativePlayerBounds(){
@@ -1467,18 +1465,6 @@ byId("offline-jobs").addEventListener("click",async event=>{
   const {action,id}=button.dataset;button.disabled=true;
   try{
     if(action==="details"){const job=jobs.find(item=>item.id===id);if(job)await showTitleDetails(job);}
-    else if(action==="native-play"||action==="native-play-file"){
-      const job=jobs.find(item=>item.id===id);
-      if(job){
-        if(!await isTitleAllowed({...job.media,id:job.media?.id,media_type:job.media?.media_type}))throw new Error("This title is restricted by the active Kids profile.");
-        const index=action==="native-play-file"?Number(button.dataset.index)||0:0;
-        let result=null;
-        try{result=await engine.openNativePlayerDownload(job.id,index);}
-        catch(error){console.error("Vivid Native Player startup failed:",error);setMessage("Native Player could not start. Opening the Vivid compatibility player instead.");await play(job,index);return;}
-        if(!result?.available){setMessage("Native Player is unavailable in this build. Opening the Vivid compatibility player instead.");await play(job,index);}
-        else setMessage("Vivid Native Player is playing "+(job.media?.episodeTitle||job.title)+". Use its on-screen controls for playback, seeking, audio and subtitles.");
-      }
-    }
     else if(action==="continue"||action==="play"||action==="play-file"||action==="native-play"||action==="native-play-file"){const job=jobs.find(item=>item.id===id);if(job)await play(job,action==="play-file"?Number(button.dataset.index)||0:0);}
     else {const ok=await engine.control(id,action);if(!ok)throw new Error("That action is not available.");await refresh();}
   }catch(error){setMessage(error?.message||"Action failed.");}
