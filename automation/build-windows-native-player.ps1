@@ -31,6 +31,14 @@ if (!$binary) { throw "The pinned mpv archive did not contain mpv.exe." }
 Get-ChildItem -Path $resourceRoot -Force | Remove-Item -Recurse -Force
 Copy-Item -Path (Join-Path $binary.DirectoryName "*") -Destination $resourceRoot -Recurse -Force
 
+# Vivid launches mpv.exe directly; upstream documentation, installer helpers and
+# shell registration scripts are not part of the runtime and only inflate setup.
+$unusedRuntimeFiles = @("doc", "installer", "mpv.com", "mpv-register.bat", "mpv-unregister.bat", "updater.bat")
+foreach ($relativePath in $unusedRuntimeFiles) {
+  $unusedPath = Join-Path $resourceRoot $relativePath
+  if (Test-Path $unusedPath) { Remove-Item $unusedPath -Recurse -Force }
+}
+
 $stagedBinary = Join-Path $resourceRoot "mpv.exe"
 if (!(Test-Path $stagedBinary)) { throw "mpv.exe was not staged in resources/native-player." }
 $version = & $stagedBinary --version 2>&1 | Out-String
@@ -65,7 +73,7 @@ Source references:
 - FFmpeg: https://github.com/FFmpeg/FFmpeg/tree/ebbe65a1f
 - Windows build scripts: https://github.com/shinchiro/mpv-winbuild-cmake
 
-The matching mpv, FFmpeg and Windows build-recipe source archives are supplied separately as dist-native-player-sources.zip to avoid inflating the installed application. Review the complete transitive dependency notices against the pinned upstream build before public redistribution.
+The matching mpv, FFmpeg and Windows build-recipe source archives are supplied separately as Vivid-Cinema-Native-Player-Sources.zip to avoid inflating the installed application. Review the complete transitive dependency notices against the pinned upstream build before public redistribution.
 "@ | Set-Content -Path (Join-Path $licenseRoot "VIVID-NATIVE-PLAYER-NOTICE.txt") -Encoding UTF8
 
 Get-ChildItem -Path $resourceRoot -Recurse -File | ForEach-Object {
