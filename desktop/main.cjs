@@ -380,7 +380,7 @@ async function startNativePlayer(mediaPath, senderId, { jobId = null, fileIndex 
   const savedPosition = jobId ? ensureDownloadEngine().getPlaybackPosition(jobId, fileIndex) : 0;
   let result;
   try {
-    result = await player.start(mediaPath, { executablePath, hardwareDecode: "auto-safe", startAt: savedPosition, windowId });
+    result = await player.start(mediaPath, { executablePath, hardwareDecode: "auto-safe", startAt: savedPosition, headless: false, windowId });
   } catch (error) {
     nativePlayerHostWindow = null;
     if (!host.isDestroyed()) host.destroy();
