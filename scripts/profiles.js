@@ -262,7 +262,8 @@ export async function restoreProfileSession(user) {
     typeof existing.claims.profileId === "string" &&
     PROFILE_ID_PATTERN.test(existing.claims.profileId) &&
     typeof existing.claims.profileSessionId === "string" &&
-    PROFILE_ID_PATTERN.test(existing.claims.profileSessionId);
+    PROFILE_ID_PATTERN.test(existing.claims.profileSessionId) &&
+    typeof existing.claims.profileHasPin === "boolean";
   if (hasLiveProfileClaim) {
     if (existing.claims.profileId !== stored.profileId ||
         existing.claims.profileSessionId !== stored.sessionId) {
@@ -316,7 +317,8 @@ export async function restoreProfileSession(user) {
     "Vivid could not confirm your restored profile."
   );
   if (restoredClaims.claims.profileId !== stored.profileId ||
-      restoredClaims.claims.profileSessionId !== stored.sessionId) {
+      restoredClaims.claims.profileSessionId !== stored.sessionId ||
+      typeof restoredClaims.claims.profileHasPin !== "boolean") {
     throw new Error("Vivid could not confirm your selected profile session. Please choose your profile again.");
   }
   return credential.user;
