@@ -191,6 +191,12 @@ body[data-vivid-page="downloads-library"]{
   border-radius:9px;background:rgba(255,255,255,.055);color:#e7ecf8;
   font:700 10px system-ui,sans-serif;cursor:pointer;
 }
+.offline-player-surface{
+  position:relative;display:grid;place-items:center;width:100%;aspect-ratio:16/9;min-height:240px;
+  overflow:hidden;border:1px solid rgba(174,190,224,.16);border-radius:16px;background:#000;
+}
+.offline-player-surface-hint{color:#65738c;font:750 10px/1.4 system-ui,sans-serif;letter-spacing:.16em}
+.offline-player-section video[hidden]{display:none!important}
 .offline-player-section video{
   display:block;width:100%;max-height:68vh;min-height:180px;
   border:1px solid rgba(255,255,255,.08);border-radius:15px;
