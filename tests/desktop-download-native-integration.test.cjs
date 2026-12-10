@@ -20,29 +20,57 @@ function makeEngine(root) {
   });
 }
 
-test("native completion verifies files inside the task folder and excludes extras", async t => {
+test("native completion rejects a tiny file even when the engine reports all bytes received", async t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "vivid-native-complete-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const engine = makeEngine(root);
   await engine.ready;
   const taskPath = path.join(engine.downloadPath, "native-task");
   fs.mkdirSync(taskPath, { recursive: true });
-  fs.writeFileSync(path.join(taskPath, "Film.2026.1080p.mkv"), Buffer.from("valid-video"));
-  fs.writeFileSync(path.join(taskPath, "Film.Sample.mkv"), Buffer.from("sample-video"));
+  fs.writeFileSync(path.join(taskPath, "Film.2026.1080p.mkv"), Buffer.from("not-a-movie"));
   let finished = null;
   engine.ensureNativeOrchestrator = () => ({ finish: async id => { finished = id; } });
   const job = {
     id: "native-task", title: "Film", engineId: "aria2", downloadPath: taskPath,
-    media: { media_type: "movie" }, status: "verifying", progress: 99
+    media: { media_type: "movie" }, status: "verifying", progress: 100,
+    downloaded: 1024 * 1024, total: 1024 * 1024, expectedSizeBytes: 1024 * 1024
   };
   engine.jobs.set(job.id, job);
   const sent = [];
   engine.send = (channel, payload) => sent.push({ channel, payload });
   await engine.finalizeNativeJob(job);
+  assert.equal(job.status, "failed");
+  assert.match(job.error, /smaller than the size advertised/i);
+  assert.equal(finished, null);
+  assert.equal(sent.at(-1).channel, "vivid-download-error");
+});
+
+test("native completion accepts a verified video whose size is consistent with the selected release", async t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "vivid-native-valid-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const engine = makeEngine(root);
+  await engine.ready;
+  const taskPath = path.join(engine.downloadPath, "valid-task");
+  fs.mkdirSync(taskPath, { recursive: true });
+  const payload = Buffer.alloc(1024 * 1024);
+  fs.writeFileSync(path.join(taskPath, "Film.2026.1080p.mkv"), payload);
+  fs.writeFileSync(path.join(taskPath, "Film.Sample.mkv"), Buffer.from("sample-video"));
+  let finished = null;
+  engine.ensureNativeOrchestrator = () => ({ finish: async id => { finished = id; } });
+  const job = {
+    id: "valid-task", title: "Film", engineId: "aria2", downloadPath: taskPath,
+    media: { media_type: "movie" }, status: "verifying", progress: 100,
+    downloaded: payload.length, total: payload.length, expectedSizeBytes: payload.length
+  };
+  engine.jobs.set(job.id, job);
+  const sent = [];
+  engine.send = (channel, value) => sent.push({ channel, value });
+  await engine.finalizeNativeJob(job);
   assert.equal(job.status, "completed");
   assert.equal(job.files.length, 1);
-  assert.match(job.filePath, /Film\.2026\.1080p\.mkv$/);
-  assert.equal(finished, "native-task");
+  assert.equal(job.files[0].size, payload.length);
+  assert.match(job.filePath, /Film\\.2026\\.1080p\\.mkv$/);
+  assert.equal(finished, "valid-task");
   assert.equal(sent.at(-1).channel, "vivid-download-complete");
 });
 
