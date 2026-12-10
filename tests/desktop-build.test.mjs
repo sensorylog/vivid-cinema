@@ -165,6 +165,7 @@ test("desktop runtime stays on bundled local pages and uses Cloudflare only for 
   assert.match(main, /function safeExternalTarget\(rawUrl\)/);
   assert.match(main, /target\.protocol !== "https:"/);
   assert.match(main, /hostname\.endsWith\("\.localhost"\)/);
+  assert.match(main, /replace\(\/\\\.\$\/, ""\)/);
   assert.match(main, /function openExternalUrl\(rawUrl\)/);
   assert.match(main, /openExternalUrl\(target\.href\)/);
   const downloadTrustStart = main.indexOf("function isTrustedDownloadSender");
