@@ -228,3 +228,48 @@ These changes are still awaiting the repository's CI and browser-smoke results. 
 - [MDN — Cache-Control](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control)
 - [Netflix Open Connect Appliances](https://openconnect.netflix.com/en/appliances)
 - [Netflix Open Connect overview](https://openconnect.netflix.com/Open-Connect-Overview.pdf)
+
+
+---
+
+## 2026-12-10 follow-up — Vivid-wide audit in draft PR #627
+
+**Target:** windows-upgrade/lean-runtime-and-download-integration  
+**Status:** source/configuration review and low-risk fixes are in progress. No Windows package, release, merge or deployment has been performed for this follow-up.
+
+### Areas cross-checked
+
+- **Website and PWA:** retained the existing 56-page route inventory and prior hygiene work. Rechecked shared app-shell CSS consolidation, PWA stylesheet deduplication, native navigation, Home's deferred visual enhancements, Watch Room lazy loading, service-worker revalidation, and reduced-motion/legacy-device paths.
+- **Windows/Electron:** reviewed BrowserWindow security settings, preload exposure, IPC sender checks, local static-server path containment, download ownership, title modal integration, native runtime packaging, HLS loading and direct-stream recovery.
+- **Downloads and profiles:** title search reuses the existing desktop engine and exact release matcher. Account/profile transitions are serialized; stale search UI is closed and obsolete owner-switch requests cannot switch the engine back to an earlier profile.
+- **Playback:** local HLS is used by the Windows direct-stream path; HLS buffer memory is bounded; Shaka retry parameters are bounded; online/offline listeners are cleaned up with the active stream. Embedded provider internals remain outside Vivid's control.
+- **Firebase/Firestore:** reviewed user/profile ownership, server-managed collections, community writes, Watch Room/Club membership, public read-only projections, and the final default-deny rule. Sensitive membership, billing, provider, invitation and audit collections remain server-owned.
+- **Cloudflare APIs:** reviewed the AI endpoint's Firebase token verification, body/prompt/token limits and no-store responses. Its in-memory per-isolate rate-limit map is best-effort, not a globally authoritative quota; a shared rate-limit binding is needed before relying on it as a hard abuse-control boundary.
+- **Android integration:** reviewed generated native-project configuration and tests. Cleartext traffic is disabled; WebView cookie support is retained for Turnstile; the documented emulator smoke test does not replace physical-device testing.
+- **Privacy/compliance:** the existing privacy notice states that DPC registration and verified data-controller contact details are outstanding. This is not a code-only fix and must be resolved with verified legal/owner information before making compliance claims or expanding personal-data processing.
+
+### Low-risk corrections in this PR
+
+- The Windows localhost server now reads the canonical CSP and Permissions Policy from the existing _headers file and applies the same security boundary to the bundled interface. Related cross-origin and content-sniffing headers are also set locally.
+- The title-download modal now traps keyboard focus, restores focus on close, cancels stale episode requests, clears stale release selections, and closes when the active account/profile changes.
+- Profile-owner switching is serialized and generation-checked so an older asynchronous profile bootstrap cannot finish late and switch downloads back to the previous owner.
+- The Windows packaging workflow no longer packages the upgrade branch automatically. A manual package run requires an explicit boolean input; main retains its normal release workflow.
+- Opt-in ?vividPerf=1 diagnostics now capture LCP, CLS session-window values, observed interaction-latency p98, long tasks, resource transfer and available JS heap information. It remains local-only and does not collect URLs, titles, account data or request payloads.
+
+### Remaining evidence gates — intentionally not guessed
+
+1. The updated Windows package inventory and installer/portable size have not been measured because the owner asked to defer Windows builds. The earlier 272 MiB installer/portable figures are the previous build, not results for this branch.
+2. Startup, navigation, memory, CPU, scrolling, Core Web Vitals and first-frame timing still require browser/device traces. Source-contract tests do not prove real-device performance.
+3. The AI endpoint's in-memory rate limit should be replaced with a shared Cloudflare rate-limit facility before it is treated as an enforceable cross-isolate quota.
+4. The service-worker shell list still contains historical versioned entries. Do not remove them until offline routes and upgrade behavior are mapped and verified.
+5. Android still requires physical-device checks for sign-in, Turnstile, fullscreen provider playback, microphone permission, rotation, low-memory pressure and interrupted downloads.
+6. Privacy/controller identity and Ghana DPC status require owner/legal confirmation; no registration or controller identity has been invented here.
+
+### Industry references used
+
+- Electron security checklist: https://www.electronjs.org/docs/latest/tutorial/security
+- Microsoft Windows app performance guidance: https://learn.microsoft.com/en-us/windows/apps/develop/performance/
+- Apple HTTP Live Streaming: https://developer.apple.com/documentation/http-live-streaming
+- Core Web Vitals thresholds and measurement: https://developers.google.com/search/docs/appearance/core-web-vitals
+
+**Release boundary:** all of the above remains draft. Do not build or publish the x64 installer until the owner explicitly approves the packaged-app acceptance step.
