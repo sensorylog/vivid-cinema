@@ -88,7 +88,7 @@ test("mpv prototype sends bounded controls over its private named-pipe protocol"
   await player.selectAudioTrack(1);
   await player.selectSubtitleTrack(null);
   assert.deepEqual(commands.slice(0,4).map(command => command[0]), ["observe_property","observe_property","observe_property","observe_property"]);
-  assert.deepEqual(commands[4], ["loadfile", mediaPath, "replace", { start: 12.5 }], "media and resume position must be sent only after the IPC channel is ready");
+  assert.deepEqual(commands[4], ["loadfile", mediaPath, "replace", -1, { start: "12.5" }], "mpv 0.38+ requires an insertion index before per-file options, and option values must be strings");
   assert.deepEqual(commands.slice(5).map(command => command[0]), [
     "set_property", "set_property", "seek", "set_property", "set_property", "set_property"
   ]);

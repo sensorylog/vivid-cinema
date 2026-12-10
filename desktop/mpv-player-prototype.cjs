@@ -205,7 +205,10 @@ function createMpvPlayerPrototype({
         observeProperty("pause", 3),
         observeProperty("track-list", 4)
       ]);
-      await request("loadfile", [media, "replace", Number(startAt) > 0 ? { start: Number(startAt) } : {}]);
+      const loadfileArgs = Number(startAt) > 0
+        ? [media, "replace", -1, { start: String(Number(startAt)) }]
+        : [media, "replace"];
+      await request("loadfile", loadfileArgs);
       return { connected: true, backend: "mpv-native-windows", hardwareDecode };
     } catch (error) {
       await stop();
