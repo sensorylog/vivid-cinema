@@ -135,7 +135,8 @@ test("desktop runtime stays on bundled local pages and uses Cloudflare only for 
   assert.match(main, /api\/anime-premium\/playback/);
   assert.match(main, /api\/african-stories\/submissions/);
   assert.match(main, /api\/ai/);
-  assert.match(main, /AbortSignal\.timeout\(20000\)/);
+  assert.match(main, /const timeoutMs = parsedUrl\.pathname === "\/api\/ai" \? 60000 : 20000/);
+  assert.match(main, /AbortSignal\.timeout\(timeoutMs\)/);
   assert.match(main, /Origin: HOSTED_APP_ORIGIN/);
   assert.match(main, /proxyCloudflareApiRequest/);
   assert.match(main, /cloudflare-api-unreachable/);
