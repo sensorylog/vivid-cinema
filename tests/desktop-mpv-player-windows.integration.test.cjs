@@ -5,8 +5,37 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { spawnSync } = require("node:child_process");
+const { spawn, spawnSync } = require("node:child_process");
 const { createMpvPlayerPrototype } = require("../desktop/mpv-player-prototype.cjs");
+
+async function createNativeHostWindow() {
+  const script = [
+    "Add-Type -AssemblyName System.Windows.Forms",
+    "$form = New-Object System.Windows.Forms.Form",
+    "$form.Text = 'Vivid MPV integration host'",
+    "$form.Width = 640; $form.Height = 360",
+    "$form.Show()",
+    "[Console]::Out.WriteLine($form.Handle.ToInt64())",
+    "[Console]::Out.Flush()",
+    "while ($form.Visible) { [System.Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 50 }"
+  ].join("; ");
+  const host = spawn("powershell.exe", ["-NoProfile", "-STA", "-Command", script], {
+    windowsHide: true, stdio: ["ignore", "pipe", "pipe"]
+  });
+  const windowId = await new Promise((resolve, reject) => {
+    let output = "";
+    const timer = setTimeout(() => reject(new Error("Timed out creating the native MPV host window.")), 10000);
+    host.stdout.setEncoding("utf8");
+    host.stdout.on("data", chunk => {
+      output += chunk;
+      const match = output.match(/(?:^|\\s)(\\d{5,})(?:\\s|$)/);
+      if (match) { clearTimeout(timer); resolve(match[1]); }
+    });
+    host.once("error", error => { clearTimeout(timer); reject(error); });
+    host.once("exit", code => { clearTimeout(timer); reject(new Error("Native host window exited: " + code)); });
+  });
+  return { windowId, close: () => { if (!host.killed) host.kill(); } };
+}
 
 test("staged Windows mpv decodes a generated video and responds to native playback controls", {
   skip: process.platform !== "win32",
@@ -27,11 +56,11 @@ test("staged Windows mpv decodes a generated video and responds to native playba
   assert.equal(generated.status, 0, generated.stderr || generated.error?.message || "Could not generate native playback fixture.");
   assert.ok(fs.statSync(mediaPath).size > 0);
 
+  const host = await createNativeHostWindow();
   const player = createMpvPlayerPrototype({ socketTimeoutMs: 5000, connectTimeoutMs: 10000 });
   try {
-    // Exercise the same visible-window and hardware-decoder policy used by the
-    // shipped app, rather than only proving that a hidden headless process works.
-    const started = await player.start(mediaPath, { executablePath, hardwareDecode: "auto-safe", headless: false });
+    // Render into a real native host window, matching Vivid's embedded-window contract.
+    const started = await player.start(mediaPath, { executablePath, hardwareDecode: "auto-safe", headless: false, windowId: host.windowId });
     assert.equal(started.connected, true);
     // mpv opens the media during process startup. Its file-loaded event can
     // precede the named-pipe connection, so readiness must be established
@@ -53,6 +82,8 @@ test("staged Windows mpv decodes a generated video and responds to native playba
     }
     assert.ok(Number(duration.data) > 0, "mpv must expose decoded media duration after file-loaded");
     assert.ok(tracks.some(track => track.type === "video"), "video track should be enumerated");
+    const outputConfigured = await player.getProperty("vo-configured");
+    assert.equal(outputConfigured.data, true, "MPV must configure a video output against the supplied native host window");
     const audio = tracks.find(track => track.type === "audio");
     assert.ok(audio, "audio track should be enumerated");
     await player.selectAudioTrack(audio.id);
@@ -65,6 +96,7 @@ test("staged Windows mpv decodes a generated video and responds to native playba
     assert.equal(paused.data, true);
   } finally {
     await player.stop();
+    host.close();
     fs.rmSync(directory, { recursive: true, force: true });
   }
 });
