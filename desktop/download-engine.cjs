@@ -590,7 +590,9 @@ class DesktopDownloadEngine {
       .sort((a, b) => {
         const sizeA = parseByteSize(a.size) || Number.MAX_SAFE_INTEGER;
         const sizeB = parseByteSize(b.size) || Number.MAX_SAFE_INTEGER;
-        return sizeA - sizeB || classifyReleaseQuality(b.title) - classifyReleaseQuality(a.title) ||
+        const qualityRank = { "2160p": 5, "1080p": 4, "720p": 3, "480p": 2, "low": 1, "unknown": 0 };
+        return sizeA - sizeB ||
+          (qualityRank[classifyReleaseQuality(b.title)] || 0) - (qualityRank[classifyReleaseQuality(a.title)] || 0) ||
           b.seeds - a.seeds || b.peers - a.peers;
       })
       .map(entry => {
