@@ -69,7 +69,7 @@ test("MPV offline player exposes native audio and subtitle track controls", asyn
   assert.match(main, /case "subtitle-track": return nativePlayer\.selectSubtitleTrack\(value\)/);
   assert.match(mpv, /--osc=yes/);
   assert.match(mpv, /--wid=/);
-  assert.match(css, /\.offline-player-settings\{display:none!important\}/);
+  assert.match(css, /\.offline-player-settings,[\s\S]*display:none!important/);
 });
 
 test("stores language defaults globally and appearance choices per media profile", () => {
