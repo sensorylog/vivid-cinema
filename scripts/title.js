@@ -8,7 +8,7 @@ import { getProviderCountry, setProviderCountry } from "./provider-region.js";
 import { getLatestPlaybackProgress } from "./recommendations.js";
 import { recordBehavior } from "./intelligence.js";
 import { setPageSeo } from "./seo.js";
-import { isTitleAllowed, filterAllowedTitles, renderParentalBlock } from "./parental-controls.js";
+import { isTitleAllowed, filterAllowedTitles, renderParentalBlock, prepareTitlePolicy } from "./parental-controls.js";
 
 const $ = (id) => document.getElementById(id);
 const route = getRoute();
@@ -32,6 +32,20 @@ function formatRuntime(minutes) {
   const hours = Math.floor(minutes / 60);
   const mins = minutes % 60;
   return hours ? hours + "h " + mins + "m" : mins + "m";
+}
+
+function preloadTitleArtwork(url) {
+  if (!url) return;
+  let link = document.querySelector('link[data-vivid-title-artwork]');
+  if (!link) {
+    link = document.createElement("link");
+    link.rel = "preload";
+    link.as = "image";
+    link.setAttribute("fetchpriority", "high");
+    link.dataset.vividTitleArtwork = "true";
+    document.head.appendChild(link);
+  }
+  if (link.getAttribute("href") !== url) link.href = url;
 }
 
 function trailerVideos(details) {
@@ -350,6 +364,8 @@ function render(details, externalCertification = "", externalCertificationNote =
   const related=recommendations.length?recommendations:similar;
   const backdropPath=media.backdrop_path || media.poster_path || "";
   const backdropUrl=media.backdrop_path ? getImageUrl(backdropPath,"w1280") : getImageUrl(backdropPath,"w780");
+  const posterUrl=getImageUrl(media.poster_path,"w500");
+  preloadTitleArtwork(backdropUrl);
   const firstSeason=media.media_type==="tv"?(details.seasons?.find((season)=>season.episode_count>0&&season.season_number>=0)?.season_number??1):null;
   const progressKey=media.media_type+":"+media.id;
   const savedProgress=getLatestPlaybackProgress(media.media_type,media.id);
@@ -397,7 +413,7 @@ function render(details, externalCertification = "", externalCertificationNote =
   $("title-content").innerHTML=
     '<div class="vivid-title-page-artwork" aria-hidden="true" style="--title-page-artwork: url(&quot;' + escapeHtml(backdropUrl) + '&quot;)"></div>'+
     '<section class="vivid-title-info"><div class="vivid-title-info-inner">'+
-      '<div class="vivid-title-poster"><img src="'+getImageUrl(media.poster_path,"w500")+'" alt="'+escapeHtml(title)+' poster" onerror="this.onerror=null;this.src=&quot;icons/vivid-icon.svg&quot;"></div>'+
+      '<div class="vivid-title-poster"><img fetchpriority="high" decoding="async" src="'+posterUrl+'" alt="'+escapeHtml(title)+' poster" onerror="this.onerror=null;this.src=&quot;icons/vivid-icon.svg&quot;"></div>'+
       '<div class="vivid-title-copy"><span class="vivid-title-kicker">'+(media.media_type==="tv"?"TV SERIES":"MOVIE")+'</span><h1>'+escapeHtml(title)+'</h1>'+
       '<div class="vivid-title-meta"><span>'+escapeHtml(year)+'</span>'+(runtime?'<i></i><span>'+escapeHtml(runtime)+'</span>':"")+'<i></i><span>★ '+rating+'</span></div>'+
       '<div class="vivid-title-genres">'+genres+'</div><p>'+escapeHtml(media.overview||"No synopsis is available for this title yet.")+'</p>'+
@@ -528,7 +544,10 @@ async function init() {
   try {
     // Paint the title page from the lightweight metadata endpoint first. This avoids
     // making the first screen wait for credits, videos, providers and recommendations.
-    const basic = type === "tv" ? await tmdbApi.tvDetailsBasic(id) : await tmdbApi.movieDetailsBasic(id);
+    const [basic] = await Promise.all([
+      type === "tv" ? tmdbApi.tvDetailsBasic(id) : tmdbApi.movieDetailsBasic(id),
+      prepareTitlePolicy()
+    ]);
     if (!await isTitleAllowed({ ...basic, id, media_type: type })) { renderParentalBlock($("title-content"), basic?.name || basic?.title || "This title"); return; }
     render(basic);
     // Enrich the page in the background without blocking the first meaningful paint.

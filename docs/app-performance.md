@@ -68,3 +68,29 @@ Before making another broad optimization, the app now has a local-only measureme
 The snapshot is printed only to the local developer console. It does not transmit data and deliberately excludes URLs, page text, titles, account details and media names. Unsupported browser metrics are omitted or reported as null. This is a measurement aid, not a replacement for DevTools traces or a physical-device comparison.
 
 For a useful Phase 5 comparison, capture the same route twice on the same Windows machine: once with a cold cache and once warm, with diagnostics enabled. Compare Home, My Downloads and Watch separately. Only optimize a subsystem when its trace shows repeatable CPU, scripting, layout, memory or transfer cost; keep the functional regression suite green.
+
+
+## Phase 6: title first paint and Windows download reliability (1.0.53)
+
+### Website title route
+- Start lightweight TMDB title metadata and active-profile policy restoration together. The title still waits for the policy result before rendering, and the authorization check re-reads the active profile after warm-up so a profile switch cannot reuse stale policy.
+- Preload the title backdrop and give the poster high fetch priority with asynchronous decoding.
+- Module-preload the title entry module so the browser can discover the route code earlier.
+- Skip the ambient poster collage on title pages. The page already has its own full-bleed artwork, so the extra document-wide image scan, observer, and rotation timer add work without useful content.
+
+### Windows download engine
+- Fix the fallback deduplication key for provider results that omit both an info hash and magnet URI. The provider label is initialized before it is used in the key, preventing the reported ReferenceError.
+- Add a regression test that covers duplicate rows from one provider and same-title rows from distinct providers when both hash and magnet are absent.
+- Keep the libtorrent → aria2 → WebTorrent fallback path, trusted search-result validation, profile-scoped storage, download recovery, and both offline playback paths intact.
+
+### Low-end hardware and release constraints
+- The existing constrained-device profile remains enabled: two-core/low-memory devices use the lighter visual stylesheet, and Electron continues to defer download, transcode, and updater dependencies until needed.
+- The Windows build remains x64. Electron 45 does not ship 32-bit Windows binaries; this release does not claim x86 compatibility.
+- This is a source-level optimization pass. Real-device LCP/INP, CPU/RAM, cold-start, and download throughput comparisons still need to be captured on the deployed website and a physical low-end Windows PC.
+
+### Native MPV player startup reliability
+- Launch MPV in one-shot idle mode with its private named-pipe IPC endpoint first; only send the selected media path through `loadfile` after the pipe is connected and property observers are registered. One-shot idle keeps the process alive for startup handoff but still lets it exit after the media session ends.
+- This prevents a failed/unsupported media open or very fast exit from racing Vivid's IPC connection and being misreported as an IPC-startup failure.
+- Capture a bounded tail of MPV stderr and include the process exit code/signal in startup errors, rather than discarding all child-process output.
+- Clean up the MPV process if IPC setup or the initial media-load command fails.
+- Windows CI must exercise the real staged MPV binary: launch, decode a generated video, enumerate audio/video tracks, and verify playback controls before packaging.

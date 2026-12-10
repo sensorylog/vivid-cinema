@@ -1,20 +1,23 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import path from "node:path";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const { createMpvArguments, createMpvPlayerPrototype, isSupportedFile } = require("../desktop/mpv-player-prototype.cjs");
 
 test("mpv prototype launches with isolated config, a local named pipe and hardware decode fallback", () => {
-  const args = createMpvArguments({ ipcPath: "\\\\.\\pipe\\vivid-mpv-test", mediaPath: "C:\\Media\\film.mkv" });
+  const args = createMpvArguments({ ipcPath: "\\\\.\\pipe\\vivid-mpv-test" });
   assert.ok(args.includes("--no-config"));
+  assert.ok(args.includes("--idle=once"));
+  assert.ok(args.includes("--keep-open=no"));
   assert.ok(args.includes("--input-ipc-server=\\\\.\\pipe\\vivid-mpv-test"));
   assert.ok(args.includes("--hwdec=auto-safe"));
   assert.ok(args.includes("--osc=yes"));
   assert.ok(args.includes("--input-default-bindings=yes"));
-  assert.equal(args.at(-1), "C:\\Media\\film.mkv");
-  const resumed = createMpvArguments({ ipcPath: "\\\\.\\pipe\\vivid-mpv-test", mediaPath: "C:\\Media\\film.mkv", startAt: 12.5 });
-  assert.ok(resumed.includes("--start=12.5"));
+  assert.equal(args.some(arg => arg.includes("film.mkv")), false, "media is loaded only after IPC connects");
+  const resumed = createMpvArguments({ ipcPath: "\\\\.\\pipe\\vivid-mpv-test" });
+  assert.ok(resumed.includes("--idle=once"));
   assert.ok(!args.some(arg => arg.includes("tcp://") || arg.includes("0.0.0.0")));
 });
 
@@ -27,6 +30,7 @@ test("mpv prototype rejects unsafe or incomplete launch options", async () => {
   const player = createMpvPlayerPrototype({ platform: "win32" });
   await assert.rejects(player.start("relative.mkv"), /absolute mpv.exe/);
   await assert.rejects(player.start("C:\\Media\\film.mkv", { executablePath: "relative\\mpv.exe" }), /absolute mpv.exe/);
+  await assert.rejects(player.start(path.resolve("film.mkv"), { executablePath: path.resolve("mpv.exe"), startAt: -1 }), /non-negative/);
 });
 
 test("mpv prototype is Windows-only and validates command values", async () => {
@@ -75,7 +79,7 @@ test("mpv prototype sends bounded controls over its private named-pipe protocol"
     },
     connect: fakeConnect
   });
-  const result = await player.start(mediaPath, { executablePath });
+  const result = await player.start(mediaPath, { executablePath, startAt: 12.5 });
   assert.equal(result.connected, true);
   await player.play();
   await player.pause();
@@ -84,11 +88,56 @@ test("mpv prototype sends bounded controls over its private named-pipe protocol"
   await player.selectAudioTrack(1);
   await player.selectSubtitleTrack(null);
   assert.deepEqual(commands.slice(0,4).map(command => command[0]), ["observe_property","observe_property","observe_property","observe_property"]);
-  assert.deepEqual(commands.slice(4).map(command => command[0]), [
+  assert.deepEqual(commands[4], ["loadfile", mediaPath, "replace", { start: 12.5 }], "media and resume position must be sent only after the IPC channel is ready");
+  assert.deepEqual(commands.slice(5).map(command => command[0]), [
     "set_property", "set_property", "seek", "set_property", "set_property", "set_property"
   ]);
-  assert.deepEqual(commands[6], ["seek", 42, "absolute+exact"]);
-  assert.deepEqual(commands[8], ["set_property", "aid", 1]);
-  assert.deepEqual(commands[9], ["set_property", "sid", "no"]);
+  assert.deepEqual(commands[7], ["seek", 42, "absolute+exact"]);
+  assert.deepEqual(commands[9], ["set_property", "aid", 1]);
+  assert.deepEqual(commands[10], ["set_property", "sid", "no"]);
   assert.equal(await player.stop(), true);
+});
+
+
+test("mpv startup failure includes the process exit code and captured stderr", async () => {
+  const { EventEmitter } = await import("node:events");
+  const path = await import("node:path");
+  const mediaPath = path.resolve("prototype-fixture.mkv");
+  const executablePath = path.resolve("mpv.exe");
+  const fakeFs = {
+    promises: {
+      realpath: async value => value,
+      stat: async () => ({ isFile: () => true, size: 10 })
+    }
+  };
+  let child;
+  const player = createMpvPlayerPrototype({
+    platform: "win32",
+    fsModule: fakeFs,
+    randomBytes: () => Buffer.from("0123456789abcdef0123456789abcdef0123"),
+    spawn: () => {
+      child = new EventEmitter();
+      child.exitCode = null;
+      child.stderr = new EventEmitter();
+      child.kill = () => {};
+      queueMicrotask(() => {
+        child.stderr.emit("data", Buffer.from("D3D11 device creation failed"));
+        child.exitCode = 1;
+        child.emit("exit", 1, null);
+      });
+      return child;
+    },
+    connect: () => {
+      const socket = new EventEmitter();
+      socket.destroyed = false;
+      socket.destroy = () => { socket.destroyed = true; };
+      queueMicrotask(() => socket.emit("error", new Error("pipe not ready")));
+      return socket;
+    },
+    connectTimeoutMs: 1000
+  });
+  await assert.rejects(
+    player.start(mediaPath, { executablePath }),
+    /exit code 1[\s\S]*D3D11 device creation failed/
+  );
 });

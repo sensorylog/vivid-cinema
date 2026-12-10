@@ -17,7 +17,7 @@ test("movie and TV download buttons hand off to the profile-scoped My Downloads 
   assert.doesNotMatch(title, /browser-webtorrent-provider|vividDownloadRequest|startVividGopeedDownload|startBrowserDownloadFallback|\/api\/downloads\/(?:service|direct)/);
   assert.doesNotMatch(title, /vivid-title-download-modal|Finding available versions|We’ll handle the rest|window\.vividDownloads\.search/);
   assert.match(title, /id="title-download"/);
-  assert.match(titlePage, /title-native-offline-handoff-1/);
+  assert.match(titlePage, /title-fast-path-1/);
   assert.doesNotMatch(titlePage, /vivid-title-download(?:-premium)?\.css/);
 
   const bootstrapIndex = offline.indexOf("await bootstrapDesktopProfile()");
@@ -103,5 +103,5 @@ test("title renderer stays independent of Firebase startup and hosted download p
   assert.doesNotMatch(title, /^import\s+\{\s*auth\s*\}\s+from\s+["']\.\/firebase\.js["'];/m);
   assert.doesNotMatch(title, /browser-webtorrent-provider|vividDownloadRequest|\/api\/downloads\/(?:service|direct)/);
   assert.match(title, /vivid:pending-desktop-download/);
-  assert.match(page, /title-native-offline-handoff-1/);
+  assert.match(page, /title-fast-path-1/);
 });

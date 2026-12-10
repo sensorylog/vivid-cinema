@@ -12,16 +12,15 @@ function isSupportedFile(filePath) {
   return LOCAL_VIDEO_EXTENSIONS.includes(path.extname(String(filePath || "")).slice(1).toLowerCase());
 }
 
-function createMpvArguments({ ipcPath, mediaPath, hardwareDecode = "auto-safe", headless = false, startPaused = false, startAt = 0 }) {
-  if (!ipcPath || !mediaPath) throw new Error("An IPC endpoint and media path are required.");
+function createMpvArguments({ ipcPath, hardwareDecode = "auto-safe", headless = false, startPaused = false }) {
+  if (!ipcPath) throw new Error("An IPC endpoint is required.");
   if (!["auto-safe", "auto", "no"].includes(hardwareDecode)) throw new Error("Unsupported hardware decode mode.");
-  if (!Number.isFinite(Number(startAt)) || Number(startAt) < 0) throw new Error("Start position must be a non-negative number.");
   return [
-    "--no-config", "--terminal=no", ...(headless ? ["--force-window=no"] : ["--force-window=yes"]), "--keep-open=no",
+    "--no-config", "--terminal=no", ...(headless ? ["--force-window=no"] : ["--force-window=yes"]),
+    "--idle=once", "--keep-open=no",
     "--input-default-bindings=yes", "--osc=yes", "--save-position-on-quit=no",
     "--input-ipc-server=" + ipcPath, "--hwdec=" + hardwareDecode,
-    ...(headless || startPaused ? ["--pause=yes"] : []), ...(headless ? ["--vo=null", "--ao=null"] : []),
-    ...(Number(startAt) > 0 ? ["--start=" + String(Number(startAt))] : []), "--", mediaPath
+    ...(headless || startPaused ? ["--pause=yes"] : []), ...(headless ? ["--vo=null", "--ao=null"] : [])
   ];
 }
 
@@ -37,6 +36,8 @@ function createMpvPlayerPrototype({
   let child = null;
   let socket = null;
   let pipePath = null;
+  let exitDetail = null;
+  let stderrTail = "";
   let nextRequestId = 1;
   let buffer = "";
   const pending = new Map();
@@ -111,6 +112,7 @@ function createMpvPlayerPrototype({
     if (child) throw new Error("The native player is already running.");
     if (!executablePath || !path.isAbsolute(executablePath)) throw new Error("A verified absolute mpv.exe path is required.");
     if (!mediaPath || !path.isAbsolute(mediaPath) || !isSupportedFile(mediaPath)) throw new Error("Choose an absolute path to a supported video file.");
+    if (!Number.isFinite(Number(startAt)) || Number(startAt) < 0) throw new Error("Start position must be a non-negative number.");
     const [binary, media] = await Promise.all([
       fsModule.promises.realpath(executablePath),
       fsModule.promises.realpath(mediaPath)
@@ -124,20 +126,28 @@ function createMpvPlayerPrototype({
 
     const nonce = randomBytes(24).toString("hex");
     pipePath = "\\\\.\\pipe\\vivid-mpv-" + nonce;
+    exitDetail = null;
+    stderrTail = "";
     buffer = "";
     nextRequestId = 1;
-    const args = createMpvArguments({ ipcPath: pipePath, mediaPath: media, hardwareDecode, headless, startPaused, startAt });
+    const args = createMpvArguments({ ipcPath: pipePath, hardwareDecode, headless, startPaused });
     child = spawn(binary, args, {
       cwd: path.dirname(binary),
       windowsHide: false,
-      stdio: "ignore",
+      stdio: ["ignore", "ignore", "pipe"],
       env: { ...process.env, MPV_HOME: path.dirname(binary) }
     });
+    child.stderr?.on("data", chunk => {
+      stderrTail = (stderrTail + String(chunk)).slice(-12000);
+    });
     child.once("error", error => {
+      exitDetail = { error: String(error?.message || error) };
+      child = null;
       rejectPending(error);
       events.emit("error", error);
     });
     child.once("exit", (code, signal) => {
+      exitDetail = { code, signal };
       rejectPending(new Error("The native player process exited."));
       if (socket && !socket.destroyed) socket.destroy();
       socket = null;
@@ -152,7 +162,13 @@ function createMpvPlayerPrototype({
         let settled = false;
         const attempt = () => {
           if (settled) return;
-          if (!child) { settled = true; reject(new Error("mpv exited before its IPC endpoint was ready.")); return; }
+          if (!child) {
+            settled = true;
+            const detail = exitDetail?.error || (exitDetail ? "exit code " + exitDetail.code + (exitDetail.signal ? ", signal " + exitDetail.signal : "") : "unknown process exit");
+            const diagnostic = stderrTail.trim() ? "\nMPV output: " + stderrTail.trim().slice(-4000) : "";
+            reject(new Error("MPV exited before its IPC endpoint was ready (" + detail + ")." + diagnostic));
+            return;
+          }
           const candidate = connect(pipePath);
           candidate.once("connect", () => {
             if (settled) { candidate.destroy(); return; }
@@ -179,13 +195,22 @@ function createMpvPlayerPrototype({
       rejectPending(error);
       throw error;
     }
-    await Promise.all([
-      observeProperty("time-pos", 1),
-      observeProperty("duration", 2),
-      observeProperty("pause", 3),
-      observeProperty("track-list", 4)
-    ]);
-    return { connected: true, backend: "mpv-native-windows", hardwareDecode };
+    // Start MPV in idle mode, establish its private IPC channel first, then
+    // ask it to open the media. A bad/unsupported file can no longer kill the
+    // process before Vivid has connected and learned the real media error.
+    try {
+      await Promise.all([
+        observeProperty("time-pos", 1),
+        observeProperty("duration", 2),
+        observeProperty("pause", 3),
+        observeProperty("track-list", 4)
+      ]);
+      await request("loadfile", [media, "replace", Number(startAt) > 0 ? { start: Number(startAt) } : {}]);
+      return { connected: true, backend: "mpv-native-windows", hardwareDecode };
+    } catch (error) {
+      await stop();
+      throw error;
+    }
   }
 
   function observeProperty(name, id) {

@@ -205,6 +205,14 @@ async function waitForProfileGate() {
   });
 }
 
+// Start profile-policy restoration while title metadata is loading. The
+// subsequent isTitleAllowed call still re-reads the active profile, so a
+// profile switch during the request cannot reuse a stale policy.
+export async function prepareTitlePolicy() {
+  await waitForProfileGate();
+  await getActiveProfile();
+}
+
 export async function isTitleAllowed(item = {}, options = {}) {
   await waitForProfileGate();
   const profile = options.profile || await getActiveProfile();

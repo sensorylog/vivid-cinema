@@ -210,7 +210,7 @@ test("Home skips expensive global ambient poster blur and duplicate topbar scrol
   const atmosphere = await read("scripts/atmosphere.js");
   const css = await read("styles/vivid-home.css");
   assert.match(atmosphere, /const homeOwnsTopbar = document\.body\?\.dataset\.vividPage === "home"/);
-  assert.match(atmosphere, /document\.body\.matches\("\.vivid-landing, \.vivid-watch-page, \.vivid-cinema-home"\)/);
+  assert.match(atmosphere, /document\.body\.matches\("\.vivid-title-page, \.vivid-landing, \.vivid-watch-page, \.vivid-cinema-home"\)/);
   assert.match(css, /body\[data-vivid-page="home"\]\.vivid-atmosphere \.vivid-card::after/);
   assert.match(css, /\.vivid-card::after \{[\s\S]*?display: none !important/);
 });
@@ -453,4 +453,23 @@ test("Phase 5 diagnostics are opt-in, local-only, and avoid collecting page cont
   assert.match(diagnostics, /pagehide/);
   assert.match(diagnostics, /reported\) return/);
   assert.doesNotMatch(diagnostics, /location\.href|document\.title|innerText|textContent|fetch\(|sendBeacon/);
+});
+
+
+test("title first paint overlaps profile-policy readiness with metadata and prioritizes artwork", async () => {
+  const title = await read("scripts/title.js");
+  const policy = (await read("scripts/parental-controls.js")).replace(/\r\n/g, "\n");
+  const page = await read("title.html");
+  assert.ok(policy.includes("export async function prepareTitlePolicy()"));
+  assert.ok(policy.includes("await waitForProfileGate();\n  await getActiveProfile();"));
+  assert.ok(title.includes("const [basic] = await Promise.all(["));
+  assert.ok(title.indexOf("prepareTitlePolicy()") > title.indexOf("const [basic] = await Promise.all(["));
+  assert.ok(title.includes("preloadTitleArtwork(backdropUrl)"));
+  assert.ok(title.includes('fetchpriority="high" decoding="async"'));
+  assert.ok(page.includes('rel="modulepreload" href="scripts/title.js?v=title-fast-path-1"'));
+});
+
+test("title pages skip the redundant ambient poster collage", async () => {
+  const atmosphere = await read("scripts/atmosphere.js");
+  assert.ok(atmosphere.includes('document.body.matches(".vivid-title-page, .vivid-landing, .vivid-watch-page, .vivid-cinema-home")'));
 });

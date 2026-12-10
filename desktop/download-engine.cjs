@@ -70,6 +70,33 @@ function selectVideoPayload(torrent, media = {}) {
   return { videoFiles: selected.length, deselectedFiles };
 }
 
+function dedupeSearchRows(rows) {
+  const unique = new Map();
+  for (const source of Array.isArray(rows) ? rows : []) {
+    if (!source || !source.title || !(Number(source.seeds || 0) > 0 || Number(source.peers || 0) > 0)) continue;
+    const title = safeText(source.title, 300);
+    const magnet = typeof source.magnet === "string" ? source.magnet : "";
+    const hash = (magnet.match(/[?&]xt=urn:btih:([a-f0-9]{40}|[a-z2-7]{32})/i) || [])[1]
+      || safeText(source.infoHash || source.info_hash || "", 80).toLowerCase();
+    const normalizedTitle = title.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    const size = safeText(source.size, 40).toLowerCase();
+    const provider = safeText(source.provider || "Torrent provider", 80);
+    // Provider must be initialized before it is used in the fallback key.
+    const key = hash ? "btih:" + hash.toLowerCase() : magnet ? "magnet:" + magnet : "unverified-release:" + normalizedTitle + "|" + size + "|" + provider;
+    const existing = unique.get(key);
+    if (!existing) {
+      unique.set(key, { source, title, magnet, seeds: Math.max(0, Number(source.seeds) || 0), peers: Math.max(0, Number(source.peers) || 0), size: safeText(source.size, 40), providers: new Set([provider]) });
+      continue;
+    }
+    existing.providers.add(provider);
+    existing.seeds = Math.max(existing.seeds, Number(source.seeds) || 0);
+    existing.peers = Math.max(existing.peers, Number(source.peers) || 0);
+    if (!existing.magnet && magnet) existing.magnet = magnet;
+    if ((Number(source.seeds) || 0) > (Number(existing.source.seeds) || 0)) { existing.source = source; existing.title = title; }
+  }
+  return unique;
+}
+
 class DesktopDownloadEngine {
   constructor({ app, BrowserWindow, dialog, shell, deferTorrentClient = false, ownerId = "guest", legacyStorage = false }) {
     Object.assign(this, { app, BrowserWindow, dialog, shell });
@@ -494,28 +521,7 @@ class DesktopDownloadEngine {
     // mirrored listings by info-hash, or by normalized release title + size
     // when a provider omits the hash.
     const rows = await getTorrentSearchApi().search(term, "All", 60);
-    const unique = new Map();
-    for (const source of Array.isArray(rows) ? rows : []) {
-      if (!source || !source.title || !(Number(source.seeds || 0) > 0 || Number(source.peers || 0) > 0)) continue;
-      const title = safeText(source.title, 300);
-      const magnet = typeof source.magnet === "string" ? source.magnet : "";
-      const hash = (magnet.match(/[?&]xt=urn:btih:([a-f0-9]{40}|[a-z2-7]{32})/i) || [])[1]
-        || safeText(source.infoHash || source.info_hash || "", 80).toLowerCase();
-      const normalizedTitle = title.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-      const size = safeText(source.size, 40).toLowerCase();
-      const key = hash ? "btih:" + hash.toLowerCase() : magnet ? "magnet:" + magnet : "unverified-release:" + normalizedTitle + "|" + size + "|" + provider;
-      const provider = safeText(source.provider || "Torrent provider", 80);
-      const existing = unique.get(key);
-      if (!existing) {
-        unique.set(key, { source, title, magnet, seeds: Math.max(0, Number(source.seeds) || 0), peers: Math.max(0, Number(source.peers) || 0), size: safeText(source.size, 40), providers: new Set([provider]) });
-        continue;
-      }
-      existing.providers.add(provider);
-      existing.seeds = Math.max(existing.seeds, Number(source.seeds) || 0);
-      existing.peers = Math.max(existing.peers, Number(source.peers) || 0);
-      if (!existing.magnet && magnet) existing.magnet = magnet;
-      if ((Number(source.seeds) || 0) > (Number(existing.source.seeds) || 0)) { existing.source = source; existing.title = title; }
-    }
+    const unique = dedupeSearchRows(rows);
     const results = [...unique.values()]
       .sort((a, b) => b.seeds - a.seeds || b.peers - a.peers)
       .map(entry => {
@@ -988,4 +994,4 @@ class DesktopDownloadEngine {
     }
   }
 }
-module.exports = { DesktopDownloadEngine, FALLBACK_TRACKERS, selectVideoPayload };
+module.exports = { DesktopDownloadEngine, FALLBACK_TRACKERS, selectVideoPayload, dedupeSearchRows };
