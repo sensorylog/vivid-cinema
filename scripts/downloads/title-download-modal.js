@@ -35,6 +35,7 @@ async function prepareDesktopOwner() {
   return ownerPromise;
 }
 function closeModal() {
+  episodeRequest += 1;
   if (!activeModal) return;
   const modal = activeModal;
   activeModal = null;
@@ -106,7 +107,7 @@ export async function openTitleDownloadModal({ media, details, returnFocus = doc
   const firstSeason = seasons.find(item => Number(item.season_number) > 0) || seasons[0];
   const modal = document.createElement("div");
   modal.className = "vivid-title-download-modal";
-  modal.innerHTML = '<section class="vivid-title-download-dialog" role="dialog" aria-modal="true" aria-labelledby="vivid-download-heading">' +
+  modal.innerHTML = '<section class="vivid-title-download-dialog" role="dialog" aria-modal="true" aria-labelledby="vivid-download-heading" tabindex="-1">' +
     '<header class="vivid-download-hero"><button class="vivid-download-close" type="button" data-close aria-label="Close download search"><i class="bi bi-x-lg"></i></button><div class="vivid-download-hero-copy"><span class="vivid-title-kicker">VIVID DOWNLOADS</span><h2 id="vivid-download-heading">' + escapeHtml(media.title) + '</h2><p>Find a verified title match and choose your available quality.</p></div></header>' +
     '<div class="vivid-download-body"><p class="vivid-download-intro">Searches use the Windows download engine. Your offline library remains in My Downloads.</p>' +
     '<div class="vivid-title-download-controls"' + (media.media_type === "tv" ? "" : ' hidden') + '><label>Season<select data-season>' + seasons.map(item => '<option value="' + Number(item.season_number) + '"' + (item === firstSeason ? " selected" : "") + '>Season ' + Number(item.season_number) + '</option>').join("") + '</select></label><label>Episode<select data-episode><option value="">Choose an episode</option></select></label></div>' +
@@ -122,7 +123,30 @@ export async function openTitleDownloadModal({ media, details, returnFocus = doc
   const seasonSelect = modal.querySelector("[data-season]");
   const episodeSelect = modal.querySelector("[data-episode]");
   const searchButton = modal.querySelector("[data-search]");
-  const onKeydown = event => { if (event.key === "Escape") closeModal(); };
+  const onKeydown = event => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeModal();
+      return;
+    }
+    if (event.key !== "Tab") return;
+    const focusable = [...modal.querySelectorAll('button:not([disabled]), select:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])')]
+      .filter(element => !element.hidden && element.getAttribute("aria-hidden") !== "true");
+    if (!focusable.length) {
+      event.preventDefault();
+      modal.querySelector('[role="dialog"]')?.focus();
+      return;
+    }
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
   modal.onKeydown = onKeydown;
   modal.addEventListener("click", event => {
     if (event.target === modal || event.target.closest("[data-close]")) closeModal();
@@ -151,6 +175,8 @@ export async function openTitleDownloadModal({ media, details, returnFocus = doc
     }
     const request = { media, mode: media.media_type === "tv" ? "episode" : "title", season, episode };
     searchButton.disabled = true;
+    if (seasonSelect) seasonSelect.disabled = true;
+    if (episodeSelect) episodeSelect.disabled = true;
     status.dataset.state = "loading";
     status.textContent = "Searching available versions…";
     resultsNode.innerHTML = "";
@@ -167,6 +193,8 @@ export async function openTitleDownloadModal({ media, details, returnFocus = doc
       status.textContent = error?.message || "Search failed. Check your connection and try again.";
     } finally {
       searchButton.disabled = false;
+      if (seasonSelect) seasonSelect.disabled = false;
+      if (episodeSelect) episodeSelect.disabled = false;
     }
   });
   resultsNode.addEventListener("click", async event => {
