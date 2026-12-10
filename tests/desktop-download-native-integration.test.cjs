@@ -69,7 +69,7 @@ test("native completion accepts a verified video whose size is consistent with t
   assert.equal(job.status, "completed");
   assert.equal(job.files.length, 1);
   assert.equal(job.files[0].size, payload.length);
-  assert.match(job.filePath, /Film\\.2026\\.1080p\\.mkv$/);
+  assert.equal(path.basename(job.filePath), "Film.2026.1080p.mkv");
   assert.equal(finished, "valid-task");
   assert.equal(sent.at(-1).channel, "vivid-download-complete");
 });
