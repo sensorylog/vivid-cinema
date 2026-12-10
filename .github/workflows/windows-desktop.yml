@@ -212,8 +212,19 @@ jobs:
             if ($release.isDraft -and $missingAssets.Count -eq 0) { $buildNeeded = $false }
           }
           if ($buildNeeded) {
-            npm --ignore-scripts run desktop:release
+            npm --ignore-scripts run desktop:dist
             if ($LASTEXITCODE -ne 0) { throw "electron-builder failed for release $tag." }
+            $releaseFiles = @(
+              "dist-desktop/Vivid-Cinema-Setup-$version.exe",
+              "dist-desktop/Vivid-Cinema-Portable-$version.exe",
+              "dist-desktop/Vivid-Cinema-Setup-$version.exe.blockmap",
+              "dist-desktop/latest.yml"
+            )
+            foreach ($file in $releaseFiles) {
+              if (!(Test-Path $file)) { throw "Required Windows release file was not built: $file" }
+            }
+            gh release upload $tag $releaseFiles --clobber
+            if ($LASTEXITCODE -ne 0) { throw "Could not upload the verified Windows release files to draft release $tag." }
             "built=true" >> $env:GITHUB_OUTPUT
           } else {
             Write-Host "All required Windows release assets already exist in the draft; reusing the verified build."
