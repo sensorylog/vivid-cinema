@@ -47,7 +47,7 @@ test("title download picker uses the profile-scoped native Windows engine", asyn
   assert.match(engine, /TorrentSearchApi\.enablePublicProviders/);
   assert.match(engine, /new WebTorrent\(\)/);
   assert.doesNotMatch(engine, /new WebTorrent\(\{\s*uploadLimit:\s*0/);
-  assert.match(engine, /this\.client\.add\(job\.magnet, \{ path: jobPath, uploads: 0, announce: FALLBACK_TRACKERS \}\)/);
+  assert.match(engine, /this\.client\.add\(torrentSource, \{ path: jobPath, uploads: 0, announce: FALLBACK_TRACKERS \}\)/);
   assert.match(engine, /vivid-downloads\.json/);
   assert.match(engine, /destroyStore: false/);
   assert.match(engine, /action === "resume"/);
@@ -134,7 +134,7 @@ test("Phase 5 title download window uses the cinematic Liquid Glass surface", as
 test("title rendering does not statically wait for Firebase Auth initialization", async () => {
   const source = await readFile(new URL("../scripts/title.js", import.meta.url), "utf8");
   assert.doesNotMatch(source, /^import\s+\{\s*auth\s*\}\s+from\s+["']\.\/firebase\.js["'];/m);
-  assert.match(source, /const \{ auth \} = await import\(["']\.\/firebase\.js["']\)/);
+  assert.match(source, /const \{ getActiveProfileId \} = await import\(["']\.\/profiles\.js["']\)/);
   assert.match(source, /async function ensureTitleDownloadOwner/);
   const page = await readFile(new URL("../title.html", import.meta.url), "utf8");
   assert.match(page, /title-lazy-auth-8/);
