@@ -7,6 +7,17 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (file) => readFile(path.join(root, file), "utf8");
 
+test("legacy Windows profile preserves document scrolling and removes GPU-heavy glass effects", async () => {
+  const css = await read("styles/vivid-performance.css");
+  const profile = await read("scripts/performance-profile.js");
+  assert.match(css, /html\.vivid-performance-legacy\s*\{[\s\S]*?overflow-y:\s*auto\s*!important/);
+  assert.match(css, /html\.vivid-performance-legacy\.vivid-search-open[\s\S]*?overflow-y:\s*hidden\s*!important/);
+  assert.match(css, /backdrop-filter:\s*none\s*!important/);
+  assert.match(css, /::view-transition-new\(root\)[\s\S]*?animation:\s*none\s*!important/);
+  assert.match(profile, /cores > 0 && cores <= 2/);
+  assert.match(profile, /memory > 0 && memory <= 4/);
+});
+
 test("home trending animation avoids forced synchronous layout and repeated fallback requests", async () => {
   const source = await read("scripts/home-breathe.js");
   assert.doesNotMatch(source, /offsetWidth|offsetHeight|getBoundingClientRect\(/, "animation must not force synchronous layout");
