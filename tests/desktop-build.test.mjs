@@ -124,7 +124,7 @@ test("desktop runtime stays on bundled local pages and uses Cloudflare only for 
   assert.match(main, /setWindowOpenHandler/);
   assert.match(main, /isFirebaseAuthPopup/);
   const downloadTrustStart = main.indexOf("function isTrustedDownloadSender");
-  const downloadTrustEnd = main.indexOf("\\nfunction ", downloadTrustStart + 1);
+  const downloadTrustEnd = main.indexOf("\nfunction ", downloadTrustStart + 1);
   const downloadTrust = main.slice(downloadTrustStart, downloadTrustEnd);
   assert.doesNotMatch(downloadTrust, /HOSTED_APP_ORIGIN/);
   assert.match(main, /startsWith\(absoluteRoot \+ path\.sep\)/);
@@ -258,7 +258,7 @@ test("Windows app checks for updates and offers download plus restart-to-install
   assert.match(main, /vivid-update-install/);
   assert.match(main, /PORTABLE_EXECUTABLE_FILE/);
   assert.match(preload, /Vivid Cinema update/);
-  assert.match(preload, /vivid-cinema\.pages\.dev/);
+  assert.match(preload, /trustedHosts = new Set\(\["localhost"\]\)/);
   assert.doesNotMatch(preload, /vivid-cinema\.web\.app/, "desktop update UI must not trust Firebase Hosting");
   assert.match(preload, /trustedHosts/);
   assert.match(preload, /hardwareConcurrency/);
