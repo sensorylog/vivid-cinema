@@ -66,6 +66,7 @@ jobs:
             }
           }
           "publish=$($publish.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          "version=$version" >> $env:GITHUB_OUTPUT
       - name: Install desktop runtime dependencies
         working-directory: desktop
         run: npm ci --omit=dev --no-audit --no-fund
@@ -83,7 +84,7 @@ jobs:
         if: steps.release-decision.outputs.publish != 'true'
         uses: actions/upload-artifact@v7
         with:
-          name: vivid-native-player-sources-${{ github.run_number }}
+          name: vivid-native-player-sources-${{ steps.release-decision.outputs.version }}
           path: Vivid-Cinema-Native-Player-Sources.zip
           if-no-files-found: error
           retention-days: 30
@@ -255,7 +256,7 @@ jobs:
         if: steps.release-decision.outputs.publish == 'true' && steps.build-release.outputs.built == 'true'
         uses: actions/upload-artifact@v7
         with:
-          name: vivid-cinema-windows-${{ github.run_number }}
+          name: vivid-cinema-windows-${{ steps.release-decision.outputs.version }}
           path: |
             dist-desktop/Vivid-Cinema-Setup-*.exe
             dist-desktop/Vivid-Cinema-Portable-*.exe
