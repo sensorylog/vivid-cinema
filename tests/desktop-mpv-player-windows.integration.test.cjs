@@ -14,7 +14,8 @@ async function createNativeHostWindow() {
     "$form.Text = 'Vivid MPV integration host'",
     "$form.Width = 640; $form.Height = 360",
     "$form.Show()",
-    "[Console]::Out.WriteLine($form.Handle.ToInt64())",
+    "$hwnd = [uint32]$form.Handle.ToInt64()",
+    "[Console]::Out.WriteLine($hwnd)",
     "[Console]::Out.Flush()",
     "while ($form.Visible) { [System.Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 50 }"
   ].join("; ");
