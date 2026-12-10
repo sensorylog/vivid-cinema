@@ -108,6 +108,44 @@ try {
   }
   Remove-Item $asarAuditRoot -Recurse -Force
   Write-Host "The unpacked Windows app contains the x64 native runtime without build-only source archives."
+  Write-Host "Launching the packaged Windows app for a local renderer startup smoke test..."
+  $appExecutable = Join-Path $appRoot "Vivid Cinema.exe"
+  if (!(Test-Path $appExecutable)) { throw "The packaged Vivid Cinema executable is missing." }
+  $startupStdout = Join-Path $env:RUNNER_TEMP "vivid-packaged-app.stdout.log"
+  $startupStderr = Join-Path $env:RUNNER_TEMP "vivid-packaged-app.stderr.log"
+  Remove-Item $startupStdout, $startupStderr -Force -ErrorAction SilentlyContinue
+  $appProcess = Start-Process -FilePath $appExecutable -ArgumentList @("--vivid-perf") -WorkingDirectory $appRoot -PassThru -RedirectStandardOutput $startupStdout -RedirectStandardError $startupStderr
+  try {
+    $startupDeadline = (Get-Date).AddSeconds(45)
+    $appReady = $false
+    while ((Get-Date) -lt $startupDeadline) {
+      $appProcess.Refresh()
+      $stdoutText = if (Test-Path $startupStdout) { Get-Content $startupStdout -Raw -ErrorAction SilentlyContinue } else { "" }
+      $stderrText = if (Test-Path $startupStderr) { Get-Content $startupStderr -Raw -ErrorAction SilentlyContinue } else { "" }
+      $startupText = [string]$stdoutText + [Environment]::NewLine + [string]$stderrText
+      if ($startupText -match "\[Vivid startup\] first-app-page-loaded: \d+ms" -and $startupText -match "\[Vivid startup\] window-ready-to-show: \d+ms") {
+        $appReady = $true
+        break
+      }
+      if ($appProcess.HasExited) {
+        throw "Packaged Vivid Cinema exited before its local page became ready. Startup log: $startupText"
+      }
+      Start-Sleep -Seconds 1
+    }
+    if (!$appReady) {
+      $stdoutText = if (Test-Path $startupStdout) { Get-Content $startupStdout -Raw -ErrorAction SilentlyContinue } else { "" }
+      $stderrText = if (Test-Path $startupStderr) { Get-Content $startupStderr -Raw -ErrorAction SilentlyContinue } else { "" }
+      throw "Packaged Vivid Cinema did not reach a ready local page within 45 seconds. Startup logs: $stdoutText $stderrText"
+    }
+    Write-Host ("Packaged app startup smoke test passed; local page and window ready. " + (($startupText | Select-String -Pattern "\[Vivid startup\] (electron-app-ready|local-server-ready|first-app-page-loaded|window-ready-to-show):" -AllMatches).Matches.Value -join "; "))
+  }
+  finally {
+    $appProcess.Refresh()
+    if (!$appProcess.HasExited) {
+      & taskkill.exe /PID $appProcess.Id /T /F | Out-Null
+      Wait-Process -Id $appProcess.Id -Timeout 10 -ErrorAction SilentlyContinue
+    }
+  }
 }
 finally {
   Pop-Location
