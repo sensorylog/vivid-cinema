@@ -1535,7 +1535,7 @@ byId("offline-jobs").addEventListener("click",async event=>{
         const index=action==="native-play-file"?Number(button.dataset.index)||0:0;
         let result=null;
         try{result=await engine.openNativePlayerDownload(job.id,index);}
-        catch(error){setMessage("Native Player could not start ("+(error?.message||"unknown error")+"). Opening the Vivid compatibility player instead.");await play(job,index);return;}
+        catch(error){console.error("Vivid Native Player startup failed:",error);setMessage("Native Player could not start. Opening the Vivid compatibility player instead.");await play(job,index);return;}
         if(!result?.available){setMessage("Native Player is unavailable in this build. Opening the Vivid compatibility player instead.");await play(job,index);}
         else setMessage("Vivid Native Player is playing "+(job.media?.episodeTitle||job.title)+". Use its on-screen controls for playback, seeking, audio and subtitles.");
       }

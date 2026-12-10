@@ -16,6 +16,9 @@ test("mpv prototype launches with isolated config, a local named pipe and hardwa
   assert.ok(args.includes("--osc=yes"));
   assert.ok(args.includes("--input-default-bindings=yes"));
   assert.equal(args.some(arg => arg.includes("film.mkv")), false, "media is loaded only after IPC connects");
+  const visible = createMpvArguments({ ipcPath: "\\\\.\\pipe\\vivid-mpv-test", headless: false });
+  assert.ok(visible.includes("--force-window=yes"));
+  assert.ok(!visible.includes("--force-window=no"));
   const resumed = createMpvArguments({ ipcPath: "\\\\.\\pipe\\vivid-mpv-test" });
   assert.ok(resumed.includes("--idle=once"));
   assert.ok(!args.some(arg => arg.includes("tcp://") || arg.includes("0.0.0.0")));
@@ -47,6 +50,7 @@ test("mpv prototype sends bounded controls over its private named-pipe protocol"
   const executablePath = path.resolve("mpv.exe");
   let child;
   const commands = [];
+  let spawnOptions;
   const fakeFs = {
     promises: {
       realpath: async value => value,
@@ -71,7 +75,8 @@ test("mpv prototype sends bounded controls over its private named-pipe protocol"
     platform: "win32",
     fsModule: fakeFs,
     randomBytes: () => Buffer.from("0123456789abcdef0123456789abcdef0123"),
-    spawn: () => {
+    spawn: (_binary, _args, options) => {
+      spawnOptions = options;
       child = new EventEmitter();
       child.exitCode = null;
       child.kill = () => { child.exitCode = 0; child.emit("exit", 0); };
@@ -81,6 +86,7 @@ test("mpv prototype sends bounded controls over its private named-pipe protocol"
   });
   const result = await player.start(mediaPath, { executablePath, startAt: 12.5 });
   assert.equal(result.connected, true);
+  assert.equal(spawnOptions.windowsHide, true, "hide the console host while preserving the visible MPV video window");
   await player.play();
   await player.pause();
   await player.seek(42);

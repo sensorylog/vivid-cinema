@@ -29,7 +29,9 @@ test("staged Windows mpv decodes a generated video and responds to native playba
 
   const player = createMpvPlayerPrototype({ socketTimeoutMs: 5000, connectTimeoutMs: 10000 });
   try {
-    const started = await player.start(mediaPath, { executablePath, hardwareDecode: "no", headless: true });
+    // Exercise the same visible-window and hardware-decoder policy used by the
+    // shipped app, rather than only proving that a hidden headless process works.
+    const started = await player.start(mediaPath, { executablePath, hardwareDecode: "auto-safe", headless: false });
     assert.equal(started.connected, true);
     // mpv opens the media during process startup. Its file-loaded event can
     // precede the named-pipe connection, so readiness must be established

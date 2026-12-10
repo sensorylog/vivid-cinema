@@ -133,7 +133,8 @@ function createMpvPlayerPrototype({
     const args = createMpvArguments({ ipcPath: pipePath, hardwareDecode, headless, startPaused });
     child = spawn(binary, args, {
       cwd: path.dirname(binary),
-      windowsHide: false,
+      // Hide only the console host; --force-window=yes keeps mpv's video window visible.
+      windowsHide: true,
       stdio: ["ignore", "ignore", "pipe"],
       env: { ...process.env, MPV_HOME: path.dirname(binary) }
     });
