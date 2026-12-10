@@ -112,6 +112,7 @@ function createMpvPlayerPrototype({
     if (child) throw new Error("The native player is already running.");
     if (!executablePath || !path.isAbsolute(executablePath)) throw new Error("A verified absolute mpv.exe path is required.");
     if (!mediaPath || !path.isAbsolute(mediaPath) || !isSupportedFile(mediaPath)) throw new Error("Choose an absolute path to a supported video file.");
+    if (!Number.isFinite(Number(startAt)) || Number(startAt) < 0) throw new Error("Start position must be a non-negative number.");
     const [binary, media] = await Promise.all([
       fsModule.promises.realpath(executablePath),
       fsModule.promises.realpath(mediaPath)
