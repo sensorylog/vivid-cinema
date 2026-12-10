@@ -30,12 +30,17 @@ function isAllowedOrigin(origin, env) {
   if (!origin) return false;
   const allowed = new Set([
     "https://vivid-cinema.pages.dev",
-    "https://android.vivid-cinema.pages.dev",
     "https://vivid-cinema.web.app",
     "https://vivid-cinema.firebaseapp.com",
     ...(env.VIVID_ALLOWED_ORIGINS || "").split(",").map(value => value.trim()).filter(Boolean)
   ]);
-  return allowed.has(origin);
+  if (allowed.has(origin)) return true;
+  try {
+    const parsed = new URL(origin);
+    return parsed.protocol === "https:" && parsed.hostname.endsWith(".vivid-cinema.pages.dev");
+  } catch {
+    return false;
+  }
 }
 
 function json(status, payload, origin = "") {
