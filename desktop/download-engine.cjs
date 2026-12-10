@@ -567,13 +567,32 @@ class DesktopDownloadEngine {
     await this.ready;
     const term = safeText(query, 160);
     if (term.length < 2) throw new Error("Enter at least two characters.");
-    // "All" asks torrent-search-api to query its enabled providers. Collapse
-    // mirrored listings by info-hash, or by normalized release title + size
-    // when a provider omits the hash.
-    const rows = await getTorrentSearchApi().search(term, "All", 60);
+    // Keep the broad title search as the reliability fallback, then actively
+    // probe common compact-release resolutions. Many torrent indexes do not
+    // support a true size filter, but resolution-qualified queries surface
+    // smaller encodes instead of relying only on post-search sorting.
+    const api = getTorrentSearchApi();
+    const queryPlan = [
+      { query: term, limit: 60, required: true },
+      { query: term + " 480p", limit: 30, required: false },
+      { query: term + " 720p", limit: 30, required: false },
+      { query: term + " 1080p", limit: 30, required: false }
+    ];
+    const batches = await Promise.allSettled(
+      queryPlan.map(plan => api.search(plan.query, "All", plan.limit))
+    );
+    if (batches[0].status === "rejected") throw batches[0].reason;
+    const rows = batches.flatMap((batch, index) =>
+      batch.status === "fulfilled" && Array.isArray(batch.value) ? batch.value : []
+    );
     const unique = dedupeSearchRows(rows);
     const results = [...unique.values()]
-      .sort((a, b) => b.seeds - a.seeds || b.peers - a.peers)
+      .sort((a, b) => {
+        const sizeA = parseByteSize(a.size) || Number.MAX_SAFE_INTEGER;
+        const sizeB = parseByteSize(b.size) || Number.MAX_SAFE_INTEGER;
+        return sizeA - sizeB || classifyReleaseQuality(b.title) - classifyReleaseQuality(a.title) ||
+          b.seeds - a.seeds || b.peers - a.peers;
+      })
       .map(entry => {
         const id = crypto.randomUUID();
         const trustedSource = { ...entry.source, magnet: entry.magnet || entry.source.magnet };
