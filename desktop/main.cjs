@@ -276,6 +276,13 @@ function nativePlayerExecutablePath() {
   return path.join(root, "native-player", "mpv.exe");
 }
 
+function nativePlayerRuntimeAvailable() {
+  const executablePath = nativePlayerExecutablePath();
+  return process.platform === "win32" &&
+    fs.existsSync(executablePath) &&
+    fs.existsSync(path.join(path.dirname(executablePath), "vulkan-1.dll"));
+}
+
 function sendNativePlayerState(payload) {
   const sender = nativePlayerSenderId
     ? BrowserWindow.getAllWindows().find(win => !win.isDestroyed() && win.webContents.id === nativePlayerSenderId)?.webContents
@@ -345,7 +352,7 @@ function updateNativePlayerBounds(bounds) {
 async function startNativePlayer(mediaPath, senderId, { jobId = null, fileIndex = 0, bounds } = {}) {
   if (process.platform !== "win32") throw new Error("The native Vivid player is available in the Windows app.");
   const executablePath = nativePlayerExecutablePath();
-  if (!fs.existsSync(executablePath)) return { available: false, reason: "The native player runtime is not installed in this build." };
+  if (!nativePlayerRuntimeAvailable()) return { available: false, reason: "The MPV runtime or its Vulkan loader is missing from this build." };
   await stopNativePlayer();
   const parentWindow = BrowserWindow.getAllWindows().find(win => !win.isDestroyed() && win.webContents.id === senderId);
   const normalizedBounds = normalizeNativePlayerBounds(bounds);
@@ -627,7 +634,7 @@ function configureDownloadEngine() {
   });
   ipcMain.handle("vivid-native-player-available", event => {
     if (!isTrustedDownloadSender(event)) throw new Error("Untrusted native player request");
-    return process.platform === "win32" && fs.existsSync(nativePlayerExecutablePath());
+    return nativePlayerRuntimeAvailable();
   });
   ipcMain.handle("vivid-native-player-open-download", async (event, id, fileIndex = 0, bounds) => {
     if (!isTrustedDownloadSender(event)) throw new Error("Untrusted native player request");
