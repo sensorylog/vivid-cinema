@@ -18,6 +18,12 @@ test("title download modal uses the existing profile-scoped Windows engine", asy
   assert.match(modal, /window\.addEventListener\("vivid:profile-changed"/);
   assert.match(modal, /await prepareDesktopOwner\(\)/);
   assert.match(modal, /isTitleAllowed\(media\)/);
+  assert.match(modal, /event\.key !== "Tab"/);
+  assert.match(modal, /document\.activeElement === first/);
+  assert.match(modal, /document\.activeElement === last/);
+  assert.match(modal, /episodeRequest \+= 1/);
+  assert.match(modal, /if \(seasonSelect\) seasonSelect\.disabled = true/);
+  assert.match(modal, /if \(episodeSelect\) episodeSelect\.disabled = true/);
   assert.match(modal, /buildTitleDownloadQuery\(request\)/);
   assert.match(modal, /!seasonValue \|\| !episodeValue/);
   assert.match(modal, /matchesSelectedRelease\(searchMedia, item\)/);
