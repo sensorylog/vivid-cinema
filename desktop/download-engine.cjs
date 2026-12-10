@@ -328,8 +328,8 @@ class DesktopDownloadEngine {
       const payloadBytes = selected.reduce((sum, file) => sum + file.size, 0);
       const advertisedBytes = Number(job.expectedSizeBytes) || 0;
       const minimumExpectedBytes = advertisedBytes > 0 && job.media?.media_type !== "tv"
-        ? Math.max(256 * 1024, advertisedBytes * 0.25)
-        : 256 * 1024;
+        ? Math.max(1024 * 1024, advertisedBytes * 0.25)
+        : 1024 * 1024;
       if (!selected.length || payloadBytes < minimumExpectedBytes) {
         throw new Error(advertisedBytes > 0 && job.media?.media_type !== "tv"
           ? "The downloaded video is much smaller than the size advertised by the selected release. It may be incomplete or the source may be incorrect."
@@ -788,7 +788,7 @@ class DesktopDownloadEngine {
         .filter(item => {
           try {
             const stat = fs.statSync(item.path);
-            return stat.isFile() && item.size >= 256 * 1024 && stat.size === item.size;
+            return stat.isFile() && item.size >= 1024 * 1024 && stat.size === item.size;
           } catch { return false; }
         })
         .sort((a, b) => b.size - a.size);
