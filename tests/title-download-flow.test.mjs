@@ -69,9 +69,9 @@ test("Windows offline library retains profile separation, players and playback c
   assert.match(engine, /new WebTorrent\(\)/);
   assert.match(engine, /matchesSelectedRelease/);
   assert.match(engine, /playbackPositions/);
-  assert.match(preload, /openDownloadTranscode/);
   assert.match(preload, /openNativePlayerDownload/);
-  assert.match(main, /vivid-transcode-open-download/);
+  assert.match(preload, /openNativePlayerDownload/);
+  assert.match(main, /vivid-native-player-open-download/);
 });
 
 test("title renderer keeps the download integration lazy and local", async () => {

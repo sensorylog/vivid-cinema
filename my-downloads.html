@@ -24,7 +24,6 @@
     <h1>My <span>Downloads</span></h1>
     <p class="offline-intro">Your movie and episode downloads, progress, and saved files.</p>
     <button id="offline-open-local-file" class="offline-open-local-file" type="button" hidden>Open video file</button>
-    <button id="offline-open-native-file" class="offline-open-local-file" type="button" hidden>Open in Native Player</button>
   </header>
   <section class="offline-notice" aria-labelledby="offline-status-title">
     <div class="offline-notice-icon" aria-hidden="true">↓</div>
@@ -81,8 +80,11 @@
     </div>
   </dialog>
   <section id="offline-player-section" class="offline-player-section" hidden aria-label="Offline video player">
-    <div class="offline-player-heading"><h2 id="offline-player-title">Vivid Ultra Player</h2><div class="offline-player-heading-actions"><button id="offline-player-close" type="button">Close player</button></div></div>
-    <video id="offline-player" controls playsinline preload="metadata" crossorigin="anonymous"></video>
+    <div class="offline-player-heading"><h2 id="offline-player-title">Vivid MPV Player</h2><div class="offline-player-heading-actions"><button id="offline-player-close" type="button">Close player</button></div></div>
+    <div id="offline-player-surface" class="offline-player-surface" role="application" aria-label="MPV movie playback surface">
+      <span class="offline-player-surface-hint">MPV PLAYER · VIDEO WILL APPEAR HERE</span>
+    </div>
+    <video id="offline-player" controls playsinline preload="metadata" crossorigin="anonymous" hidden></video>
     <div id="offline-player-loading" class="offline-player-loading" role="status" aria-live="polite" hidden><span class="offline-player-loading-spinner" aria-hidden="true"></span><strong id="offline-player-loading-title">Opening your movie</strong><p id="offline-player-loading-copy">Preparing your saved video…</p></div>
     <div id="offline-subtitle-overlay" class="offline-subtitle-overlay" aria-live="off" aria-label="Subtitles"></div>
     <div id="offline-seek-feedback" class="offline-seek-feedback" aria-live="polite" hidden></div>

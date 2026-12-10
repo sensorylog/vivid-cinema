@@ -1,0 +1,70 @@
+name: Vivid MPV Embedded Player Validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/windows-mpv-validation.yml"
+      - "desktop/mpv-player-prototype.cjs"
+      - "desktop/main.cjs"
+      - "desktop/preload.cjs"
+      - "automation/build-windows-native-player.ps1"
+      - "automation/verify-windows-native-player-package.ps1"
+      - "tests/desktop-mpv-player-*.test.*"
+      - "tests/desktop-mpv-electron-host.integration.cjs"
+      - "my-downloads.html"
+      - "scripts/downloads/desktop-offline.js"
+      - "package.json"
+      - "package-lock.json"
+      - "desktop/package.json"
+      - "desktop/package-lock.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vivid-mpv-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-mpv:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Build pinned MPV and Vulkan runtime
+        shell: pwsh
+        run: ./automation/build-windows-native-player.ps1
+
+      - name: Test MPV IPC and embedded native-window rendering
+        run: node --test tests/desktop-mpv-player-prototype.test.mjs tests/desktop-mpv-player-windows.integration.test.cjs
+
+      - name: Install Vivid root dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Install Electron's native ZIP extractor
+        run: npm install --no-save --no-package-lock @electron-internal/extract-zip@1.0.11 --no-audit --no-fund
+
+      - name: Verify MPV renders inside an Electron child window
+        run: npx electron tests/desktop-mpv-electron-host.integration.cjs
+
+      - name: Install Windows desktop runtime dependencies
+        run: npm ci --prefix desktop --omit=dev --no-audit --no-fund
+
+      - name: Verify the unpacked Windows application and native player
+        shell: pwsh
+        run: ./automation/verify-windows-native-player-package.ps1
+
+      - name: Verify staged runtime dependencies
+        shell: pwsh
+        run: |
+          if (!(Test-Path "resources/native-player/mpv.exe")) { throw "mpv.exe missing" }
+          if (!(Test-Path "resources/native-player/vulkan-1.dll")) { throw "vulkan-1.dll missing" }

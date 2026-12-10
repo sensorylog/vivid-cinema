@@ -12,6 +12,8 @@ try {
   $resourceRoot = Join-Path $appRoot "resources\native-player"
   $mpv = Join-Path $resourceRoot "mpv.exe"
   if (!(Test-Path $mpv)) { throw "The packaged Windows app is missing resources/native-player/mpv.exe." }
+  $vulkanLoader = Join-Path $resourceRoot "vulkan-1.dll"
+  if (!(Test-Path $vulkanLoader)) { throw "The packaged Windows app is missing the MPV Vulkan loader (vulkan-1.dll)." }
   $asarPath = Join-Path $appRoot "resources\app.asar"
   if (!(Test-Path $asarPath)) { throw "The packaged Windows app is missing app.asar." }
 
@@ -20,21 +22,6 @@ try {
       throw "The packaged native player still contains unused upstream file: $unused"
     }
   }
-
-  $ia32Probe = Join-Path $appRoot "resources\app.asar.unpacked\desktop\node_modules\ffprobe-static\bin\win32\ia32\ffprobe.exe"
-  if (Test-Path $ia32Probe) { throw "The x64 Windows app unexpectedly includes the unused 32-bit FFprobe binary." }
-  $unusedFfprobePlatforms = @(
-    "darwin\arm64\ffprobe",
-    "darwin\x64\ffprobe",
-    "linux\x64\ffprobe",
-    "linux\ia32\ffprobe"
-  )
-  foreach ($relativePath in $unusedFfprobePlatforms) {
-    $unusedProbe = Join-Path $appRoot ("resources\app.asar.unpacked\desktop\node_modules\ffprobe-static\bin\" + $relativePath)
-    if (Test-Path $unusedProbe) { throw "The Windows x64 app unexpectedly includes an unused FFprobe platform binary: $relativePath" }
-  }
-  $requiredProbe = Join-Path $appRoot "resources\app.asar.unpacked\desktop\node_modules\ffprobe-static\bin\win32\x64\ffprobe.exe"
-  if (!(Test-Path $requiredProbe)) { throw "The Windows x64 app is missing its required FFprobe binary." }
 
   $duplicateAria2 = Join-Path $appRoot "resources\download-engines\aria2\aria2-1.37.0-win-64bit-build1\aria2c.exe"
   if (Test-Path $duplicateAria2) { throw "The Windows app contains a duplicate aria2 executable." }
@@ -76,6 +63,7 @@ try {
     }
   }
 
+  $env:PATH = $resourceRoot + ";" + $env:PATH
   $version = & $mpv --version 2>&1 | Out-String
   if ($LASTEXITCODE -ne 0 -or $version -notmatch "mpv") { throw "The packaged mpv executable failed its version check." }
 
@@ -84,6 +72,7 @@ try {
   Write-Host ("Unpacked Windows app size: {0:N1} MiB" -f ($totalBytes / 1MB))
   Write-Host ("Native player runtime size: {0:N1} MiB" -f ($nativeBytes / 1MB))
   Write-Host ("Native player DLL count: {0}" -f $dlls.Count)
+  Write-Host "Vulkan loader staged and resolved: $vulkanLoader"
   Write-Host "Largest packaged files:"
   Get-ChildItem -Path $appRoot -Recurse -File | Sort-Object Length -Descending | Select-Object -First 30 | ForEach-Object {
     Write-Host ("  {0:N1} MiB  {1}" -f ($_.Length / 1MB), $_.FullName)

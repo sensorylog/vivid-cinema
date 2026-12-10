@@ -5,68 +5,45 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const player = fs.readFileSync(path.join(root, "scripts", "downloads", "desktop-offline.js"), "utf8");
+const main = fs.readFileSync(path.join(root, "desktop", "main.cjs"), "utf8");
+const preload = fs.readFileSync(path.join(root, "desktop", "preload.cjs"), "utf8");
+const mpv = fs.readFileSync(path.join(root, "desktop", "mpv-player-prototype.cjs"), "utf8");
+const renderer = fs.readFileSync(path.join(root, "scripts", "downloads", "desktop-offline.js"), "utf8");
 const page = fs.readFileSync(path.join(root, "my-downloads.html"), "utf8");
+const styles = fs.readFileSync(path.join(root, "styles", "my-downloads.css"), "utf8");
 
-test("Windows offline player exposes high-resolution seeking and frame stepping", () => {
-  assert.match(page, /id="offline-seek"[^>]*max="100000"/);
-  assert.match(player, /currentTime\/duration\*100000/);
-  assert.match(player, /function stepFrame\(direction\)/);
-  assert.match(player, /player\.pause\(\)/);
-  assert.match(player, /const frameRate=Number\(player\.dataset\.frameRate\)/);
-  assert.match(player, /Math\.round\(player\.currentTime\*frameRate\)/);
-  assert.match(player, /offline-frame-forward"\)\.disabled=!frameControlsAvailable/);
-  assert.match(page, /id="offline-frame-back"[^>]*disabled/);
-  assert.match(page, /id="offline-frame-back"/);
-  assert.match(page, /id="offline-frame-forward"/);
+test("offline movies render through MPV inside a Vivid-owned native window", () => {
+  assert.match(page, /id="offline-player-surface"/);
+  assert.match(main, /new BrowserWindow\(\{[\s\S]*parent: parentWindow/);
+  assert.match(main, /getNativeWindowHandle\(\)/);
+  assert.match(main, /readUInt32LE\(0\)/);
+  assert.match(main, /nativePlayerHostWindow\.setBounds/);
+  assert.match(mpv, /--wid=/);
+  assert.match(mpv, /--osc=yes/);
 });
 
-test("Windows offline player supports expanded transport keyboard shortcuts", () => {
-  for (const shortcut of ['key==="k"', 'key==="l"', 'key==="j"', 'key==="."', 'key===","', 'key==="f"', 'key==="p"', 'key==="c"', 'key==="m"']) {
-    assert.ok(player.includes(shortcut), "missing shortcut " + shortcut);
+test("downloaded movies and local files both use the one MPV playback backend", () => {
+  assert.match(renderer, /engine\.openNativePlayerDownload\(job\.id,fileIndex,getNativePlayerBounds\(\)\)/);
+  assert.match(renderer, /engine\.openNativePlayerLocal\(getNativePlayerBounds\(\)\)/);
+  assert.match(preload, /openNativePlayerDownload/);
+  assert.match(preload, /openNativePlayerLocal/);
+  assert.doesNotMatch(renderer, /createTranscodePlayer|startCompatibilityPlayback|openDownloadTranscode/);
+  assert.doesNotMatch(main, /LocalTranscodeEngine|vivid-transcode-open/);
+});
+
+test("MPV retains playback, seeking, volume, audio and subtitle controls", () => {
+  for (const action of ['case "play"', 'case "pause"', 'case "seek"', 'case "volume"', 'case "audio-track"', 'case "subtitle-track"', 'case "tracks"']) {
+    assert.ok(main.includes(action), "missing MPV command " + action);
   }
-  assert.match(player, /event\.shiftKey\?30:5/);
-  assert.match(player, /event\.shiftKey\?-30:-5/);
+  assert.match(mpv, /setVolume/);
+  assert.match(mpv, /selectAudioTrack/);
+  assert.match(mpv, /selectSubtitleTrack/);
+  assert.match(mpv, /--osc=yes/);
 });
 
-test("Windows offline player provides Picture in Picture and windowed cinema modes", () => {
-  assert.match(page, /id="offline-pip"/);
-  assert.match(page, /id="offline-cinema-mode"/);
-  assert.match(player, /requestPictureInPicture/);
-  assert.match(player, /exitPictureInPicture/);
-  assert.match(player, /windowed-cinema/);
-});
-
-test("Windows offline player offers bounded audio boost with compression and audio delay", () => {
-  assert.match(page, /id="offline-audio-boost"[^>]*min="100" max="250"/);
-  assert.match(page, /id="offline-audio-delay"[^>]*min="0" max="500"/);
-  assert.match(player, /createMediaElementSource\(player\)/);
-  assert.match(player, /createDynamicsCompressor\(\)/);
-  assert.match(player, /audioGain\.connect\(audioCompressor\)/);
-  assert.match(player, /audioCompressor\.connect\(audioDelay\)/);
-  assert.match(player, /audioDelay\.delayTime\.setTargetAtTime/);
-});
-
-test("Chapter navigation and skip actions are only driven by chapter metadata", () => {
-  for (const id of ["offline-chapter-controls", "offline-chapter-previous", "offline-chapter-next", "offline-skip-intro", "offline-skip-credits"]) {
-    assert.ok(page.includes('id="' + id + '"'), "missing chapter control " + id);
-  }
-  assert.match(player, /track\.kind==="chapters"/);
-  assert.match(player, /introPattern/);
-  assert.match(player, /creditsPattern/);
-  assert.match(player, /seekToChapter\(direction\)/);
-  assert.match(player, /cue\.endTime/);
-});
-
-test("Seek control displays a preview frame from the locally playing video", () => {
-  assert.match(page, /id="offline-seek-preview"[^>]*width="160" height="90"/);
-  assert.match(player, /const seekPreviewVideo=document\.createElement\("video"\)/);
-  assert.match(player, /drawImage\(seekPreviewVideo,0,0,seekPreview\.width,seekPreview\.height\)/);
-  assert.match(player, /function commitSeekPreview\(\)/);
-  assert.match(player, /player\.currentTime=seekPreviewTarget/);
-  assert.doesNotMatch(player, /seekInput\.addEventListener\("input",event=>\{\s*if\(Number\.isFinite\(player\.duration\)\)player\.currentTime/);
-});
-
-test("Keyboard volume-up shortcut restores sound after mute", () => {
-  assert.match(player, /player\.volume>0\)player\.muted=false/);
+test("the old Chromium offline player and its controls are not visible", () => {
+  assert.match(page, /<video id="offline-player"[^>]*hidden/);
+  assert.match(styles, /#offline-custom-controls,[\s\S]*display:none!important/);
+  assert.match(styles, /\.offline-player-settings,[\s\S]*display:none!important/);
+  assert.match(renderer, /scheduleNativePlayerLayout/);
 });

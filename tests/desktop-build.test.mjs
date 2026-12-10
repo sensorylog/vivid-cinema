@@ -46,7 +46,6 @@ test("desktop packaging is opt-in and preserves existing scripts", () => {
   assert.match(pkg.scripts.test, /tests\/desktop-build\.test\.mjs/);
   assert.equal(pkg.scripts["check:syntax"], "node automation/check-syntax.mjs");
   assert.ok(pkg.scripts["test:rules"]);
-  assert.ok(pkg.scripts.test.includes("tests/desktop-local-transcode.test.cjs"));
 });
 test("Windows installer and portable executable targets use Vivid branding", () => {
   assert.match(pkg.version, /^\d+\.\d+\.\d+$/, "package version must be valid semantic version");
@@ -57,9 +56,6 @@ test("Windows installer and portable executable targets use Vivid branding", () 
   assert.ok(pkg.build.files.includes("!node_modules/**"));
   assert.ok(pkg.build.files.includes("!dist-native-player-sources/**"));
   assert.ok(pkg.build.files.includes("!Vivid-Cinema-Native-Player-Sources.zip"));
-  assert.ok(pkg.build.files.includes("!desktop/node_modules/ffprobe-static/bin/win32/ia32/**"));
-  assert.ok(pkg.build.files.includes("!desktop/node_modules/ffprobe-static/bin/darwin/**"));
-  assert.ok(pkg.build.files.includes("!desktop/node_modules/ffprobe-static/bin/linux/**"));
   assert.ok(pkg.build.files.includes("!cloudflare/node_modules/**"));
   assert.ok(pkg.build.files.includes("!desktop/node_modules/hls.js/dist/**/*.map"));
   assert.ok(pkg.build.files.includes("!desktop/node_modules/hls.js/dist/hls.js"));
@@ -67,8 +63,6 @@ test("Windows installer and portable executable targets use Vivid branding", () 
   assert.ok(!pkg.build.files.includes("!desktop/node_modules/hls.js/dist/hls.min.js"));
   assert.ok(pkg.build.files.includes("desktop/node_modules/hls.js/dist/hls.min.js"));
 
-  assert.ok(!pkg.build.files.some(pattern => pattern.includes("ffprobe-static/bin/win32/x64")),
-    "the required Windows x64 FFprobe binary must remain packaged");
   assert.deepEqual(pkg.build.extraResources, [
     { from: "resources/download-engines", to: "download-engines", filter: ["**/*"] },
     { from: "resources/native-player", to: "native-player", filter: ["**/*"] }
@@ -90,7 +84,6 @@ test("Windows installer and portable executable targets use Vivid branding", () 
   assert.match(playerBuild, /unusedRuntimeFiles/);
   const playerVerify = fs.readFileSync(path.join(root, "automation", "verify-windows-native-player-package.ps1"), "utf8");
   assert.match(playerVerify, /asarCli/);
-  assert.match(playerVerify, /ia32Probe/);
   assert.match(playerVerify, /duplicateAria2/);
   assert.match(playerVerify, /Start-Process -FilePath \$appExecutable/);
   assert.match(playerVerify, /first-app-page-loaded/);
@@ -98,14 +91,14 @@ test("Windows installer and portable executable targets use Vivid branding", () 
   assert.match(playerVerify, /taskkill\.exe \/PID/);
 
   const desktopRuntime = JSON.parse(fs.readFileSync(path.join(root, "desktop", "package.json"), "utf8"));
-  assert.ok(desktopRuntime.dependencies["ffmpeg-static"]);
-  assert.ok(desktopRuntime.dependencies["ffprobe-static"]);
+  assert.equal(desktopRuntime.dependencies["ffmpeg-static"], undefined);
+  assert.equal(desktopRuntime.dependencies["ffprobe-static"], undefined);
+  assert.deepEqual(pkg.build.asarUnpack, []);
   assert.ok(desktopRuntime.dependencies["hls.js"]);
   assert.equal(desktopRuntime.name, "vivid-cinema-desktop-runtime");
   assert.equal(desktopRuntime.private, true);
   assert.equal(desktopRuntime.version, pkg.version);
   assert.equal(desktopRuntime.dependencies["electron-updater"], "6.8.12");
-  assert.deepEqual(pkg.build.asarUnpack, ["desktop/node_modules/ffmpeg-static/**", "desktop/node_modules/ffprobe-static/**"]);
   assert.deepEqual(pkg.build.win.target.map((target) => target.target), ["nsis", "portable"]);
   assert.equal(pkg.build.asar, true);
   assert.equal(pkg.build.win.icon, "icons/vivid-icon.ico");
@@ -291,19 +284,13 @@ test("Windows app checks for updates and offers download plus restart-to-install
   assert.match(main, /const \{ autoUpdater: updater \} = require\("electron-updater"\)/);
   assert.match(main, /function ensureDownloadEngine\(\)/);
   assert.match(main, /const \{ DesktopDownloadEngine \} = require\("\.\/download-engine\.cjs"\)/);
-  assert.match(main, /async function ensureTranscodeEngine\(\)/);
-  assert.match(main, /const \{ LocalTranscodeEngine \} = require\("\.\/local-transcode-engine\.cjs"\)/);
-  assert.match(main, /new LocalTranscodeEngine/);
-  assert.match(main, /vivid-transcode-open-local/);
-  assert.match(main, /vivid-transcode-open-download/);
-  assert.match(main, /vivid-transcode-stop/);
   const startupImports = main.slice(0, main.indexOf("const appRoot"));
   assert.doesNotMatch(startupImports, /require\(["'](?:electron-updater|\.\/(?:download-engine|local-transcode-engine)\.cjs)["']\)/);
   assert.match(main, /return ensureDownloadEngine\(\)\.start\(result, media\)/);
   assert.match(main, /return ensureDownloadEngine\(\)\.search\(query\)/);
   assert.match(main, /configureDownloadEngine\(\);\s*configureOfflineMediaProtocol\(\);\s*createWindow\(\);/, "IPC handlers must be registered before the renderer window opens");
   const ready = main.slice(main.indexOf("app.whenReady()"), main.indexOf('app.on("window-all-closed"'));
-  assert.doesNotMatch(ready, /new LocalTranscodeEngine|new DesktopDownloadEngine|await transcodeEngine\.start\(\)/);
+  assert.doesNotMatch(ready, /new DesktopDownloadEngine/);
   assert.match(main, /autoUpdater\.autoDownload = false/);
   assert.match(main, /ensureAutoUpdater\(\)\.checkForUpdates\(\)/);
   assert.match(main, /setInterval\(check, 6 \* 60 \* 60 \* 1000\)/);
@@ -323,18 +310,9 @@ test("Windows app checks for updates and offers download plus restart-to-install
   assert.doesNotMatch(redirect, /netlify/i, "native redirect must use the current primary host");
   assert.match(preload, /Restart & install/);
   assert.match(preload, /vivid-update-status/);
-  assert.match(preload, /openLocalTranscode/);
-  assert.match(preload, /openDownloadTranscode/);
-  assert.match(preload, /stopTranscode/);
   assert.ok(fs.existsSync(path.join(root, "styles", "vivid-desktop-update.css")));
   const offlineRenderer = fs.readFileSync(path.join(root, "scripts", "downloads", "desktop-offline.js"), "utf8");
-  assert.match(offlineRenderer, /createTranscodePlayer/);
-  assert.match(offlineRenderer, /openLocalTranscode/);
-  assert.match(offlineRenderer, /openDownloadTranscode/);
   const downloadsPage = fs.readFileSync(path.join(root, "my-downloads.html"), "utf8");
-  const transcodePlayer = fs.readFileSync(path.join(root, "scripts", "downloads", "transcode-player.js"), "utf8");
-  assert.ok(transcodePlayer.includes("/desktop/node_modules/hls.js/dist/hls.min.js"));
-  assert.ok(transcodePlayer.includes("https://cdn.jsdelivr.net/npm/hls.js@1.7.3/dist/hls.min.js"));
 });
 
 test("Windows workflow validates upgrade branches and gates release publication", () => {
@@ -453,32 +431,23 @@ test("legacy desktop profile removes continuous decorative work", () => {
 });
 
 
-test("Vivid Ultra Player keeps Chromium playback and adds guarded native media controls", () => {
+test("Vivid offline movie playback uses the embedded MPV surface instead of Chromium video", () => {
   const player = fs.readFileSync(path.join(root, "scripts", "downloads", "desktop-offline.js"), "utf8");
   const page = fs.readFileSync(path.join(root, "my-downloads.html"), "utf8");
   const styles = fs.readFileSync(path.join(root, "styles", "my-downloads.css"), "utf8");
-  const subtitleEngine = fs.readFileSync(path.join(root, "scripts", "downloads", "subtitle-engine.js"), "utf8");
-  assert.match(page, /<video id="offline-player" controls playsinline preload="metadata" crossorigin="anonymous"><\/video>/);
-  assert.match(page, /offline-skip-back/);
-  assert.match(page, /offline-skip-forward/);
-  assert.match(page, /offline-subtitle-file/);
-  assert.match(player, /parseSubtitleFile/);
-  assert.match(player, /renderSubtitleAtTime/);
-  assert.match(subtitleEngine, /WEBVTT/);
-  assert.match(player, /refreshAudioTracks/);
-  assert.match(player, /function audioTrackLabel\(track,index\)/);
-  assert.match(player, /if\(selectedIndex<0\)selectedIndex=0/);
-  assert.match(player, /tracks\[index\]\.enabled=index===selectedIndex/);
-  assert.match(player, /player\.addEventListener\("canplay",refreshAudioTracks\)/);
-  assert.match(player, /if\(!select\|\|!tracks/);
-  assert.match(player, /function describePlaybackError\(\)/);
-  assert.match(player, /player\.addEventListener\("waiting"/);
-  assert.match(player, /player\.addEventListener\("stalled"/);
-  assert.doesNotMatch(player, /webkitAudioDecodedByteCount/);
-  assert.match(styles, /offline-player-section\[data-subtitle-size="large"\]/);
+  const mpv = fs.readFileSync(path.join(root, "desktop", "mpv-player-prototype.cjs"), "utf8");
+  const main = fs.readFileSync(path.join(root, "desktop", "main.cjs"), "utf8");
+  assert.match(page, /id="offline-player-surface"/);
+  assert.match(page, /<video id="offline-player"[^>]*hidden/);
+  assert.match(player, /engine\.openNativePlayerDownload\(job\.id,fileIndex,getNativePlayerBounds\(\)\)/);
+  assert.match(player, /engine\.openNativePlayerLocal\(getNativePlayerBounds\(\)\)/);
+  assert.match(mpv, /--osc=yes/);
+  assert.match(mpv, /--wid=/);
+  assert.match(main, /audio-track/);
+  assert.match(main, /subtitle-track/);
+  assert.match(styles, /#offline-custom-controls[\s\S]*display:none!important/);
+  assert.doesNotMatch(player, /createTranscodePlayer|startCompatibilityPlayback/);
 });
-
-
 test("Ultra Player adds explicit resume choices, safe series-next matching and cinema auto-hide", () => {
   const player = fs.readFileSync(path.join(root, "scripts", "downloads", "desktop-offline.js"), "utf8");
   const page = fs.readFileSync(path.join(root, "my-downloads.html"), "utf8");
@@ -627,6 +596,9 @@ test("Vivid Native Player is integrated, packaged and isolated behind trusted IP
   assert.match(main, /vivid-native-player-open-download/);
   assert.match(main, /vivid-native-player-open-local/);
   assert.match(main, /vivid-native-player-command/);
+  assert.match(main, /createNativePlayerHost/);
+  assert.match(main, /getNativeWindowHandle/);
+  assert.match(main, /vivid-native-player-bounds/);
   assert.match(main, /isTrustedDownloadSender\(event\)/);
   assert.match(main, /nativePlayerExecutablePath/);
   assert.match(main, /setPlaybackPosition\(current\.jobId/);
@@ -635,12 +607,15 @@ test("Vivid Native Player is integrated, packaged and isolated behind trusted IP
   assert.match(preload, /openNativePlayerLocal/);
   assert.match(preload, /nativePlayerCommand/);
   assert.match(preload, /onNativePlayerState/);
-  assert.match(page, /offline-open-native-file/);
-  assert.match(renderer, /data-action=\\?"native-play\\?"/);
+  assert.match(page, /id="offline-player-surface"/);
+  assert.match(main, /createNativePlayerHost/);
+  assert.match(main, /getNativeWindowHandle/);
+  assert.match(preload, /updateNativePlayerBounds/);
   assert.match(renderer, /openNativePlayerDownload/);
   assert.match(renderer, /isTitleAllowed/);
-  assert.match(renderer, /Native Player is unavailable in this build/);
-  assert.match(renderer, /Native Player could not start/);
+  assert.match(renderer, /offline-player-surface/);
+  assert.match(renderer, /engine\.openNativePlayerDownload\(job\.id,fileIndex,getNativePlayerBounds\(\)\)/);
+  assert.doesNotMatch(renderer, /startCompatibilityPlayback|openDownloadTranscode/);
   assert.match(renderer, /onNativePlayerState/);
   assert.match(player, /--input-ipc-server=/);
   assert.match(player, /"--idle=once"/, "MPV must establish IPC before opening a selected media file");
@@ -649,17 +624,22 @@ test("Vivid Native Player is integrated, packaged and isolated behind trusted IP
   assert.match(player, /request\("loadfile", loadfileArgs\)/);
   assert.match(player, /MPV output:/, "startup errors must retain MPV diagnostics instead of hiding the exit reason");
   assert.match(player, /--hwdec=/);
+  assert.match(player, /--wid=/);
+  assert.match(player, /MPV must be attached to a Vivid host window/);
   assert.match(player, /--osc=yes/);
   assert.match(player, /observe_property/);
   assert.match(player, /getTracks/);
   assert.match(buildPlayer, /0cccb9d22b802d041d32c5d607d8ba8096c7275c114ed3403340359099373166/);
   assert.match(buildPlayer, /mpv-x86_64-20261209-git-afd386480c/);
+  assert.match(buildPlayer, /vulkan-1\.dll/);
+  assert.match(verifyPlayerPackage, /vulkan-1\.dll/);
   assert.match(workflow, /Build and stage native mpv Windows player/);
   assert.match(workflow, /Verify native player inside the unpacked Windows application/);
   const normalizedPackageVerifier = verifyPlayerPackage.replace(/\\/g, "/");
   assert.ok(normalizedPackageVerifier.includes("dist-desktop/win-unpacked"), "the verifier must inspect the unpacked Windows app");
   assert.ok(normalizedPackageVerifier.includes("resources/native-player") && normalizedPackageVerifier.includes('"mpv.exe"'), "the verifier must check the packaged native player path and executable");
   assert.match(verifyPlayerPackage, /mpv --version|\$mpv --version/);
+  assert.match(verifyPlayerPackage, /vulkan-1\.dll/);
   assert.deepEqual(pkg.build.extraResources, [
     { from: "resources/download-engines", to: "download-engines", filter: ["**/*"] },
     { from: "resources/native-player", to: "native-player", filter: ["**/*"] }
@@ -684,25 +664,22 @@ test("Windows runtime is current, hardened, and the offline shell cache is inval
   assert.doesNotMatch(preload, /\bBuffer\b|\bsetImmediate\b|\bclearImmediate\b|require\(["'](?:events|timers|url)["']\)/);
   const serviceWorker = fs.readFileSync(path.join(root, "service-worker.js"), "utf8");
   assert.match(serviceWorker, /CACHE_NAME = "vivid-cinema-shell-v\d+"/);
-  assert.ok(serviceWorker.includes("./scripts/downloads/desktop-offline.js?windows-offline-hls-v10"));
-  assert.ok(serviceWorker.includes("./scripts/downloads/transcode-player.js?windows-offline-hls-v7"));
+  assert.ok(serviceWorker.includes("./scripts/downloads/desktop-offline.js?windows-mpv-embedded-v1"));
   const offlineRenderer = fs.readFileSync(path.join(root, "scripts", "downloads", "desktop-offline.js"), "utf8");
-  assert.ok(offlineRenderer.includes("./transcode-player.js?windows-offline-hls-v7"));
   const myDownloads = fs.readFileSync(path.join(root, "scripts", "my-downloads.js"), "utf8");
-  assert.ok(myDownloads.includes('import("./downloads/desktop-offline.js?windows-offline-hls-v10")'));
+  assert.ok(myDownloads.includes('import("./downloads/desktop-offline.js?windows-mpv-embedded-v1")'));
 });
 
-test("Windows desktop restores vertical document scrolling and avoids false compatibility transcodes", () => {
+test("Windows desktop keeps MPV as the only offline movie player", () => {
   const preload = fs.readFileSync(path.join(root, "desktop", "preload.cjs"), "utf8");
   const offline = fs.readFileSync(path.join(root, "scripts", "downloads", "desktop-offline.js"), "utf8");
+  const page = fs.readFileSync(path.join(root, "my-downloads.html"), "utf8");
   assert.ok(preload.includes("vivid-desktop-app"));
   assert.ok(preload.includes("overflow-y: auto !important"));
   assert.ok(preload.includes("touch-action: pan-x pan-y !important"));
-  assert.ok(offline.includes('player.addEventListener("playing",()=>{'));
-  assert.ok(offline.includes('setMessage("Your movie is playing offline.");'));
-  assert.ok(offline.includes("nativeFallbackTimer=0;"));
-  assert.ok(offline.includes("player.paused&&player.readyState<2"));
-  assert.ok(offline.includes('player.preload="metadata";player.src=mediaUrl;player.load();'));
-  assert.ok(!offline.includes("player.readyState<3"));
-  assert.ok(offline.includes('await player.play();setPlayerLoading(false);setMessage("Your movie is playing offline.");'));
+  assert.match(page, /id="offline-player-surface"/);
+  assert.match(offline, /engine\.openNativePlayerDownload\(job\.id,fileIndex,getNativePlayerBounds\(\)\)/);
+  assert.match(offline, /engine\.openNativePlayerLocal\(getNativePlayerBounds\(\)\)/);
+  assert.doesNotMatch(offline, /startCompatibilityPlayback|createTranscodePlayer|openDownloadTranscode/);
+  assert.doesNotMatch(offline, /player\.src=mediaUrl/);
 });

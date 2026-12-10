@@ -81,8 +81,6 @@ jobs:
         run: npm ci --omit=dev --no-audit --no-fund
       - name: Verify desktop runtime lockfile is synchronized
         run: node -e "const p=require('./desktop/package.json');const l=require('./desktop/package-lock.json');if(l.name!==p.name||l.version!==p.version||JSON.stringify(l.packages[''].dependencies)!==JSON.stringify(p.dependencies))process.exit(1)"
-      - name: Test local FFmpeg transcode engine
-        run: node --test tests/desktop-local-transcode.test.cjs
       - name: Build and stage native mpv Windows player
         shell: pwsh
         run: ./automation/build-windows-native-player.ps1
@@ -110,7 +108,7 @@ jobs:
           path: |
             ${{ runner.temp }}/vivid-libtorrent-build/vcpkg_installed
             ${{ runner.temp }}/vivid-vcpkg-binary-cache
-          key: vivid-win-x64-vcpkg-v4-${{ hashFiles('desktop/native/libtorrent/vcpkg.json') }}-${{ hashFiles('desktop/native/libtorrent/CMakeLists.txt') }}-${{ hashFiles('automation/build-windows-download-engines.ps1') }}-${{ hashFiles('automation/vcpkg-triplets/x64-windows-static.cmake') }}
+          key: vivid-win-x64-vcpkg-v4-${{ hashFiles('desktop/native/libtorrent/vcpkg.json') }}-${{ hashFiles('desktop/native/libtorrent/CMakeLists.txt') }}-${{ hashFiles('automation/vcpkg-triplets/x64-windows-static.cmake') }}
           restore-keys: |
             vivid-win-x64-vcpkg-v4-${{ hashFiles('desktop/native/libtorrent/vcpkg.json') }}-
             vivid-win-x64-vcpkg-v4-
@@ -146,7 +144,7 @@ jobs:
           path: |
             ${{ runner.temp }}/vivid-libtorrent-build/vcpkg_installed
             ${{ runner.temp }}/vivid-vcpkg-binary-cache
-          key: vivid-win-x64-vcpkg-v4-${{ hashFiles('desktop/native/libtorrent/vcpkg.json') }}-${{ hashFiles('desktop/native/libtorrent/CMakeLists.txt') }}-${{ hashFiles('automation/build-windows-download-engines.ps1') }}-${{ hashFiles('automation/vcpkg-triplets/x64-windows-static.cmake') }}
+          key: vivid-win-x64-vcpkg-v4-${{ hashFiles('desktop/native/libtorrent/vcpkg.json') }}-${{ hashFiles('desktop/native/libtorrent/CMakeLists.txt') }}-${{ hashFiles('automation/vcpkg-triplets/x64-windows-static.cmake') }}
       # Temporarily skip the flaky cross-engine seeded-torrent integration test.
       # Native engine compilation and the other download-engine contract/integration checks remain enabled.
       - name: Ensure matching release tag exists before publishing

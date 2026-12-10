@@ -31,6 +31,34 @@ if (!$binary) { throw "The pinned mpv archive did not contain mpv.exe." }
 Get-ChildItem -Path $resourceRoot -Force | Remove-Item -Recurse -Force
 Copy-Item -Path (Join-Path $binary.DirectoryName "*") -Destination $resourceRoot -Recurse -Force
 
+# The pinned MPV binary imports the Vulkan loader at process startup. Stage the
+# official LunarG runtime loader beside MPV so clean Windows installs do not
+# fail with a missing vulkan-1.dll before playback can begin.
+$vulkanVersion = "1.4.363.0"
+$vulkanArchive = Join-Path $env:RUNNER_TEMP "VulkanRT-X64-$vulkanVersion-Components.zip"
+$vulkanExtract = Join-Path $env:RUNNER_TEMP "vivid-vulkan-runtime"
+$vulkanUrl = "https://sdk.lunarg.com/sdk/download/$vulkanVersion/windows/VulkanRT-X64-$vulkanVersion-Components.zip"
+$expectedVulkanSha256 = "a25a927aa8b9f0371048f1861cf88ac3b9bc9b1fb332c42d897c8ab32695769a"
+Invoke-WebRequest -Uri $vulkanUrl -OutFile $vulkanArchive
+$actualVulkanSha256 = (Get-FileHash -Path $vulkanArchive -Algorithm SHA256).Hash.ToLowerInvariant()
+if ($actualVulkanSha256 -ne $expectedVulkanSha256) {
+  throw "Vulkan runtime archive SHA-256 mismatch. Expected $expectedVulkanSha256, got $actualVulkanSha256."
+}
+if (Test-Path $vulkanExtract) { Remove-Item $vulkanExtract -Recurse -Force }
+New-Item -ItemType Directory -Force -Path $vulkanExtract | Out-Null
+Expand-Archive -Path $vulkanArchive -DestinationPath $vulkanExtract -Force
+$vulkanLoader = Get-ChildItem -Path $vulkanExtract -Recurse -File -Filter "vulkan-1.dll" |
+  Where-Object { $_.FullName -notmatch "[\\/]x86[\\/]" } | Select-Object -First 1
+if (!$vulkanLoader) { throw "The official Vulkan runtime archive did not contain the x64 vulkan-1.dll loader." }
+Copy-Item $vulkanLoader.FullName (Join-Path $resourceRoot "vulkan-1.dll") -Force
+if (!(Test-Path (Join-Path $resourceRoot "vulkan-1.dll"))) { throw "The MPV runtime is missing vulkan-1.dll." }
+$vulkanLoaderPath = Join-Path $resourceRoot "vulkan-1.dll"
+$vulkanLoaderBytes = [System.IO.File]::ReadAllBytes($vulkanLoaderPath)
+$peOffset = [BitConverter]::ToInt32($vulkanLoaderBytes, 0x3c)
+$machine = [BitConverter]::ToUInt16($vulkanLoaderBytes, $peOffset + 4)
+if ($machine -ne 0x8664) { throw ("The staged Vulkan loader is not x64 (PE machine 0x{0:X4})." -f $machine) }
+
+
 # Vivid launches mpv.exe directly; upstream documentation, installer helpers and
 # shell registration scripts are not part of the runtime and only inflate setup.
 $unusedRuntimeFiles = @("doc", "installer", "mpv.com", "mpv-register.bat", "mpv-unregister.bat", "updater.bat")
@@ -41,6 +69,7 @@ foreach ($relativePath in $unusedRuntimeFiles) {
 
 $stagedBinary = Join-Path $resourceRoot "mpv.exe"
 if (!(Test-Path $stagedBinary)) { throw "mpv.exe was not staged in resources/native-player." }
+$env:PATH = $resourceRoot + ";" + $env:PATH
 $version = & $stagedBinary --version 2>&1 | Out-String
 if ($LASTEXITCODE -ne 0 -or $version -notmatch "mpv") { throw "The staged mpv runtime failed its version check." }
 
@@ -64,9 +93,13 @@ Archive SHA-256: $expectedSha256
 Upstream archive: $archiveUrl
 Upstream build project: https://github.com/shinchiro/mpv-winbuild-cmake
 The x86_64 baseline build is used, not x86_64-v3, so older x64 CPUs are supported.
+The official LunarG Vulkan runtime loader is staged as vulkan-1.dll beside mpv.exe.
+Vulkan runtime version: $vulkanVersion
+Vulkan runtime archive SHA-256: $expectedVulkanSha256
 
-This runtime is a separate process. Vivid communicates with it over a random local Windows named pipe.
-The app disables external mpv configuration and never exposes the IPC endpoint over TCP.
+MPV runs as a managed child process and renders into a Vivid-owned native child window inside the app.
+Vivid communicates with MPV over a random local Windows named pipe; the IPC endpoint is never exposed over TCP.
+The Vulkan loader is sourced from the official LunarG Vulkan Runtime Components archive.
 
 Source references:
 - mpv: https://github.com/mpv-player/mpv/tree/afd386480c

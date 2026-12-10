@@ -55,21 +55,21 @@ test("stores playback preference profiles per movie, show episode, and media fil
   assert.equal(playbackProfileKey({ id: "job", media: { id: 77, media_type: "tv", season: 2, episode: 4 } }, 1), "tv:77:s2e4:file:1");
 });
 
-test("offline player exposes language and subtitle appearance controls", async () => {
+test("MPV offline player exposes native audio and subtitle track controls", async () => {
   const fs = await import("node:fs");
   const path = await import("node:path");
   const { fileURLToPath } = await import("node:url");
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   const html = fs.readFileSync(path.join(root, "my-downloads.html"), "utf8");
-  const player = fs.readFileSync(path.join(root, "scripts/downloads/desktop-offline.js"), "utf8");
-  for (const id of ["offline-audio-language", "offline-subtitle-language", "offline-subtitle-font", "offline-subtitle-color", "offline-subtitle-position", "offline-subtitle-background", "offline-subtitle-outline", "offline-subtitle-overlay"]) {
-    assert.ok(html.includes('id="' + id + '"'), "missing " + id);
-  }
-  assert.match(player, /playbackProfileKey\(job,fileIndex\)/);
-  assert.match(player, /getPlaybackPreferences\(activePreferenceKey\)/);
-  assert.match(player, /savePlaybackPreferences\(activePreferenceKey,patch\)/);
-  assert.match(player, /parseSubtitleFile\(/);
-  assert.match(player, /renderSubtitleAtTime\(/);
+  const main = fs.readFileSync(path.join(root, "desktop", "main.cjs"), "utf8");
+  const mpv = fs.readFileSync(path.join(root, "desktop", "mpv-player-prototype.cjs"), "utf8");
+  const css = fs.readFileSync(path.join(root, "styles", "my-downloads.css"), "utf8");
+  assert.ok(html.includes('id="offline-player-surface"'));
+  assert.match(main, /case "audio-track": return nativePlayer\.selectAudioTrack\(value\)/);
+  assert.match(main, /case "subtitle-track": return nativePlayer\.selectSubtitleTrack\(value\)/);
+  assert.match(mpv, /--osc=yes/);
+  assert.match(mpv, /--wid=/);
+  assert.match(css, /\.offline-player-settings,[\s\S]*display:none!important/);
 });
 
 test("stores language defaults globally and appearance choices per media profile", () => {
