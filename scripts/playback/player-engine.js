@@ -244,8 +244,9 @@ export async function playDirectStream(video, stream, { startAt = 0, onError = (
       const hls = new Hls({
         enableWorker: true,
         lowLatencyMode: false,
-        backBufferLength: 90,
+        backBufferLength: 30,
         maxBufferLength: 30,
+        maxBufferSize: 60 * 1000 * 1000,
         fetchSetup: (context, initParams) => {
           return createAllowlistedFetchRequest(context.url, initParams, allowedHosts());
         },
@@ -285,9 +286,11 @@ export async function playDirectStream(video, stream, { startAt = 0, onError = (
     await player.destroy();
     throw new Error("Playback request was superseded.");
   }
+  const retryParameters = { maxAttempts: 5, baseDelay: 500, backoffFactor: 1.8, fuzzFactor: 0.5, timeout: 30000 };
   player.configure({
     abr: { enabled: true },
-    streaming: { bufferingGoal: 30, rebufferingGoal: 2, bufferBehind: 30 }
+    manifest: { retryParameters },
+    streaming: { bufferingGoal: 30, rebufferingGoal: 3, bufferBehind: 30, retryParameters }
   });
   player.getNetworkingEngine()?.registerRequestFilter((_requestType, request) => {
     if (!Array.isArray(request?.uris) || !request.uris.length) throw new Error("DASH request has no resource URL.");
