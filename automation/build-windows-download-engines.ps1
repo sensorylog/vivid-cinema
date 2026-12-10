@@ -28,11 +28,14 @@ $vcpkgExe = Join-Path $vcpkgRoot "vcpkg.exe"
 Write-Host "Configuring pinned static x64 libtorrent and JSON dependencies..."
 $toolchain = Join-Path $vcpkgRoot "scripts\buildsystems\vcpkg.cmake"
 $nativeSource = Join-Path $repoRoot "desktop\native\libtorrent"
+$tripletOverlay = Join-Path $repoRoot "automation\vcpkg-triplets"
+$releaseTriplet = Join-Path $tripletOverlay "x64-windows-static.cmake"
+if (!(Test-Path $releaseTriplet)) { throw "The release-only x64 vcpkg triplet is missing." }
 $installedRoot = Join-Path $buildRoot "vcpkg_installed"
 $binaryCacheRoot = Join-Path $env:RUNNER_TEMP "vivid-vcpkg-binary-cache"
 New-Item -ItemType Directory -Force -Path $binaryCacheRoot | Out-Null
 $env:VCPKG_DEFAULT_BINARY_CACHE = $binaryCacheRoot
-cmake -S $nativeSource -B $buildRoot "-DCMAKE_TOOLCHAIN_FILE=$toolchain" "-DVCPKG_MANIFEST_DIR=$nativeSource" "-DVCPKG_INSTALLED_DIR=$installedRoot" -DVCPKG_TARGET_TRIPLET=x64-windows-static -DVCPKG_MANIFEST_MODE=ON -DCMAKE_BUILD_TYPE=Release
+cmake -S $nativeSource -B $buildRoot "-DCMAKE_TOOLCHAIN_FILE=$toolchain" "-DVCPKG_MANIFEST_DIR=$nativeSource" "-DVCPKG_INSTALLED_DIR=$installedRoot" -DVCPKG_TARGET_TRIPLET=x64-windows-static "-DVCPKG_OVERLAY_TRIPLETS=$tripletOverlay" -DVCPKG_MANIFEST_MODE=ON -DCMAKE_BUILD_TYPE=Release
 if ($LASTEXITCODE -ne 0) { throw "CMake configuration failed for the libtorrent worker." }
 
 cmake --build $buildRoot --config Release --parallel

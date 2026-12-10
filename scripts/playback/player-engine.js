@@ -5,7 +5,9 @@ import { createAllowlistedFetchRequest, inferAuthorizedStreamType, normalizeAllo
 // This module deliberately has no default catalog or stream endpoint: a trusted
 // integration must register a resolver and its hosts must be allowlisted in config.js.
 
-const HLS_LIBRARY_URL = "https://cdn.jsdelivr.net/npm/hls.js@1.7.3/dist/hls.min.js";
+const HLS_LIBRARY_URL = typeof window !== "undefined" && window.vividDownloads?.available
+  ? "/desktop/node_modules/hls.js/dist/hls.min.js"
+  : "https://cdn.jsdelivr.net/npm/hls.js@1.7.3/dist/hls.min.js";
 const SHAKA_LIBRARY_URL = "https://cdn.jsdelivr.net/npm/shaka-player@5.2.12/dist/shaka-player.compiled.js";
 let activeHls = null;
 let activeShaka = null;
@@ -13,6 +15,7 @@ let activeVideo = null;
 let directPlaybackGeneration = 0;
 const scriptLoads = new Map();
 let activeVideoDiagnostics = [];
+let activeNetworkCleanup = null;
 
 // Optional, privacy-preserving telemetry for streams Vivid is allowed to play directly.
 // Embedded cross-origin provider iframes remain outside this element's event boundary.
@@ -47,6 +50,39 @@ function attachVideoDiagnostics(video, callback) {
   });
 }
 
+
+function attachNetworkRecovery(video, callback) {
+  if (typeof window === "undefined") return;
+  const report = event => {
+    if (typeof callback !== "function") return;
+    try {
+      callback({
+        event: "network-" + event,
+        currentTime: Number.isFinite(video.currentTime) ? Math.round(video.currentTime * 10) / 10 : null,
+        bufferedAhead: 0,
+        readyState: Number(video.readyState),
+        networkState: Number(video.networkState),
+        errorCode: null
+      });
+    } catch { /* Network diagnostics must never interrupt playback. */ }
+  };
+  const onOffline = () => {
+    if (activeVideo === video) report("offline");
+  };
+  const onOnline = () => {
+    if (activeVideo !== video) return;
+    if (activeHls) {
+      try { activeHls.startLoad(); } catch {}
+    }
+    report("online");
+  };
+  window.addEventListener("offline", onOffline);
+  window.addEventListener("online", onOnline);
+  activeNetworkCleanup = () => {
+    window.removeEventListener("offline", onOffline);
+    window.removeEventListener("online", onOnline);
+  };
+}
 
 function allowedHosts() {
   return normalizeAllowedHosts(VIVID_CONFIG.api.directStreamHosts);
@@ -130,6 +166,8 @@ function disposeActiveStream(video) {
     target.removeEventListener(eventName, listener);
   }
   activeVideoDiagnostics = [];
+  activeNetworkCleanup?.();
+  activeNetworkCleanup = null;
   if (activeHls) {
     try { activeHls.destroy(); } catch {}
     activeHls = null;
@@ -168,6 +206,7 @@ export async function playDirectStream(video, stream, { startAt = 0, onError = (
   if (requestGeneration !== directPlaybackGeneration) throw new Error("Playback request was superseded.");
   activeVideo = video;
   attachVideoDiagnostics(video, onDiagnostics);
+  attachNetworkRecovery(video, onDiagnostics);
   video.controls = true;
   video.playsInline = true;
   video.preload = "metadata";
@@ -206,8 +245,9 @@ export async function playDirectStream(video, stream, { startAt = 0, onError = (
       const hls = new Hls({
         enableWorker: true,
         lowLatencyMode: false,
-        backBufferLength: 90,
+        backBufferLength: 30,
         maxBufferLength: 30,
+        maxBufferSize: 60 * 1000 * 1000,
         fetchSetup: (context, initParams) => {
           return createAllowlistedFetchRequest(context.url, initParams, allowedHosts());
         },
@@ -247,9 +287,11 @@ export async function playDirectStream(video, stream, { startAt = 0, onError = (
     await player.destroy();
     throw new Error("Playback request was superseded.");
   }
+  const retryParameters = { maxAttempts: 5, baseDelay: 500, backoffFactor: 1.8, fuzzFactor: 0.5, timeout: 30000 };
   player.configure({
     abr: { enabled: true },
-    streaming: { bufferingGoal: 30, rebufferingGoal: 2, bufferBehind: 30 }
+    manifest: { retryParameters },
+    streaming: { bufferingGoal: 30, rebufferingGoal: 3, bufferBehind: 30, retryParameters }
   });
   player.getNetworkingEngine()?.registerRequestFilter((_requestType, request) => {
     if (!Array.isArray(request?.uris) || !request.uris.length) throw new Error("DASH request has no resource URL.");

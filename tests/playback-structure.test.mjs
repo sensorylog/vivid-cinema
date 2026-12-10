@@ -48,6 +48,18 @@ test("direct-stream diagnostics observe stalls and buffer-ahead without controll
   assert.match(engine, /onDiagnostics = null/);
   assert.match(engine, /bufferedAhead/);
   assert.match(engine, /Diagnostics must never interrupt playback/);
+  assert.match(engine, /window\.vividDownloads\?\.available/);
+  assert.match(engine, /\/desktop\/node_modules\/hls\.js\/dist\/hls\.min\.js/);
+  assert.match(engine, /attachNetworkRecovery\(video, onDiagnostics\)/);
+  assert.match(engine, /activeHls\.startLoad\(\)/);
+  assert.match(engine, /window\.addEventListener\("offline", onOffline\)/);
+  assert.match(engine, /window\.addEventListener\("online", onOnline\)/);
+  assert.match(engine, /activeNetworkCleanup\?\.\(\)/);
+  assert.match(engine, /window\.removeEventListener\("online", onOnline\)/);
+
+  assert.match(engine, /maxAttempts: 5/);
+  assert.match(engine, /maxBufferSize: 60 \* 1000 \* 1000/);
+
   assert.ok(engine.includes("target.removeEventListener(eventName, listener)"));
 });
 

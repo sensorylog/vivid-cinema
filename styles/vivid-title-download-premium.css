@@ -52,6 +52,7 @@
 .vivid-download-discovery{display:grid;gap:14px}
 .vivid-download-intro{margin:0;color:rgba(239,235,250,.7);font-size:.9rem;line-height:1.6}
 .vivid-title-download-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.vivid-title-download-controls[hidden]{display:none}
 .vivid-title-download-controls label{display:grid;gap:7px;color:rgba(235,231,248,.68);font-size:.72rem;font-weight:650;letter-spacing:.035em}
 .vivid-title-download-controls select{width:100%;min-width:0;height:48px;padding:0 14px;border:1px solid rgba(255,255,255,.18);border-radius:15px;outline:none;background:rgba(255,255,255,.075);color:#fff;font:inherit;
   -webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 8px 24px rgba(0,0,0,.12)}

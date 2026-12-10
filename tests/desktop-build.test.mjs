@@ -5,6 +5,8 @@ import path from "node:path";
 import vm from "node:vm";
 const root = process.cwd();
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+  assert.ok(pkg.build.files.includes("**/*"), "the canonical _headers file must ship with the local desktop server");
+  assert.ok(!pkg.build.files.includes("!_headers"), "the local desktop CSP source must not be excluded from packaging");
 
 
 test("Windows offline engine partitions state and files by account/profile owner", () => {
@@ -27,6 +29,15 @@ test("Windows offline engine partitions state and files by account/profile owner
   assert.ok(offline.indexOf("await bootstrapDesktopProfile()") < offline.indexOf('sessionStorage.getItem("vivid:pending-desktop-download")'));
 });
 
+test("Windows upgrade PR pushes do not package before explicit acceptance", () => {
+  const workflow = fs.readFileSync(path.join(root, ".github/workflows/windows-desktop.yml"), "utf8");
+  assert.match(workflow, /branches:\s*\n\s*- main/);
+  assert.doesNotMatch(workflow, /- "windows-upgrade\/\*\*"/);
+  assert.match(workflow, /run_windows_package/);
+  assert.match(workflow, /inputs\.run_windows_package == true/);
+  assert.match(workflow, /github\.ref == 'refs\/heads\/main'/);
+});
+
 test("desktop packaging is opt-in and preserves existing scripts", () => {
   assert.equal(pkg.scripts["desktop:start"], "electron desktop/main.cjs");
   assert.match(pkg.scripts["desktop:dist"], /make-windows-icon\.cjs/);
@@ -47,6 +58,17 @@ test("Windows installer and portable executable targets use Vivid branding", () 
   assert.ok(pkg.build.files.includes("!dist-native-player-sources/**"));
   assert.ok(pkg.build.files.includes("!Vivid-Cinema-Native-Player-Sources.zip"));
   assert.ok(pkg.build.files.includes("!desktop/node_modules/ffprobe-static/bin/win32/ia32/**"));
+  assert.ok(pkg.build.files.includes("!desktop/node_modules/ffprobe-static/bin/darwin/**"));
+  assert.ok(pkg.build.files.includes("!desktop/node_modules/ffprobe-static/bin/linux/**"));
+  assert.ok(pkg.build.files.includes("!cloudflare/node_modules/**"));
+  assert.ok(pkg.build.files.includes("!desktop/node_modules/hls.js/dist/**/*.map"));
+  assert.ok(pkg.build.files.includes("!desktop/node_modules/hls.js/dist/hls.js"));
+  assert.ok(pkg.build.files.includes("!desktop/node_modules/webtorrent/webtorrent.chromeapp.js"));
+  assert.ok(!pkg.build.files.includes("!desktop/node_modules/hls.js/dist/hls.min.js"));
+  assert.ok(pkg.build.files.includes("desktop/node_modules/hls.js/dist/hls.min.js"));
+
+  assert.ok(!pkg.build.files.some(pattern => pattern.includes("ffprobe-static/bin/win32/x64")),
+    "the required Windows x64 FFprobe binary must remain packaged");
   assert.deepEqual(pkg.build.extraResources, [
     { from: "resources/download-engines", to: "download-engines", filter: ["**/*"] },
     { from: "resources/native-player", to: "native-player", filter: ["**/*"] }
@@ -56,12 +78,24 @@ test("Windows installer and portable executable targets use Vivid branding", () 
   assert.match(nativeBuild, /x64-windows-static/);
   assert.match(nativeBuild, /aria2-1\.37\.0-win-64bit-build1\.zip/);
   assert.match(nativeBuild, /stagedArchiveBinary/);
+  assert.match(nativeBuild, /VCPKG_OVERLAY_TRIPLETS/);
+  const releaseTriplet = fs.readFileSync(path.join(root, "automation", "vcpkg-triplets", "x64-windows-static.cmake"), "utf8");
+  assert.match(releaseTriplet, /VCPKG_BUILD_TYPE release/);
+  assert.match(releaseTriplet, /VCPKG_TARGET_ARCHITECTURE x64/);
+  const windowsWorkflow = fs.readFileSync(path.join(root, ".github", "workflows", "windows-desktop.yml"), "utf8");
+  assert.match(windowsWorkflow, /vivid-win-x64-vcpkg-v4-/);
+  assert.match(windowsWorkflow, /automation\/vcpkg-triplets\/x64-windows-static\.cmake/);
+
   const playerBuild = fs.readFileSync(path.join(root, "automation", "build-windows-native-player.ps1"), "utf8");
   assert.match(playerBuild, /unusedRuntimeFiles/);
   const playerVerify = fs.readFileSync(path.join(root, "automation", "verify-windows-native-player-package.ps1"), "utf8");
   assert.match(playerVerify, /asarCli/);
   assert.match(playerVerify, /ia32Probe/);
   assert.match(playerVerify, /duplicateAria2/);
+  assert.match(playerVerify, /Start-Process -FilePath \$appExecutable/);
+  assert.match(playerVerify, /first-app-page-loaded/);
+  assert.match(playerVerify, /window-ready-to-show/);
+  assert.match(playerVerify, /taskkill\.exe \/PID/);
 
   const desktopRuntime = JSON.parse(fs.readFileSync(path.join(root, "desktop", "package.json"), "utf8"));
   assert.ok(desktopRuntime.dependencies["ffmpeg-static"]);
@@ -124,11 +158,28 @@ test("desktop runtime stays on bundled local pages and uses Cloudflare only for 
   assert.match(main, /sandbox:\s*true/);
   assert.match(main, /setWindowOpenHandler/);
   assert.match(main, /isFirebaseAuthPopup/);
+  assert.match(main, /function isTrustedAppReferrer\(referrerUrl\)/);
+  assert.match(main, /const trustedAppSource = isTrustedAppReferrer\(referrer\?\.url\)/);
+  assert.match(main, /target\.hostname === "vivid-cinema\.firebaseapp\.com"/);
+  assert.doesNotMatch(main, /target\.hostname\.endsWith\("\.firebaseapp\.com"\)/);
+  assert.match(main, /function safeExternalTarget\(rawUrl\)/);
+  assert.match(main, /target\.protocol !== "https:"/);
+  assert.match(main, /hostname\.endsWith\("\.localhost"\)/);
+  assert.match(main, /replace\(\/\\\.\$\/, ""\)/);
+  assert.match(main, /function openExternalUrl\(rawUrl\)/);
+  assert.match(main, /openExternalUrl\(target\.href\)/);
   const downloadTrustStart = main.indexOf("function isTrustedDownloadSender");
   const downloadTrustEnd = main.indexOf("\nfunction ", downloadTrustStart + 1);
   const downloadTrust = main.slice(downloadTrustStart, downloadTrustEnd);
   assert.doesNotMatch(downloadTrust, /HOSTED_APP_ORIGIN/);
   assert.match(main, /startsWith\(absoluteRoot \+ path\.sep\)/);
+  const hostingHeaders = fs.readFileSync(path.join(root, "_headers"), "utf8");
+  const hostingCsp = hostingHeaders.match(/^\s*Content-Security-Policy:\s*(.+)$/m)?.[1]?.trim();
+  assert.ok(hostingCsp, "Vivid Hosting must define a canonical Content Security Policy");
+  assert.match(main, /readFileSync\(path\.join\(absoluteRoot, "_headers"\)/);
+  assert.match(main, /"Content-Security-Policy": contentSecurityPolicy/);
+  assert.match(main, /"Cross-Origin-Opener-Policy": "same-origin-allow-popups"/);
+  assert.match(main, /cacheHeaders\["Permissions-Policy"\] = permissionsPolicy/);
   assert.match(main, /PROXIED_API_PATHS/);
   assert.match(main, /api\/anime-premium\/membership/);
   assert.match(main, /api\/anime-premium\/page-checkout/);
@@ -338,7 +389,7 @@ test("Windows workflow validates upgrade branches and gates release publication"
   assert.match(workflow, /latest\.yml/);
   assert.match(workflow, /workflow_dispatch/);
   assert.doesNotMatch(workflow, /pull_request/);
-  assert.match(workflow, /if: github.event_name == 'workflow_dispatch'/);
+  assert.match(workflow, /if: github\.ref == 'refs\/heads\/main' \|\| \(github\.event_name == 'workflow_dispatch' && inputs\.run_windows_package == true\)/);
   assert.match(workflow, /windows-latest/);
   assert.match(workflow, /run: npm run desktop:dist/);
   assert.match(workflow, /Vivid-Cinema-Setup/);
@@ -616,7 +667,7 @@ test("Vivid Native Player is integrated, packaged and isolated behind trusted IP
 });
 
 test("Windows runtime is current, hardened, and the offline shell cache is invalidated", () => {
-  assert.equal(pkg.devDependencies.electron, "45.2.1");
+  assert.equal(pkg.devDependencies.electron, "45.7.0");
   assert.match(pkg.version, /^\d+\.\d+\.\d+$/);
   assert.deepEqual(pkg.build.electronFuses, {
     runAsNode: false,

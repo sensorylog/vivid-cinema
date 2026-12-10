@@ -1725,6 +1725,31 @@ function handlePlayerEvent(event) {
 }
 
 window.addEventListener("message", handlePlayerEvent);
+window.addEventListener("offline", () => {
+  clearFallbackTimer();
+  const status = $("player-status");
+  if (status && currentParams) {
+    status.textContent = "Connection lost. Vivid will keep the selected player open while buffered video continues.";
+    status.classList.add("is-warning");
+    status.hidden = false;
+  }
+});
+window.addEventListener("online", () => {
+  if (!currentParams) return;
+  if (!primaryHealthy && !isAnimePlayback()) {
+    showFallbackPrompt(activeSource);
+    return;
+  }
+  const status = $("player-status");
+  if (!status) return;
+  const message = "Connection restored. Waiting for the current stream to resume…";
+  status.textContent = message;
+  status.classList.remove("is-warning");
+  status.hidden = false;
+  window.setTimeout(() => {
+    if (status.isConnected && status.textContent === message) status.hidden = true;
+  }, 6000);
+});
 
 async function load() {
   currentParams = getParams();

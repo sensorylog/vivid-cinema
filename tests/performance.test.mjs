@@ -473,3 +473,17 @@ test("title pages skip the redundant ambient poster collage", async () => {
   const atmosphere = await read("scripts/atmosphere.js");
   assert.ok(atmosphere.includes('document.body.matches(".vivid-title-page, .vivid-landing, .vivid-watch-page, .vivid-cinema-home")'));
 });
+
+
+test("opt-in performance diagnostics capture Core Web Vitals without collecting user content", async () => {
+  const diagnostics = await read("scripts/performance-diagnostics.js");
+  assert.match(diagnostics, /largest-contentful-paint/);
+  assert.match(diagnostics, /layout-shift/);
+  assert.match(diagnostics, /hadRecentInput/);
+  assert.match(diagnostics, /cumulativeLayoutShift/);
+  assert.match(diagnostics, /interactionId/);
+  assert.match(diagnostics, /durationThreshold: 16/);
+  assert.match(diagnostics, /interactionToNextPaint/);
+  assert.match(diagnostics, /Math\.ceil\(interactions\.length \* 0\.98\)/);
+  assert.doesNotMatch(diagnostics, /location\.href|document\.title|innerText|textContent|fetch\(|sendBeacon/);
+});
