@@ -38,6 +38,8 @@ jobs:
         run: node --test tests/desktop-build.test.mjs
       - name: Check JavaScript syntax
         run: npm run check:syntax
+      - name: Run full application regression suite
+        run: npm test
       - name: Run Windows download-engine regression tests
         run: node --test tests/download-release-matcher.test.mjs tests/desktop-download-identity.test.cjs tests/desktop-download-orchestrator.test.cjs tests/desktop-download-adapters.test.cjs tests/desktop-download-native-integration.test.cjs tests/desktop-libtorrent-worker-contract.test.cjs tests/downloads-library-page.test.mjs tests/desktop-mpv-player-prototype.test.mjs tests/performance.test.mjs
       - name: Decide whether this push publishes a release
@@ -194,7 +196,7 @@ jobs:
         run: |
           $version = node -p "require('./package.json').version"
           $tag = "v$version"
-          $requiredAssets = @("Vivid-Cinema-Setup-$version.exe", "Vivid-Cinema-Portable-$version.exe", "Vivid-Cinema-Setup-$version.exe.blockmap", "latest.yml", "Vivid-Cinema-Native-Player-Sources.zip", "Vivid-Cinema-Native-Player-Sources.zip")
+          $requiredAssets = @("Vivid-Cinema-Setup-$version.exe", "Vivid-Cinema-Portable-$version.exe", "Vivid-Cinema-Setup-$version.exe.blockmap", "latest.yml", "Vivid-Cinema-Native-Player-Sources.zip")
           $buildNeeded = $true
           $releaseJson = gh release view $tag --json isDraft,assets 2>$null
           if ($LASTEXITCODE -eq 0) {
