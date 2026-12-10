@@ -1,0 +1,181 @@
+import { tmdbApi } from "../tmdb.js";
+import { getActiveProfileId, initializeProfileFoundation } from "../profiles.js";
+import { isTitleAllowed } from "../parental-controls.js";
+import { buildTitleDownloadQuery, matchesTitleDownloadSelection, parseReleaseQuality } from "./title-download-discovery.js";
+
+let activeModal = null;
+let ownerPromise = null;
+let episodeRequest = 0;
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+}
+function qualityRank(value) {
+  return ({ "4K":6, "1440p":5, "1080p":4, "720p":3, "480p":2, "360p":1 })[value] || 0;
+}
+async function prepareDesktopOwner() {
+  if (ownerPromise) return ownerPromise;
+  ownerPromise = (async () => {
+    if (!window.vividDownloads?.available) throw new Error("Title downloads are available in Vivid Cinema for Windows.");
+    const [{ auth }] = await Promise.all([import("../firebase.js")]);
+    if (typeof auth.authStateReady === "function") await auth.authStateReady();
+    const user = auth.currentUser;
+    let owner = "guest";
+    if (user?.uid) {
+      try { await initializeProfileFoundation(user); }
+      catch (error) { console.warn("Vivid profile initialization will be retried by the offline library:", error); }
+      const profileId = getActiveProfileId(user.uid);
+      owner = String(user.uid) + "::" + String(profileId);
+    }
+    await window.vividDownloads.setOwner(owner);
+    return owner;
+  })().catch(error => { ownerPromise = null; throw error; });
+  return ownerPromise;
+}
+function closeModal() {
+  if (!activeModal) return;
+  const modal = activeModal;
+  activeModal = null;
+  document.removeEventListener("keydown", modal.onKeydown);
+  document.body.classList.remove("vivid-modal-open");
+  modal.remove();
+  modal.returnFocus?.focus?.();
+}
+function renderResults(results, request, status, container) {
+  const ranked = results.map(item => ({ ...item, quality: parseReleaseQuality(item.title) }))
+    .sort((a, b) => qualityRank(b.quality) - qualityRank(a.quality) || (Number(b.seeds) || 0) - (Number(a.seeds) || 0));
+  if (!ranked.length) {
+    status.dataset.state = "empty";
+    status.textContent = "No exact matching releases were found. Try another episode or check back later.";
+    container.innerHTML = "";
+    return;
+  }
+  status.dataset.state = "ready";
+  status.textContent = ranked.length + " matching release" + (ranked.length === 1 ? "" : "s") + " found. Choose a quality and start your download.";
+  container.innerHTML = '<div class="vivid-download-results-head"><strong>Available versions</strong><span>Best quality first</span></div>' +
+    ranked.map((item, index) => '<article class="vivid-download-release"><div class="vivid-download-release-copy"><strong>' + escapeHtml(item.title) + '</strong><div class="vivid-download-release-meta"><span class="vivid-download-chip vivid-download-chip--quality">' + escapeHtml(item.quality) + '</span><span class="vivid-download-chip">' + escapeHtml(item.provider || "Vivid source") + '</span><span class="vivid-download-chip vivid-download-chip--size">' + escapeHtml(item.size || "Size unknown") + '</span><span class="vivid-download-chip">' + Math.max(0, Number(item.seeds) || 0) + ' seeds</span></div></div><button class="vivid-download-release-action" type="button" data-release-index="' + index + '" aria-label="Download ' + escapeHtml(item.quality) + ' release"><i class="bi bi-download" aria-hidden="true"></i></button></article>').join("");
+  container._vividResults = ranked;
+  container._vividRequest = request;
+}
+async function loadEpisodes(media, season, select, status) {
+  const request = ++episodeRequest;
+  select.innerHTML = '<option value="">Loading episodes…</option>';
+  select.disabled = true;
+  try {
+    const details = await tmdbApi.tvSeason(media.id, season);
+    if (request !== episodeRequest || !activeModal) return;
+    const episodes = Array.isArray(details?.episodes) ? details.episodes : [];
+    select.innerHTML = '<option value="">Choose an episode</option>' + episodes.map(item =>
+      '<option value="' + Number(item.episode_number) + '">' + Number(item.episode_number) + ' · ' + escapeHtml(item.name || "Episode " + item.episode_number) + '</option>'
+    ).join("");
+    select.disabled = false;
+    status.textContent = episodes.length ? "Choose an episode to find exact matching releases." : "No episode information is available for this season.";
+  } catch (error) {
+    if (request !== episodeRequest || !activeModal) return;
+    select.innerHTML = '<option value="">Episodes unavailable</option>';
+    status.textContent = error?.message || "Could not load this season's episodes.";
+  }
+}
+export async function openTitleDownloadModal({ media, details, returnFocus = document.activeElement } = {}) {
+  if (!media || !["movie", "tv"].includes(media.media_type)) return;
+  if (!window.vividDownloads?.available) {
+    window.alert("Downloads are currently available only in the Vivid Cinema Windows app.");
+    return;
+  }
+  if (!await isTitleAllowed(media)) {
+    window.alert("This title is restricted by the active profile.");
+    return;
+  }
+  try { await prepareDesktopOwner(); }
+  catch (error) { window.alert(error?.message || "Vivid could not prepare your profile-specific download library."); return; }
+  closeModal();
+  const seasons = (Array.isArray(details?.seasons) ? details.seasons : [])
+    .filter(item => Number.isInteger(Number(item.season_number)) && Number(item.episode_count) > 0);
+  const firstSeason = seasons.find(item => Number(item.season_number) > 0) || seasons[0];
+  const modal = document.createElement("div");
+  modal.className = "vivid-title-download-modal";
+  modal.innerHTML = '<section class="vivid-title-download-dialog" role="dialog" aria-modal="true" aria-labelledby="vivid-download-heading">' +
+    '<header class="vivid-download-hero"><button class="vivid-download-close" type="button" data-close aria-label="Close download search"><i class="bi bi-x-lg"></i></button><div class="vivid-download-hero-copy"><span class="vivid-title-kicker">VIVID DOWNLOADS</span><h2 id="vivid-download-heading">' + escapeHtml(media.title) + '</h2><p>Find a verified title match and choose your available quality.</p></div></header>' +
+    '<div class="vivid-download-body"><p class="vivid-download-intro">Searches use the Windows download engine. Your offline library remains in My Downloads.</p>' +
+    '<div class="vivid-title-download-controls"' + (media.media_type === "tv" ? "" : ' hidden') + '><label>Season<select data-season>' + seasons.map(item => '<option value="' + Number(item.season_number) + '"' + (item === firstSeason ? " selected" : "") + '>Season ' + Number(item.season_number) + '</option>').join("") + '</select></label><label>Episode<select data-episode><option value="">Choose an episode</option></select></label></div>' +
+    '<div class="vivid-title-download-actions"><button class="vivid-download-search-button" type="button" data-search><i class="bi bi-search"></i> Find available versions</button></div>' +
+    '<p class="vivid-title-download-status" role="status" aria-live="polite" data-status>Preparing your download search…</p><div class="vivid-title-download-results" data-results></div>' +
+    '<p class="vivid-title-download-note">Release titles are checked against the selected movie or episode before a download can start. Availability and quality depend on the source.</p></div></section>';
+  document.body.appendChild(modal);
+  document.body.classList.add("vivid-modal-open");
+  activeModal = modal;
+  const status = modal.querySelector("[data-status]");
+  const resultsNode = modal.querySelector("[data-results]");
+  const seasonSelect = modal.querySelector("[data-season]");
+  const episodeSelect = modal.querySelector("[data-episode]");
+  const searchButton = modal.querySelector("[data-search]");
+  const onKeydown = event => { if (event.key === "Escape") closeModal(); };
+  modal.onKeydown = onKeydown;
+  modal.addEventListener("click", event => {
+    if (event.target === modal || event.target.closest("[data-close]")) closeModal();
+  });
+  document.addEventListener("keydown", onKeydown);
+  if (media.media_type === "tv") {
+    if (!firstSeason) {
+      status.textContent = "Season information is not available for this series yet.";
+      searchButton.disabled = true;
+    } else {
+      void loadEpisodes(media, Number(firstSeason.season_number), episodeSelect, status);
+      seasonSelect.addEventListener("change", () => {
+        resultsNode.innerHTML = "";
+        void loadEpisodes(media, Number(seasonSelect.value), episodeSelect, status);
+      });
+    }
+  }
+  searchButton.addEventListener("click", async () => {
+    const season = media.media_type === "tv" ? Number(seasonSelect.value) : null;
+    const episode = media.media_type === "tv" ? Number(episodeSelect.value) : null;
+    if (media.media_type === "tv" && (!Number.isInteger(season) || !Number.isInteger(episode) || episode < 0)) {
+      status.textContent = "Choose a season and episode first.";
+      return;
+    }
+    const request = { media, mode: media.media_type === "tv" ? "episode" : "title", season, episode };
+    searchButton.disabled = true;
+    status.dataset.state = "loading";
+    status.textContent = "Searching available versions…";
+    resultsNode.innerHTML = "";
+    try {
+      if (!await isTitleAllowed(media)) throw new Error("This title is restricted by the active profile.");
+      const query = buildTitleDownloadQuery(request);
+      const rows = await window.vividDownloads.search(query);
+      const matches = (Array.isArray(rows) ? rows : []).filter(item => matchesTitleDownloadSelection(request, item));
+      renderResults(matches, request, status, resultsNode);
+    } catch (error) {
+      status.dataset.state = "error";
+      status.textContent = error?.message || "Search failed. Check your connection and try again.";
+    } finally {
+      searchButton.disabled = false;
+    }
+  });
+  resultsNode.addEventListener("click", async event => {
+    const button = event.target.closest("[data-release-index]");
+    if (!button) return;
+    const result = resultsNode._vividResults?.[Number(button.dataset.releaseIndex)];
+    const request = resultsNode._vividRequest;
+    if (!result || !request) return;
+    button.disabled = true;
+    button.innerHTML = '<i class="bi bi-arrow-repeat"></i>';
+    try {
+      if (!await isTitleAllowed(media)) throw new Error("This title is restricted by the active profile.");
+      const downloadMedia = media.media_type === "tv"
+        ? { ...media, season: request.season, episode: request.episode }
+        : media;
+      await window.vividDownloads.start(result, downloadMedia);
+      status.dataset.state = "ready";
+      status.textContent = "Download added to your profile's offline library.";
+      button.innerHTML = '<i class="bi bi-check2"></i>';
+      button.disabled = true;
+    } catch (error) {
+      status.dataset.state = "error";
+      status.textContent = error?.message || "Could not start this download. Search again and choose another release.";
+      button.disabled = false;
+      button.innerHTML = '<i class="bi bi-download"></i>';
+    }
+  });
+  modal.querySelector(".vivid-download-close")?.focus();
+}
