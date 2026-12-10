@@ -177,7 +177,7 @@ body[data-vivid-page="downloads-library"]{
 .offline-batch-queue ul{margin:0;padding-left:18px;color:#c4cde0;font-size:11px;line-height:1.8}
 .offline-batch-queue-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .offline-player-section{
-  position:relative;min-height:260px;margin:32px 0;padding:clamp(14px,2.4vw,26px);
+  position:relative;width:min(100%,1080px);min-height:260px;margin:32px auto;padding:clamp(14px,2.4vw,26px);
   overflow:hidden;border:1px solid rgba(158,145,255,.22);border-radius:23px;
   background:linear-gradient(145deg,#111a2a,#080c14);
   box-shadow:0 22px 68px rgba(0,0,0,.35);
@@ -192,8 +192,8 @@ body[data-vivid-page="downloads-library"]{
   font:700 10px system-ui,sans-serif;cursor:pointer;
 }
 .offline-player-surface{
-  position:relative;display:grid;place-items:center;width:100%;aspect-ratio:16/9;min-height:240px;
-  overflow:hidden;border:1px solid rgba(174,190,224,.16);border-radius:16px;background:#000;
+  position:relative;display:grid;place-items:center;width:min(100%,960px);margin-inline:auto;
+  aspect-ratio:16/9;min-height:240px;overflow:hidden;border:1px solid rgba(174,190,224,.16);border-radius:16px;background:#000;
 }
 .offline-player-surface-hint{color:#65738c;font:750 10px/1.4 system-ui,sans-serif;letter-spacing:.16em}
 .offline-player-section video[hidden]{display:none!important}
@@ -468,6 +468,11 @@ body.vivid-desktop-offline-library .offline-job-actions button{border-radius:8px
   min-width:0;min-height:0;max-width:none!important;max-height:none!important;
   margin:0!important;padding:0!important;overflow:hidden;
   border:0!important;border-radius:0!important;background:#000!important;box-sizing:border-box;
+}
+.offline-player-section:fullscreen .offline-player-surface{
+  position:absolute;inset:0;z-index:1;width:100%!important;height:100%!important;
+  max-width:none!important;min-height:0!important;margin:0!important;
+  aspect-ratio:auto!important;border:0!important;border-radius:0!important;
 }
 .offline-player-section:fullscreen video{
   position:absolute;inset:0;z-index:1;width:100%!important;height:100%!important;
