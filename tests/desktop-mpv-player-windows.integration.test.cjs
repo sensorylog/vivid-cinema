@@ -27,7 +27,7 @@ async function createNativeHostWindow() {
     host.stdout.setEncoding("utf8");
     host.stdout.on("data", chunk => {
       output += chunk;
-      const match = output.match(/(?:^|\\s)(\\d{5,})(?:\\s|$)/);
+      const match = output.match(/(?:^|\s)([0-9]{5,})(?:\s|$)/);
       if (match) { clearTimeout(timer); resolve(match[1]); }
     });
     host.once("error", error => { clearTimeout(timer); reject(error); });
