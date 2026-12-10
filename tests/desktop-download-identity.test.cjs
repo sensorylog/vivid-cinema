@@ -10,12 +10,11 @@ test("search result deduplication handles provider fallback identities without t
     { title: "The Odyssey 2026 1080p", provider: "Alpha", size: "2 GB", seeds: 12, peers: 3 },
     { title: "The Odyssey 2026 1080p", provider: "Beta", size: "2 GB", seeds: 5, peers: 1 }
   ]);
-  assert.equal(rows.size, 2, "same-provider mirrors collapse, distinct providers remain available");
+  assert.equal(rows.size, 1, "hashless duplicate mirrors collapse across providers");
   const alpha = [...rows.values()].find(entry => entry.providers.has("Alpha"));
-  const beta = [...rows.values()].find(entry => entry.providers.has("Beta"));
+  assert.equal(alpha.providers.has("Beta"), true);
   assert.equal(alpha.seeds, 12);
   assert.equal(alpha.peers, 3);
-  assert.equal(beta.seeds, 5);
 });
 
 test("movie release gate rejects similar titles and conflicting years", () => {
