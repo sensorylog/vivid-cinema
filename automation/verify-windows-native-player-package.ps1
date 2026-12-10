@@ -47,7 +47,7 @@ try {
     throw "The native player source archive was incorrectly included inside the installed app."
   }
 
-  $asarEntryPaths = ($asarEntries -join [Environment]::NewLine).Replace("\\", "/")
+  $asarEntryPaths = ($asarEntries -join [Environment]::NewLine).Replace('\', '/')
   if ($asarEntryPaths -match "(?m)^/?cloudflare/node_modules/") {
     throw "The installed Windows app contains Cloudflare build-time node_modules that are not used by the desktop runtime."
   }
