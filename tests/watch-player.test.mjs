@@ -27,6 +27,14 @@ test("watch page no longer contains the removed Movie Scraper Player 2 integrati
 });
 
 
+test("watch player preserves the active source during outages and offers manual recovery after reconnect", () => {
+  assert.match(source, /window\.addEventListener\("offline", \(\) => \{/);
+  assert.match(source, /Connection lost\. Vivid will keep the selected player open while buffered video continues\./);
+  assert.match(source, /window\.addEventListener\("online", \(\) => \{/);
+  assert.match(source, /if \(!primaryHealthy && !isAnimePlayback\(\)\) \{\s*showFallbackPrompt\(activeSource\)/);
+  assert.match(source, /Connection restored\. Waiting for the current stream to resume/);
+});
+
 test("direct-stream diagnostics require an explicit playbackDebug query flag", () => {
   assert.match(source, /route\.params\.get\("playbackDebug"\) === "1"/);
   assert.match(source, /onDiagnostics:\s*sample\s*=>/);
