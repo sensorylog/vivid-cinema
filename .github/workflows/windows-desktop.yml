@@ -110,10 +110,10 @@ jobs:
           path: |
             ${{ runner.temp }}/vivid-libtorrent-build/vcpkg_installed
             ${{ runner.temp }}/vivid-vcpkg-binary-cache
-          key: vivid-win-x64-vcpkg-v3-${{ hashFiles('desktop/native/libtorrent/vcpkg.json') }}-${{ hashFiles('desktop/native/libtorrent/CMakeLists.txt') }}-${{ hashFiles('automation/build-windows-download-engines.ps1') }}-${{ hashFiles('automation/vcpkg-triplets/x64-windows-static.cmake') }}
+          key: vivid-win-x64-vcpkg-v4-${{ hashFiles('desktop/native/libtorrent/vcpkg.json') }}-${{ hashFiles('desktop/native/libtorrent/CMakeLists.txt') }}-${{ hashFiles('automation/build-windows-download-engines.ps1') }}-${{ hashFiles('automation/vcpkg-triplets/x64-windows-static.cmake') }}
           restore-keys: |
-            vivid-win-x64-vcpkg-v3-${{ hashFiles('desktop/native/libtorrent/vcpkg.json') }}-
-            vivid-win-x64-vcpkg-v3-
+            vivid-win-x64-vcpkg-v4-${{ hashFiles('desktop/native/libtorrent/vcpkg.json') }}-
+            vivid-win-x64-vcpkg-v4-
       - name: Verify native dependency cache restore
         shell: pwsh
         env:
@@ -144,7 +144,7 @@ jobs:
           path: |
             ${{ runner.temp }}/vivid-libtorrent-build/vcpkg_installed
             ${{ runner.temp }}/vivid-vcpkg-binary-cache
-          key: vivid-win-x64-vcpkg-v3-${{ hashFiles('desktop/native/libtorrent/vcpkg.json') }}-${{ hashFiles('desktop/native/libtorrent/CMakeLists.txt') }}-${{ hashFiles('automation/build-windows-download-engines.ps1') }}-${{ hashFiles('automation/vcpkg-triplets/x64-windows-static.cmake') }}
+          key: vivid-win-x64-vcpkg-v4-${{ hashFiles('desktop/native/libtorrent/vcpkg.json') }}-${{ hashFiles('desktop/native/libtorrent/CMakeLists.txt') }}-${{ hashFiles('automation/build-windows-download-engines.ps1') }}-${{ hashFiles('automation/vcpkg-triplets/x64-windows-static.cmake') }}
       # Temporarily skip the flaky cross-engine seeded-torrent integration test.
       # Native engine compilation and the other download-engine contract/integration checks remain enabled.
       - name: Ensure matching release tag exists before publishing
