@@ -232,26 +232,19 @@ test("My Downloads uses a clear discover, playback and offline-library hierarchy
 });
 
 
-test("Windows offline library renders before loading the optional HLS compatibility runtime", async () => {
+test("Windows offline downloads use only the embedded MPV player", async () => {
   const bootstrap = await readFile(new URL("../scripts/my-downloads.js", import.meta.url), "utf8");
   const desktop = await readFile(new URL("../scripts/downloads/desktop-offline.js", import.meta.url), "utf8");
-  const transcode = await readFile(new URL("../scripts/downloads/transcode-player.js", import.meta.url), "utf8");
-  assert.match(bootstrap, /if \(window\.vividDownloads\?\.available\) \{[\s\S]*?import\("\.\/downloads\/desktop-offline\.js\?windows-offline-hls-v10"\)/);
-  assert.doesNotMatch(bootstrap, /loadHlsRuntime/);
-  assert.match(transcode, /function prepare\(\)/);
-  assert.match(transcode, /async function load\(session\)/);
-  assert.match(desktop, /transcodePlayer\.prepare\(\)/);
-});
-
-test("completed Windows downloads open directly before the FFmpeg compatibility fallback", async () => {
-  const desktop = await readFile(new URL("../scripts/downloads/desktop-offline.js", import.meta.url), "utf8");
   const page = await readFile(new URL("../my-downloads.html", import.meta.url), "utf8");
-  assert.match(desktop, /async function startCompatibilityPlayback\(job,fileIndex,request\)/);
-  assert.match(desktop, /const mediaUrl=await engine\.mediaUrl\(job\.id,fileIndex\)/);
-  assert.match(desktop, /player\.src=mediaUrl;player\.load\(\)/);
-  assert.match(desktop, /engine\.openDownloadTranscode\(job\.id,fileIndex\)/);
-  assert.match(desktop, /nativeFallbackTimer=window\.setTimeout/);
-  assert.match(page, /id="offline-player-loading"/);
+  const main = await readFile(new URL("../desktop/main.cjs", import.meta.url), "utf8");
+  assert.match(bootstrap, /windows-mpv-embedded-v1/);
+  assert.match(page, /id="offline-player-surface"/);
+  assert.match(desktop, /engine\.openNativePlayerDownload\(job\.id,fileIndex,getNativePlayerBounds\(\)\)/);
+  assert.match(desktop, /engine\.openNativePlayerLocal\(getNativePlayerBounds\(\)\)/);
+  assert.doesNotMatch(desktop, /startCompatibilityPlayback|openDownloadTranscode|createTranscodePlayer/);
+  assert.match(main, /createNativePlayerHost/);
+  assert.match(main, /getNativeWindowHandle/);
+  assert.doesNotMatch(main, /LocalTranscodeEngine|vivid-transcode-open/);
 });
 
 test("poster enrichment patches existing cards without rebuilding the scrolling library", async () => {
@@ -270,16 +263,6 @@ test("Windows offline playback does not start torrent discovery until a download
   assert.match(engine, /function getTorrentSearchApi\(\)/);
   assert.doesNotMatch(engine.slice(0, engine.indexOf("class DesktopDownloadEngine")), /require\(["']webtorrent["']\)/);
 });
-
-test("FFmpeg compatibility startup prioritises first video segment over subtitle extraction", async () => {
-  const engine = await readFile(new URL("../desktop/local-transcode-engine.cjs", import.meta.url), "utf8");
-  const firstSegment = engine.indexOf('waitForFile(path.join(directory, "segment_00000.ts")');
-  const subtitleSpawn = engine.indexOf('const subtitleChild = spawn(this.ffmpegPath');
-  assert.ok(firstSegment >= 0 && subtitleSpawn > firstSegment);
-  assert.match(engine, /"-hls_time", "2"/);
-});
-
-
 
 test("Phase 3 offline library separates active and saved shelves and renders progressively", async () => {
   const page = await readFile(new URL("../my-downloads.html", import.meta.url), "utf8");
