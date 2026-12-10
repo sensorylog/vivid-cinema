@@ -166,6 +166,8 @@ function disposeActiveStream(video) {
     target.removeEventListener(eventName, listener);
   }
   activeVideoDiagnostics = [];
+  activeNetworkCleanup?.();
+  activeNetworkCleanup = null;
   if (activeHls) {
     try { activeHls.destroy(); } catch {}
     activeHls = null;
