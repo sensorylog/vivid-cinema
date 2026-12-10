@@ -14,6 +14,11 @@ test("title download modal uses the existing profile-scoped Windows engine", asy
   assert.match(titlePage, /vivid-title-download-premium\.css/);
   assert.match(modal, /initializeProfileFoundation\(user\)/);
   assert.match(modal, /getActiveProfileId\(user\.uid\)/);
+  assert.match(modal, /ownerSwitchQueue = promise\.catch/);
+  assert.match(modal, /generation !== ownerGeneration/);
+  assert.match(modal, /onAuthStateChanged\(auth/);
+  assert.match(modal, /const owner = await prepareDesktopOwner\(\)/);
+  assert.doesNotMatch(modal, /const owner = await ensureDesktopOwner\(\)/);
   assert.match(modal, /setOwner\(owner\)/);
   assert.match(modal, /window\.addEventListener\("vivid:profile-changed"/);
   assert.match(modal, /await prepareDesktopOwner\(\)/);
