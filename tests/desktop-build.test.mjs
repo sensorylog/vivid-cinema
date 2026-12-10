@@ -72,6 +72,10 @@ test("Windows installer and portable executable targets use Vivid branding", () 
   assert.match(playerVerify, /asarCli/);
   assert.match(playerVerify, /ia32Probe/);
   assert.match(playerVerify, /duplicateAria2/);
+  assert.match(playerVerify, /Start-Process -FilePath \$appExecutable/);
+  assert.match(playerVerify, /first-app-page-loaded/);
+  assert.match(playerVerify, /window-ready-to-show/);
+  assert.match(playerVerify, /taskkill\.exe \/PID/);
 
   const desktopRuntime = JSON.parse(fs.readFileSync(path.join(root, "desktop", "package.json"), "utf8"));
   assert.ok(desktopRuntime.dependencies["ffmpeg-static"]);
