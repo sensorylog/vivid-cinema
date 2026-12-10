@@ -24,6 +24,7 @@ test("movie and TV download buttons hand off to the profile-scoped My Downloads 
   const pendingIndex = offline.indexOf('sessionStorage.getItem("vivid:pending-desktop-download")');
   assert.ok(bootstrapIndex >= 0 && pendingIndex > bootstrapIndex, "pending movie search must wait for profile initialization");
   assert.match(offline, /await engine\.setOwner\(owner\)/);
+  assert.match(offline, /desktopProfileSwitchTask\.then\(run, run\)/);
   assert.match(offline, /await searchTitle\(request\)/);
   assert.match(offline, /async function searchTitle\(media\)/);
   assert.match(offline, /const rows=await engine\.search\(query\)/);
