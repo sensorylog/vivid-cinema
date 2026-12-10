@@ -1629,6 +1629,7 @@ let desktopAuth = null;
 let activeDesktopOwner = null;
 let desktopProfileReady = false;
 let desktopProfileSwitching = false;
+let desktopProfileSwitchTask = Promise.resolve();
 function requireDesktopProfileReady() {
   if (desktopProfileReady && !desktopProfileSwitching && activeDesktopOwner) return true;
   setMessage(desktopProfileSwitching
@@ -1636,7 +1637,13 @@ function requireDesktopProfileReady() {
     : "Your profile-specific offline library is not ready yet. Please retry in a moment.");
   return false;
 }
-async function switchDesktopProfile(user) {
+function switchDesktopProfile(user) {
+  const run = () => switchDesktopProfileNow(user);
+  const task = desktopProfileSwitchTask.then(run, run);
+  desktopProfileSwitchTask = task.catch(() => {});
+  return task;
+}
+async function switchDesktopProfileNow(user) {
   if(user?.uid){
     try{await initializeProfileFoundation(user);}
     catch(error){console.warn("Vivid profile migration is unavailable while opening Windows offline storage:",error);}
