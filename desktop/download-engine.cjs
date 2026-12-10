@@ -578,13 +578,17 @@ class DesktopDownloadEngine {
       { query: term + " 720p", limit: 30, required: false },
       { query: term + " 1080p", limit: 30, required: false }
     ];
-    const batches = await Promise.allSettled(
-      queryPlan.map(plan => api.search(plan.query, "All", plan.limit))
-    );
-    if (batches[0].status === "rejected") throw batches[0].reason;
-    const rows = batches.flatMap((batch, index) =>
-      batch.status === "fulfilled" && Array.isArray(batch.value) ? batch.value : []
-    );
+    const rows = [];
+    for (const [index, plan] of queryPlan.entries()) {
+      try {
+        const batch = await api.search(plan.query, "All", plan.limit);
+        if (Array.isArray(batch)) rows.push(...batch);
+      } catch (error) {
+        // The original broad search remains mandatory. Compact-resolution
+        // probes are best-effort so a provider hiccup cannot break downloads.
+        if (index === 0) throw error;
+      }
+    }
     const unique = dedupeSearchRows(rows);
     const results = [...unique.values()]
       .sort((a, b) => {
