@@ -755,6 +755,9 @@ function createWindow() {
 
   markStartup("window-created");
   win.webContents.once("destroyed", () => { if (nativePlayerSenderId === win.webContents.id) void stopNativePlayer(); });
+  win.webContents.on("did-start-navigation", (_event, _url, isInPlace, isMainFrame) => {
+    if (isMainFrame && !isInPlace && nativePlayerSenderId === win.webContents.id) void stopNativePlayer();
+  });
 
   // Show a tiny local splash immediately; the bundled Windows interface loads from localhost.
   // Cloudflare remains the API origin, not the page UI. F11 or Escape exits full screen.
