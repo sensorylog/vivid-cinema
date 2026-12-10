@@ -15,7 +15,7 @@ function isSupportedFile(filePath) {
 function createMpvArguments({ ipcPath, hardwareDecode = "auto-safe", headless = true, startPaused = false, windowId = null }) {
   if (!ipcPath) throw new Error("An IPC endpoint is required.");
   if (!["auto-safe", "auto", "no"].includes(hardwareDecode)) throw new Error("Unsupported hardware decode mode.");
-  if (windowId !== null && (!/^\\d+$/.test(String(windowId)) || BigInt(windowId) <= 0n)) {
+  if (windowId !== null && (!/^[0-9]+$/.test(String(windowId)) || BigInt(windowId) <= 0n)) {
     throw new Error("A valid native host window handle is required for embedded playback.");
   }
   if (!headless && windowId === null) throw new Error("MPV must be attached to a Vivid host window.");
