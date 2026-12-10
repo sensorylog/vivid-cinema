@@ -52,11 +52,10 @@ test("aria2 and libtorrent recover partial data across engines in both direction
   }
   await fs.writeFile(source, payload);
 
-  let tracker;
-  let seeder;
   const adapters = [];
-  try {
-    tracker = new TrackerServer({ udp: false, http: true, ws: false, stats: false });
+  const swarms = [];
+  const startSwarm = async () => {
+    const tracker = new TrackerServer({ udp: false, http: true, ws: false, stats: false });
     const port = await new Promise((resolve, reject) => {
       tracker.once("error", reject);
       tracker.listen(0, "127.0.0.1", () => {
@@ -66,8 +65,8 @@ test("aria2 and libtorrent recover partial data across engines in both direction
       });
     });
     const trackerUrl = "http://127.0.0.1:" + port + "/announce";
-
     const originalUtpSupport = WebTorrent.UTP_SUPPORT;
+    let seeder;
     let torrent;
     try {
       WebTorrent.UTP_SUPPORT = false;
@@ -82,6 +81,21 @@ test("aria2 and libtorrent recover partial data across engines in both direction
     }
     assert.match(torrent.magnetURI, /^magnet:\?xt=urn:btih:/);
     assert.ok(decodeURIComponent(torrent.magnetURI).includes(trackerUrl), "seed magnet must advertise the local HTTP tracker");
+    const swarm = { tracker, seeder, torrent, trackerUrl, closed: false };
+    swarms.push(swarm);
+    return swarm;
+  };
+  const closeSwarm = async swarm => {
+    if (!swarm || swarm.closed) return;
+    swarm.closed = true;
+    try { await new Promise(resolve => { try { swarm.seeder.destroy(resolve); } catch { resolve(); } }); } catch {}
+    try { swarm.tracker.http?.closeAllConnections?.(); } catch {}
+    try { await new Promise(resolve => { try { swarm.tracker.close(resolve); } catch { resolve(); } }); } catch {}
+  };
+  try {
+    let swarm = await startSwarm();
+    let torrent = swarm.torrent;
+    const originalInfoHash = torrent.infoHash;
 
     const aria2Path = path.join(root, "aria2-download");
     const aria2 = new Aria2Adapter({
@@ -97,6 +111,13 @@ test("aria2 and libtorrent recover partial data across engines in both direction
       payload.length, "aria2 local transfer"
     );
     await aria2.cancel(aria2Handle);
+    // A tracker retains disconnected peers until their announce lease expires.
+    // Use a fresh isolated swarm for each engine handoff so the next engine
+    // cannot be offered a stale peer from the previous transfer.
+    await closeSwarm(swarm);
+    swarm = await startSwarm();
+    torrent = swarm.torrent;
+    assert.equal(torrent.infoHash, originalInfoHash, "isolated seed swarms must expose the same torrent payload");
 
     const sharedPath = aria2Path;
     const sharedFile = path.join(sharedPath, path.basename(source));
@@ -119,6 +140,10 @@ test("aria2 and libtorrent recover partial data across engines in both direction
       payload.length, "libtorrent recovery of aria2 partial data"
     );
     await libtorrent.cancel(libtorrentHandle);
+    await closeSwarm(swarm);
+    swarm = await startSwarm();
+    torrent = swarm.torrent;
+    assert.equal(torrent.infoHash, originalInfoHash, "isolated seed swarms must expose the same torrent payload");
 
     // Repeat in the opposite direction: aria2 must verify and resume data
     // produced by libtorrent rather than relying on its old in-memory task.
@@ -141,15 +166,7 @@ test("aria2 and libtorrent recover partial data across engines in both direction
     for (const adapter of adapters.reverse()) {
       try { await adapter.close(); } catch {}
     }
-    if (seeder) await new Promise(resolve => {
-      try { seeder.destroy(resolve); } catch { resolve(); }
-    });
-    if (tracker) {
-      try { tracker.http?.closeAllConnections?.(); } catch {}
-      await new Promise(resolve => {
-        try { tracker.close(resolve); } catch { resolve(); }
-      });
-    }
+    for (const swarm of swarms.reverse()) await closeSwarm(swarm);
     await fs.rm(root, { recursive: true, force: true });
   }
 });
