@@ -73,7 +73,7 @@ function createMpvPlayerPrototype({
         if (!entry) continue;
         pending.delete(message.request_id);
         clearTimeout(entry.timer);
-        if (message.error && message.error !== "success") entry.reject(new Error("mpv: " + message.error));
+        if (message.error && message.error !== "success") entry.reject(new Error("mpv " + command + ": " + message.error));
         else entry.resolve(message);
       }
     });
