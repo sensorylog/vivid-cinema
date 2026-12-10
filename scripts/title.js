@@ -9,9 +9,7 @@ import { getLatestPlaybackProgress } from "./recommendations.js";
 import { recordBehavior } from "./intelligence.js";
 import { setPageSeo } from "./seo.js";
 import { isTitleAllowed, filterAllowedTitles, renderParentalBlock } from "./parental-controls.js";
-import { buildTitleDownloadQuery, getBrowserDownloadProvider, isDirectDownload, matchesTitleDownloadSelection, parseReleaseQuality, searchTitleDownloadReleases } from "./downloads/title-download-discovery.js";
-import { selectSingleVideoFile } from "./downloads/gopeed-download-selection.js";
-import "./downloads/browser-webtorrent-provider.js";
+import { buildTitleDownloadQuery, matchesTitleDownloadSelection, parseReleaseQuality } from "./downloads/title-download-discovery.js";
 
 const $ = (id) => document.getElementById(id);
 const route = getRoute();
@@ -25,6 +23,8 @@ let titleDownloadAbortController = null;
 let titleDownloadReturnFocus = null;
 const activeTitleDownloadIds = new Set();
 const activeTitleDownloadControls = new Map();
+let titleDownloadOwner = null;
+let titleDownloadOwnerTask = null;
 const PROVIDER_COUNTRIES = [
   ["US", "United States"],
   ["GH", "Ghana"],
@@ -470,206 +470,46 @@ function formatDownloadBytes(value) {
   return bytes.toFixed(index ? 1 : 0) + " " + units[index];
 }
 
-async function vividDownloadRequest(action, payload = {}, signal) {
-  // Firebase initialization includes remote configuration loading. Keep it out
-  // of the title-page startup path; Auth is only needed after a visitor taps Download.
-  const { auth } = await import("./firebase.js");
-  if (!auth.currentUser && typeof auth.authStateReady === "function") await auth.authStateReady();
-  const user = auth.currentUser;
-  if (!user) throw new Error("Sign in to Vivid to download this title.");
-  const idToken = await user.getIdToken();
-  const response = await fetch("/api/downloads/service", {
-    method: "POST",
-    headers: {
-      Authorization: "Bearer " + idToken,
-      "Content-Type": "application/json",
-      Accept: "application/json"
-    },
-    body: JSON.stringify({ action, ...payload }),
-    credentials: "same-origin",
-    cache: "no-store",
-    signal
+async function ensureTitleDownloadOwner() {
+  const desktop = window.vividDownloads;
+  if (!desktop?.available || typeof desktop.setOwner !== "function") {
+    throw new Error("Vivid could not connect to its Windows download library. Restart the app and try again.");
+  }
+  if (document.documentElement.dataset.vividProfileGate === "blocked") {
+    throw new Error("Vivid could not verify the active profile. Open Profiles and try again.");
+  }
+  if (window.vividProfileGateReady !== true) {
+    await new Promise((resolve, reject) => {
+      const timeout = window.setTimeout(() => {
+        window.removeEventListener("vivid:profile-gate-ready", ready);
+        reject(new Error("Vivid is still checking your profile. Please try again in a moment."));
+      }, 15000);
+      const ready = () => {
+        window.clearTimeout(timeout);
+        resolve();
+      };
+      window.addEventListener("vivid:profile-gate-ready", ready, { once: true });
+    });
+  }
+  const user = window.vividAuthUser;
+  let owner = "guest";
+  if (user?.uid) {
+    const { getActiveProfileId } = await import("./profiles.js");
+    owner = String(user.uid) + "::" + String(getActiveProfileId(user.uid));
+  }
+  if (owner === titleDownloadOwner) return owner;
+  if (titleDownloadOwnerTask) {
+    await titleDownloadOwnerTask;
+    if (owner === titleDownloadOwner) return owner;
+  }
+  const task = desktop.setOwner(owner).then(() => {
+    titleDownloadOwner = owner;
+    return owner;
+  }).finally(() => {
+    if (titleDownloadOwnerTask === task) titleDownloadOwnerTask = null;
   });
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const error = new Error(String(result.error || "The download service could not complete this request."));
-    error.code = String(result.code || "download-service-error");
-    error.status = response.status;
-    throw error;
-  }
-  return result;
-}
-
-function setDownloadProgress(progress, text, status, job) {
-  const percent = job.fileSize > 0 ? Math.min(100, Math.round(job.downloadedBytes / job.fileSize * 100)) : 0;
-  if (progress) {
-    progress.hidden = false;
-    progress.max = 100;
-    progress.value = percent;
-    progress.setAttribute("aria-label", "Download progress");
-    progress.setAttribute("aria-valuetext", percent + "% complete");
-  }
-  if (text) {
-    text.hidden = false;
-    text.setAttribute("role", "status");
-    text.setAttribute("aria-live", "polite");
-    const speed = job.downloadSpeed > 0 ? " · " + formatDownloadBytes(job.downloadSpeed) + "/s" : "";
-    text.textContent = job.state === "ready" ? "100% · Ready" : percent + "%" + speed;
-  }
-  if (status) {
-    const labels = {
-      resolving: "Preparing the torrent…",
-      queued: "Download queued…",
-      downloading: "Downloading…",
-      verifying: "Finishing and checking the file…",
-      ready: "Your file is ready."
-    };
-    status.textContent = (labels[job.state] || "Downloading…") + (job.fileName ? " " + job.fileName : "");
-  }
-}
-
-function waitForDownloadPoll(signal, delay = 2200) {
-  return new Promise((resolve, reject) => {
-    if (signal?.aborted) return reject(new DOMException("Download polling stopped.", "AbortError"));
-    const timer = window.setTimeout(done, delay);
-    function done() {
-      signal?.removeEventListener("abort", abort);
-      resolve();
-    }
-    function abort() {
-      window.clearTimeout(timer);
-      signal?.removeEventListener("abort", abort);
-      reject(new DOMException("Download polling stopped.", "AbortError"));
-    }
-    signal?.addEventListener("abort", abort, { once: true });
-  });
-}
-
-async function monitorGopeedDownload(job, controls, signal) {
-  let current = job;
-  while (!signal.aborted) {
-    setDownloadProgress(controls.progress, controls.progressText, controls.status, current);
-    if (current.state === "ready") {
-      const delivery = await vividDownloadRequest("token", { jobId: current.id }, signal);
-      const link = document.createElement("a");
-      link.href = delivery.url;
-      link.download = current.fileName || "Vivid-Cinema-download";
-      link.hidden = true;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      if (controls.status) controls.status.textContent = "Your file is ready. Your browser download has started.";
-      if (controls.button) {
-        controls.button.innerHTML = '<i class="bi bi-check2" aria-hidden="true"></i>';
-        controls.button.setAttribute("aria-label", "Download started");
-        controls.button.disabled = true;
-      }
-      if (controls.cancel) controls.cancel.hidden = true;
-      return;
-    }
-    if (["failed", "cancelled", "expired"].includes(current.state)) {
-      throw new Error(current.errorMessage || "This download could not be completed.");
-    }
-    await waitForDownloadPoll(signal);
-    current = await vividDownloadRequest("status", { jobId: current.id }, signal);
-  }
-}
-
-async function startVividGopeedDownload(release, downloadMedia, mode, season, episode, controls, signal) {
-  const mediaKind = downloadMedia.media_type === "tv" ? "episode" : "movie";
-  if (mediaKind === "episode" && mode !== "episode") {
-    throw new Error("Choose one episode. Season-pack downloads are not supported.");
-  }
-  if (!release.magnet) throw new Error("This release does not contain a supported torrent link.");
-  if (controls.status) controls.status.textContent = "Checking the selected release…";
-  const resolved = await vividDownloadRequest("resolve", { magnet: release.magnet }, signal);
-  const selected = selectSingleVideoFile(resolved.files, {
-    mediaKind,
-    season: mediaKind === "episode" ? season : undefined,
-    episode: mediaKind === "episode" ? episode : undefined
-  });
-  if (!selected) {
-    throw new Error(mediaKind === "episode"
-      ? "This release doesn't contain a clearly matching file for the selected episode. Try another release."
-      : "This release doesn't contain a selectable video file.");
-  }
-  const job = await vividDownloadRequest("create", {
-    magnet: release.magnet,
-    selectedFileIndex: selected.index,
-    mediaKind,
-    idempotencyKey: crypto.randomUUID()
-  }, signal);
-  if (controls.status) controls.status.textContent = "Download started · " + selected.name;
-  const monitor = new AbortController();
-  controls.cancel.hidden = false;
-  controls.cancel.onclick = async () => {
-    controls.cancel.disabled = true;
-    try {
-      await vividDownloadRequest("cancel", { jobId: job.id });
-      monitor.abort();
-      if (controls.status) controls.status.textContent = "Download cancelled.";
-      if (controls.button) {
-        controls.button.disabled = false;
-        controls.button.innerHTML = '<i class="bi bi-arrow-clockwise" aria-hidden="true"></i>';
-        controls.button.setAttribute("aria-label", "Download cancelled — try again");
-      }
-    } catch (error) {
-      if (controls.status) controls.status.textContent = error.message || "Could not cancel this download.";
-      controls.cancel.disabled = false;
-    }
-  };
-  try {
-    await monitorGopeedDownload(job, controls, monitor.signal);
-  } catch (error) {
-    error.vividGopeedJobCreated = true;
-    if (!monitor.signal.aborted) {
-      await vividDownloadRequest("cancel", { jobId: job.id }).catch(() => {});
-    }
-    throw error;
-  } finally {
-    controls.cancel.hidden = true;
-    controls.cancel.disabled = false;
-  }
-}
-
-async function startBrowserDownloadFallback(release, downloadMedia, controls, signal, primaryError) {
-  const provider = getBrowserDownloadProvider();
-  if (!provider || typeof provider.start !== "function") throw primaryError;
-  if (controls.status) controls.status.textContent = "Connecting to Vivid download services…";
-  if (controls.cancel) {
-    controls.cancel.hidden = false;
-    controls.cancel.disabled = false;
-    controls.cancel.onclick = () => titleDownloadAbortController?.abort();
-  }
-  const result = await provider.start(release, downloadMedia, {
-    signal,
-    onProgress(progress = {}) {
-      const percent = Math.max(0, Math.min(100, Number(progress.percent) || 0));
-      if (controls.progress) {
-        controls.progress.hidden = false;
-        controls.progress.max = 100;
-        controls.progress.value = percent;
-        controls.progress.setAttribute("aria-valuetext", Math.round(percent) + "% complete");
-      }
-      if (controls.progressText) {
-        controls.progressText.hidden = false;
-        const speed = Number(progress.speed) > 0 ? " · " + formatDownloadBytes(progress.speed) + "/s" : "";
-        controls.progressText.textContent = Math.round(percent) + "%" + speed;
-      }
-      if (controls.status && progress.status) {
-        const labels = { connecting: "Connecting to peers…", downloading: "Downloading directly in your browser…", complete: "Download saved by your browser." };
-        controls.status.textContent = labels[progress.status] || "Preparing browser download…";
-      }
-    }
-  });
-  if (controls.status) controls.status.textContent = "Download saved by your browser.";
-  if (controls.button) {
-    controls.button.innerHTML = '<i class="bi bi-check2" aria-hidden="true"></i>';
-    controls.button.setAttribute("aria-label", "Download complete");
-    controls.button.disabled = true;
-  }
-  if (controls.cancel) controls.cancel.hidden = true;
-  return result;
+  titleDownloadOwnerTask = task;
+  return task;
 }
 
 function updateDesktopTitleDownload(snapshot) {
@@ -727,6 +567,7 @@ async function startDesktopTitleDownload(release, downloadMedia, controls) {
       (!Number.isInteger(Number(downloadMedia.season)) || !Number.isInteger(Number(downloadMedia.episode)))) {
     throw new Error("Choose one episode before starting the download.");
   }
+  await ensureTitleDownloadOwner();
   controls.status.textContent = "Adding to Vivid Downloads…";
   const job = await desktop.start(release, downloadMedia);
   if (!job?.id) throw new Error("Vivid could not create the download job.");
@@ -785,9 +626,9 @@ async function runTitleDownloadSearch(mode, season = null, episode = null) {
       isAnime: mediaInfo.isAnime,
       signal: searchSignal
     };
-    const releases = window.vividDownloads?.available && typeof window.vividDownloads.search === "function"
-      ? (await window.vividDownloads.search(buildTitleDownloadQuery(request))).filter(release => matchesTitleDownloadSelection(request, release))
-      : await searchTitleDownloadReleases(getBrowserDownloadProvider(), request);
+    await ensureTitleDownloadOwner();
+    const releases = (await window.vividDownloads.search(buildTitleDownloadQuery(request)))
+      .filter(release => matchesTitleDownloadSelection(request, release));
     if (!releases.length) {
       status.dataset.state = "empty";
       status.textContent = "No versions found. Try another quality or come back later.";
@@ -841,7 +682,6 @@ async function runTitleDownloadSearch(mode, season = null, episode = null) {
       addChip(quality, "quality");
       addChip(size, "size");
       addChip(format, "format");
-      if (isDirectDownload(release)) addChip("DIRECT", "direct");
       copy.append(heading, meta);
       const progress = document.createElement("progress");
       progress.className = "vivid-download-progress";
@@ -874,25 +714,6 @@ async function runTitleDownloadSearch(mode, season = null, episode = null) {
           ...(mode === "episode" ? { season: Number(season), episode: Number(episode), episodeTitle } : {})
         };
         try {
-          if (isDirectDownload(release)) {
-            const directUrl = new URL("/api/downloads/direct", window.location.origin);
-            directUrl.searchParams.set("url", release.downloadUrl);
-            directUrl.searchParams.set("filename", release.filename || release.title || mediaInfo.title || "Vivid-Cinema-download");
-            const link = document.createElement("a");
-            link.href = directUrl.href;
-            link.rel = "noopener noreferrer";
-            link.hidden = true;
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
-            button.innerHTML = '<i class="bi bi-check2" aria-hidden="true"></i>';
-            button.setAttribute("aria-label", "Download opened");
-            status.textContent = "Your browser is opening the file.";
-            return;
-          }
-          titleDownloadAbortController?.abort();
-          titleDownloadAbortController = new AbortController();
-          const activeSignal = titleDownloadAbortController.signal;
           button.innerHTML = '<i class="bi bi-arrow-repeat" aria-hidden="true"></i>';
           button.setAttribute("aria-label", "Starting download");
           progress.hidden = false;
@@ -904,7 +725,7 @@ async function runTitleDownloadSearch(mode, season = null, episode = null) {
           if (error?.name === "AbortError") {
             status.textContent = "Download request cancelled.";
           } else {
-            console.warn("Vivid Gopeed download failed:", error);
+            console.warn("Vivid Windows download failed:", error);
             status.textContent = error?.message || "This version couldn't be downloaded. Try another release.";
           }
           button.disabled = false;
