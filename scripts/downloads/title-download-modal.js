@@ -61,7 +61,7 @@ function prepareDesktopOwner() {
 async function ensureDesktopOwner() {
   while (true) {
     const generation = ownerGeneration;
-    const owner = await ensureDesktopOwner();
+    const owner = await prepareDesktopOwner();
     if (generation === ownerGeneration && owner) return owner;
   }
 }
