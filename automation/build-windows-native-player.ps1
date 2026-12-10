@@ -9,6 +9,28 @@ $extractRoot = Join-Path $env:RUNNER_TEMP "vivid-mpv-extract"
 $archiveUrl = "https://github.com/shinchiro/mpv-winbuild-cmake/releases/download/20261209/mpv-x86_64-20261209-git-afd386480c.7z"
 $expectedSha256 = "0cccb9d22b802d041d32c5d607d8ba8096c7275c114ed3403340359099373166"
 
+Write-Host "Downloading pinned mpv Windows x64 runtime..."
+Invoke-WebRequest -Uri $archiveUrl -OutFile $archive
+$actualSha256 = (Get-FileHash -Path $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+if ($actualSha256 -ne $expectedSha256) {
+  throw "mpv archive SHA-256 mismatch. Expected $expectedSha256, got $actualSha256."
+}
+
+$sevenZipCommand = Get-Command "7z.exe" -ErrorAction SilentlyContinue
+$sevenZip = if ($sevenZipCommand) { $sevenZipCommand.Source } else { Join-Path $env:ProgramFiles "7-Zip\7z.exe" }
+if (!(Test-Path $sevenZip)) { throw "7-Zip is required to unpack the pinned mpv runtime." }
+if (Test-Path $extractRoot) { Remove-Item $extractRoot -Recurse -Force }
+if (Test-Path $sourceRoot) { Remove-Item $sourceRoot -Recurse -Force }
+if (Test-Path $sourceZip) { Remove-Item $sourceZip -Force }
+New-Item -ItemType Directory -Force -Path $extractRoot, $resourceRoot, $sourceRoot | Out-Null
+& $sevenZip x $archive "-o$extractRoot" -y | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Could not extract the pinned mpv archive." }
+
+$binary = Get-ChildItem -Path $extractRoot -Recurse -File -Filter "mpv.exe" | Select-Object -First 1
+if (!$binary) { throw "The pinned mpv archive did not contain mpv.exe." }
+Get-ChildItem -Path $resourceRoot -Force | Remove-Item -Recurse -Force
+Copy-Item -Path (Join-Path $binary.DirectoryName "*") -Destination $resourceRoot -Recurse -Force
+
 # The pinned MPV binary imports the Vulkan loader at process startup. Stage the
 # official LunarG runtime loader beside MPV so clean Windows installs do not
 # fail with a missing vulkan-1.dll before playback can begin.
@@ -31,27 +53,6 @@ if (!$vulkanLoader) { throw "The official Vulkan runtime archive did not contain
 Copy-Item $vulkanLoader.FullName (Join-Path $resourceRoot "vulkan-1.dll") -Force
 if (!(Test-Path (Join-Path $resourceRoot "vulkan-1.dll"))) { throw "The MPV runtime is missing vulkan-1.dll." }
 
-Write-Host "Downloading pinned mpv Windows x64 runtime..."
-Invoke-WebRequest -Uri $archiveUrl -OutFile $archive
-$actualSha256 = (Get-FileHash -Path $archive -Algorithm SHA256).Hash.ToLowerInvariant()
-if ($actualSha256 -ne $expectedSha256) {
-  throw "mpv archive SHA-256 mismatch. Expected $expectedSha256, got $actualSha256."
-}
-
-$sevenZipCommand = Get-Command "7z.exe" -ErrorAction SilentlyContinue
-$sevenZip = if ($sevenZipCommand) { $sevenZipCommand.Source } else { Join-Path $env:ProgramFiles "7-Zip\7z.exe" }
-if (!(Test-Path $sevenZip)) { throw "7-Zip is required to unpack the pinned mpv runtime." }
-if (Test-Path $extractRoot) { Remove-Item $extractRoot -Recurse -Force }
-if (Test-Path $sourceRoot) { Remove-Item $sourceRoot -Recurse -Force }
-if (Test-Path $sourceZip) { Remove-Item $sourceZip -Force }
-New-Item -ItemType Directory -Force -Path $extractRoot, $resourceRoot, $sourceRoot | Out-Null
-& $sevenZip x $archive "-o$extractRoot" -y | Out-Host
-if ($LASTEXITCODE -ne 0) { throw "Could not extract the pinned mpv archive." }
-
-$binary = Get-ChildItem -Path $extractRoot -Recurse -File -Filter "mpv.exe" | Select-Object -First 1
-if (!$binary) { throw "The pinned mpv archive did not contain mpv.exe." }
-Get-ChildItem -Path $resourceRoot -Force | Remove-Item -Recurse -Force
-Copy-Item -Path (Join-Path $binary.DirectoryName "*") -Destination $resourceRoot -Recurse -Force
 
 # Vivid launches mpv.exe directly; upstream documentation, installer helpers and
 # shell registration scripts are not part of the runtime and only inflate setup.
