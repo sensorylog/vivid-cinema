@@ -152,7 +152,7 @@ test("mpv IPC errors identify the command that failed", async () => {
     spawn: () => { const child = new EventEmitter(); child.exitCode = null; child.kill = () => { child.exitCode = 0; child.emit("exit", 0); }; return child; },
     connect: () => {
       const socket = new EventEmitter(); socket.destroyed = false; socket.setEncoding = () => {};
-      socket.write = (line, callback) => { const request = JSON.parse(line); callback?.(); queueMicrotask(() => socket.emit("data", JSON.stringify({ request_id: request.request_id, error: "invalid parameter" }) + "\\n")); };
+      socket.write = (line, callback) => { const request = JSON.parse(line); callback?.(); queueMicrotask(() => socket.emit("data", JSON.stringify({ request_id: request.request_id, error: "invalid parameter" }) + "\n")); };
       socket.destroy = () => { socket.destroyed = true; socket.emit("close"); };
       queueMicrotask(() => socket.emit("connect"));
       return socket;
