@@ -240,16 +240,9 @@ object VividDownloadStore {
 
     fun resumeAll(context: Context) = manager(context).resumeDownloads()
 
-    fun resume(context: Context, item: Item, grant: OfflineDownloadGrant, resumeNow: Boolean = true) {
-        val meta = Meta(grant, item.meta.displayTitle)
-        val old = item.download.request
-        val request = DownloadRequest.Builder(old.id, Uri.parse(grant.sourceUrl))
-            .setMimeType(old.mimeType ?: grant.mimeType.takeIf { it.isNotBlank() })
-            .setStreamKeys(old.streamKeys)
-            .setData(encode(meta))
-            .build()
-        DownloadService.sendAddDownload(context.applicationContext, VividDownloadService::class.java, request, false)
-        if (resumeNow) manager(context).resumeDownloads()
+    suspend fun resume(context: Context, item: Item, grant: OfflineDownloadGrant, resumeNow: Boolean = true) {
+        require(jobId(grant) == item.id) { "The renewed grant does not match this download." }
+        enqueue(context, grant, item.meta.displayTitle, resume = resumeNow)
     }
 
     fun requestFor(context: Context, url: String): DownloadRequest? = runCatching {
