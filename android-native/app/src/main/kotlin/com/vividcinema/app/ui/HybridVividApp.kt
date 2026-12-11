@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -121,6 +122,13 @@ fun HybridVividApp(
         pendingFileSelection.value = null
     }
     val scope = rememberCoroutineScope()
+    LaunchedEffect(downloads, profileId.value) {
+        val activeProfile = profileId.value
+        if (activeProfile != DEVICE_DOWNLOAD_OWNER) {
+            runCatching { downloads.restorePending(activeProfile) }
+                .onFailure { Log.w("VividDownloads", "Could not restore authorized downloads", it) }
+        }
+    }
     val google = remember(activity, authRepository, googleWebClientId) {
         if (authRepository != null && googleWebClientId.isNotBlank())
             GoogleSignInRepository(activity, googleWebClientId, authRepository)
@@ -258,21 +266,59 @@ fun HybridVividApp(
                                             val token = payload.optString("idToken").takeIf { it.isNotBlank() }
                                             val claimedProfile = payload.optString("profileId").takeIf { it.isNotBlank() }
                                             webSession.update(token, claimedProfile)
-                                            // Keep the download queue device-local even when an account profile is active.
-                                            profileId.value = DEVICE_DOWNLOAD_OWNER
+                                            // Downloads are authorized and isolated by the unlocked Vivid profile.
+                                            profileId.value = webSession.profileId ?: DEVICE_DOWNLOAD_OWNER
                                         }
                                         "openDownloads" -> {
                                             showDownloads.value = true
                                         }
                                         "listReleases" -> {
                                             val requestId = payload.optString("requestId")
-                                            replySafely(JSONObject().put("type", "releaseOptions").put("requestId", requestId)
-                                                .put("ok", false).put("message", NativeDownloadRepository.DOWNLOADS_DISABLED_MESSAGE).toString())
+                                            scope.launch {
+                                                val response = runCatching {
+                                                    val activeProfile = webSession.profileId
+                                                        ?: error("Sign in and choose a Vivid profile before downloading.")
+                                                    val contentId = payload.optString("contentId")
+                                                    val displayTitle = payload.optString("displayTitle").ifBlank { "Selected title" }
+                                                    val result = downloads.availableOfflineReleases(contentId, activeProfile, displayTitle)
+                                                    JSONObject().put("type", "releaseOptions").put("requestId", requestId)
+                                                        .put("ok", true).put("title", displayTitle)
+                                                        .put("releases", JSONArray().apply {
+                                                            result.releases.forEach { option ->
+                                                                put(JSONObject().put("id", option.id).put("quality", option.quality)
+                                                                    .put("sizeBytes", option.sizeBytes).put("sourceType", option.sourceType))
+                                                            }
+                                                        })
+                                                }.getOrElse { error ->
+                                                    JSONObject().put("type", "releaseOptions").put("requestId", requestId)
+                                                        .put("ok", false).put("message", error.message ?: "No approved download options are available.")
+                                                }
+                                                replySafely(response.toString())
+                                            }
                                         }
                                         "startDownload" -> {
                                             val requestId = payload.optString("requestId")
-                                            replySafely(JSONObject().put("type", "downloadStarted").put("requestId", requestId)
-                                                .put("ok", false).put("message", NativeDownloadRepository.DOWNLOADS_DISABLED_MESSAGE).toString())
+                                            scope.launch {
+                                                val response = runCatching {
+                                                    val activeProfile = webSession.profileId
+                                                        ?: error("Sign in and choose a Vivid profile before downloading.")
+                                                    val contentId = payload.optString("contentId")
+                                                    val releaseId = payload.optString("releaseId")
+                                                    val displayTitle = payload.optString("displayTitle").ifBlank { "Selected title" }
+                                                    val grant = downloads.authorizeOffline(contentId, activeProfile, releaseId)
+                                                    val downloadId = when (grant.sourceType.lowercase()) {
+                                                        "https", "direct", "file" -> downloads.enqueueAuthorizedFile(grant, displayTitle)
+                                                        "hls", "dash" -> downloads.enqueueAuthorizedAdaptive(grant, displayTitle)
+                                                        else -> error("This approved release format is not supported on Android.")
+                                                    }
+                                                    JSONObject().put("type", "downloadStarted").put("requestId", requestId)
+                                                        .put("ok", true).put("downloadId", downloadId).put("title", displayTitle)
+                                                }.getOrElse { error ->
+                                                    JSONObject().put("type", "downloadStarted").put("requestId", requestId)
+                                                        .put("ok", false).put("message", error.message ?: "The download could not be started.")
+                                                }
+                                                replySafely(response.toString())
+                                            }
                                         }
                                         "googleSignIn" -> {
                                             scope.launch {
@@ -522,32 +568,140 @@ fun HybridVividApp(
 
 private val NATIVE_WEB_BRIDGE_SCRIPT = """
 (function () {
-  if (window.__vividAndroidDownloadsPaused) return;
-  window.__vividAndroidDownloadsPaused = true;
-  function notice() {
-    var existing = document.getElementById("vivid-android-download-paused");
-    if (!existing) {
-      existing = document.createElement("div");
-      existing.id = "vivid-android-download-paused";
-      existing.setAttribute("role", "status");
-      existing.style.cssText = "position:fixed;left:16px;right:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:2147483647;background:#171b24;color:#fff;border:1px solid #394354;border-radius:14px;padding:14px 16px;font:600 14px/1.45 system-ui;box-shadow:0 12px 36px #0008";
-      document.body.appendChild(existing);
-    }
-    existing.textContent = "Android downloads are temporarily paused while Vivid replaces the old download engine. Your existing offline files are not deleted.";
-    existing.style.display = "block";
-    clearTimeout(existing.__vividTimer);
-    existing.__vividTimer = setTimeout(function(){ existing.style.display = "none"; }, 4200);
+  if (window.__vividNativeDownloadBridge) return;
+  window.__vividNativeDownloadBridge = true;
+  window.__VIVID_NATIVE_APP__ = true;
+  function requestId() {
+    return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : "vivid-" + Date.now() + "-" + Math.random().toString(36).slice(2);
   }
-  document.addEventListener("click", function (event) {
-    var target = event.target && event.target.closest ? event.target.closest("button,a,[role=button],[data-download],[data-action]") : null;
-    if (!target) return;
-    var label = (target.textContent || "").trim().toLowerCase();
-    var isDownload = target.matches("#title-download,[data-download],[data-action='download'],.download-button,.download-btn") || label.indexOf("download") === 0;
-    if (!isDownload) return;
-    event.preventDefault();
-    event.stopPropagation();
-    if (event.stopImmediatePropagation) event.stopImmediatePropagation();
-    notice();
-  }, true);
+  function send(payload) {
+    if (!window.VividNative || typeof window.VividNative.postMessage !== "function") {
+      showToast("Vivid's secure download connection is unavailable. Update Android System WebView and try again.", true);
+      return false;
+    }
+    window.VividNative.postMessage(JSON.stringify(payload));
+    return true;
+  }
+  function showToast(message, isError) {
+    var node = document.getElementById("vivid-native-download-toast");
+    if (!node) {
+      node = document.createElement("div");
+      node.id = "vivid-native-download-toast";
+      node.setAttribute("role", "status");
+      node.style.cssText = "position:fixed;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:2147483647;background:#151b26;color:#fff;border:1px solid #46536a;border-radius:14px;padding:14px 16px;font:600 14px/1.45 system-ui;box-shadow:0 12px 36px #0009";
+      document.body.appendChild(node);
+    }
+    node.style.borderColor = isError ? "#b84d58" : "#526b8e";
+    node.textContent = message;
+    node.style.display = "block";
+    clearTimeout(node.__vividTimer);
+    node.__vividTimer = setTimeout(function () { node.style.display = "none"; }, 5200);
+  }
+  function closePicker() {
+    var dialog = document.getElementById("vivid-native-release-picker");
+    if (dialog) dialog.remove();
+  }
+  function openPicker(title, request, releases) {
+    closePicker();
+    var dialog = document.createElement("div");
+    dialog.id = "vivid-native-release-picker";
+    dialog.setAttribute("role", "dialog");
+    dialog.setAttribute("aria-modal", "true");
+    dialog.style.cssText = "position:fixed;inset:0;z-index:2147483646;background:#05080dcc;display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(12px)";
+    var panel = document.createElement("section");
+    panel.style.cssText = "width:min(520px,100%);max-height:82vh;overflow:auto;background:#111824;color:#f6f8fc;border:1px solid #344258;border-radius:20px;padding:22px;font:14px/1.5 system-ui;box-shadow:0 24px 80px #000b";
+    var heading = document.createElement("h2");
+    heading.textContent = "Choose download quality";
+    heading.style.cssText = "margin:0 0 4px;font-size:21px;font-weight:800";
+    var sub = document.createElement("p");
+    sub.textContent = title;
+    sub.style.cssText = "margin:0 0 16px;color:#aebbd0";
+    panel.appendChild(heading);
+    panel.appendChild(sub);
+    releases.forEach(function (release) {
+      var button = document.createElement("button");
+      button.type = "button";
+      button.style.cssText = "display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;text-align:left;margin:8px 0;padding:14px 15px;background:#1b2636;color:#fff;border:1px solid #394b64;border-radius:13px;font:600 14px/1.4 system-ui";
+      var left = document.createElement("span");
+      var quality = document.createElement("strong");
+      quality.textContent = release.quality || "Available";
+      quality.style.cssText = "display:block;font-size:16px";
+      var detail = document.createElement("small");
+      var size = Number(release.sizeBytes) > 0 ? (Number(release.sizeBytes) / 1073741824 >= 1 ? (Number(release.sizeBytes) / 1073741824).toFixed(1) + " GB" : (Number(release.sizeBytes) / 1048576).toFixed(0) + " MB") : "Size not supplied";
+      detail.textContent = String(release.sourceType || "").toUpperCase() + " · " + size;
+      detail.style.cssText = "display:block;color:#aebbd0;font-weight:400";
+      left.appendChild(quality);
+      left.appendChild(detail);
+      var action = document.createElement("span");
+      action.textContent = "Download ↓";
+      action.style.cssText = "white-space:nowrap;color:#8fc4ff";
+      button.appendChild(left);
+      button.appendChild(action);
+      button.addEventListener("click", function () {
+        button.disabled = true;
+        action.textContent = "Starting…";
+        send({ type: "startDownload", requestId: requestId(), contentId: request.contentId, releaseId: release.id, displayTitle: title });
+      });
+      panel.appendChild(button);
+    });
+    var close = document.createElement("button");
+    close.type = "button";
+    close.textContent = "Cancel";
+    close.style.cssText = "width:100%;margin-top:10px;padding:12px;background:transparent;color:#d5deeb;border:1px solid #46536a;border-radius:12px;font:600 14px system-ui";
+    close.addEventListener("click", closePicker);
+    panel.appendChild(close);
+    dialog.appendChild(panel);
+    dialog.addEventListener("click", function (event) { if (event.target === dialog) closePicker(); });
+    document.body.appendChild(dialog);
+  }
+  function listReleases(contentId, title) {
+    var request = { contentId: contentId, displayTitle: title };
+    showToast("Checking approved download sources…", false);
+    send({ type: "listReleases", requestId: requestId(), contentId: contentId, displayTitle: title });
+  }
+  function currentIdentity() {
+    var params = new URLSearchParams(window.location.search);
+    var id = params.get("id");
+    var type = params.get("type") === "tv" ? "tv" : "movie";
+    var title = document.querySelector(".vivid-title-copy h1") || document.querySelector("#title-content h1");
+    var year = document.querySelector(".vivid-title-meta span");
+    return { id: id, type: type, title: title ? title.textContent.trim() : "Selected title", year: year ? year.textContent.trim() : "" };
+  }
+  window.__vividNativeOpenCurrentTitleDownload = function () {
+    var media = currentIdentity();
+    if (!media.id || !/^\d{1,12}$/.test(media.id)) {
+      showToast("Open a movie or series title before downloading.", true);
+      return;
+    }
+    listReleases(media.type + ":" + media.id, media.title);
+  };
+  window.__vividNativeDownloadEpisode = function (season, episode, episodeTitle) {
+    var media = currentIdentity();
+    if (media.type !== "tv" || !media.id) return showToast("Open a series title before downloading an episode.", true);
+    var contentId = "tv:" + media.id + ":s" + Number(season) + ":e" + Number(episode);
+    listReleases(contentId, media.title + " · S" + String(season).padStart(2, "0") + " E" + String(episode).padStart(2, "0") + " · " + (episodeTitle || "Episode"));
+  };
+  window.__vividNativeDownloadSeason = function (season, seasonTitle) {
+    var media = currentIdentity();
+    if (media.type !== "tv" || !media.id) return showToast("Open a series title before downloading a season.", true);
+    listReleases("tv:" + media.id + ":s" + Number(season), media.title + " · " + (seasonTitle || ("Season " + season)));
+  };
+  if (window.VividNative && typeof window.VividNative.addEventListener === "function") {
+    window.VividNative.addEventListener("message", function (event) {
+      var result;
+      try { result = typeof event.data === "string" ? JSON.parse(event.data) : event.data; } catch (_) { return; }
+      if (!result || typeof result !== "object") return;
+      if (result.type === "releaseOptions") {
+        if (!result.ok) return showToast(result.message || "No approved download options were found.", true);
+        var identity = currentIdentity();
+        var contentId = identity.type + ":" + identity.id;
+        openPicker(result.title || identity.title, { contentId: contentId }, Array.isArray(result.releases) ? result.releases : []);
+      } else if (result.type === "downloadStarted") {
+        if (!result.ok) return showToast(result.message || "The download could not be started.", true);
+        closePicker();
+        showToast((result.title || "Your video") + " added to My Downloads.", false);
+      }
+    });
+  }
 })();
 """.trimIndent()
