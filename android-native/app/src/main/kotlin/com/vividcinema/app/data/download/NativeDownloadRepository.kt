@@ -116,10 +116,4 @@ class NativeDownloadRepository(
     private fun requireAuthorization(): DownloadAuthorizationRepository =
         authorization ?: error("Vivid could not verify offline-download permission. Sign in and try again.")
 
-    companion object {
-        const val DOWNLOADS_DISABLED_MESSAGE = "No downloads have been added yet."
-    }
 }
-
-fun offlineSeasonContentId(id: Any, season: Int): String = "tv:$id:s$season"
-fun offlineEpisodeContentId(id: Any, season: Int, episode: Int): String = "tv:$id:s$season:e$episode"
