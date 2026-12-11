@@ -42,7 +42,6 @@ class MainActivity : ComponentActivity() {
         val webSession = WebSessionState()
         firebaseRuntime.downloadAuthorizationRepository?.setExternalIdTokenProvider { webSession.idToken }
         val downloadRepository = NativeDownloadRepository(applicationContext, firebaseRuntime.downloadAuthorizationRepository)
-        downloadRepository.restoreTorrentTransfers()
 
         setContent {
             VividNativeTheme {
