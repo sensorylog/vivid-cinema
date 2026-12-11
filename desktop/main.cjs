@@ -280,7 +280,8 @@ function nativePlayerRuntimeAvailable() {
   const executablePath = nativePlayerExecutablePath();
   return process.platform === "win32" &&
     fs.existsSync(executablePath) &&
-    fs.existsSync(path.join(path.dirname(executablePath), "vulkan-1.dll"));
+    fs.existsSync(path.join(path.dirname(executablePath), "vulkan-1.dll")) &&
+    fs.existsSync(path.join(path.dirname(executablePath), "scripts", "osc.lua"));
 }
 
 function sendNativePlayerState(payload) {
@@ -376,7 +377,7 @@ async function startNativePlayer(mediaPath, senderId, { jobId = null, fileIndex 
   const savedPosition = jobId ? ensureDownloadEngine().getPlaybackPosition(jobId, fileIndex) : 0;
   let result;
   try {
-    result = await player.start(mediaPath, { executablePath, hardwareDecode: "auto-safe", startAt: savedPosition, headless: false, windowId });
+    result = await player.start(mediaPath, { executablePath, hardwareDecode: "auto-safe", startAt: savedPosition, headless: false, windowId, oscScriptPath: path.join(path.dirname(executablePath), "scripts", "osc.lua") });
   } catch (error) {
     nativePlayerHostWindow = null;
     if (!host.isDestroyed()) host.destroy();
