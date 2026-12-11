@@ -63,3 +63,12 @@ test("anonymous guest download grants are limited to non-anime movies and device
   assert.match(endpoint, /verifyAppCheckToken\(appCheck\)/);
   assert.match(endpoint, /sourceFromRecord\(record, contentId, now/);
 });
+
+
+test("anonymous Firebase identities are allowed only by the native download authorization endpoint", async () => {
+  const verifier = await readFile(new URL("../cloudflare/functions/lib/firebase-token-verification.js", import.meta.url), "utf8");
+  const endpoint = await readFile(new URL("../cloudflare/functions/api/download-authorization.js", import.meta.url), "utf8");
+  assert.match(verifier, /allowAnonymous = false/);
+  assert.match(verifier, /sign_in_provider === "anonymous" && allowAnonymous !== true/);
+  assert.match(endpoint, /verifyFirebaseIdToken\(match\[1\], projectId, serviceAccount, true\)/);
+});
