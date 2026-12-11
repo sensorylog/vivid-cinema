@@ -25,7 +25,8 @@ data class OfflineDownloadGrant(
     val grant: String,
     val expiresAtEpochMs: Long,
     val sourceExpiresAtEpochMs: Long,
-    val expectedSha256: String? = null
+    val expectedSha256: String? = null,
+    val headers: Map<String, String> = emptyMap()
 ) {
     fun isValidNow(now: Long = System.currentTimeMillis()): Boolean = grant.isNotBlank() && expiresAtEpochMs > now
 }
@@ -143,6 +144,7 @@ class DownloadAuthorizationRepository(
                 }
                 val source = response.getJSONObject("source")
                 val hosts = source.optJSONArray("allowedHosts")
+                val requestHeaders = source.optJSONObject("headers") ?: source.optJSONObject("requestHeaders") ?: JSONObject()
                 val allowedHosts = buildSet {
                     if (hosts != null) for (index in 0 until hosts.length()) {
                         hosts.optString(index).takeIf { it.isNotBlank() }?.let(::add)
@@ -166,7 +168,8 @@ class DownloadAuthorizationRepository(
                     sourceExpiresAtEpochMs = source.optLong("sourceExpiresAt", response.getLong("expiresAt")),
                     expectedSha256 = parseOptionalSha256(
                         source.opt("sha256")?.takeUnless { it == JSONObject.NULL }?.toString()
-                    )
+                    ),
+                    headers = requestHeaders.keys().asSequence().associateWith { requestHeaders.getString(it) }
                 )
             } finally {
                 connection.disconnect()
