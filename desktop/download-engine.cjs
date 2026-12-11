@@ -82,7 +82,7 @@ function selectVideoPayload(torrent, media = {}) {
 function dedupeSearchRows(rows) {
   const unique = new Map();
   for (const source of Array.isArray(rows) ? rows : []) {
-    if (!source || !source.title || !(Number(source.seeds || 0) > 0 || Number(source.peers || 0) > 0)) continue;
+    if (!source || !source.title) continue;
     const title = safeText(source.title, 300);
     const magnet = typeof source.magnet === "string" ? source.magnet : "";
     const hash = (magnet.match(/[?&]xt=urn:btih:([a-f0-9]{40}|[a-z2-7]{32})/i) || [])[1]
@@ -579,15 +579,12 @@ class DesktopDownloadEngine {
       { query: term + " 1080p", limit: 30, required: false }
     ];
     const rows = [];
-    for (const [index, plan] of queryPlan.entries()) {
-      try {
-        const batch = await api.search(plan.query, "All", plan.limit);
-        if (Array.isArray(batch)) rows.push(...batch);
-      } catch (error) {
-        // The original broad search remains mandatory. Compact-resolution
-        // probes are best-effort so a provider hiccup cannot break downloads.
-        if (index === 0) throw error;
-      }
+    const batches = await Promise.allSettled(
+      queryPlan.map(plan => api.search(plan.query, "All", plan.limit))
+    );
+    if (batches[0]?.status === "rejected") throw batches[0].reason;
+    for (const batch of batches) {
+      if (batch.status === "fulfilled" && Array.isArray(batch.value)) rows.push(...batch.value);
     }
     const unique = dedupeSearchRows(rows);
     const results = [...unique.values()]

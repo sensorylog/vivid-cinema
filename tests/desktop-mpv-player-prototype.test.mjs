@@ -17,7 +17,8 @@ test("mpv prototype launches with isolated config, a local named pipe and hardwa
   assert.ok(args.includes("--window-affinity=default"));
   assert.ok(args.includes("--input-cursor=yes"));
   assert.ok(args.includes("--osd-level=1"));
-  assert.ok(args.includes("--script-opts=osc-visibility=auto,osc-hidetimeout=2000,osc-deadzonesize=0"));
+  assert.ok(args.includes("--script-opts=osc-visibility=always,osc-hidetimeout=0,osc-deadzonesize=0"));
+  assert.ok(args.includes("--cursor-autohide=0"));
   assert.ok(args.includes("--input-default-bindings=yes"));
   assert.equal(args.some(arg => arg.includes("film.mkv")), false, "media is loaded only after IPC connects");
   const visible = createMpvArguments({ ipcPath: "\\\\.\\pipe\\vivid-mpv-test", headless: false, windowId: "12345" });

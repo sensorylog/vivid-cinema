@@ -17,12 +17,23 @@ test("search result deduplication handles provider fallback identities without t
   assert.equal(alpha.peers, 3);
 });
 
-test("movie release gate rejects similar titles and conflicting years", () => {
+test("search result discovery does not discard releases with unknown seed counts", () => {
+  const rows = dedupeSearchRows([
+    { title: "[QxR] The Odyssey 2026 720p", provider: "Provider A", size: "1.4 GB" },
+    { title: "The Odyssey 2026 480p", provider: "Provider B", size: "700 MB", seeds: 0, peers: 0 }
+  ]);
+  assert.equal(rows.size, 2);
+  assert.equal([...rows.values()].some(entry => entry.title.includes("480p")), true);
+});
+
+test("movie release gate accepts omitted years and provider-specific release groups", () => {
   const media = { media_type: "movie", title: "The Odyssey", year: "2026" };
   assert.equal(matchesSelectedRelease(media, { title: "YTS.MX.The.Odyssey.2026.1080p.WEB-DL" }), true);
   assert.equal(matchesSelectedRelease(media, { title: "An.Odyssey.of.Space.2026.1080p" }), false);
   assert.equal(matchesSelectedRelease(media, { title: "The.Odyssey.1997.1080p" }), false);
-  assert.equal(matchesSelectedRelease(media, { title: "The.Odyssey.1080p" }), false);
+  assert.equal(matchesSelectedRelease(media, { title: "The.Odyssey.1080p" }), true);
+  assert.equal(matchesSelectedRelease(media, { title: "[Unknown.ReleaseGroup] The.Odyssey.WEB-DL" }), true);
+  assert.equal(matchesSelectedRelease(media, { title: "Odyssey.2026.1080p" }), true);
   assert.equal(matchesSelectedRelease(media, { title: "The.Odyssey.2026.TRAILER.1080p" }), false);
 });
 

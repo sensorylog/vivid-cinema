@@ -14,12 +14,16 @@ const styles = fs.readFileSync(path.join(root, "styles", "my-downloads.css"), "u
 
 test("offline movies render through MPV inside a Vivid-owned native window", () => {
   assert.match(page, /id="offline-player-surface"/);
+  assert.match(page, /id="offline-player-title">MPV Player/);
+  assert.doesNotMatch(page, /Vivid MPV Player|VIDEO WILL APPEAR HERE/);
   assert.match(main, /new BrowserWindow\(\{[\s\S]*parent: parentWindow/);
   assert.match(main, /getNativeWindowHandle\(\)/);
   assert.match(main, /readUInt32LE\(0\)/);
   assert.match(main, /nativePlayerHostWindow\.setBounds/);
   assert.match(mpv, /--wid=/);
   assert.match(mpv, /--osc=yes/);
+  assert.match(mpv, /osc-visibility=always/);
+  assert.match(mpv, /osc-hidetimeout=0/);
 });
 
 test("downloaded movies and local files both use the one MPV playback backend", () => {
