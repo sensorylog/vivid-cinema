@@ -277,7 +277,9 @@ fun HybridVividApp(
                                             scope.launch {
                                                 val response = runCatching {
                                                     val activeProfile = webSession.profileId
-                                                        ?: error("Sign in and choose a Vivid profile before downloading.")
+                                                        ?: if (webSession.idToken.isNullOrBlank()) "guest"
+                                                        else error("Choose a Vivid profile before downloading.")
+                                                    profileId.value = activeProfile
                                                     val contentId = payload.optString("contentId")
                                                     val displayTitle = payload.optString("displayTitle").ifBlank { "Selected title" }
                                                     val result = downloads.availableOfflineReleases(contentId, activeProfile, displayTitle)
@@ -301,7 +303,9 @@ fun HybridVividApp(
                                             scope.launch {
                                                 val response = runCatching {
                                                     val activeProfile = webSession.profileId
-                                                        ?: error("Sign in and choose a Vivid profile before downloading.")
+                                                        ?: if (webSession.idToken.isNullOrBlank()) "guest"
+                                                        else error("Choose a Vivid profile before downloading.")
+                                                    profileId.value = activeProfile
                                                     val contentId = payload.optString("contentId")
                                                     val releaseId = payload.optString("releaseId")
                                                     val displayTitle = payload.optString("displayTitle").ifBlank { "Selected title" }
