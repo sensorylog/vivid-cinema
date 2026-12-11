@@ -23,7 +23,9 @@ class NativeDownloadRepository(
         @Suppress("UNUSED_PARAMETER") displayTitle: String,
         @Suppress("UNUSED_PARAMETER") isAnime: Boolean = false
     ): OfflineReleaseSearchResult {
-        val releases = requireAuthorization().listReleases(contentId, profileId)
+        val releases = requireAuthorization().listReleases(contentId, profileId).filter {
+            it.sourceType.lowercase() in setOf("https", "direct", "file", "hls", "dash")
+        }
         return OfflineReleaseSearchResult(releases, if (releases.isEmpty()) "No approved offline releases are available." else null)
     }
 
