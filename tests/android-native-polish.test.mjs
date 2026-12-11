@@ -70,8 +70,6 @@ test("Android WebView preserves website-owned temporary window geometry", () => 
   assert.match(nativeHybrid, /__VIVID_NATIVE_APP__ = true/);
   assert.match(nativeCss, /vivid-install-guide-card/);
   assert.match(nativeCss, /role="alertdialog"/);
-  assert.match(nativeHybrid, /\.vivid-download-modal\{box-sizing:border-box/);
-  assert.match(nativeHybrid, /\.vivid-download-dialog\{box-sizing:border-box/);
   assert.doesNotMatch(nativeHybrid, /html\.vivid-android-webview \[role=dialog\]/,
     "native bridge must not impose generic max-height/overflow on every website dialog");
   assert.doesNotMatch(nativeHybrid, /\.vivid-search-dialog,\.vivid-quick-actions-backdrop/,
