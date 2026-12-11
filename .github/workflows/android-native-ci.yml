@@ -4,6 +4,7 @@ name: Vivid Cinema Native Android CI
 # Android 16 regression run includes WebView viewport, handoff, and download lifecycle hardening.
 # Test APK artifacts are assembled after source/unit and Cloudflare checks; emulator regression tests run separately.
 # Explicit focused test build requested: [build-test-apk]
+# Retry marker: [build-test-apk]
 
 on:
   push:
