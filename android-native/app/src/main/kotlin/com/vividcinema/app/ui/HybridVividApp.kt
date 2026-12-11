@@ -55,7 +55,6 @@ import com.vividcinema.app.data.download.WebSessionState
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
-import kotlin.math.roundToInt
 
 private const val VIVID_ORIGIN = "https://vivid-cinema.pages.dev"
 private const val DEVICE_DOWNLOAD_OWNER = "device-local"
