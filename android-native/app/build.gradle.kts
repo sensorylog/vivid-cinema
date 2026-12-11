@@ -223,6 +223,9 @@ dependencies {
     implementation(libs.androidx.media3.ui)
     implementation(libs.androidx.media3.datasource)
     implementation(libs.androidx.media3.datasource.okhttp)
+    implementation(libs.androidx.media3.database)
+    implementation(libs.androidx.media3.hls)
+    implementation(libs.androidx.media3.dash)
 
 
     implementation(platform(libs.firebase.bom))
