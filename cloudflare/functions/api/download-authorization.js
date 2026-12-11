@@ -188,7 +188,7 @@ export async function onRequestPost({ request, env }) {
     if (!appIds.has(appClaims.sub)) throw new AnimePremiumError(403, "native-app-check-app-mismatch", "This Android app could not be verified.");
 
     const { db, projectId, serviceAccount } = getPremiumServices(env);
-    const claims = await verifyFirebaseIdToken(match[1], projectId, serviceAccount);
+    const claims = await verifyFirebaseIdToken(match[1], projectId, serviceAccount, true);
     const isAnonymousGuest = claims.firebase?.sign_in_provider === "anonymous" && !claims.email;
     if (!isAnonymousGuest && claims.email_verified !== true) throw new AnimePremiumError(403, "email-not-verified", "Verify your Vivid email before downloading.");
     await enforceRateLimit(db, claims.uid, "offline-download", 120, 60 * 60 * 1000);
