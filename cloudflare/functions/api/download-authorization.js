@@ -189,7 +189,8 @@ export async function onRequestPost({ request, env }) {
 
     const { db, projectId, serviceAccount } = getPremiumServices(env);
     const claims = await verifyFirebaseIdToken(match[1], projectId, serviceAccount);
-    if (claims.email_verified !== true) throw new AnimePremiumError(403, "email-not-verified", "Verify your Vivid email before downloading.");
+    const isAnonymousGuest = claims.firebase?.sign_in_provider === "anonymous" && !claims.email;
+    if (!isAnonymousGuest && claims.email_verified !== true) throw new AnimePremiumError(403, "email-not-verified", "Verify your Vivid email before downloading.");
     await enforceRateLimit(db, claims.uid, "offline-download", 120, 60 * 60 * 1000);
     const raw = await request.text();
     if (raw.length > MAX_BODY_BYTES) throw new AnimePremiumError(413, "request-too-large", "The download request is too large.");
@@ -198,7 +199,17 @@ export async function onRequestPost({ request, env }) {
     const action = String(body.action || "authorize");
     const profileId = String(body.profileId || "").trim().slice(0, 128);
     if (!profileId) throw new AnimePremiumError(400, "invalid-profile", "Choose a Vivid profile before downloading.");
-    const profileData = await requireUnlockedProfile(db, claims, profileId);
+    if (isAnonymousGuest && profileId !== "guest") {
+      throw new AnimePremiumError(403, "guest-profile-invalid", "Guest downloads must use the device guest session.");
+    }
+    if (!isAnonymousGuest && profileId === "guest") {
+      throw new AnimePremiumError(403, "profile-required", "Choose a Vivid profile before downloading.");
+    }
+    // Guest downloads use a Firebase anonymous identity and remain device-local.
+    // They do not create a household profile or bypass App Check/provider rights.
+    const profileData = isAnonymousGuest
+      ? { isKids: false, downloadsDisabled: false }
+      : await requireUnlockedProfile(db, claims, profileId);
     if (profileData.downloadsDisabled === true) {
       throw new AnimePremiumError(403, "profile-downloads-disabled", "Offline downloads are disabled for this profile.");
     }
@@ -222,6 +233,9 @@ export async function onRequestPost({ request, env }) {
     }
     const mediaIdentity = parseOfflineContentIdentity(contentId);
     if (!mediaIdentity) throw new AnimePremiumError(400, "invalid-content", "Use a valid Vivid movie, series, season or episode identifier.");
+    if (isAnonymousGuest && mediaIdentity.mediaType !== "movie") {
+      throw new AnimePremiumError(403, "guest-movie-downloads-only", "Guest downloads are available for eligible movies. Choose a movie to continue.");
+    }
     // Anime is a subscription-only catalogue. Enforce this server-side for
     // movie, series, season and episode release listing, grant creation and
     // grant revalidation; never trust a client-supplied isAnime flag.
@@ -234,6 +248,9 @@ export async function onRequestPost({ request, env }) {
       if (!metadataResponse.ok) throw new AnimePremiumError(503, "anime-catalogue-unavailable", "Vivid could not verify this title's catalogue category. Please retry.");
       const metadata = await metadataResponse.json().catch(() => null);
       if (metadata && isAnimeMetadata(metadata)) {
+        if (isAnonymousGuest) {
+          throw new AnimePremiumError(403, "guest-anime-download-unavailable", "Guest downloads are available for eligible movies. Sign in to use Anime Premium downloads.");
+        }
         const membershipSnapshot = await db.collection("animePremiumMemberships").doc(claims.uid).get();
         const membership = membershipSnapshot.exists ? membershipSnapshot.data() : null;
         if (!hasPremiumMembership(claims, membership, env)) {
