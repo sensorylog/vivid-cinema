@@ -208,7 +208,7 @@ test("file sizes parse reported units and render readable labels", () => {
   assert.equal(formatReleaseSize(2 * 1024 ** 3), "2 GB");
 });
 
-test("large releases stay out of the first five while every result remains expandable", () => {
+test("the first five follow release ranking while every result remains expandable", () => {
   const normal = Array.from({ length: 5 }, (_, index) => ({
     id: "normal-" + index, title: "Example Film 2026 1080p WEB-DL " + index,
     size: (900 + index * 100) + " MB", seeds: 10 - index
@@ -222,7 +222,8 @@ test("large releases stay out of the first five while every result remains expan
   assert.equal(result.shortlist.length, 5);
   assert.equal(result.hiddenCount, 50);
   assert.equal(result.largeCount, 50);
-  assert.ok(result.shortlist.every(item => item.sizeBytes <= 15 * 1024 ** 3));
+  assert.ok(result.shortlist.every(item => item.sizeBytes >= 44 * 1024 ** 3));
+  assert.equal(result.shortlist[0].id, "huge-0");
   assert.ok(result.ranked.some(item => item.sizeBytes >= 44 * 1024 ** 3));
 });
 
