@@ -602,7 +602,8 @@ test("Vivid Native Player is integrated, packaged and isolated behind trusted IP
   const nativeBuild = fs.readFileSync(path.join(root, "automation", "build-windows-native-player.ps1"), "utf8");
   const nativeVerify = fs.readFileSync(path.join(root, "automation", "verify-windows-native-player-package.ps1"), "utf8");
   assert.match(nativeBuild, /player\/lua\/osc\.lua/);
-  assert.match(nativeBuild, /scripts.*osc\.lua/);
+  assert.match(nativeBuild, /Join-Path \$resourceRoot "scripts"/);
+  assert.match(nativeBuild, /osc\.lua/);
   assert.match(nativeVerify, /scripts\\osc\.lua/);
 
   assert.match(main, /vivid-native-player-open-download/);
