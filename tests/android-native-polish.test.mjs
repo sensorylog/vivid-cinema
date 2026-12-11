@@ -408,3 +408,12 @@ test("Android native performance profile reads Navigator capability getters with
     else globalThis.window = originalWindow;
   }
 });
+
+
+test("Android guest downloads obtain an anonymous Firebase token and use device guest scope", async () => {
+  const authorization = await read("../android-native/app/src/main/kotlin/com/vividcinema/app/data/download/DownloadAuthorizationRepository.kt");
+  const hybrid = await read("../android-native/app/src/main/kotlin/com/vividcinema/app/ui/HybridVividApp.kt");
+  assert.match(authorization, /auth\.signInAnonymously\(\)\.await\(\)\.user/);
+  assert.match(hybrid, /webSession\.idToken\.isNullOrBlank\(\)\) "guest"/);
+  assert.match(hybrid, /profileId\.value = activeProfile/);
+});
