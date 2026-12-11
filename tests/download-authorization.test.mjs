@@ -50,8 +50,9 @@ test("download authorization applies canonical content and source-specific secur
 
 test("native offline authorization parses standard Firebase Bearer headers", async () => {
   const endpoint = await readFile(new URL("../cloudflare/functions/api/download-authorization.js", import.meta.url), "utf8");
-  assert.match(endpoint, /authorization\\.match\\(\\/\\^Bearer\\\\s\\+\\(\\.\\+\\)\\$\\/i\\)/);
-  assert.doesNotMatch(endpoint, /authorization\\.match\\(\\/\\^Bearer\\\\\\\\s/);
+  const slash = String.fromCharCode(92);
+  assert.ok(endpoint.includes("authorization.match(/^Bearer" + slash + "s+(.+)$/i);"));
+  assert.ok(!endpoint.includes("authorization.match(/^Bearer" + slash + slash + "s+(.+)$/i);"));
 });
 test("anonymous guest download grants are limited to non-anime movies and device guest scope", async () => {
   const endpoint = await readFile(new URL("../cloudflare/functions/api/download-authorization.js", import.meta.url), "utf8");
