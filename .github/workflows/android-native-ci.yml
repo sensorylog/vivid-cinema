@@ -11,6 +11,7 @@ on:
     branches:
       - rebuild/android-native-v1
       - android/system-bar-navigation-insets
+      - android/fix-profile-menu-guest-downloads
     paths:
       - "android-native/**"
       - "scripts/title.js"
