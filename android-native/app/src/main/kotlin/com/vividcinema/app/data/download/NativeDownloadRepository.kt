@@ -2,6 +2,8 @@ package com.vividcinema.app.data.download
 
 import android.content.Context
 import androidx.media3.exoplayer.offline.Download
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 data class OfflineReleaseSearchResult(
     val releases: List<OfflineReleaseOption>,
@@ -16,6 +18,8 @@ class NativeDownloadRepository(
     private val authorization: DownloadAuthorizationRepository? = null
 ) {
     private val appContext = context.applicationContext
+    private val recoveryMutex = Mutex()
+    @Volatile private var recoveredProfileId: String? = null
 
     suspend fun availableOfflineReleases(
         contentId: String,
@@ -36,6 +40,7 @@ class NativeDownloadRepository(
         require(grant.sourceType.lowercase() in setOf("https", "direct", "file")) {
             "This release is not a direct HTTPS video."
         }
+        restorePending(grant.profileId)
         return VividDownloadStore.enqueue(appContext, grant, displayTitle ?: grant.title)
     }
 
@@ -43,6 +48,7 @@ class NativeDownloadRepository(
         require(grant.sourceType.lowercase() in setOf("hls", "dash")) {
             "This release is not an HLS or DASH stream."
         }
+        restorePending(grant.profileId)
         return VividDownloadStore.enqueue(appContext, grant, displayTitle ?: grant.title)
     }
 
@@ -52,6 +58,7 @@ class NativeDownloadRepository(
     fun pause(id: String) = VividDownloadStore.pause(appContext, id)
 
     suspend fun resume(id: String, profileId: String) {
+        restorePending(profileId)
         val item = list(profileId).firstOrNull { it.id == id }
             ?: error("This download does not belong to the active profile.")
         // A grant is intentionally short-lived. Re-authorize against the current
@@ -66,23 +73,44 @@ class NativeDownloadRepository(
         VividDownloadStore.remove(appContext, item.id)
     }
 
-    /** Revalidate every unfinished grant before allowing Media3's persisted queue to run. */
+    /** Recover only the active profile's jobs; all other profiles stay stopped. */
     suspend fun restorePending(profileId: String) {
-        if (profileId.isBlank() || profileId == "device-local") return
-        val pending = list(profileId).filter {
-            it.download.state == Download.STATE_QUEUED ||
-                it.download.state == Download.STATE_DOWNLOADING ||
-                it.download.state == Download.STATE_RESTARTING
+        if (profileId.isBlank() || profileId == "device-local") {
+            pauseAll()
+            return
         }
-        for (item in pending) {
-            try {
-                val renewed = requireAuthorization().authorize(item.meta.grant.contentId, profileId, item.meta.grant.releaseId)
-                VividDownloadStore.resume(appContext, item, renewed, resumeNow = false)
-            } catch (_: Exception) {
-                VividDownloadStore.pause(appContext, item.id)
+        recoveryMutex.withLock {
+            if (recoveredProfileId == profileId) return@withLock
+            val allItems = VividDownloadStore.list(appContext)
+            for (item in allItems) {
+                val state = item.download.state
+                val pending = state == Download.STATE_QUEUED ||
+                    state == Download.STATE_DOWNLOADING ||
+                    state == Download.STATE_RESTARTING ||
+                    (state == Download.STATE_STOPPED && item.download.stopReason == 0)
+                if (item.meta.grant.profileId != profileId) {
+                    if (pending) VividDownloadStore.pause(appContext, item.id)
+                    continue
+                }
+                // Preserve an explicit user pause and leave failed jobs for manual Retry.
+                if (!pending) continue
+                try {
+                    val renewed = requireAuthorization().authorize(
+                        item.meta.grant.contentId, profileId, item.meta.grant.releaseId
+                    )
+                    VividDownloadStore.resume(appContext, item, renewed, resumeNow = false)
+                } catch (_: Exception) {
+                    VividDownloadStore.pause(appContext, item.id)
+                }
             }
+            VividDownloadStore.resumeAll(appContext)
+            recoveredProfileId = profileId
         }
-        VividDownloadStore.resumeAll(appContext)
+    }
+
+    fun pauseAll() {
+        recoveredProfileId = null
+        VividDownloadStore.pauseAll(appContext)
     }
 
     private fun requireAuthorization(): DownloadAuthorizationRepository =
