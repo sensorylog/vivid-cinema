@@ -196,3 +196,9 @@ html.vivid-performance-legacy :where(main,[role="main"],.vivid-page-content,.viv
   -webkit-overflow-scrolling:touch;
   overscroll-behavior-y:auto;
 }
+
+/* Keep long offline/download lists paint-skippable, not every poster in a rail. */
+html.vivid-performance-legacy :where(.offline-result,.offline-episode-option,.offline-media-card,.vivid-download-release){
+  content-visibility:auto;
+  contain-intrinsic-size:auto 112px;
+}
