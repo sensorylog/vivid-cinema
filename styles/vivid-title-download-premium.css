@@ -162,3 +162,27 @@ html[data-vivid-theme="light"] .vivid-download-sort-select option{background:#ff
 .vivid-download-chip--large{color:#ffc98a;background:rgba(220,142,48,.12)}
 html[data-vivid-theme="light"] .vivid-download-show-more{color:#302640;border-color:rgba(50,38,72,.14);background:rgba(40,28,60,.05)}
 html[data-vivid-theme="light"] .vivid-download-large-note{color:rgba(28,22,40,.58)}
+
+/* Keep the temporary release-search window responsive on constrained Windows PCs. */
+html.vivid-performance-legacy .vivid-title-download-modal{
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  animation:none!important;background:rgba(3,4,12,.94)!important;
+}
+html.vivid-performance-legacy .vivid-title-download-modal::before,
+html.vivid-performance-legacy .vivid-title-download-modal::after,
+html.vivid-performance-legacy .vivid-download-hero::after{display:none!important;animation:none!important;filter:none!important}
+html.vivid-performance-legacy .vivid-title-download-dialog{
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  box-shadow:0 14px 38px rgba(0,0,0,.42)!important;
+  overscroll-behavior:contain;scrollbar-gutter:stable;
+  -webkit-overflow-scrolling:touch;
+}
+html.vivid-performance-legacy .vivid-download-release{
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  box-shadow:none!important;transition:none!important;content-visibility:auto;
+  contain-intrinsic-size:auto 104px;
+}
+html.vivid-performance-legacy .vivid-download-release:hover,
+html.vivid-performance-legacy .vivid-download-release:focus-within{
+  transform:none!important;box-shadow:none!important;
+}
