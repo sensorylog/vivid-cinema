@@ -39,7 +39,7 @@ export function profileOptionsResponse(origin, env = {}) {
 
 export async function requireProfileUser(request, env) {
   const authorization = request.headers.get("Authorization") || "";
-  const match = authorization.match(/^Bearer\\s+(.+)$/i);
+  const match = authorization.match(/^Bearer\s+(.+)$/i);
   if (!match) throw new AnimePremiumError(401, "unauthenticated", "Sign in with your Vivid account to manage profiles.");
   const services = getPremiumServices(env);
   if (request.headers.get("X-Vivid-Client") === "android-native") {
