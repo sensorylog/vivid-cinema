@@ -110,7 +110,7 @@ fun HybridVividApp(
     val rendererCrashCount = remember(activity) { mutableStateOf(0) }
     val showDownloads = remember { mutableStateOf(false) }
     val offline = remember { mutableStateOf<Triple<String, String, String>?>(null) }
-    val profileId = remember { mutableStateOf(webSession.profileId ?: DEVICE_DOWNLOAD_OWNER) }
+    val profileId = remember { mutableStateOf(webSession.profileId ?: if (guestPreferences.getBoolean("guest_entered", false)) "guest" else DEVICE_DOWNLOAD_OWNER) }
     val webViewRef = remember { mutableStateOf<WebView?>(null) }
     val fullscreenExit = remember { mutableStateOf<(() -> Unit)?>(null) }
     val pendingFileSelection = remember { mutableStateOf<ValueCallback<Array<Uri>>?>(null) }
