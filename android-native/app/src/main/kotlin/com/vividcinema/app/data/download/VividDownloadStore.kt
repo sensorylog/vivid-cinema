@@ -53,6 +53,7 @@ object VividDownloadStore {
     }
 
     private val executor = Executors.newFixedThreadPool(4)
+    private const val USER_AGENT = "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Mobile Safari/537.36"
     private var database: StandaloneDatabaseProvider? = null
     private var offline: SimpleCache? = null
     private var manager: DownloadManager? = null
@@ -77,6 +78,13 @@ object VividDownloadStore {
             .retryOnConnectionFailure(true)
             .followRedirects(true)
             .followSslRedirects(true)
+            .addInterceptor { chain ->
+                val request = chain.request()
+                val withAgent = if (request.header("User-Agent").isNullOrBlank()) {
+                    request.newBuilder().header("User-Agent", USER_AGENT).build()
+                } else request
+                chain.proceed(withAgent)
+            }
             // Network interceptors run for redirect exchanges too, so a redirect
             // cannot escape the provider's server-issued hostname allowlist.
             .addNetworkInterceptor { chain ->
@@ -182,7 +190,7 @@ object VividDownloadStore {
 
     /** Reikai's adaptive quality policy: best video rendition up to 1080p, or best available. */
     private fun hlsKeys(url: String, meta: Meta): List<StreamKey> = get(url, meta).use { response ->
-        val playlist = HlsPlaylistParser().parse(Uri.parse(response.request.url.toString()), response.body.byteStream())
+        val playlist = HlsPlaylistParser().parse(Uri.parse(response.request.url.toString()), response.body?.byteStream() ?: throw IOException("The adaptive manifest response was empty."))
         if (playlist !is HlsMultivariantPlaylist || playlist.variants.isEmpty()) return@use emptyList()
         val all = playlist.variants.indices.toList()
         val pool = all.filter { playlist.variants[it].format.height <= 1080 }.ifEmpty { all }
@@ -196,7 +204,7 @@ object VividDownloadStore {
     }
 
     private fun dashKeys(url: String, meta: Meta): List<StreamKey> = get(url, meta).use { response ->
-        val manifest = DashManifestParser().parse(Uri.parse(response.request.url.toString()), response.body.byteStream())
+        val manifest = DashManifestParser().parse(Uri.parse(response.request.url.toString()), response.body?.byteStream() ?: throw IOException("The adaptive manifest response was empty."))
         buildList {
             for (period in 0 until manifest.periodCount) {
                 manifest.getPeriod(period).adaptationSets.forEachIndexed { adaptationIndex, set ->
