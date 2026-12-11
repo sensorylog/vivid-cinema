@@ -32,14 +32,19 @@ test("native-only styling is injected into the generated bundle, not source HTML
 });
 
 test("native styling covers safe areas, touch targets, and accessible focus", () => {
-  assert.match(nativeCss, /env\(safe-area-inset-bottom/);
+  assert.match(nativeCss, /--vivid-native-safe-bottom/);
   assert.match(nativeCss, /html\.vivid-native-app body/);
   assert.match(nativeCss, /min-height:\s*44px/);
   assert.match(nativeCss, /font-size:\s*16px/);
   assert.doesNotMatch(nativeCss, /touch-action:\s*pan-x\s+pan-y\s*;/, "native shell must not disable pinch-to-zoom");
   assert.match(nativeCss, /:focus-visible/);
   assert.match(nativeCss, /prefers-reduced-motion/);
-  assert.match(mainActivity, /setDecorFitsSystemWindows\(window, true\)/, "native screens must stay clear of Android system bars");
+  assert.match(mainActivity, /setDecorFitsSystemWindows\(window, false\)/, "the app uses edge-to-edge and applies safeDrawing insets explicitly");
+  assert.match(mainActivity, /statusBarColor = AndroidColor\.TRANSPARENT/);
+  assert.match(mainActivity, /navigationBarColor = AndroidColor\.TRANSPARENT/);
+  assert.match(nativeHybrid, /windowInsetsPadding\(WindowInsets\.safeDrawing\)/, "all native and WebView screens must respect system bars and display cutouts");
+  assert.match(nativeHybrid, /val safeBottomCss = 0/, "WebView CSS must not apply a second bottom inset");
+  assert.match(nativeCss, /var\(--vivid-native-safe-bottom, 0px\)/);
   assert.match(nativeCss, /\.vivid-player-dialog:fullscreen/);
   assert.match(nativeCss, /vivid-player-fullscreen-fallback/);
   assert.match(nativeCss, /iframe:not\(\[hidden\]\)/);
