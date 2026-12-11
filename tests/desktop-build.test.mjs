@@ -131,7 +131,7 @@ test("desktop runtime stays on bundled local pages and uses Cloudflare only for 
   assert.match(main, /"ETag": etag/);
   assert.match(main, /writeHead\(304, cacheHeaders\)/);
   assert.match(main, /if-none-match/);
-  assert.match(main, /"Cache-Control": "no-cache"/);
+  assert.match(main, /"Cache-Control": isHtml \? "no-cache" : "private, max-age=2592000, immutable"/);
   assert.match(main, /HOSTED_APP_URL = "https:\/\/vivid-cinema\.pages\.dev\/home\.html"/);
   assert.doesNotMatch(main, /vivid-cinema\.web\.app|FIREBASE_FALLBACK|fallbackToFirebase/);
   assert.match(main, /loadURL\(localOrigin \+ "\/home\.html"\)/);
@@ -697,6 +697,8 @@ test("Windows desktop keeps MPV as the only offline movie player", () => {
   assert.ok(preload.includes("vivid-desktop-app"));
   assert.ok(preload.includes("overflow-y: auto !important"));
   assert.ok(preload.includes("touch-action: pan-x pan-y !important"));
+  assert.ok(preload.includes("not(.vivid-search-open)"));
+  assert.ok(preload.includes("position: static !important"));
   assert.match(page, /id="offline-player-surface"/);
   assert.match(offline, /engine\.openNativePlayerDownload\(job\.id,fileIndex,getNativePlayerBounds\(\)\)/);
   assert.match(offline, /engine\.openNativePlayerLocal\(getNativePlayerBounds\(\)\)/);

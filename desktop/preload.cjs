@@ -60,17 +60,35 @@ if (location.hostname === "localhost") {
     const style = document.createElement("style");
     style.dataset.vividDesktopScrollPolicy = "true";
     style.textContent = `
-      html.vivid-desktop-app:not(.vivid-search-active),
-      html.vivid-desktop-app:not(.vivid-search-active) body {
-        height: auto !important;
+      html.vivid-desktop-app:not(.vivid-search-open):not(.vivid-search-active):not(:has(body.vivid-modal-open)):not(:has(body.vivid-onboarding-active)) {
+        height: 100% !important;
         min-height: 100% !important;
         max-height: none !important;
+        overflow-x: hidden !important;
         overflow-y: auto !important;
+        overscroll-behavior-y: auto !important;
+        scrollbar-gutter: stable;
+      }
+      html.vivid-desktop-app:not(.vivid-search-open):not(.vivid-search-active):not(:has(body.vivid-modal-open)):not(:has(body.vivid-onboarding-active)) body {
+        position: static !important;
+        height: auto !important;
+        min-height: 100vh !important;
+        max-height: none !important;
+        overflow-x: hidden !important;
+        overflow-y: visible !important;
         overscroll-behavior-y: auto !important;
       }
       html.vivid-desktop-app .vivid-rail,
       html.vivid-desktop-app .vivid-feature-track {
         touch-action: pan-x pan-y !important;
+        scroll-behavior: auto !important;
+        scroll-snap-type: x proximity !important;
+      }
+      html.vivid-desktop-app:has(body.vivid-modal-open),
+      html.vivid-desktop-app:has(body.vivid-onboarding-active),
+      html.vivid-desktop-app.vivid-search-open,
+      html.vivid-desktop-app.vivid-search-active {
+        overflow-y: hidden !important;
       }
     `;
     document.head.appendChild(style);

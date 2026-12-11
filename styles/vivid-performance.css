@@ -179,14 +179,26 @@ html.vivid-performance-legacy body.vivid-atmosphere :is(
 html.vivid-performance-legacy,
 html.vivid-performance-legacy body{
   scroll-behavior:auto!important;
-  overscroll-behavior-y:contain;
+  overscroll-behavior-y:auto!important;
+}
+html.vivid-performance-legacy{
+  overflow-y:auto!important;
   scrollbar-gutter:stable;
+}
+html.vivid-performance-legacy body:not(.vivid-search-open):not(.vivid-modal-open):not(.vivid-onboarding-active){
+  position:static!important;
+  height:auto!important;
+  min-height:100vh!important;
+  max-height:none!important;
+  overflow-y:visible!important;
 }
 html.vivid-performance-legacy :where(main,[role="main"],.vivid-page-content,.vivid-modal-scroll,.offline-episode-picker,.offline-title-dialog){
   -webkit-overflow-scrolling:touch;
-  overscroll-behavior:contain;
+  overscroll-behavior-y:auto;
 }
-html.vivid-performance-legacy :where(.offline-result,.offline-episode-option,.offline-media-card,.vivid-card,.vivid-rail-item){
+
+/* Keep long offline/download lists paint-skippable, not every poster in a rail. */
+html.vivid-performance-legacy :where(.offline-result,.offline-episode-option,.offline-media-card,.vivid-download-release){
   content-visibility:auto;
   contain-intrinsic-size:auto 112px;
 }

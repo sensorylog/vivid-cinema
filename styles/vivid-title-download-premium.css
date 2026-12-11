@@ -209,3 +209,21 @@ html.vivid-performance-legacy .vivid-download-release:focus-within{
   transform:none;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 5px 14px rgba(0,0,0,.12);
 }
+
+/* Keep release discovery responsive on constrained Windows hardware. */
+html.vivid-performance-legacy .vivid-title-download-modal,
+html.vivid-performance-legacy .vivid-title-download-dialog {
+  animation: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: 0 12px 36px rgba(0,0,0,.38) !important;
+}
+html.vivid-performance-legacy .vivid-download-hero::after,
+html.vivid-performance-legacy .vivid-download-spinner {
+  animation: none !important;
+}
+html.vivid-performance-legacy .vivid-download-results {
+  overscroll-behavior-y: auto !important;
+  scroll-behavior: auto !important;
+  -webkit-overflow-scrolling: touch;
+}

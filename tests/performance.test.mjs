@@ -488,11 +488,33 @@ test("opt-in performance diagnostics capture Core Web Vitals without collecting 
 });
 
 
-test("constrained Windows devices disable heavy title-download modal effects and virtualize release rows", async () => {
+test("constrained Windows devices keep scrolling responsive without per-poster GPU promotion", async () => {
   const css = await read("styles/vivid-title-download-premium.css");
   const profile = await read("styles/vivid-performance.css");
-  assert.match(css, /vivid-performance-legacy \.vivid-title-download-modal[\s\S]*?backdrop-filter:none!important/);
-  assert.match(css, /vivid-performance-legacy \.vivid-download-release[\s\S]*?content-visibility:auto/);
-  assert.match(profile, /overscroll-behavior-y:contain/);
-  assert.match(profile, /content-visibility:auto/);
+  const viewport = await read("styles/vivid-viewport.css");
+  assert.ok(css.includes("html.vivid-performance-legacy .vivid-title-download-modal"));
+  assert.ok(css.includes("backdrop-filter: none !important"));
+  assert.ok(profile.includes("overscroll-behavior-y:auto!important"));
+  assert.ok(profile.includes("content-visibility:auto"));
+  assert.ok(!profile.includes(".vivid-card,.vivid-rail-item"));
+  assert.ok(viewport.includes("touch-action:pan-x pan-y"));
+  assert.ok(!viewport.includes("will-change:scroll-position"));
+  assert.ok(!viewport.includes("translateZ(0)!important"));
+  assert.ok(viewport.includes("scroll-snap-type:x proximity"));
+});
+
+test("Windows desktop scroll policy restores document scrolling and respects active overlays", async () => {
+  const preload = await read("desktop/preload.cjs");
+  assert.ok(preload.includes("not(.vivid-search-open)"));
+  assert.ok(preload.includes("position: static !important"));
+  assert.ok(preload.includes(":has(body.vivid-modal-open)"));
+  assert.ok(preload.includes("touch-action: pan-x pan-y !important"));
+});
+
+test("Windows bundled assets are cached between page navigations and invalidated on app version changes", async () => {
+  const main = await read("desktop/main.cjs");
+  assert.ok(main.includes("private, max-age=2592000, immutable"));
+  assert.ok(main.includes('Cache-Control": isHtml ? "no-cache"'));
+  assert.ok(main.includes("refreshDesktopAssetCacheForVersion"));
+  assert.ok(main.includes("session.defaultSession.clearCache()"));
 });
