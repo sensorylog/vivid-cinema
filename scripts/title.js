@@ -150,6 +150,19 @@ async function loadSeason(id, seasonNumber, isUpcoming = false) {
     if (requestId !== seasonLoadSequence || !container.isConnected) return;
     const episodes = Array.isArray(data?.episodes) ? data.episodes : [];
     container.innerHTML = episodes.length ? episodes.map((episode) => '<article class="vivid-episode"><div class="vivid-episode-thumb"><img loading="lazy" src="' + getImageUrl(episode.still_path, "w500") + '" alt="" onerror="this.style.visibility=\'hidden\'"></div><div class="vivid-episode-copy"><div class="vivid-episode-line"><strong>Episode ' + Number(episode.episode_number || 0) + '</strong><span>★ ' + (episode.vote_average ? Number(episode.vote_average).toFixed(1) : "—") + '</span></div><h3>' + escapeHtml(episode.name || ("Episode " + episode.episode_number)) + '</h3><small>' + escapeHtml(episode.air_date || "Air date unavailable") + '</small><p>' + escapeHtml(episode.overview || "No episode synopsis is available.") + '</p>' + (isUpcoming ? '<span class="vivid-muted vivid-episode-watch-unavailable">Not released yet</span>' : '<a class="vivid-button vivid-button--secondary vivid-episode-watch" href="' + escapeHtml(buildWatchUrl(media.id, "tv", seasonNumber, episode.episode_number)) + '"><i class="bi bi-play-fill"></i> Play episode</a>') + '</div></article>').join("") : '<p class="vivid-muted">No episodes are listed for this season yet.</p>';
+    if (!isUpcoming && window.__VIVID_NATIVE_APP__ && typeof window.__vividNativeDownloadEpisode === "function") {
+      container.querySelectorAll(".vivid-episode").forEach((article, index) => {
+        const episode = episodes[index];
+        const actions = article.querySelector(".vivid-episode-copy");
+        if (!episode || !actions) return;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "vivid-button vivid-button--secondary vivid-episode-download";
+        button.textContent = "↓ Download";
+        button.addEventListener("click", () => window.__vividNativeDownloadEpisode(Number(seasonNumber), Number(episode.episode_number), episode.name || "Episode"));
+        actions.appendChild(button);
+      });
+    }
     container.setAttribute("aria-busy", "false");
   } catch (error) {
     if (requestId !== seasonLoadSequence || !container.isConnected) return;
