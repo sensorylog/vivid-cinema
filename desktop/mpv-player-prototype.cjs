@@ -19,7 +19,7 @@ function createMpvArguments({ ipcPath, hardwareDecode = "auto-safe", headless = 
     throw new Error("A valid native host window handle is required for embedded playback.");
   }
   if (!headless && windowId === null) throw new Error("MPV must be attached to a Vivid host window.");
-  if (!headless && (!oscScriptPath || !path.isAbsolute(String(oscScriptPath)))) throw new Error("The packaged MPV on-screen controller script is required.");
+  if (!headless && (!oscScriptPath || !path.win32.isAbsolute(String(oscScriptPath)))) throw new Error("The packaged MPV on-screen controller script is required.");
   return [
     "--no-config", "--terminal=no", ...(headless ? ["--force-window=no"] : ["--force-window=yes", "--wid=" + String(windowId)]),
     "--idle=once", "--keep-open=no",
