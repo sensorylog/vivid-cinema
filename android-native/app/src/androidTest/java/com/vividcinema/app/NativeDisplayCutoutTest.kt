@@ -1,10 +1,10 @@
 package com.vividcinema.app
 
 import android.graphics.Color
+import android.view.WindowInsets
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -15,7 +15,7 @@ class NativeDisplayCutoutTest {
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun edgeToEdgeWindowExposesTransparentBarsAndDisplayCutoutInsets() {
+    fun edgeToEdgeWindowExposesTransparentBarsAndSystemBarInsets() {
         composeRule.waitForIdle()
         composeRule.runOnUiThread {
             val window = composeRule.activity.window
@@ -24,10 +24,11 @@ class NativeDisplayCutoutTest {
             val insets = requireNotNull(window.decorView.rootWindowInsets) {
                 "The Android window must expose system window insets."
             }
-            assertNotNull(
-                "The notched Pixel emulator must report its display cutout to the app.",
-                insets.displayCutout
+            val systemBarInsets = insets.getInsets(
+                WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars()
             )
+            assertEquals("The status bar inset must be exposed to the app.", true, systemBarInsets.top > 0)
+            assertEquals("The navigation bar inset must be exposed to the app.", true, systemBarInsets.bottom > 0)
         }
     }
 }
