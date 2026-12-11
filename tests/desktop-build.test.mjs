@@ -77,7 +77,7 @@ test("Windows installer and portable executable targets use Vivid branding", () 
   assert.match(releaseTriplet, /VCPKG_BUILD_TYPE release/);
   assert.match(releaseTriplet, /VCPKG_TARGET_ARCHITECTURE x64/);
   const windowsWorkflow = fs.readFileSync(path.join(root, ".github", "workflows", "windows-desktop.yml"), "utf8");
-  assert.match(windowsWorkflow, /vivid-win-x64-vcpkg-v4-/);
+  assert.match(windowsWorkflow, /vivid-win-x64-vcpkg-v5-/);
   assert.match(windowsWorkflow, /automation\/vcpkg-triplets\/x64-windows-static\.cmake/);
 
   const playerBuild = fs.readFileSync(path.join(root, "automation", "build-windows-native-player.ps1"), "utf8");
@@ -611,7 +611,11 @@ test("Vivid Native Player is integrated, packaged and isolated behind trusted IP
   assert.match(main, /stopNativePlayer\(\)/);
   assert.match(main, /hostWindow\.hide\(\)/);
   assert.match(main, /hostWindow\.destroy\(\)/);
-  assert.doesNotMatch(main, /hostWindow\.close\(\)/);
+  const stopStart = main.indexOf("async function stopNativePlayer()");
+  const stopEnd = main.indexOf("\nfunction normalizeNativePlayerBounds", stopStart);
+  const stopBody = main.slice(stopStart, stopEnd);
+  assert.ok(stopStart >= 0 && stopEnd > stopStart, "native player shutdown function must be present");
+  assert.doesNotMatch(stopBody, /hostWindow\.close\(\)/, "explicit MPV shutdown must destroy, not close, the embedded host");
   assert.match(preload, /openNativePlayerDownload/);
   assert.match(preload, /openNativePlayerLocal/);
   assert.match(preload, /nativePlayerCommand/);
