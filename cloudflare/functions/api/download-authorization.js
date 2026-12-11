@@ -179,7 +179,7 @@ export async function onRequestPost({ request, env }) {
   try {
     if (!native) throw new AnimePremiumError(403, "native-client-required", "Offline grants are available only to the verified Vivid app.");
     const authorization = request.headers.get("Authorization") || "";
-    const match = authorization.match(/^Bearer\\s+(.+)$/i);
+    const match = authorization.match(/^Bearer\s+(.+)$/i);
     if (!match) throw new AnimePremiumError(401, "unauthenticated", "Sign in to Vivid before downloading.");
     const appCheck = request.headers.get("X-Firebase-AppCheck") || "";
     const appIds = new Set(String(env.VIVID_ANDROID_FIREBASE_APP_IDS || env.VIVID_ANDROID_FIREBASE_APP_ID || "").split(",").map(x => x.trim()).filter(Boolean));
