@@ -599,6 +599,12 @@ test("Vivid Native Player is integrated, packaged and isolated behind trusted IP
   const verifyPlayerPackage = fs.readFileSync(path.join(root, "automation", "verify-windows-native-player-package.ps1"), "utf8");
   const workflow = fs.readFileSync(path.join(root, ".github", "workflows", "windows-desktop.yml"), "utf8");
   assert.match(main, /createMpvPlayerPrototype/);
+  const nativeBuild = fs.readFileSync(path.join(root, "automation", "build-windows-native-player.ps1"), "utf8");
+  const nativeVerify = fs.readFileSync(path.join(root, "automation", "verify-windows-native-player-package.ps1"), "utf8");
+  assert.match(nativeBuild, /player\/lua\/osc\.lua/);
+  assert.match(nativeBuild, /scripts.*osc\.lua/);
+  assert.match(nativeVerify, /scripts\\osc\.lua/);
+
   assert.match(main, /vivid-native-player-open-download/);
   assert.match(main, /vivid-native-player-open-local/);
   assert.match(main, /vivid-native-player-command/);

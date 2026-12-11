@@ -280,7 +280,8 @@ function nativePlayerRuntimeAvailable() {
   const executablePath = nativePlayerExecutablePath();
   return process.platform === "win32" &&
     fs.existsSync(executablePath) &&
-    fs.existsSync(path.join(path.dirname(executablePath), "vulkan-1.dll"));
+    fs.existsSync(path.join(path.dirname(executablePath), "vulkan-1.dll")) &&
+    fs.existsSync(path.join(path.dirname(executablePath), "scripts", "osc.lua"));
 }
 
 function sendNativePlayerState(payload) {
@@ -361,7 +362,7 @@ function updateNativePlayerBounds(bounds) {
 async function startNativePlayer(mediaPath, senderId, { jobId = null, fileIndex = 0, bounds } = {}) {
   if (process.platform !== "win32") throw new Error("The native Vivid player is available in the Windows app.");
   const executablePath = nativePlayerExecutablePath();
-  if (!nativePlayerRuntimeAvailable()) return { available: false, reason: "The MPV runtime or its Vulkan loader is missing from this build." };
+  if (!nativePlayerRuntimeAvailable()) return { available: false, reason: "The MPV runtime, Vulkan loader, or on-screen controller is missing from this build." };
   if (nativePlayer || nativePlayerHostWindow) await stopNativePlayer();
   const parentWindow = BrowserWindow.getAllWindows().find(win => !win.isDestroyed() && win.webContents.id === senderId);
   const normalizedBounds = normalizeNativePlayerBounds(bounds);
@@ -376,7 +377,7 @@ async function startNativePlayer(mediaPath, senderId, { jobId = null, fileIndex 
   const savedPosition = jobId ? ensureDownloadEngine().getPlaybackPosition(jobId, fileIndex) : 0;
   let result;
   try {
-    result = await player.start(mediaPath, { executablePath, hardwareDecode: "auto-safe", startAt: savedPosition, headless: false, windowId });
+    result = await player.start(mediaPath, { executablePath, hardwareDecode: "auto-safe", startAt: savedPosition, headless: false, windowId, oscScriptPath: path.join(path.dirname(executablePath), "scripts", "osc.lua") });
   } catch (error) {
     nativePlayerHostWindow = null;
     if (!host.isDestroyed()) host.destroy();

@@ -115,6 +115,11 @@ export function formatReleaseSize(bytes) {
 }
 
 /** Collapse mirrors and rank only by explicit resolution tags and reported size. */
+function isPreferredTitleDownloadRelease(item) {
+  const identity = String(item?.title || "") + " " + String(item?.provider || "");
+  return /megusta/i.test(identity) && /eztv/i.test(identity);
+}
+
 export function rankTitleDownloadResults(results) {
   const unique = new Map();
   for (const source of Array.isArray(results) ? results : []) {
@@ -127,12 +132,15 @@ export function rankTitleDownloadResults(results) {
     const current = unique.get(identity);
     if (!current) unique.set(identity, candidate);
     else {
-      const preferred = (Number(candidate.seeds) || 0) > (Number(current.seeds) || 0) ? candidate : current;
+      const preferred = isPreferredTitleDownloadRelease(candidate) !== isPreferredTitleDownloadRelease(current)
+        ? (isPreferredTitleDownloadRelease(candidate) ? candidate : current)
+        : ((Number(candidate.seeds) || 0) > (Number(current.seeds) || 0) ? candidate : current);
       const providers = [...new Set([current.provider, candidate.provider].filter(Boolean))];
       unique.set(identity, { ...preferred, provider: providers.join(" · "), seeds: Math.max(Number(current.seeds) || 0, Number(candidate.seeds) || 0), peers: Math.max(Number(current.peers) || 0, Number(candidate.peers) || 0) });
     }
   }
   const ranked = [...unique.values()].sort((a, b) =>
+    Number(isPreferredTitleDownloadRelease(b)) - Number(isPreferredTitleDownloadRelease(a)) ||
     (RESULT_QUALITY_RANK[b.quality] || 0) - (RESULT_QUALITY_RANK[a.quality] || 0) ||
     (a.sizeBytes || Number.MAX_SAFE_INTEGER) - (b.sizeBytes || Number.MAX_SAFE_INTEGER) ||
     (Number(b.seeds) || 0) - (Number(a.seeds) || 0)
