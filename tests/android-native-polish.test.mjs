@@ -97,6 +97,7 @@ test("Android downloads use the Reikai Media3 engine behind Vivid profile author
   assert.match(store, /DashManifestParser/);
   assert.match(store, /allowedHosts/);
   assert.match(store, /profileCacheKeyFactory/);
+  assert.match(store, /ensureStorage/);
   assert.match(store, /requestFor\(context: Context, url: String, profileId: String\)/);
   assert.match(nativeDownloadRepository, /pauseAll\(\)/);
   assert.match(store, /pauseDownloads/);
