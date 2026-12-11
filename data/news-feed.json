@@ -1,10 +1,36 @@
 {
-  "generatedAt": "2026-12-11T00:13:25.500Z",
+  "generatedAt": "2026-12-11T01:05:24.204Z",
   "source": "Google News RSS search feeds",
   "count": 120,
   "failedQueries": 0,
   "feedCount": 21,
   "articles": [
+    {
+      "id": "1k4b6hn",
+      "headline": "Pranutan Bahl admits fear of not living up to grandmother Nutan's legacy, says she is conscious of roles she picks | Interview | Bollywood",
+      "publisher": "Hindustan Times",
+      "publisherUrl": "https://www.hindustantimes.com",
+      "sourceUrl": "https://www.hindustantimes.com/entertainment/bollywood/pranutan-bahl-admits-fear-of-not-living-up-to-grandmother-nutans-legacy-says-she-is-conscious-of-roles-she-picks-interview-101796910966471.html",
+      "publishedAt": "2026-12-11T00:44:59.000Z",
+      "region": "india",
+      "category": "film",
+      "summary": "Pranutan Bahl says being Nutan’s granddaughter brings pressure to live up to her legacy, both professionally and personally.&nbsp; | Bollywood",
+      "imageUrl": "https://www.hindustantimes.com/static-content/1y/2026/ht/trending_graph-arrow-increase@2x.png",
+      "imageFallbackUrl": "https://www.hindustantimes.com/static-content/1y/2026/ht/trending_graph-arrow-increase@2x.png"
+    },
+    {
+      "id": "12p2mpx",
+      "headline": "'Dunesday' box office showdown could smash Hollywood record",
+      "publisher": "Reuters",
+      "publisherUrl": "https://www.reuters.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMitwFBVV95cUxPa0tkNzZyQm9fUVpYd0FTTXNuZHd4MThCcTY4cjRzalB3N3RkeTVmT3Uzd2V0U3c0RW5DV25lRkdfY21RNXNteDVFVkFZRmp3SmRYcjZDcjNuVDZmdm04am5ranNWbUhOMG05NWZfV2xrRWhIN0RrdU1YYXI5Y09pOE11Um5Rb0tYc3U4MjRvSlc4QWtkUEJ6d3o3UmJYcDQ2VHBJcjJVbEJ2VldselUyVnFiYnlPYnc?oc=5",
+      "publishedAt": "2026-12-11T00:24:26.000Z",
+      "region": "global",
+      "category": "box-office",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
     {
       "id": "13s5l6",
       "headline": "Sunrise Combines Live TV & Streaming Services with Five-in-One Streaming Plus Bundle",
@@ -58,19 +84,6 @@
       "imageFallbackUrl": "https://ichef.bbci.co.uk/news/1024/branded_news/27bd/live/8eae48e0-f317-11f1-a094-5fdc692f3e33.jpg"
     },
     {
-      "id": "lkl8bk",
-      "headline": "[Everywhere] Shin Hyun-joon watched Hallyu begin. 23 years later, it found him again in South America",
-      "publisher": "The Korea Herald",
-      "publisherUrl": "https://www.koreaherald.com",
-      "sourceUrl": "https://www.koreaherald.com/article/10966154",
-      "publishedAt": "2026-12-11T00:00:00.000Z",
-      "region": "asia",
-      "category": "television",
-      "summary": "Shin Hyun-joon thought a hat and a face mask would be enough. But on a street in Ecuador, someone recognized him from behind anyway. They soon shouted the name",
-      "imageUrl": "./data/news-thumbnails/lkl8bk.jpg",
-      "imageFallbackUrl": "https://wimg.heraldcorp.com/news/cms/2026/12/10/ams.V01.photo.HDN.P.20261203.P12026120314554253947143872_P1.jpg"
-    },
-    {
       "id": "1qfd3wb",
       "headline": "LDP Official Cautious over Nonnuclear Principle Review",
       "publisher": "Nippon.com",
@@ -82,6 +95,19 @@
       "summary": "A multilingual, nonprofit site with content on Japanese culture, destinations, entertainment, and more.",
       "imageUrl": "./data/news-thumbnails/1qfd3wb.jpg",
       "imageFallbackUrl": "https://nippon.ismcdn.jp/mwimgs/a/5/1200wm/img_a518cb1f8178554531c4017373140d9141839.jpg"
+    },
+    {
+      "id": "102wls1",
+      "headline": "The Game Awards 2026: Full Winners List (Updating Live)",
+      "publisher": "Variety",
+      "publisherUrl": "https://variety.com",
+      "sourceUrl": "https://variety.com/2026/gaming/awards/game-awards-2026-winners-list-1236968937/",
+      "publishedAt": "2026-12-10T23:30:00.000Z",
+      "region": "global",
+      "category": "gaming",
+      "summary": "Record-breaking 'Grand Theft Auto VI' leads The Game Awards 2026 with nine nominations. Updating the winners live.",
+      "imageUrl": "./data/news-thumbnails/102wls1.webp",
+      "imageFallbackUrl": "https://variety.com/wp-content/uploads/2026/12/split-image-1000-8-1-1.jpg?w=1000&h=563&crop=1"
     },
     {
       "id": "b14v8l",
@@ -97,30 +123,17 @@
       "imageFallbackUrl": "https://americanbazaaronline.com/wp-content/uploads/2026/12/hollywood.jpg"
     },
     {
-      "id": "1um6yim",
-      "headline": "Sky Cinema and Now Acquire UK Streaming Rights to I Swear After Netflix Removal",
-      "publisher": "Wisevoter",
-      "publisherUrl": "https://wisevoter.com",
-      "sourceUrl": "https://wisevoter.com/world/uk/2026/12/10/sky-cinema-now-acquire-i-swear-uk-rights",
-      "publishedAt": "2026-12-10T23:17:00.000Z",
-      "region": "europe",
-      "category": "television",
-      "summary": "The film, based on the real life of John Davidson, a Scotsman diagnosed with Tourette syndrome, was removed from Netflix on 9 December 2026.",
-      "imageUrl": "./data/news-thumbnails/1um6yim.jpg",
-      "imageFallbackUrl": "https://images.highwise.com/stories/544555-1796945066655.jpg"
-    },
-    {
-      "id": "po0qex",
-      "headline": "Sydney Sweeney, Belmont Cameli’s ‘Hollow’ Lands 2028 Release From Sony",
-      "publisher": "The Hollywood Reporter",
-      "publisherUrl": "https://www.hollywoodreporter.com",
-      "sourceUrl": "https://www.hollywoodreporter.com/movies/movie-news/hollow-sydney-sweeney-belmont-cameli-galitzine-release-sony-1236774329/",
-      "publishedAt": "2026-12-10T23:07:05.000Z",
-      "region": "hollywood",
-      "category": "film",
-      "summary": "Sydney Sweeney, Belmont Cameli's Sony movie Hollow sets a 2028 theatrical release.",
-      "imageUrl": "./data/news-thumbnails/po0qex.webp",
-      "imageFallbackUrl": "https://www.hollywoodreporter.com/wp-content/uploads/2026/12/Sydney-Sweeney-and-Belmont-Cameli-Split-Getty-H-2026.jpg?w=1296&h=730&crop=1"
+      "id": "sfo5tt",
+      "headline": "What it takes to make it in South African television",
+      "publisher": "Mail & Guardian",
+      "publisherUrl": "https://mg.co.za",
+      "sourceUrl": "https://mg.co.za/friday/2026-12-10-what-it-takes-to-make-it-in-south-african-television/",
+      "publishedAt": "2026-12-10T23:06:28.000Z",
+      "region": "global",
+      "category": "awards",
+      "summary": "Weldun Media founders Juvais Dunn and Kgosana Monchusi reflect on 13 years in the entertainment industry, balancing creative integrity with commercial demands…",
+      "imageUrl": "./data/news-thumbnails/sfo5tt.webp",
+      "imageFallbackUrl": "https://images.newsteam.io/image/400/GbSdY1y2zcm6aFXP3HhvPYjqHV8YH36h24VaW4yfxE9iGBEBpfsEPhfeUWKQnARTzzWMVaz7Fp6UL8mkwS3KjuWWHaBVq9GuM9XPPjKq8nGoZRSTYCrDop8oGJf3m3bPge7HyFe2iud6zLj2RhnkJ"
     },
     {
       "id": "1eu4efl",
@@ -136,30 +149,56 @@
       "imageFallbackUrl": ""
     },
     {
+      "id": "1jp3kxt",
+      "headline": "The Game Awards passed, but this game’s impacts are praised by historians",
+      "publisher": "NewsNation",
+      "publisherUrl": "https://www.newsnationnow.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMixgFBVV95cUxPRkd5VmVYNlpmSmNtR2JyTjR4TERVR2pxOC1DSElTcURQMUNoUXc4cjViRWtKYUF4YUlMTXlaTFVQYlQzTnFzX1piMkdsZEVfZjBuWXZBeGtrejh1Y0JhQ3RTOXRyc0tKLWFobjV2cEFQV2FiRUhJOFNBM24xNThJcG4yMVVSNlBDQWlvM0k4d0JPUkFvOGlUYkY4UU8zNmYwWE5Ra21MVUFSSXBXX0ozTDNuek85VE9MdmpTT25CaDYtUVpXWnfSAcsBQVVfeXFMTWZuSTZBbkthSnFwMm14dE8wUjVVampNa3YwWm14bDVHejA4OVpna05nbC1hS2RiUEE2Nzg2X0d5TEVtd0hvbmpMZmRrTWZRX0RBbkxJNllzRElDTU92YVF3Y2g5cEd5MDFuNjMtWjA3X2EwWkNZM2E3YXJmSmJ2bml0VFlGSlR5M2NGN2g0ZkJHbGxWaElHaGZVeEtRdzJJMTBkMTFsU2RrZlVSbFhmUEZiT2FxVHY1TnpZT2xYdGtqQm1yc2lpeTU4M2M?oc=5",
+      "publishedAt": "2026-12-10T22:47:28.000Z",
+      "region": "global",
+      "category": "gaming",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
       "id": "1ua6jcx",
       "headline": "Berlinale Unveils First 2027 Films and New Generation Premieres Strand",
       "publisher": "Wisevoter",
       "publisherUrl": "https://wisevoter.com",
-      "sourceUrl": "https://wisevoter.com/world/2026/12/10/berlinale-first-2027-films-generation-premieres",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMijwFBVV95cUxPMGUwTVoxZ2NZcTNwa3lPU0REOXpmYnJiOUhBRndyZ0pZRDNONHNsbW1iVENRTW1GNThyRWhYczFCUklPNl94MWl4VHZDTXk5Rm9PU1B0eXhqNDF6RnZvbnV6Qno4YldvYlJPNmdMQVZwcV8yQUZoNVRadV9MSFQ0ZHRmdnV1Ym9HRk85U1dMMA?oc=5",
       "publishedAt": "2026-12-10T22:46:00.000Z",
       "region": "global",
       "category": "festivals",
-      "summary": "Organisers detailed 13 new titles for the February 2027 festival, with more to be revealed next month.",
-      "imageUrl": "./data/news-thumbnails/1ua6jcx.jpg",
-      "imageFallbackUrl": "https://images.highwise.com/stories/544374-1796943243123.jpg"
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "1krtnyg",
+      "headline": "Sony Sets Lindsey Anderson Beer's Hollow for February 11, 2028 Theatrical Release",
+      "publisher": "Wisevoter",
+      "publisherUrl": "https://wisevoter.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxObExieUtrbzNBeFZ5azYyY21yME9fVUNHSVVveWZoOWNIb2ZoUW14ZkRvOVR2LXppRDZrdU84Ui1RZ01hS1FLN0hEM1dMcFJXYVNXSXlWazlKVVlGTEpiNEZKbnNJRFA5MzdKNUhRX0JJcmhaMUFHRHdqa05La0t1MkNqY1RYXzVObWpn?oc=5",
+      "publishedAt": "2026-12-10T22:44:00.000Z",
+      "region": "global",
+      "category": "business",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
     },
     {
       "id": "191dne1",
       "headline": "Streaming Ratings: ‘Hunting Wives’ Shoots Back Onto Charts With Season 2 Premiere",
       "publisher": "The Hollywood Reporter",
       "publisherUrl": "https://www.hollywoodreporter.com",
-      "sourceUrl": "https://www.hollywoodreporter.com/tv/tv-news/streaming-ratings-nov-23-29-2026-1236774375/",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMikwFBVV95cUxOSW1peHRPYi1fOTlWbEw2VGRZV3RyXzQ2bUR0YXZVNzlua3JqUmZFMjZUMko5dU1JNFNfYkctRnFrMUM1NkpkUElfUHBVTkFyTG16Nl83TjRuSnR6dm1NUDduckpQRVV0V3llMHlId2ZaQ25rZ2hjWUtRY3hGT2U2bVgtTHdrNU02OHhZcFZsNEJFYnc?oc=5",
       "publishedAt": "2026-12-10T22:42:48.000Z",
       "region": "hollywood",
       "category": "streaming",
-      "summary": "Season two of 'The Hunting Wives' took the top spot among original streaming series in Thanksgiving week, according to Nielsen.",
-      "imageUrl": "./data/news-thumbnails/191dne1.webp",
-      "imageFallbackUrl": "https://www.hollywoodreporter.com/wp-content/uploads/2026/12/The_Hunting_Wives_n_S2_E6_00_12_30_04RC2_C.jpg?w=1440&h=810&crop=1"
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
     },
     {
       "id": "zdh7u7",
@@ -240,6 +279,19 @@
       "imageFallbackUrl": ""
     },
     {
+      "id": "1iirwnz",
+      "headline": "The 53 Best Movies to Stream Right Now (December 2026)",
+      "publisher": "Silver Screen Riot",
+      "publisherUrl": "https://silverscreenriot.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMibkFVX3lxTE50R3dfbG03dG5YcGprek1IbU81UjRGZkp3TVRTNHVWZEtGMUhYZ2dJeWhRSVUydS1UOWNVTzJ2eHE5N0xUQ0MxRzJjemZYbTVWeVA0QUhMR2Y1eTE3OWJkT0w0VmNfd3dUaUotOUdB?oc=5",
+      "publishedAt": "2026-12-10T22:23:10.000Z",
+      "region": "hollywood",
+      "category": "streaming",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
       "id": "xikl9h",
       "headline": "\"Full of twists and turns\": the 10 best psychological thrillers of 2026 to watch now",
       "publisher": "Harper's BAZAAR",
@@ -259,6 +311,19 @@
       "publisherUrl": "https://uk.news.yahoo.com",
       "sourceUrl": "https://news.google.com/rss/articles/CBMie0FVX3lxTFBnR3dyVjJCeTNtZTVLc1hfenFiTlJ3eFVNSTZ6dnpqRGJIWUVIUVVLSTRMNHpCTGFCNDZ6UjJMZ0JRcHVTdWtfU1BEc1BGem9Bc1dyRktETVA3ajV0UTNGaDVOZVg1WkZHbERSS2tjRkx0SWtNQnNQWVFxUQ?oc=5",
       "publishedAt": "2026-12-10T22:20:26.000Z",
+      "region": "hollywood",
+      "category": "television",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "17g50p1",
+      "headline": "Forgotten 80s TV Shows Reveal Changing Comedy Standards",
+      "publisher": "Limapagi",
+      "publisherUrl": "https://www.limapagi.id",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTFBJRkJTQWczbUgyN0tMTFl3ZDZxbnZkekNQaUQybGQxOW1jUTlwTUxyNWRrWkxOckR5bmdwSnFvVVlJWURfd0VFM2JOelptNGNhd3NINlRTUHZHem8tNkhCenh0LUQ3aFU?oc=5",
+      "publishedAt": "2026-12-10T22:18:00.000Z",
       "region": "hollywood",
       "category": "television",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
@@ -344,6 +409,19 @@
       "imageFallbackUrl": ""
     },
     {
+      "id": "1xxxlej",
+      "headline": "Where to Watch Michael McIntyre's The Wheel (12 December 2026): Celebrity Line-Up, How to Watch & Preview",
+      "publisher": "wheretowatch.tv",
+      "publisherUrl": "https://wheretowatch.tv",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMirwFBVV95cUxQUjV5UWRqcjZ3UUI1ZVlkWFJNWFRrRFROcmxxT2t4SUJqeVNQTnVfYk9nZFBUbG11MHplb0dHdjdoYzlPNWRTRVpxbFRJNkMySnZKQlNfdnNtbEQwRUJnbjg4aHpoZExpcXFObkJwWDE1MUpwNmk0d0dfS0JTWGJQX1VaLVg4aFZvSktGWDVzaG9SRjhRRktseTdIc2hrbFJoNVo1Yi1IY3JZSVl6akxr?oc=5",
+      "publishedAt": "2026-12-10T21:39:37.000Z",
+      "region": "hollywood",
+      "category": "television",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
       "id": "1kgda5v",
       "headline": "Constantine 2: Keanu Reeves’ Long-Awaited Sequel Gets Update After James Gunn’s DC Exit",
       "publisher": "SuperHeroHype",
@@ -352,6 +430,19 @@
       "publishedAt": "2026-12-10T21:38:08.000Z",
       "region": "global",
       "category": "gaming",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "12xkhwy",
+      "headline": "The Mummy 4’s New Hollywood Star Makes Big Career Move Ahead of Brendan Fraser Sequel",
+      "publisher": "Crave Online",
+      "publisherUrl": "https://www.mandatory.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxOQVdKUURCZUx6aW10a1QyaFcwM2J1OGlqT1JRbFRmc3h4WUdxQ3BmRmJSS25GT2ZKOG8wUmFwZ1lncmp5Y2ZDTU1WSkM1bUx2OUE4UEItX3BMT0VOLWdZUzVONlZXZWRFWXZmMV9QN1B3VzhCX0NjcDdMZWlFOEtPMC1HaHVGZGhDYTljQmEzd3lLYk9pTUt3UzdLemwxTnI3MXRDaGo3eWVFQQ?oc=5",
+      "publishedAt": "2026-12-10T21:31:04.000Z",
+      "region": "hollywood",
+      "category": "film",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -370,14 +461,14 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "bshwqe",
-      "headline": "The Mummy 4’s New Hollywood Star Makes Big Career Move Ahead of Brendan Fraser Sequel",
-      "publisher": "ComingSoon.net",
-      "publisherUrl": "https://www.comingsoon.net",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMitwFBVV95cUxNeENtNWtKX3RhZno4cl94b0hCS1FhemU5S3lTQkEzczJwVXBfQklYX3JZUkROWjdNY3VxQW9TREpaUWZJX1FzU1NZMUtZUTdhWjB1V29FT21oV2NVWlkzZ1BVVnJBaC1OdXo0aHcxb01hdnFNZl9rbnFobnFMZ05zU2ZDdjhFeGFQZ3c4RW95SEhYU094TlZJVktqdHprdncxT0p5dmdIZVZpaEZJcHRHb0hzaGNJVWPSAbcBQVVfeXFMTXhDbTVrSl90YWZ6OHJfeG9IQktRYXplOUt5U0JBM3MycFVwX0JJWF9yWVJETlo3TWN1cUFvU0RKWlFmSV9Rc1NTWTFLWVE3YVowdVdvRU9taFdjVVpZM2dQVVZyQWgtTnV6NGh3MW9NYXZxTWZfa25xaG5xTGdOc1NmQ3Y4RXhhUGd3OEVveUhIWFNPeE5WSVZLanR6a3Z3MU9KeXZnSGVWaWhGSXB0R29Ic2hjSVVj?oc=5",
-      "publishedAt": "2026-12-10T21:29:56.000Z",
-      "region": "middle-east",
-      "category": "film",
+      "id": "feblqj",
+      "headline": "Don McLean, Singer-Songwriter Behind \"American Pie,\" Dies at 81",
+      "publisher": "wheretowatch.tv",
+      "publisherUrl": "https://wheretowatch.tv",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMimwFBVV95cUxQX2M5by1jUm5qRnlFU1JQeDJXY19CSENlSFVodWpMSTNyNHk5SE1JaGYwblRxVWFkekxOSVloTFR2cTRnWkY0S3VqWUpMTzcwWm5FbjJaS3hra3VsRHVILVZNeEZfUTE4MDhHWVVJS2VDdDA5cElhZ3FVN0IteHRjRWxCRXhEU1YtVldDMFhib0JDdE5QUngxby1JMA?oc=5",
+      "publishedAt": "2026-12-10T21:27:05.000Z",
+      "region": "europe",
+      "category": "television",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -552,11 +643,11 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "trhhei",
+      "id": "e24goj",
       "headline": "James Cameron Announces 2 New Movies After Massive New Paramount Skydance Deal",
       "publisher": "ComingSoon.net",
       "publisherUrl": "https://www.comingsoon.net",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMimwFBVV95cUxQcExZVzlTZFRXdERmc0lsNERpU3VIZDRXLWZheGlZeWhsRmR0RVV2YjQxdEtwdlVuNUMwR1hSTWpJM3VZMTVWVERNdjdNM3Q3WW9PSUp0VTlmTEtMRGVkN0l2cG1yRG5IZzhlLThXM1YwaEw3UkN6UmVuaXpURE16d1JTbUh6TFBuenRzVUFfd0tqeFZMQU5rdnY2SdIBoAFBVV95cUxPOVU3Q2NmLUkxbWZ5WUtYV1JvYUsxRWlLa18teTkwRGRMZ0g4SG03Q0ZhR21NcjRPSnlVeDhDYnlFdndENEhEQmVOUmhqbUk4NEpqQVFqU09PeWdfOGNnWUVxUDVCcDMzN0Y4ek9ieDBuN1FLNjIwdDNtZ2prcVBDRHg4VERDSU9UWm1ZYU5HX3czcFdIRzU2eFEzX2JPYV9J?oc=5",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMioAFBVV95cUxPOVU3Q2NmLUkxbWZ5WUtYV1JvYUsxRWlLa18teTkwRGRMZ0g4SG03Q0ZhR21NcjRPSnlVeDhDYnlFdndENEhEQmVOUmhqbUk4NEpqQVFqU09PeWdfOGNnWUVxUDVCcDMzN0Y4ek9ieDBuN1FLNjIwdDNtZ2prcVBDRHg4VERDSU9UWm1ZYU5HX3czcFdIRzU2eFEzX2JPYV9J0gGgAUFVX3lxTE85VTdDY2YtSTFtZnlZS1hXUm9hSzFFaUtrXy15OTBEZExnSDhIbTdDRmFHbU1yNE9KeVV4OENieUV2d0Q0SERCZU5SaGptSTg0SmpBUWpTT095Z184Y2dZRXFQNUJwMzM3Rjh6T2J4MG43UUs2MjB0M21namtxUENEeDhURENJT1RabVlhTkdfdzNwV0hHNTZ4UTNfYk9hX0k?oc=5",
       "publishedAt": "2026-12-10T20:27:43.000Z",
       "region": "hollywood",
       "category": "film",
@@ -649,8 +740,8 @@
       "publisherUrl": "https://www.latimes.com",
       "sourceUrl": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxPZXo2dUd4VnltdjktNld2TEZIOHFpVFNSV0FMUDZlZS1wSVI0Sy1FY0RqTGxkcFlqM2cxQnJuOGl6aURkVEF5Nlc5S04zX3N6MFJINzFzNGtPcUtCdUpzeDJfLVNnNGc0Q3JIay1tUWhUbEQxS2w3eEVvYXp6S0lHNkVuYjJFUEt3cmZIQkVnRlNxOGdUT1hiVFlfdHdRcTEyajhYckl1YjVURHNwVjBLY01tb2VnT0F0MFc0T0tBMkg4NHNkV2ZJdi1WQ1pnUFdWa2x3?oc=5",
       "publishedAt": "2026-12-10T19:59:57.000Z",
-      "region": "global",
-      "category": "business",
+      "region": "hollywood",
+      "category": "film",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -664,19 +755,6 @@
       "publishedAt": "2026-12-10T19:57:00.000Z",
       "region": "hollywood",
       "category": "television",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "b0g9h5",
-      "headline": "James Cameron Inks Film, TV Deal With Skydance, Where He Will Direct Two Tentpole Movies",
-      "publisher": "The Hollywood Reporter",
-      "publisherUrl": "https://www.hollywoodreporter.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMirgFBVV95cUxQQ2c1N3Z6U3d3UXB1ZjFiSW5aLTNLa0swWnlBWkdpcTNOMzU0RWRnY3ZLaDVYWUg2U0NvdlhlZ3pxUXU3TnFScmdtYXBiUlpFNHlwMTJZUzFqN0hjelZTS0NtZFpUVUhFQTY3NUFPNU40UGt6Y2J6R3RtYmNuZWJFQi03WkVhRkNvWGdmQUp0ZHhJQ2lDSlEyUGpTbEFIcGZ4SlVpLWJxQ1pueWl2eFE?oc=5",
-      "publishedAt": "2026-12-10T19:52:39.000Z",
-      "region": "hollywood",
-      "category": "film",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -716,6 +794,19 @@
       "publishedAt": "2026-12-10T19:47:00.000Z",
       "region": "hollywood",
       "category": "television",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "113ms20",
+      "headline": "Eamonn Holmes: Veteran broadcaster who helped wake up the nation with the news",
+      "publisher": "Epping Forest Guardian",
+      "publisherUrl": "https://www.eppingforestguardian.co.uk",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMivAFBVV95cUxOSDFPMGpFT0IweUlYM2pNekVGVW8xbUFzR1hWWnNSU1EzVFpqQkRPOXBRNkhYYlFqU3lUN1NoZ3l0YVZfSW5Jc2JONjgtRHlJNW5GNnAxMzctclZ0dGstQU13NzZxcmlGWi1kZE5hZk5TV0lsYmJTenVVV0JlR1RlT3ZiUVFOczNMOEZ5SDduQnlhTl9OckthcFQ1SU5JNDBnZTk1MF9kVWotbVhncVF4NG1QQm5JY0hMNnRjcA?oc=5",
+      "publishedAt": "2026-12-10T19:41:57.000Z",
+      "region": "global",
+      "category": "awards",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -799,14 +890,14 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "xq5zg8",
-      "headline": "Ben Whishaw Joins Zendaya in Alex Garland’s New Sci-Fi Movie for A24 (Exclusive)",
-      "publisher": "The Hollywood Reporter",
-      "publisherUrl": "https://www.hollywoodreporter.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiswFBVV95cUxOU1lBMnQwWGJTSFBmNXctUUc5M29xZHJDZ1lvMFhLRFdpNVFtRVo0ZUZRanRwSS16TnROQ2RnbmR4bk1TTEVEWlRkdmoyYVRSY1pwMTRpd1FIQjk4WlBEeDZlRjgwTUpxTDh5QnZOWjM3RTE1Z01XcUprTVhXTHhDV1BoNXRtSWhIVnBxT3ZvcG1tUWtGdkFfalBzT2NaSXRMSVRORWZvazZkSHBxZkh4ZXhabw?oc=5",
-      "publishedAt": "2026-12-10T19:05:50.000Z",
+      "id": "6yfu3z",
+      "headline": "Jessica Tarlov tells viewers to ignore Jesse Watters as she gives verdict on lobster salad",
+      "publisher": "Daily Express US",
+      "publisherUrl": "https://www.the-express.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMilAFBVV95cUxOdVhfdlFjazYtRFRtTW9NWUlBWkcyYVBrbzNwbjRYWGo2cFNOMUJHX1pJcm5uZG9mVXcwM0FENzlOUGhYeG9Wd05xRnJmaHVuME9DQ25OVHY0WEFWaEJBZDl0a0VlTHBlX3NxY0JFbXdnYll2WDVSSzZzTUpFREg2Z1BrY21OeWtNQVRZZ25ZRlZIYU5N0gGUAUFVX3lxTE51WF92UWNrNi1EVG1Nb01ZSUFaRzJhUGtvM3BuNFhYajZwU04xQkdfWklybm5kb2ZVdzAzQUQ3OU5QaFh4b1Z3TnFGcmZodW4wT0NDbk5UdjRYQVZoQkFkOXRrRWVMcGVfc3FjQkVtd2diWXZYNVJLNnNNSkVESDZnUGtjbU55a01BVFlnbllGVkhhTk0?oc=5",
+      "publishedAt": "2026-12-10T19:11:51.000Z",
       "region": "hollywood",
-      "category": "film",
+      "category": "television",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -817,19 +908,6 @@
       "publisher": "TechRadar",
       "publisherUrl": "https://www.techradar.com",
       "sourceUrl": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxNbmVDbUZMQnNsaFdHak44VHp2cnA5Z08zXzJ6QzItN2VGUHBDcG5Ycmt4YmJySkVqMUVGekdtNllBRTd3NUZreXFHSl9NdDJsU0FndFlnd2hKU21hUmVNUXJnZEpCVHc5WG10RW1uaDJMNUljQmJjR3FqdDlrNWFBb1dIampJVG9BbDJN?oc=5",
-      "publishedAt": "2026-12-10T19:00:00.000Z",
-      "region": "europe",
-      "category": "television",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "1jan5cx",
-      "headline": "How to watch The Trip to the Northern Lights from anywhere now",
-      "publisher": "TechRadar",
-      "publisherUrl": "https://www.techradar.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMimAFBVV95cUxNeFN1UDlyU2UxUjFRTGNlVUcyYU45TTdnSUZrbkN0MHBfemtoRGUzby1qVnZRSXNuSjRhbm1jZGFVanRMZ0FSOVRWRzM2dmRUU25PS2tFTjNvajB6SjlsVjZJOE1sYlBtN0lCa2NaR3VYenJfOENpb0VISG9wTlhIT1JMV1ZUME9HQUJNdVRrQ251cV8zRTlCNg?oc=5",
       "publishedAt": "2026-12-10T19:00:00.000Z",
       "region": "europe",
       "category": "television",
@@ -865,8 +943,8 @@
     },
     {
       "id": "1mshror",
-      "headline": "Jagun Jagun 2 is No 1 on Netflix Nigeria's films chart",
-      "publisher": "theradar.ng",
+      "headline": "Jagun Jagun 2 debuts at No 1 on Netflix Nigeria's films chart in its first three days",
+      "publisher": "TheRadar",
       "publisherUrl": "https://theradar.ng",
       "sourceUrl": "https://news.google.com/rss/articles/CBMiugFBVV95cUxNWW9jYXl0Sko2cUlHMXNvWDJfakhBYXhueGN4a0k3QWZHZkRPTXI5Q2FKX2cwREVwYjRqQWJBYVNrVE5CbUdLclpaWWh0MnNUYlg4YVFRbTlhb3RMeV9pc1VOcXpBT2dhTXNhMml6MUFqYnk2Y1JaUGtkaHUzN2F0Tlo4UmxOeFM4TXg2ajBZRzBscjkzbVdvVWxJRWtLRW45ZmlaUXE5RGNIdFpaUGNKbVVkT2ZBU0RXRWc?oc=5",
       "publishedAt": "2026-12-10T18:40:02.000Z",
@@ -903,19 +981,6 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "1yokc8b",
-      "headline": "The Godfather, Poltergeist and Star Trek to return to cinemas in celebration of Hollywood's 'all-time great titles'",
-      "publisher": "Female First",
-      "publisherUrl": "https://www.femalefirst.co.uk",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMi4gFBVV95cUxPWW5LbXdXUl9uZXRUd0dINkFEb1d4cUR0TnF6QWdYR3A0NjhRa2s1b1ctWHpRdm83U202REZfOFhqeUhlNWxreGRHZG1HLThnVElBVTE2ZWV4ckVJWGRudUFBNWJhTFhZbzdkdUo0cnlRX0Z4dWNEQTZ2dWxyTWlvTjlmUW9HN0hQMm1kZHU0cjRGeDNCVWFGMVJfWVZfcGNlM1RjcnZQZ25qYU55d3NldXFLdDNSbGRjLWJVQ2RISi1EQlhNN0lITzlCT2pISkRKSnotV3I0czdFN2FUZ1JjNVNR?oc=5",
-      "publishedAt": "2026-12-10T18:32:49.000Z",
-      "region": "hollywood",
-      "category": "film",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
       "id": "h2aptv",
       "headline": "New Year, New Movies! Films Releasing in First Week of January 2027",
       "publisher": "Dainik Jagran MP CG",
@@ -924,19 +989,6 @@
       "publishedAt": "2026-12-10T18:30:48.000Z",
       "region": "india",
       "category": "film",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "1ul61zu",
-      "headline": "NBC plans a 100th birthday party. Here's who made the starry guest list",
-      "publisher": "Audacy",
-      "publisherUrl": "https://www.audacy.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMikAFBVV95cUxQVUhhTWVxV243bzFObGIxZ0hscWNBZVpBckpocE85SEU5VU0wN0Ewd1V5MmlvdHkxU3hBVThXRWM0UXk4RS1YQ2ZyWU9zUndrWW9TMDQ2NnFwNTl3Qlg4ZTJwTWZ0c0hVWkJ4RWlCREV5VW1wbHR4NGpLRDhyY3ZWZUNTY1lTUl9HYUxCSnl2R20?oc=5",
-      "publishedAt": "2026-12-10T18:30:00.000Z",
-      "region": "hollywood",
-      "category": "television",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -974,19 +1026,6 @@
       "publisherUrl": "https://www.ncta.com",
       "sourceUrl": "https://news.google.com/rss/articles/CBMikwFBVV95cUxOU0YxOEI2eGJZTzN0RzVaczRsclhqRjZyQVllczdYYVlGbE50ZDR3eFVHcE9wZE10Qkk5RHNFakdZb1BEQWhlNE16Tjd5OEM5cnpJREtpcTlqTk5RMWVudElPUktmSnlEeng5UlRyT18wWlN1ZmJWR1JOSGVoejlTNzdiWE8tb2k5Z2dZcEFnZDFTN1E?oc=5",
       "publishedAt": "2026-12-10T18:26:45.000Z",
-      "region": "hollywood",
-      "category": "television",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "1hboiuj",
-      "headline": "Nicky Hilton pulls back 'insensitive' recounting of nanny's lobster salad order: 'Genuinely sorry'",
-      "publisher": "Los Angeles Times",
-      "publisherUrl": "https://www.latimes.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMipgFBVV95cUxPTE5oOWdSUHpHX2xhRVZQdGtoNGtJZHhkSEpQQTBrcUYxcWFtdGUwOUpTdW5ZLTNUQl9pbFluU21vVURzSlFZa3J5R1BEdXlmRFFFVnQ3RWlJam85dG1GcXBGaFU4TWExaFlDb0ZwZU9lVEhqcUhyTHhwMEUxeG1peWdiR2RKcXowSF9QcDNEZVZNSnNYNFk1NW9Bd1FWN3FDNXg2d2tB?oc=5",
-      "publishedAt": "2026-12-10T18:17:00.000Z",
       "region": "hollywood",
       "category": "television",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
@@ -1098,19 +1137,6 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "yr07ns",
-      "headline": "Prominent Media and Entertainment Litigator Carey Ramos joins JGO as Global Counsel and Board Member",
-      "publisher": "Morningstar",
-      "publisherUrl": "https://www.morningstar.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMi8wFBVV95cUxQSmdXZjJ3YThrekJlTC1wdl9qdi1OV21FNlk2V0lVNjZmRDdacUg0dTBrZG5taU83VlhEWWlBN0FRSVF2anNWNkhGdlF6ZU5PX05lWXg2d1hHZ0ZzZU5NVWxwYU9RVnZQdVdsLUJKZk8wOEd4MXVOTWQzZmFmM0dKMWY4eVEtX1R5Um54M0pyTS1idGtlcUVPSlN6cjF3Vm05YV95elgzMW0xcFI1TFVPOFJUQzE3bzlOUnRwZGQwNFNqb1NBTkEwc0c4ZzB3RGp2Zmx6bHgzS0h1YVhhblZWZGtJQ3lPYzBHaGhpUXhyTXl6Vlk?oc=5",
-      "publishedAt": "2026-12-10T18:00:00.000Z",
-      "region": "global",
-      "category": "awards",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
       "id": "63avx7",
       "headline": "Pakistan's PTA sends second letter to OTT platform seeking ban on Indian shows and films amid 'Jo Bachay",
       "publisher": "The Times of India",
@@ -1119,6 +1145,19 @@
       "publishedAt": "2026-12-10T18:00:00.000Z",
       "region": "india",
       "category": "film",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "yr07ns",
+      "headline": "Prominent Media and Entertainment Litigator Carey Ramos joins JGO as Global Counsel and Board Member",
+      "publisher": "Morningstar",
+      "publisherUrl": "https://www.morningstar.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMi8wFBVV95cUxQSmdXZjJ3YThrekJlTC1wdl9qdi1OV21FNlk2V0lVNjZmRDdacUg0dTBrZG5taU83VlhEWWlBN0FRSVF2anNWNkhGdlF6ZU5PX05lWXg2d1hHZ0ZzZU5NVWxwYU9RVnZQdVdsLUJKZk8wOEd4MXVOTWQzZmFmM0dKMWY4eVEtX1R5Um54M0pyTS1idGtlcUVPSlN6cjF3Vm05YV95elgzMW0xcFI1TFVPOFJUQzE3bzlOUnRwZGQwNFNqb1NBTkEwc0c4ZzB3RGp2Zmx6bHgzS0h1YVhhblZWZGtJQ3lPYzBHaGhpUXhyTXl6Vlk?oc=5",
+      "publishedAt": "2026-12-10T18:00:00.000Z",
+      "region": "global",
+      "category": "awards",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -1176,19 +1215,6 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "7go77h",
-      "headline": "Sky exclusively secures The Break-In, a new limited drama led by Elisabeth Moss, for the UK and Ireland",
-      "publisher": "WebWire",
-      "publisherUrl": "https://www.webwire.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiYEFVX3lxTFA4RmR5ZktBSy1kWlNYbzFFUFprX0djTGxDR1pYUW5iWlN1aThTUjF2MExmX1J5VV8xZDU1Y2hVLTY5Mnd3SnpyN1NzQjNfelk4S2c2ZGJFVm9ZdnpzUXdWMA?oc=5",
-      "publishedAt": "2026-12-10T17:47:42.000Z",
-      "region": "europe",
-      "category": "television",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
       "id": "8ae75o",
       "headline": "‘Let the Lekki-Ikoyi Bridge rest,’ Sanwo-Olu tells Nollywood stars",
       "publisher": "The Guardian Nigeria News",
@@ -1228,51 +1254,12 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "arz078",
-      "headline": "Is ‘The Debut’ movie streaming on Netflix or Amazon Prime Video?",
-      "publisher": "Yahoo",
-      "publisherUrl": "https://www.yahoo.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMipgFBVV95cUxQSXM0QUhmZzBHaUVNRXZRNWVPXzFLMDVDbFR3Mmlyd3gzb1QyQW1sbGE5TkIzTkoyb2V3VURmNHkzZDBwNmczV0RyalgwaUpKRVc3V0RvSGFQT0Zsc2ExdmRqalZ3MlZXbXZBVTMteTUzMjFEdEN2dkIyQ0tMWXN6djAxUG4ySzFvUVd3cGtRX2N0NVEtTFM2anNqVVZBRTNKUFdsRTBB?oc=5",
-      "publishedAt": "2026-12-10T17:30:00.000Z",
-      "region": "hollywood",
-      "category": "streaming",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
       "id": "1rzfugx",
       "headline": "Shashi Tharoor reveals he watched only 'Dhurandhar' 1 and 2 this year, says yet to find time for Ranbir K",
       "publisher": "The Times of India",
       "publisherUrl": "https://timesofindia.indiatimes.com",
       "sourceUrl": "https://news.google.com/rss/articles/CBMihgNBVV95cUxObXlqVTg5ZGFydEdRbU5VbS1MWjNWR0ZYNkpLQlFiQ19rQldYRV9Ybzd0cmxjbEFmVGFHQzJSejJPYzdHaHpLa0xDNmRFWHBEeE9uLVJHMDIyWlZpU1RqZERxdkNEa1RDRHNkREtGNS1MNWx2NzhpcEV3Q2VvZDNPV1liMmxNWkZoUHM0eEdRcW8zNG16bF9ERUIzbFltNWdqOGdlV1UwMjBzZHpFUno3b0pZU0c5S0czZVpLMHExZUFiVUdwNmFJSHFBVHZSU2ZNWXdvLURZM2RhTC1pUTZYYlNweS1vc1RHd2p1WGlNRWROZTI0WHNkQ3k3eVhESUVsd19uMjUzcGc5cGJWempFdmJvWXBnQzhfUElZaG8xUFQyN1VrbldxMDF6dUl2X3gzRGp6aWkyUk4wZVUwNDEwWmpTV2JZWnhfWWRuVGNSYk5MWkp2bjN3NHFGNGhUQ0ZYQUZFZDBtMGJKX1psZDQzU1ZTcjFoSW5FOC14MERnbEZxTUVKaEHSAYsDQVVfeXFMTkVjOHpxQS0yU2NjSndKV1VheFpkcEgyS05ka0pwRk1UQ3o1ZmtaWUVWeHd3Yi1za1dfU2lDWGNzeUdrQm1ETnJfT1o3MWg2WEdyb3dRdUtwMUd3S204XzVOM0phTU13S1FpbE5YaHVTaU9aOVc2NmV0Ny1BMWkyaTd4ZVFQX3hUajhBaTRNaUVQYUJWN0R0QXhTWE8yVXRmd1dsY2EzSHZ4OUNxSUlrMlkzekdUMXFhMVNiZGR0MzBleng1RDd5YXJWMlJ3NHBoZ3hreU5PN1lFd2prUlczY09BbzBJVjFZWkpkTUJtbm1INkJzOTJiSXFDdlpJVDA0TUpVV041X2dERHJ2YlRraGlRNjdWS3BURkN5RzRzR2h2UC1hWURFUlBvRVpvbmMxVUNTTDFid2ZkTFczX25ZU2QtbVIxNjJBMF8weEZ3OVdSS3EyblVLbkJyWFYxTk5NOXZhWjVqWGk1TUN3M3JDTDZ2UVhLOEE5N1YyQmpCQ09jU013U1dMSXA5NGs?oc=5",
       "publishedAt": "2026-12-10T17:20:00.000Z",
-      "region": "india",
-      "category": "film",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "38j3zw",
-      "headline": "Federal film tax credit proposal aims to reverse Hollywood’s production exodus",
-      "publisher": "KTLA",
-      "publisherUrl": "https://ktla.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMigAFBVV95cUxOemlaUW9qR0ZNa0lZcFA3NGdlUUdobG5rZS1iRDZVcGJmbm9UQ1JNTjNzMnliQzFkUXYtdGVNdF9pc2RNa1VaY0QxbWhNazU2dXhCcTl6YlhUTHJPYm9qRV94NGFHaE1UWW80ZnJPbDNKYjEweWJ1NVVkSnF3cFMwTNIBhgFBVV95cUxQWVM5SDEzdHplYW5BRUNLbGlha3RkRTQ1Z2FsVUlMWWhiLXJ3UDBrUFoxZUdVbDQ2WVA4b0NXTW1WMW02bVUxZnp0NVhwMGpic2VWcTlQd1A1a3F0a25xWTF6dTgydlBTcmZENFNqYmE2dHFwb1c1S21FMXVpc0JVV3hMR2E2QQ?oc=5",
-      "publishedAt": "2026-12-10T17:03:05.000Z",
-      "region": "hollywood",
-      "category": "film",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "qp48n1",
-      "headline": "Eetha box office collection day 7: Shraddha Kapoor ends 1st week with ₹52 crore haul, far ahead of Maatrubhumi | Bollywood",
-      "publisher": "Hindustan Times",
-      "publisherUrl": "https://www.hindustantimes.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMikAJBVV95cUxOSVZwQ25WN21hV0lvbWo3REZlcktYZnRuYlgtNV9WQmg5T3YxT3Z0Q0k5QXgwYWlEaHJqLWR5VU5qUW1wNVYzVzg2d05TOTZpcjMzeUZ6djVTUGZlSGdpNU5LTkVFYUU2U0VTaUNLWU9Ub0RIMFZhUmVGWXVjMS1sQWp0Mnk1T2I2SlVpd0N5R0VyWTVnY2hMTC1nbVQ4bDNLVnFQZnREVG1LbjdHWUNMLU1oS1EzNUIzbnFKeTBiRWZvRFdrQlRTUXVJcFgzMWpiaWhKa3BRSldwemx0T1ItQkJ5YUNHdzRpLW94cWxBN0ZxZFMzbV9JMlVRbVFRc1JWYU4wbmJtZUxycUxpRVBUetIBlgJBVV95cUxObkhkU2pUMFZZNUpIZjVyR0JJb0tfT0ZuT1pDSmUwNVZWeFJhdmVOVXBvZFJoTndWalZ2al85bXZ3MDFQUHE0Rm1NdWJZQnpoYzBVLThNZXYwaTNoZzZ3OVVqSEhJZ0hjZlgyOUdXek84d1hYOUNfeW43SDNLZ3NxSkhCNlFsQmJ2QjlvcWhhMG1yNFM4cUtIbW1vdVpveVZVN1dNZk5rLURpb0U1dExZc2ZJcERKRi16b1BUQlgxVVpzWmRqTUU3R3MtUnc0ZkRPUExIQndfWndQanVuRFBHYS1wZUE4WlJYdkVNQ2xNYjFPWllRS29fZGZHT0hKTmF1cng4Qkd4eEdSWmtGQ1l3Ul9QMWVsQQ?oc=5",
-      "publishedAt": "2026-12-10T16:40:53.000Z",
       "region": "india",
       "category": "film",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
@@ -1327,19 +1314,6 @@
       "publishedAt": "2026-12-10T16:12:36.000Z",
       "region": "global",
       "category": "business",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "1y5kimr",
-      "headline": "THE SEASON FINALE: Governor Newsom’s Film & TV Tax Credit fuels 439 productions, $22.4 billion in spending since 2019, announces 11 new TV shows",
-      "publisher": "California State Portal | CA.gov",
-      "publisherUrl": "https://www.gov.ca.gov",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiggJBVV95cUxNVDNKbGVxU1R2ajdSTEVUZjhHZHlTeHhDTWdNd1pPWEpHdjJYcGIwMDdRb1BVTWtNUG5pZVVGcW9ka3lLdGpKUGRDbjhpUTFvZldYX2lmQ0RTZjd2azRMMzhTczRObEFVQkZTVjYzM09sVHRPNmxDaUpRNlM2eDRWdFRGNUNUTEt4S2c0bGd6RllZT1lCQ0hrYVU3NmVYT2dxa3VQVmN2NkZpRDBUdlc2Z294THh0LXNRWXRoczhyR2Y3ODV5a2xra2RHcVdubU92cllyUk9iZGtTRmlSQmhnWWdGVmpkZVFOQWN1cWF2akRlQ19ESXkzOEloejRCLU1vVVE?oc=5",
-      "publishedAt": "2026-12-10T16:03:02.000Z",
-      "region": "global",
-      "category": "awards",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -1488,6 +1462,19 @@
       "imageFallbackUrl": ""
     },
     {
+      "id": "1w6lacc",
+      "headline": "Hakeem Kae-Kazim Gets Grilled by Isbae U on Pirates of the Caribbean Role",
+      "publisher": "Legit.ng",
+      "publisherUrl": "https://www.legit.ng",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMitAFBVV95cUxNQ25FaW9hVFEwY3FlVWxMRlQ2cmVVYWIwM3JzR1BPUnRCM0M4WmlvaVpDNl94WEZiRzdJLVYwSWZXZlh4M19HcDFsQWpPcHdad2I2WDA0R1JOVDVoLVNvVGVWck81MjJVdng1ZkpBb2ZKV0xwZmVkNU0ycDJwb3QyMGNNdWN1b2lnejM2endSSkxRV0F2dUlmZmlTOXZSUVdGSlY5S0dBM214YW8wRFd2TkVqMUw?oc=5",
+      "publishedAt": "2026-12-10T13:05:25.000Z",
+      "region": "hollywood",
+      "category": "celebrity",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
       "id": "10c52q0",
       "headline": "Málaga Festival Fund & Co-Production Event announces its 22 projects",
       "publisher": "Cineuropa",
@@ -1527,6 +1514,19 @@
       "imageFallbackUrl": ""
     },
     {
+      "id": "1uidfi1",
+      "headline": "Code Kunst reveals why he is thankful to BTS’s Jungkook and shares their plans to meet again | KStarTrend",
+      "publisher": "Howl.Link",
+      "publisherUrl": "https://t.co",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiO0FVX3lxTE9oeUlNbTVzb01TbUhzZmpDRTlnbzRkbm5GcDVSa3FYaU9sWXRGRzVLN0NQNlZzOEUxY0pj?oc=5",
+      "publishedAt": "2026-12-10T10:08:05.000Z",
+      "region": "asia",
+      "category": "television",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
       "id": "112s0e",
       "headline": "Celeste Rivas’ Family Drops Civil Lawsuit Against D4vd, Focusing on Criminal Case: Everything to Know",
       "publisher": "Us Weekly",
@@ -1540,25 +1540,25 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "7jef0s",
-      "headline": "Hollywood Actress’ Candid Confession Resurfaces After Fans Are Blown Away By Recent Appearance",
-      "publisher": "Bored Panda",
-      "publisherUrl": "https://www.boredpanda.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMijwFBVV95cUxONjV4LXFNT2x2N0szMEdwU0lZMENBWU9ncVdkS2h5VDBNTWdyWmpxalVWbjRjYmxKUlpVaEozQ3NhaXNBZi01Nm9IRkgtd3ZCdTc2VzVsOVFZMFNzM1BsN2Vrclc3LVhhZWJOdHp0Sjd5TlVVblhha2VQODAwb2RWdzAzLWVieWo2UTh0anEycw?oc=5",
-      "publishedAt": "2026-12-10T00:12:19.000Z",
-      "region": "hollywood",
-      "category": "celebrity",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
       "id": "3pjcaz",
       "headline": "Al-Uyoun al-Sahira charts rise of Saudi cinema",
       "publisher": "Middle East Online",
       "publisherUrl": "https://middle-east-online.com",
       "sourceUrl": "https://news.google.com/rss/articles/CBMigwFBVV95cUxQNmlDa1M2UEpfZ0hyRm41UVFDVjRyT3lYYVc0Mmsza0RzanExOWJ2dE96SDU3dzNnd0lUQXI3UkNWcms3cHBWSTU4WWowc3RYX3VzRTBSZXNTeE9zT1lMajJCX21NdE96dGQwSVRsVjBxOUZVODZTRDJuT0NfR2lEd3NxSQ?oc=5",
       "publishedAt": "2026-12-09T21:11:58.000Z",
+      "region": "middle-east",
+      "category": "film",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "1qrtuwp",
+      "headline": "‘Dune’ exhibit to go on show in Abu Dhabi after film premiere",
+      "publisher": "Arab News",
+      "publisherUrl": "https://www.arabnews.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMipAFBVV95cUxNcUt0NmMwMGtpT1NCQ3lNR0R2ZExJbklRVDdRR3VIbmYxbWdpa1pyRVFadDIxMEFKXy1ORGx3cWJyVGJlcFQ2WEtGUWJhbFpWTnFydnZyYjJfbHBLSWRHX2ZNb1dlWm5oT29IZ1E0Vnh4ZGhVZklsWGxaR0V1N25pbm8wODFEREZTenUxSU4yNnBjdExQckYtcjFRRmp4dXpqNkZHNA?oc=5",
+      "publishedAt": "2026-12-09T13:45:29.000Z",
       "region": "middle-east",
       "category": "film",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
