@@ -811,6 +811,25 @@ function syncAccountNavigation() {
         import("https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js")
       ]);
 
+      // Keep the native download bridge's in-memory ID token fresh as Firebase
+      // rotates it. The profile claim is server-issued; the API still validates
+      // the unlocked profile and never trusts this message as authorization.
+      onIdTokenChanged(auth, async user => {
+        if (!user) {
+          void notifyNativeDownloadSession(null, null);
+          return;
+        }
+        try {
+          const tokenResult = await user.getIdTokenResult();
+          const profileId = String(tokenResult.claims.profileId || "");
+          if (/^[A-Za-z0-9_-]{1,64}$/.test(profileId)) {
+            await notifyNativeDownloadSession(user, profileId);
+          }
+        } catch (error) {
+          console.warn("Vivid could not refresh the native download session:", error);
+        }
+      });
+
       // Do not route returning users to sign-in while Firebase is restoring its saved session.
       if (typeof auth.authStateReady === "function") await auth.authStateReady();
 
