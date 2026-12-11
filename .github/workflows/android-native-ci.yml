@@ -348,4 +348,4 @@ jobs:
           node --test tests/download-authorization.test.mjs
 
 # Requested test APK build: compile and Cloudflare validation gate only; no emulator run.
-# Focused rebuild after December 8 menu restoration and profile/guest-download corrections.
+# Focused rebuild after restoring the December 8 More menu rules; guest/profile fixes retained.
