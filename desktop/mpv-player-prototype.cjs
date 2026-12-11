@@ -115,7 +115,7 @@ function createMpvPlayerPrototype({
     });
   }
 
-  async function start(mediaPath, { executablePath, hardwareDecode = "auto-safe", headless = true, startPaused = false, startAt = 0, windowId = null } = {}) {
+  async function start(mediaPath, { executablePath, hardwareDecode = "auto-safe", headless = true, startPaused = false, startAt = 0, windowId = null, oscScriptPath = null } = {}) {
     if (platform !== "win32") throw new Error("The mpv Windows player is available only on Windows.");
     if (child) throw new Error("The native player is already running.");
     if (!executablePath || !path.isAbsolute(executablePath)) throw new Error("A verified absolute mpv.exe path is required.");
