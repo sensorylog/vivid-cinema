@@ -686,6 +686,33 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
     if (media.type !== "tv" || !media.id) return showToast("Open a series title before downloading a season.", true);
     listReleases("tv:" + media.id + ":s" + Number(season), media.title + " · " + (seasonTitle || ("Season " + season)));
   };
+  function decorateEpisodeDownloads() {
+    if (typeof window.__vividNativeDownloadEpisode !== "function") return;
+    var seasonSelect = document.getElementById("season-select");
+    var season = seasonSelect ? Number(seasonSelect.value) : NaN;
+    if (!Number.isInteger(season) || season < 0) return;
+    document.querySelectorAll(".vivid-episode").forEach(function (article) {
+      if (article.querySelector(".vivid-episode-download")) return;
+      var label = article.querySelector(".vivid-episode-line strong");
+      var title = article.querySelector(".vivid-episode-copy h3");
+      var actions = article.querySelector(".vivid-episode-copy");
+      var match = label && label.textContent.match(/Episode\\s+(\\d+)/i);
+      if (!match || !actions || article.querySelector(".vivid-episode-watch-unavailable")) return;
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "vivid-button vivid-button--secondary vivid-episode-download";
+      button.textContent = "↓ Download";
+      button.addEventListener("click", function () {
+        window.__vividNativeDownloadEpisode(season, Number(match[1]), title ? title.textContent : "Episode");
+      });
+      actions.appendChild(button);
+    });
+  }
+  if (document.body && typeof MutationObserver === "function") {
+    new MutationObserver(decorateEpisodeDownloads).observe(document.body, { childList: true, subtree: true });
+    decorateEpisodeDownloads();
+    document.getElementById("season-select")?.addEventListener("change", decorateEpisodeDownloads);
+  }
   if (window.VividNative && typeof window.VividNative.addEventListener === "function") {
     window.VividNative.addEventListener("message", function (event) {
       var result;
