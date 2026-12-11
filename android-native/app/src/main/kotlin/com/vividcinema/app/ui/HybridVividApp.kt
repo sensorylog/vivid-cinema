@@ -33,6 +33,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -147,7 +148,10 @@ fun HybridVividApp(
         }
     }
 
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    Surface(
+        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
+        color = MaterialTheme.colorScheme.background
+    ) {
         if (route.value == null) {
             Box(Modifier.fillMaxSize()) {
                 WelcomeScreen(
@@ -190,20 +194,14 @@ fun HybridVividApp(
                             .build()
                         WebView(context).apply {
                             webViewRef.value = this
-                            // This WebView draws edge-to-edge behind transparent Android system bars.
-                            // Chromium on Android does not reliably expose those bars through env(safe-area-*),
-                            // so publish the real window insets as the CSS variables used by every Vivid surface.
+                            // The Compose root already applies safeDrawing insets. Keep the WebView's
+                            // CSS safe-area values at zero so fixed website navigation is not
+                            // padded a second time inside the already-safe viewport.
                             ViewCompat.setOnApplyWindowInsetsListener(this) { view, insets ->
-                                val safe = insets.getInsets(
-                                    WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
-                                )
-                                // Android reports native insets in physical pixels; WebView CSS uses CSS pixels.
-                                // Convert to dp/CSS px before publishing values to avoid oversized overlays on high-density phones.
-                                val density = resources.displayMetrics.density.takeIf { it > 0f } ?: 1f
-                                val safeTopCss = (safe.top / density).roundToInt()
-                                val safeRightCss = (safe.right / density).roundToInt()
-                                val safeBottomCss = (safe.bottom / density).roundToInt()
-                                val safeLeftCss = (safe.left / density).roundToInt()
+                                val safeTopCss = 0
+                                val safeRightCss = 0
+                                val safeBottomCss = 0
+                                val safeLeftCss = 0
                                 nativeInsetsScript = """
                                     (function() { var s = document.documentElement.style;
                                     s.setProperty('--vivid-safe-top', '${safeTopCss}px');
