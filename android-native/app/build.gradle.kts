@@ -214,29 +214,16 @@ dependencies {
     implementation(libs.androidx.credentials.play.services)
     implementation(libs.googleid)
     implementation(libs.okhttp)
-    implementation("com.squareup.okhttp3:okhttp-dnsoverhttps:4.12.0")
-    implementation("org.drewcarlson:torrentsearch:0.11.0")
-    implementation("org.drewcarlson:torrentsearch-jvm:0.11.0")
-    implementation("io.ktor:ktor-client-okhttp:3.4.0")
     implementation(libs.androidx.core.ktx)
     // Compose can bring in graphics-path transitively. Pin the current stable
     // AndroidX implementation to refresh the packaged native path library.
     implementation("androidx.graphics:graphics-path:1.1.0")
     implementation("androidx.webkit:webkit:1.14.0")
-    implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.ui)
     implementation(libs.androidx.media3.datasource)
     implementation(libs.androidx.media3.datasource.okhttp)
-    implementation(libs.androidx.media3.database)
-    implementation(libs.androidx.media3.hls)
-    implementation(libs.androidx.media3.dash)
 
-    // libtorrent4j is the native Android transfer engine. No Electron/Node runtime is embedded.
-    implementation(libs.libtorrent4j.core)
-    runtimeOnly(libs.libtorrent4j.android.arm64)
-    runtimeOnly(libs.libtorrent4j.android.arm)
-    runtimeOnly(libs.libtorrent4j.android.x8664)
 
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
