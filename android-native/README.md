@@ -60,20 +60,11 @@ Debug builds initialize Firebase App Check with the Debug provider. Register the
 - UI and instrumentation tests on API 28+ devices, including failure and offline states.
 
 
-## Phase 4 — downloads and offline playback
+## Phase 4 — Android downloads and offline playback
 
-The native download stack is wired from movie/TV discovery through a provider-approved release-quality picker into direct HTTPS, native libtorrent4j torrent, or Media3 HLS/DASH VOD downloads. The Downloads library supports progress, pause/resume, remove, offline playback, profile-scoped torrent files, individual video-file selection from multi-file/season releases, and verified copy of completed torrent files to a chosen SAF folder.
+The previous Android transfer implementation has been removed on the V2 cleanup branch pending replacement. The app currently keeps the native Media3 local/offline player and a temporary My Downloads notice; no transfer worker, torrent JNI engine, adaptive DownloadManager or Android background-transfer service is active. Existing files are not deleted by the cleanup.
 
-Direct files use WorkManager, HTTP Range resume, HTTPS host/redirect allowlists, optional SHA-256 verification and Android Keystore AES-GCM encrypted source credentials. Torrent transfers use libtorrent4j 2.1.0-39 (MIT), ARM64/ARMv7/x86_64 artifacts, encrypted magnet/metadata/fast-resume state, sequential file priority, file-level selection, free-space checks and process-recreation recovery. Android 14+ torrent transfers prefer a user-initiated data-transfer JobService; Android 9–13 use a foreground-service fallback. Android 15 service timeouts pause safely.
-
-HLS/DASH VOD uses Media3's persistent DownloadIndex and non-evicting cache. Completed adaptive downloads play from cache only. Live and DRM-protected sources that need offline licences are rejected. Adaptive manifests must use stable HTTPS URLs without embedded query/fragment bearer tokens because Media3 persists the request URI.
-
-The Cloudflare `/api/download-authorization` endpoint verifies Firebase ID tokens and native App Check, reads server-only Firestore `offlineDownloadAuthorizations` records, lists available quality choices, issues short-lived profile-bound signed grants and revalidates provider source versions before enqueue/resume. Firestore rules deny client access to the provider catalogue. See [the provider contract](../docs/android-native-offline-provider-contract.md).
-
-Implementation is not yet accepted as complete until CI passes on the latest branch head and lawful direct/torrent/HLS/DASH fixtures prove real transfer, pause/resume, process recovery, cache playback and SAF export. No licensed commercial movie/TV provider records are populated yet; only trusted provider/admin records can make release options appear. Physical ARM64 device verification is also still required. No source is scraped from public torrent indexes or inferred from third-party iframe players.
-
-The Windows app remains unchanged. This native Android implementation is tracked in [Phase 4 progress](../docs/android-native-phase4-progress.md) and the [download-engine audit](../docs/android-native-download-audit.md).
-
+The replacement must use a single Android-owned coordinator, server-issued offline authorization, persistent/recoverable jobs, Android 14+ user-initiated transfer jobs where appropriate, and the preserved in-app offline player. See [Phase 4 cleanup and acceptance gates](../docs/android-native-phase4-progress.md) and [Android download policy](../docs/android-native-download-source-policy.md).
 
 ## Vivid Android branding
 
