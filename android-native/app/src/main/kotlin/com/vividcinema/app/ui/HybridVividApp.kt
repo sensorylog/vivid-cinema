@@ -282,7 +282,7 @@ fun HybridVividApp(
                                                     val displayTitle = payload.optString("displayTitle").ifBlank { "Selected title" }
                                                     val result = downloads.availableOfflineReleases(contentId, activeProfile, displayTitle)
                                                     JSONObject().put("type", "releaseOptions").put("requestId", requestId)
-                                                        .put("ok", true).put("title", displayTitle)
+                                                        .put("ok", true).put("title", displayTitle).put("contentId", contentId)
                                                         .put("releases", JSONArray().apply {
                                                             result.releases.forEach { option ->
                                                                 put(JSONObject().put("id", option.id).put("quality", option.quality)
@@ -694,7 +694,7 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
       if (result.type === "releaseOptions") {
         if (!result.ok) return showToast(result.message || "No approved download options were found.", true);
         var identity = currentIdentity();
-        var contentId = identity.type + ":" + identity.id;
+        var contentId = result.contentId || (identity.type + ":" + identity.id);
         openPicker(result.title || identity.title, { contentId: contentId }, Array.isArray(result.releases) ? result.releases : []);
       } else if (result.type === "downloadStarted") {
         if (!result.ok) return showToast(result.message || "The download could not be started.", true);
