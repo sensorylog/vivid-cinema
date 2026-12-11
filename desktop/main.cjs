@@ -338,7 +338,6 @@ async function createNativePlayerHost(parentWindow, bounds) {
     webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true, webSecurity: true }
   });
   try {
-    await host.loadURL("about:blank");
     const handle = host.getNativeWindowHandle();
     if (!Buffer.isBuffer(handle) || handle.length < 4) throw new Error("Could not obtain the embedded MPV host window handle.");
     // mpv's Win32 --wid contract is a uint32_t HWND, even in a 64-bit process.
@@ -363,7 +362,7 @@ async function startNativePlayer(mediaPath, senderId, { jobId = null, fileIndex 
   if (process.platform !== "win32") throw new Error("The native Vivid player is available in the Windows app.");
   const executablePath = nativePlayerExecutablePath();
   if (!nativePlayerRuntimeAvailable()) return { available: false, reason: "The MPV runtime or its Vulkan loader is missing from this build." };
-  await stopNativePlayer();
+  if (nativePlayer || nativePlayerHostWindow) await stopNativePlayer();
   const parentWindow = BrowserWindow.getAllWindows().find(win => !win.isDestroyed() && win.webContents.id === senderId);
   const normalizedBounds = normalizeNativePlayerBounds(bounds);
   const { host, windowId } = await createNativePlayerHost(parentWindow, normalizedBounds);
@@ -428,7 +427,9 @@ async function startNativePlayer(mediaPath, senderId, { jobId = null, fileIndex 
   // before the IPC client connects and before the renderer listeners exist.
   // Reconcile the current state after subscribing so duration, tracks and
   // resume position are not lost during process startup.
-  const initialProperties = await Promise.allSettled([
+  // Return as soon as MPV has accepted the file. Initial UI state is
+  // reconciled asynchronously so property reads do not delay first video paint.
+  void Promise.allSettled([
     "time-pos", "duration", "pause", "track-list"
   ].map(async name => {
     const response = await player.getProperty(name);
@@ -439,12 +440,11 @@ async function startNativePlayer(mediaPath, senderId, { jobId = null, fileIndex 
       nativePlayerPosition.duration = Math.max(0, Number(value));
     }
     sendNativePlayerState({ type: "property", name, value });
-  }));
-  for (const entry of initialProperties) {
-    if (entry.status === "rejected") {
-      console.warn("Could not read initial native-player property:", entry.reason?.message || entry.reason);
+  })).then(entries => {
+    for (const entry of entries) {
+      if (entry.status === "rejected") console.warn("Could not read initial native-player property:", entry.reason?.message || entry.reason);
     }
-  }
+  });
   sendNativePlayerState({ type: "started", backend: result.backend, hardwareDecode: result.hardwareDecode });
   return { available: true, backend: result.backend, hardwareDecode: result.hardwareDecode };
 }

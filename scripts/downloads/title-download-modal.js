@@ -77,14 +77,14 @@ function renderResults(results, request, status, container) {
   const { ranked, shortlist, hiddenCount, largeCount } = rankTitleDownloadResults(results);
   if (!ranked.length) {
     status.dataset.state = "empty";
-    status.textContent = "No exact matching releases were found. Try another episode or check back later.";
+    status.textContent = "No matching releases were returned. Try again later or choose another episode.";
     container.innerHTML = "";
     container._vividResults = [];
     container._vividRequest = null;
     return;
   }
   status.dataset.state = "ready";
-  status.textContent = ranked.length + " exact matching release" + (ranked.length === 1 ? "" : "s") + " found. Showing the best " + shortlist.length + " first.";
+  status.textContent = ranked.length + " matching release" + (ranked.length === 1 ? "" : "s") + " found. Showing the best " + shortlist.length + " first.";
   container._vividResults = ranked;
   container._vividRequest = request;
   container._vividExpanded = false;

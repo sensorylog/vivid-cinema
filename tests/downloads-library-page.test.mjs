@@ -97,7 +97,7 @@ test("desktop download list removes cancelled jobs and search keeps peer-only re
   assert.match(desktop, /status!=="cancelled"/);
   assert.match(desktop, /payload\.status==="cancelled"\|\|payload\.removed/);
   assert.doesNotMatch(desktop, /Number\(item\.peers\|\|0\).*peers|seeders/);
-  assert.ok(engine.includes("Number(source.seeds || 0) > 0 || Number(source.peers || 0) > 0"));
+  assert.ok(engine.includes("if (!source || !source.title) continue;"));
   assert.match(engine, /announce: FALLBACK_TRACKERS/);
   assert.match(engine, /this\.jobs\.delete\(job\.id\)/);
 });

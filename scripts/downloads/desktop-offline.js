@@ -1289,7 +1289,7 @@ async function playLocalFile(){
     if(request!==playbackRequest){await engine.nativePlayerCommand("stop").catch(()=>{});return;}
     if(!result?.available)throw new Error("The embedded MPV player could not start.");
     nativePlayerActive=true;
-    byId("offline-player-title").textContent="Vivid MPV Player";
+    byId("offline-player-title").textContent="MPV Player";
     setPlayerLoading(false);
     setMessage("Your video is playing inside Vivid Cinema with MPV.");
     scheduleNativePlayerLayout();
