@@ -40,6 +40,8 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Install Cloudflare function test dependencies
         run: npm install --prefix cloudflare --no-package-lock --no-audit --no-fund
+      - name: Install Electron Windows extraction runtime
+        run: npm install --no-save --no-package-lock --no-audit --no-fund @electron-internal/extract-zip@1.0.11
       - name: Run desktop packaging contract tests
         run: node --test tests/desktop-build.test.mjs
       - name: Check JavaScript syntax
