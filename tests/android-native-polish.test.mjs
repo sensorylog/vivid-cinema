@@ -417,3 +417,10 @@ test("Android guest downloads obtain an anonymous Firebase token and use device 
   assert.match(hybrid, /webSession\.idToken\.isNullOrBlank\(\)\) "guest"/);
   assert.match(hybrid, /profileId\.value = activeProfile/);
 });
+
+
+test("Android More menu retains its floating native panel treatment", () => {
+  assert.match(nativeCss, /\.vivid-native-app \.vivid-native-more-menu\s*\{[\s\S]*?position:\s*fixed;[\s\S]*?display:\s*grid;[\s\S]*?background:\s*rgba\(11,14,19,\.97\);/);
+  assert.match(nativeCss, /\.vivid-native-more-menu\[hidden\]\s*\{\s*display:\s*none !important;/);
+  assert.match(nativeCss, /left:\s*auto !important;/);
+});
