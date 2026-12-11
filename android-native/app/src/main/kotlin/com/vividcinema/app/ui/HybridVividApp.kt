@@ -266,48 +266,13 @@ fun HybridVividApp(
                                         }
                                         "listReleases" -> {
                                             val requestId = payload.optString("requestId")
-                                            val contentId = payload.optString("contentId")
-                                            val requestedProfile = payload.optString("profileId")
-                                            val activeProfile = profileId.value ?: DEVICE_DOWNLOAD_OWNER
-                                            if (requestedProfile != activeProfile) {
-                                                replySafely(JSONObject().put("type", "releaseOptions").put("requestId", requestId).put("ok", false).put("message", "The download session changed. Please search again.").toString())
-                                            } else {
-                                                scope.launch {
-                                                    val response = runCatching {
-                                                        val searchResult = downloads.availableOfflineReleases(contentId, activeProfile, payload.optString("displayTitle"), payload.optBoolean("isAnime", false))
-                                                        JSONObject().put("type", "releaseOptions").put("requestId", requestId).put("ok", true)
-                                                            .put("message", searchResult.message ?: JSONObject.NULL)
-                                                            .put("providersChecked", searchResult.providersChecked)
-                                                            .put("providersSucceeded", searchResult.providersSucceeded)
-                                                            .put("releases", JSONArray().apply {
-                                                                searchResult.releases.forEach { option ->
-                                                                    put(JSONObject().put("id", option.id).put("quality", option.quality)
-                                                                        .put("sizeBytes", option.sizeBytes).put("sourceType", option.sourceType))
-                                                                }
-                                                            })
-                                                    }.getOrElse { JSONObject().put("type", "releaseOptions").put("requestId", requestId).put("ok", false).put("message", it.message ?: "No matching torrent releases were found.") }
-                                                    replySafely(response.toString())
-                                                }
-                                            }
+                                            replySafely(JSONObject().put("type", "releaseOptions").put("requestId", requestId)
+                                                .put("ok", false).put("message", NativeDownloadRepository.DOWNLOADS_DISABLED_MESSAGE).toString())
                                         }
                                         "startDownload" -> {
                                             val requestId = payload.optString("requestId")
-                                            val contentId = payload.optString("contentId")
-                                            val releaseId = payload.optString("releaseId")
-                                            val displayTitle = payload.optString("displayTitle").take(180)
-                                            val activeProfile = profileId.value ?: DEVICE_DOWNLOAD_OWNER
-                                            if (payload.optString("profileId") != activeProfile) {
-                                                replySafely(JSONObject().put("type", "downloadStarted").put("requestId", requestId).put("ok", false).put("message", "The download session changed. Please try again.").toString())
-                                            } else {
-                                                scope.launch {
-                                                    val response = runCatching {
-                                                        val jobId = downloads.enqueueDiscoveredTorrent(contentId, activeProfile, releaseId, displayTitle)
-                                                        showDownloads.value = true
-                                                        JSONObject().put("type", "downloadStarted").put("requestId", requestId).put("ok", true).put("jobId", jobId)
-                                                    }.getOrElse { JSONObject().put("type", "downloadStarted").put("requestId", requestId).put("ok", false).put("message", it.message ?: "The download could not be started.") }
-                                                    replySafely(response.toString())
-                                                }
-                                            }
+                                            replySafely(JSONObject().put("type", "downloadStarted").put("requestId", requestId)
+                                                .put("ok", false).put("message", NativeDownloadRepository.DOWNLOADS_DISABLED_MESSAGE).toString())
                                         }
                                         "googleSignIn" -> {
                                             scope.launch {
