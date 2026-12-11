@@ -12,7 +12,7 @@ class VividDownloadService : DownloadService(
     41,
     1_000L,
     "vivid_downloads",
-    R.string.vivid_downloads_channel,
+    R.string.download_channel_name,
     0
 ) {
     override fun getDownloadManager(): DownloadManager = VividDownloadStore.manager(this)
