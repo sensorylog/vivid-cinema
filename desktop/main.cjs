@@ -149,10 +149,13 @@ function createLocalServer(root) {
       const notModified = (ifNoneMatch && ifNoneMatch.split(",").map(value => value.trim()).includes(etag)) ||
         (!ifNoneMatch && ifModifiedSince && Number.isFinite(Date.parse(ifModifiedSince)) &&
           Date.parse(ifModifiedSince) >= Math.floor(stat.mtimeMs / 1000) * 1000);
+      const isHtml = path.extname(target).toLowerCase() === ".html";
       const cacheHeaders = {
         "ETag": etag,
         "Last-Modified": lastModified,
-        "Cache-Control": "no-cache",
+        // HTML always revalidates. Versioned desktop launches clear the asset
+        // cache once, so bundled JS/CSS/images can then be reused across routes.
+        "Cache-Control": isHtml ? "no-cache" : "private, max-age=2592000, immutable",
         "X-Content-Type-Options": "nosniff",
         "Referrer-Policy": "strict-origin-when-cross-origin",
         "Content-Security-Policy": contentSecurityPolicy,
@@ -497,6 +500,20 @@ const RECOVERY_HTML = `<!doctype html>
 <style>*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#050608;color:#f7f8fc;font-family:Segoe UI,system-ui,sans-serif}body{min-height:100vh;display:grid;place-items:center;text-align:center}main{max-width:520px;padding:32px}.brand{font-size:34px;font-weight:750;letter-spacing:-1px}.brand span{font-weight:400;color:#a8b2c7}p{color:#aab3c5;line-height:1.6}a{display:inline-block;margin:14px 6px 0;padding:12px 20px;border-radius:12px;background:#7565ff;color:white;text-decoration:none;font-weight:650}a.secondary{background:#252a3b}</style></head>
 <body><main role="status"><div class="brand">Vivid<span>Cinema</span></div><h1>We couldn’t open the bundled app</h1><p>Your account and downloads have not been cleared. Restart Vivid Cinema. If the problem continues, reinstall the latest Windows version.</p><a href="https://vivid-cinema.pages.dev/home.html" target="_blank" rel="noopener noreferrer">Open Vivid website in browser</a><!--LOCAL_RETRY_LINK--></main></body></html>`;
 const RECOVERY_URL = "data:text/html;charset=utf-8," + encodeURIComponent(RECOVERY_HTML);
+
+async function refreshDesktopAssetCacheForVersion() {
+  const markerPath = path.join(app.getPath("userData"), "desktop-asset-cache-version.json");
+  let cachedVersion = null;
+  try { cachedVersion = JSON.parse(await fs.promises.readFile(markerPath, "utf8")).version || null; } catch {}
+  const currentVersion = app.getVersion();
+  if (cachedVersion === currentVersion) return false;
+  await session.defaultSession.clearCache();
+  await fs.promises.mkdir(path.dirname(markerPath), { recursive: true });
+  const temporaryPath = markerPath + ".tmp";
+  await fs.promises.writeFile(temporaryPath, JSON.stringify({ version: currentVersion }), "utf8");
+  await fs.promises.rename(temporaryPath, markerPath);
+  return true;
+}
 
 async function startLocalServer() {
   // Prefer the same origin every launch. Try a small stable range only if another
@@ -975,6 +992,7 @@ app.whenReady().then(async () => {
     canGrantPermission(webContents, permission, requestingOrigin)
   );
   try {
+    await refreshDesktopAssetCacheForVersion();
     await startLocalServer();
     markStartup("local-server-ready");
     configureDownloadEngine();
