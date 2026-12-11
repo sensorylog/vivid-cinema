@@ -240,7 +240,7 @@ object VividDownloadStore {
 
     fun resumeAll(context: Context) = manager(context).resumeDownloads()
 
-    fun resume(context: Context, item: Item, grant: OfflineDownloadGrant) {
+    fun resume(context: Context, item: Item, grant: OfflineDownloadGrant, resumeNow: Boolean = true) {
         val meta = Meta(grant, item.meta.displayTitle)
         val old = item.download.request
         val request = DownloadRequest.Builder(old.id, Uri.parse(grant.sourceUrl))
@@ -249,7 +249,7 @@ object VividDownloadStore {
             .setData(encode(meta))
             .build()
         DownloadService.sendAddDownload(context.applicationContext, VividDownloadService::class.java, request, false)
-        manager(context).resumeDownloads()
+        if (resumeNow) manager(context).resumeDownloads()
     }
 
     fun requestFor(context: Context, url: String): DownloadRequest? = runCatching {
