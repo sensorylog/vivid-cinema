@@ -362,7 +362,7 @@ function updateNativePlayerBounds(bounds) {
 async function startNativePlayer(mediaPath, senderId, { jobId = null, fileIndex = 0, bounds } = {}) {
   if (process.platform !== "win32") throw new Error("The native Vivid player is available in the Windows app.");
   const executablePath = nativePlayerExecutablePath();
-  if (!nativePlayerRuntimeAvailable()) return { available: false, reason: "The MPV runtime or its Vulkan loader is missing from this build." };
+  if (!nativePlayerRuntimeAvailable()) return { available: false, reason: "The MPV runtime, Vulkan loader, or on-screen controller is missing from this build." };
   if (nativePlayer || nativePlayerHostWindow) await stopNativePlayer();
   const parentWindow = BrowserWindow.getAllWindows().find(win => !win.isDestroyed() && win.webContents.id === senderId);
   const normalizedBounds = normalizeNativePlayerBounds(bounds);
