@@ -15,7 +15,7 @@ class NativeDisplayCutoutTest {
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun mainWindowIsEdgeToEdgeAndReceivesDisplayCutoutInsets() {
+    fun edgeToEdgeWindowExposesTransparentBarsAndDisplayCutoutInsets() {
         composeRule.waitForIdle()
         composeRule.runOnUiThread {
             val window = composeRule.activity.window
