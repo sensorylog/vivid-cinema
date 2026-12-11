@@ -98,7 +98,7 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
     var downloadBusy by remember { mutableStateOf(false) }
     var releaseSelection by remember { mutableStateOf<PendingOfflineReleaseSelection?>(null) }
     val downloadScope = rememberCoroutineScope()
-    LaunchedEffect(downloads) { downloads.restorePending() }
+    LaunchedEffect(downloads, profile.id) { downloads.restorePending(profile.id) }
     val startDownload: (String, String, String) -> Unit = { contentId, displayTitle, releaseId ->
         downloadScope.launch {
             downloadBusy = true
