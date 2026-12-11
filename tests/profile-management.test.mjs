@@ -177,6 +177,6 @@ test("profile gate checks are serialized while Firebase restores a selected prof
 
 
 test("profile API accepts standard Firebase Bearer authorization headers", () => {
-  assert.ok(service.includes(String.raw\`authorization.match(/^Bearer\s+(.+)$/i);\`));
-  assert.ok(!service.includes(String.raw\`authorization.match(/^Bearer\\\\s+(.+)$/i);\`));
+  assert.match(service, /authorization\\.match\\(\\/\\^Bearer\\\\s\\+\\(\\.\\+\\)\\$\\/i\\)/);
+  assert.doesNotMatch(service, /authorization\\.match\\(\\/\\^Bearer\\\\\\\\s/);
 });
