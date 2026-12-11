@@ -170,7 +170,7 @@ fun HybridVividApp(
             // players all share one viewport instead of receiving a second inset.
             Box(Modifier.fillMaxSize()) {
                 // The native downloads and offline-player surfaces do not need a WebView.
-                // Release Chromium while libtorrent/Media3 are active to reduce peak RAM
+                // Release Chromium while the native download manager is active to reduce peak RAM
                 // pressure on Android devices, then recreate it when returning to the site.
                 if (!showDownloads.value && offline.value == null) {
                     key(webViewGeneration.value) {
