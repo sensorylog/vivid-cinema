@@ -250,6 +250,8 @@ object VividDownloadStore {
 
     fun resumeAll(context: Context) = manager(context).resumeDownloads()
 
+    fun pauseAll(context: Context) = manager(context).pauseDownloads()
+
     suspend fun resume(context: Context, item: Item, grant: OfflineDownloadGrant, resumeNow: Boolean = true) {
         require(jobId(grant) == item.id) { "The renewed grant does not match this download." }
         enqueue(context, grant, item.meta.displayTitle, resume = resumeNow)
