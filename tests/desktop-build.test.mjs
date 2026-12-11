@@ -697,6 +697,8 @@ test("Windows desktop keeps MPV as the only offline movie player", () => {
   assert.ok(preload.includes("vivid-desktop-app"));
   assert.ok(preload.includes("overflow-y: auto !important"));
   assert.ok(preload.includes("touch-action: pan-x pan-y !important"));
+  assert.ok(preload.includes("not(.vivid-search-open)"));
+  assert.ok(preload.includes("position: static !important"));
   assert.match(page, /id="offline-player-surface"/);
   assert.match(offline, /engine\.openNativePlayerDownload\(job\.id,fileIndex,getNativePlayerBounds\(\)\)/);
   assert.match(offline, /engine\.openNativePlayerLocal\(getNativePlayerBounds\(\)\)/);
