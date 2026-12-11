@@ -416,6 +416,7 @@ test("Android guest downloads obtain an anonymous Firebase token and use device 
   assert.match(authorization, /auth\.signInAnonymously\(\)\.await\(\)\.user/);
   assert.match(hybrid, /webSession\.idToken\.isNullOrBlank\(\)\) "guest"/);
   assert.match(hybrid, /profileId\.value = activeProfile/);
+  assert.match(hybrid, /guestPreferences\.getBoolean\("guest_entered", false\)\) "guest"/);
 });
 
 
