@@ -86,7 +86,7 @@ test("Android download cleanup leaves a disabled compatibility boundary and loca
   assert.match(nativeDownloadRepository, /Compatibility boundary only/);
   assert.match(nativeDownloadRepository, /DOWNLOADS_DISABLED_MESSAGE/);
   assert.match(nativeDownloadRepository, /fun unavailable\(\): Nothing/);
-  assert.match(downloadsScreen, /Android downloads are temporarily paused/);
+  assert.match(nativeDownloadRepository, /Android downloads are temporarily paused/);
   assert.match(downloadsScreen, /Open an offline video/);
   assert.match(downloadsScreen, /ExoPlayer\.Builder/);
   assert.doesNotMatch(nativeDownloadRepository, /WorkManager|libtorrent|TorrentSearchApi|DownloadManager/);
