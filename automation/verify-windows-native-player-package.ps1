@@ -14,6 +14,8 @@ try {
   if (!(Test-Path $mpv)) { throw "The packaged Windows app is missing resources/native-player/mpv.exe." }
   $vulkanLoader = Join-Path $resourceRoot "vulkan-1.dll"
   if (!(Test-Path $vulkanLoader)) { throw "The packaged Windows app is missing the MPV Vulkan loader (vulkan-1.dll)." }
+  $oscScript = Join-Path $resourceRoot "scripts\osc.lua"
+  if (!(Test-Path $oscScript)) { throw "The packaged Windows app is missing MPV on-screen controller script (scripts/osc.lua)." }
   $asarPath = Join-Path $appRoot "resources\app.asar"
   if (!(Test-Path $asarPath)) { throw "The packaged Windows app is missing app.asar." }
 
