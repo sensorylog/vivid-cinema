@@ -46,3 +46,10 @@ test("download authorization applies canonical content and source-specific secur
   assert.match(endpoint, /isValidOfflineMagnetUri\(sourceUrl\)/);
   assert.match(endpoint, /mediaIdentity\.tmdbId/);
 });
+
+
+test("native offline authorization parses standard Firebase Bearer headers", async () => {
+  const endpoint = await readFile(new URL("../cloudflare/functions/api/download-authorization.js", import.meta.url), "utf8");
+  assert.ok(endpoint.includes(String.raw\`authorization.match(/^Bearer\s+(.+)$/i);\`));
+  assert.ok(!endpoint.includes(String.raw\`authorization.match(/^Bearer\\\\s+(.+)$/i);\`));
+});
