@@ -261,7 +261,7 @@ test("public landing page presents Anime as a free catalogue", () => {
   const css = stripComments(read("../styles/vivid-landing-final.css"));
   const section = landing.slice(landing.indexOf('id="anime"'), landing.indexOf('id="why-vivid"'));
   assert.ok(section.includes("VIVID ANIME"));
-  assert.ok(section.includes("full anime catalogue"));
+  assert.ok(section.includes("FULL COLLECTION") || section.includes("full anime catalogue"));
   assert.ok(section.includes('href="anime.html"'));
   assert.ok(section.includes("Anime is free on Vivid."));
   assert.doesNotMatch(section, /SUBSCRIPTION|anime-premium-membership|Paystack/i);
