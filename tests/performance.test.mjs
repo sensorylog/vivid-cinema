@@ -486,3 +486,13 @@ test("opt-in performance diagnostics capture Core Web Vitals without collecting 
   assert.match(diagnostics, /Math\.ceil\(interactions\.length \* 0\.98\)/);
   assert.doesNotMatch(diagnostics, /location\.href|document\.title|innerText|textContent|fetch\(|sendBeacon/);
 });
+
+
+test("constrained Windows devices disable heavy title-download modal effects and virtualize release rows", async () => {
+  const css = await read("styles/vivid-title-download-premium.css");
+  const profile = await read("styles/vivid-performance.css");
+  assert.match(css, /vivid-performance-legacy \.vivid-title-download-modal[\s\S]*?backdrop-filter:none!important/);
+  assert.match(css, /vivid-performance-legacy \.vivid-download-release[\s\S]*?content-visibility:auto/);
+  assert.match(profile, /overscroll-behavior-y:contain/);
+  assert.match(profile, /content-visibility:auto/);
+});
