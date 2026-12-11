@@ -492,27 +492,29 @@ test("constrained Windows devices keep scrolling responsive without per-poster G
   const css = await read("styles/vivid-title-download-premium.css");
   const profile = await read("styles/vivid-performance.css");
   const viewport = await read("styles/vivid-viewport.css");
-  assert.match(css, /vivid-performance-legacy \\.vivid-title-download-modal[\\s\\S]*?backdrop-filter: none !important/);
-  assert.match(profile, /overscroll-behavior-y:auto!important/);
-  assert.match(profile, /content-visibility:auto/);
-  assert.doesNotMatch(profile, /:where\\([^)]*\\.vivid-card[^)]*\\)\\s*\\{[^}]*content-visibility:auto/);
-  assert.match(viewport, /touch-action:pan-x pan-y/);
-  assert.doesNotMatch(viewport, /will-change:scroll-position|translateZ\\(0\\)!important/);
-  assert.match(viewport, /scroll-snap-type:x proximity/);
+  assert.ok(css.includes("html.vivid-performance-legacy .vivid-title-download-modal"));
+  assert.ok(css.includes("backdrop-filter: none !important"));
+  assert.ok(profile.includes("overscroll-behavior-y:auto!important"));
+  assert.ok(profile.includes("content-visibility:auto"));
+  assert.ok(!profile.includes(".vivid-card,.vivid-rail-item"));
+  assert.ok(viewport.includes("touch-action:pan-x pan-y"));
+  assert.ok(!viewport.includes("will-change:scroll-position"));
+  assert.ok(!viewport.includes("translateZ(0)!important"));
+  assert.ok(viewport.includes("scroll-snap-type:x proximity"));
 });
 
 test("Windows desktop scroll policy restores document scrolling and respects active overlays", async () => {
   const preload = await read("desktop/preload.cjs");
-  assert.match(preload, /not\\(\\.vivid-search-open\\)/);
-  assert.match(preload, /position: static !important/);
-  assert.match(preload, /:has\\(body\\.vivid-modal-open\\)/);
-  assert.match(preload, /touch-action: pan-x pan-y !important/);
+  assert.ok(preload.includes("not(.vivid-search-open)"));
+  assert.ok(preload.includes("position: static !important"));
+  assert.ok(preload.includes(":has(body.vivid-modal-open)"));
+  assert.ok(preload.includes("touch-action: pan-x pan-y !important"));
 });
 
 test("Windows bundled assets are cached between page navigations and invalidated on app version changes", async () => {
   const main = await read("desktop/main.cjs");
-  assert.match(main, /private, max-age=2592000, immutable/);
-  assert.match(main, /Cache-Control": isHtml \? "no-cache"/);
-  assert.match(main, /refreshDesktopAssetCacheForVersion/);
-  assert.match(main, /session\\.defaultSession\\.clearCache\\(\\)/);
+  assert.ok(main.includes("private, max-age=2592000, immutable"));
+  assert.ok(main.includes('Cache-Control": isHtml ? "no-cache"'));
+  assert.ok(main.includes("refreshDesktopAssetCacheForVersion"));
+  assert.ok(main.includes("session.defaultSession.clearCache()"));
 });
