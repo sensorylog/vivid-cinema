@@ -127,6 +127,8 @@ fun HybridVividApp(
         if (activeProfile != DEVICE_DOWNLOAD_OWNER) {
             runCatching { downloads.restorePending(activeProfile) }
                 .onFailure { Log.w("VividDownloads", "Could not restore authorized downloads", it) }
+        } else {
+            downloads.pauseAll()
         }
     }
     val google = remember(activity, authRepository, googleWebClientId) {
