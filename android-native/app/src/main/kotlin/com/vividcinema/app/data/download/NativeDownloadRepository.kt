@@ -54,7 +54,9 @@ class NativeDownloadRepository(
     suspend fun resume(id: String, profileId: String) {
         val item = list(profileId).firstOrNull { it.id == id }
             ?: error("This download does not belong to the active profile.")
-        val renewed = requireAuthorization().revalidate(item.meta.grant)
+        // A grant is intentionally short-lived. Re-authorize against the current
+        // server record when resuming rather than trying to reuse an expired token.
+        val renewed = requireAuthorization().authorize(item.meta.grant.contentId, profileId, item.meta.grant.releaseId)
         VividDownloadStore.resume(appContext, item, renewed)
     }
 
@@ -65,13 +67,14 @@ class NativeDownloadRepository(
     }
 
     /** Revalidate every unfinished grant before allowing Media3's persisted queue to run. */
-    suspend fun restorePending() {
-        val pending = VividDownloadStore.list(appContext).filter {
+    suspend fun restorePending(profileId: String) {
+        if (profileId.isBlank() || profileId == "device-local") return
+        val pending = list(profileId).filter {
             it.download.state != Download.STATE_COMPLETED && it.download.state != Download.STATE_REMOVING
         }
         for (item in pending) {
             try {
-                val renewed = requireAuthorization().revalidate(item.meta.grant)
+                val renewed = requireAuthorization().authorize(item.meta.grant.contentId, profileId, item.meta.grant.releaseId)
                 VividDownloadStore.resume(appContext, item, renewed, resumeNow = false)
             } catch (_: Exception) {
                 VividDownloadStore.pause(appContext, item.id)
