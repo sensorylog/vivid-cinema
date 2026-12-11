@@ -31,6 +31,13 @@ if (!$binary) { throw "The pinned mpv archive did not contain mpv.exe." }
 Get-ChildItem -Path $resourceRoot -Force | Remove-Item -Recurse -Force
 Copy-Item -Path (Join-Path $binary.DirectoryName "*") -Destination $resourceRoot -Recurse -Force
 
+# MPV is launched with --no-config, so explicitly stage and load its upstream OSC controller.
+$oscRoot = Join-Path $resourceRoot "scripts"
+New-Item -ItemType Directory -Force -Path $oscRoot | Out-Null
+$oscUrl = "https://raw.githubusercontent.com/mpv-player/mpv/afd386480c/player/lua/osc.lua"
+Invoke-WebRequest -Uri $oscUrl -OutFile (Join-Path $oscRoot "osc.lua")
+if (!(Test-Path (Join-Path $oscRoot "osc.lua"))) { throw "The pinned MPV OSC controller script was not staged." }
+
 # The pinned MPV binary imports the Vulkan loader at process startup. Stage the
 # official LunarG runtime loader beside MPV so clean Windows installs do not
 # fail with a missing vulkan-1.dll before playback can begin.
