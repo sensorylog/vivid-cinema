@@ -696,7 +696,7 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
       var label = article.querySelector(".vivid-episode-line strong");
       var title = article.querySelector(".vivid-episode-copy h3");
       var actions = article.querySelector(".vivid-episode-copy");
-      var match = label && label.textContent.match(/Episode\\s+(\\d+)/i);
+      var match = label && label.textContent.match(/Episode\s+(\d+)/i);
       if (!match || !actions || article.querySelector(".vivid-episode-watch-unavailable")) return;
       var button = document.createElement("button");
       button.type = "button";
