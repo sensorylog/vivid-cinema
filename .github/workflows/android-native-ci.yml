@@ -345,3 +345,5 @@ jobs:
           node --check cloudflare/functions/api/send-verification.js
           node --check cloudflare/functions/api/download-authorization.js
           node --test tests/download-authorization.test.mjs
+
+# Requested test APK build: compile and Cloudflare validation gate only; no emulator run.
