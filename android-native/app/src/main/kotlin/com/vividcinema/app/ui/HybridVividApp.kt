@@ -738,7 +738,8 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
       } else if (result.type === "downloadStarted") {
         if (!result.ok) return showToast(result.message || "The download could not be started.", true);
         closePicker();
-        showToast((result.title || "Your video") + " added to My Downloads.", false);
+        // Hand off to the native queue immediately after the service accepts the job.
+        window.location.assign("my-downloads.html");
       }
     });
   }
