@@ -330,8 +330,16 @@ async function renderContinueWatching(){
     return '<article class="offline-continue-card">'+posterMarkup(media)+'<div><span class="offline-card-kicker">'+escapeHtml(label)+'</span><strong>'+escapeHtml(title)+'</strong><small>Continue from '+escapeHtml(clock(position))+'</small><button type="button" data-action="continue" data-id="'+escapeHtml(job.id)+'">Continue watching</button></div></article>';
   }).join("");
 }
+let showAllSearchResults=false;
+function isPreferredMeGustaRelease(item){
+  const title=String(item?.title||"");
+  return /megusta/i.test(title)&&/eztv(?:x)?(?:\\.to)?/i.test(title);
+}
 function renderSearch(items){
+  showAllSearchResults=false;
   searchResults=[...items].sort((a,b)=>{
+    const preferredDelta=Number(isPreferredMeGustaRelease(b))-Number(isPreferredMeGustaRelease(a));
+    if(preferredDelta)return preferredDelta;
     const sizeDelta=sizeBytes(a.size)-sizeBytes(b.size);
     return (Number.isFinite(sizeDelta)&&sizeDelta!==0?sizeDelta:0)
       || (Number(b.seeds)||0)-(Number(a.seeds)||0)
@@ -345,7 +353,8 @@ function renderSearch(items){
   const requestedQuality=quality==="2160"?"2160p":quality==="1080"?"1080p":quality==="720"?"720p":quality==="480"?"480p":null;
   const filtered=identityMatches.filter(item=>!requestedQuality||item.quality===requestedQuality);
   byId("desktop-add-selected").hidden=!filtered.length||!currentMedia;
-  byId("desktop-search-results").innerHTML=filtered.length?filtered.map(item=>{
+  const visibleResults=showAllSearchResults?filtered:filtered.slice(0,5);
+  byId("desktop-search-results").innerHTML=filtered.length?visibleResults.map(item=>{
     const episodeLabel=Number.isInteger(item.episode)
       ? "S"+String(item.season).padStart(2,"0")+"E"+String(item.episode).padStart(2,"0")+(item.episodeTitle?" · "+item.episodeTitle:"")
       : "";
@@ -353,7 +362,7 @@ function renderSearch(items){
     const sizeLabel=item.size||"Size unknown";
     const checkbox=currentMedia?'<label class="offline-result-select"><input type="checkbox" data-batch-result="'+escapeHtml(item.id)+'"><span><strong>'+escapeHtml(item.title)+'</strong><p><b class="offline-result-quality">'+escapeHtml(qualityLabel)+'</b> · '+escapeHtml(sizeLabel)+'</p></span></label>':'<div><strong>'+escapeHtml(item.title)+'</strong><p><b>'+escapeHtml(qualityLabel)+'</b> · '+escapeHtml(sizeLabel)+'</p></div>';
     return '<article class="offline-result">'+checkbox+'<button type="button" data-result="'+escapeHtml(item.id)+'">Download</button></article>';
-  }).join(""):'<p class="offline-muted">'+(currentMedia&&items.length?"No releases matched this exact title and release identity.":"No matching releases. Try another quality or search term.")+'</p>';
+  }).join("")+(filtered.length>5&&!showAllSearchResults?'<button type="button" class="offline-show-all-results" data-show-all-results>Show all '+filtered.length+' releases</button>':""):'<p class="offline-muted">'+(currentMedia&&items.length?"No releases matched this exact title and release identity.":"No matching releases. Try another quality or search term.")+'</p>';
   return filtered.length;
 }
 async function loadSeriesSeason(seasonNumber){
@@ -1397,6 +1406,8 @@ byId("desktop-episode-select-all").addEventListener("click",()=>{
 });
 byId("desktop-episode-search").addEventListener("click",()=>{void searchSelectedEpisodes();});
 byId("desktop-search-results").addEventListener("click",async event=>{
+  const showAll=event.target.closest("button[data-show-all-results]");
+  if(showAll){showAllSearchResults=true;renderSearch(searchResults);return;}
   if(!requireDesktopProfileReady())return;
   const button=event.target.closest("button[data-result]");if(!button)return;
   const result=searchResults.find(item=>item.id===button.dataset.result);if(!result)return;
