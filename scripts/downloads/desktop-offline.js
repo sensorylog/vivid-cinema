@@ -333,7 +333,7 @@ async function renderContinueWatching(){
 let showAllSearchResults=false;
 function isPreferredMeGustaRelease(item){
   const title=String(item?.title||"");
-  return /megusta/i.test(title)&&/eztv(?:x)?(?:\\.to)?/i.test(title);
+  return /megusta/i.test(title)&&/eztv(?:x)?(?:\.to)?/i.test(title);
 }
 function renderSearch(items,resetVisible=true){
   if(resetVisible)showAllSearchResults=false;
