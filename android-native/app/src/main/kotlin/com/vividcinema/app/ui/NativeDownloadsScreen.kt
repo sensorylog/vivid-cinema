@@ -160,11 +160,11 @@ fun NativeOfflinePlayerScreen(uri: String, title: String, profileId: String = "d
     val context = LocalContext.current
     val preferences = remember(profileId) { context.getSharedPreferences("vivid-offline-playback", Context.MODE_PRIVATE) }
     val key = remember(uri, profileId) { "position_" + uri.hashCode() + "_" + profileId.hashCode() }
-    val request = remember(uri) { VividDownloadStore.requestFor(context, uri) }
+    val request = remember(uri) { VividDownloadStore.requestFor(context, uri, profileId) }
     val player = remember(uri) {
         val builder = ExoPlayer.Builder(context)
         val instance = if (request != null) {
-            builder.setMediaSourceFactory(VividDownloadStore.offlineMediaSourceFactory(context)).build()
+            builder.setMediaSourceFactory(VividDownloadStore.offlineMediaSourceFactory(context, profileId)).build()
         } else builder.build()
         val mediaItem = MediaItem.Builder().setUri(Uri.parse(uri)).apply {
             request?.mimeType?.takeIf { it.isNotBlank() }?.let { setMimeType(it) }
