@@ -85,8 +85,13 @@ test("Android downloads use the Reikai Media3 engine behind Vivid profile author
   const service = await readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/data/download/VividDownloadService.kt", import.meta.url), "utf8");
   assert.match(nativeDownloadRepository, /authorizeOffline/);
   assert.match(nativeDownloadRepository, /enqueueAuthorizedFile/);
-  assert.match(nativeDownloadRepository, /requireAuthorization\(\)\.revalidate/);
+  assert.match(nativeDownloadRepository, /requireAuthorization\\(\\)\\.authorize/);
   assert.match(nativeDownloadRepository, /restorePending/);
+  assert.match(nativeHybrid, /"listReleases" ->/);
+  assert.match(nativeHybrid, /"startDownload" ->/);
+  assert.match(nativeHybrid, /__vividNativeOpenCurrentTitleDownload/);
+  assert.match(nativeHybrid, /__vividNativeDownloadEpisode/);
+  assert.doesNotMatch(nativeHybrid, /Android downloads are temporarily paused/);
   assert.match(store, /DefaultDownloadIndex/);
   assert.match(store, /HlsPlaylistParser/);
   assert.match(store, /DashManifestParser/);
