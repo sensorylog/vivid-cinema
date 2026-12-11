@@ -335,8 +335,8 @@ function isPreferredMeGustaRelease(item){
   const title=String(item?.title||"");
   return /megusta/i.test(title)&&/eztv(?:x)?(?:\\.to)?/i.test(title);
 }
-function renderSearch(items){
-  showAllSearchResults=false;
+function renderSearch(items,resetVisible=true){
+  if(resetVisible)showAllSearchResults=false;
   searchResults=[...items].sort((a,b)=>{
     const preferredDelta=Number(isPreferredMeGustaRelease(b))-Number(isPreferredMeGustaRelease(a));
     if(preferredDelta)return preferredDelta;
@@ -1407,7 +1407,7 @@ byId("desktop-episode-select-all").addEventListener("click",()=>{
 byId("desktop-episode-search").addEventListener("click",()=>{void searchSelectedEpisodes();});
 byId("desktop-search-results").addEventListener("click",async event=>{
   const showAll=event.target.closest("button[data-show-all-results]");
-  if(showAll){showAllSearchResults=true;renderSearch(searchResults);return;}
+  if(showAll){showAllSearchResults=true;renderSearch(searchResults,false);return;}
   if(!requireDesktopProfileReady())return;
   const button=event.target.closest("button[data-result]");if(!button)return;
   const result=searchResults.find(item=>item.id===button.dataset.result);if(!result)return;
