@@ -15,7 +15,7 @@ test("Android movie and episode downloads use the Reikai engine with Vivid autho
   assert.match(androidRepository, /authorizeOffline/);
   assert.match(androidRepository, /enqueueAuthorizedFile/);
   assert.match(androidRepository, /enqueueAuthorizedAdaptive/);
-  assert.match(androidRepository, /requireAuthorization\(\)\.revalidate/);
+  assert.match(androidRepository, /authorize\(item\.meta\.grant\.contentId/);
   assert.match(androidStore, /DefaultDownloadIndex/);
   assert.match(androidStore, /DefaultDownloaderFactory/);
   assert.match(androidStore, /HlsPlaylistParser/);
