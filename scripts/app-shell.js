@@ -806,7 +806,7 @@ function syncAccountNavigation() {
   // follow Firebase's restored session instead of a hard-coded sign-up URL.
   void (async () => {
     try {
-      const [{ auth }, { onAuthStateChanged }] = await Promise.all([
+      const [{ auth }, { onAuthStateChanged, onIdTokenChanged }] = await Promise.all([
         import("./firebase.js"),
         import("https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js")
       ]);
