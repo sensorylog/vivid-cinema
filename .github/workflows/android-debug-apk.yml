@@ -25,7 +25,7 @@ jobs:
   # Release packaging stays paused while VIVID ANIME PREMIUM is being built.
   # Enable the repository variable only after all six phases and final QA are complete.
   build-debug-apk:
-    if: false # re-enable only after all six Premium phases and final QA are complete
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || github.event_name == 'release' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
