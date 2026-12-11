@@ -8,6 +8,8 @@ test("Android movie and episode downloads use the Reikai engine with Vivid autho
   const androidService = await readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/data/download/VividDownloadService.kt", import.meta.url), "utf8");
   const androidDownloads = await readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/ui/NativeDownloadsScreen.kt", import.meta.url), "utf8");
   const cinemaScreens = await readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/ui/CinemaScreens.kt", import.meta.url), "utf8");
+  const titleScript = await readFile(new URL("../scripts/title.js", import.meta.url), "utf8");
+  const appShell = await readFile(new URL("../scripts/app-shell.js", import.meta.url), "utf8");
   const manifest = await readFile(new URL("../android-native/app/src/main/AndroidManifest.xml", import.meta.url), "utf8");
   const desktopEngine = await readFile(new URL("../desktop/download-engine.cjs", import.meta.url), "utf8");
   const desktopMain = await readFile(new URL("../desktop/main.cjs", import.meta.url), "utf8");
@@ -28,6 +30,12 @@ test("Android movie and episode downloads use the Reikai engine with Vivid autho
   assert.match(androidDownloads, /repository\.resume/);
   assert.match(androidDownloads, /offlineMediaSourceFactory/);
   assert.match(cinemaScreens, /enqueueAuthorizedAdaptive/);
+  assert.match(titleScript, /__vividNativeDownloadEpisode/);
+  assert.match(titleScript, /vivid-episode-download/);
+  assert.match(appShell, /notifyNativeDownloadSession/);
+  assert.match(appShell, /onIdTokenChanged/);
+  assert.match(androidRepository, /pauseAll\(\)/);
+  assert.match(androidRepository, /recoveryMutex/);
   assert.match(cinemaScreens, /downloads\.restorePending/);
   assert.doesNotMatch(androidRepository, /enqueueAuthorizedTorrent|TorrentSearchApi|libtorrent4j/);
   assert.doesNotMatch(androidStore, /magnet:|libtorrent4j|torrent/i);
