@@ -21,7 +21,7 @@ test("mpv prototype launches with isolated config, a local named pipe and hardwa
   assert.ok(args.includes("--cursor-autohide=0"));
   assert.ok(args.includes("--input-default-bindings=yes"));
   assert.equal(args.some(arg => arg.includes("film.mkv")), false, "media is loaded only after IPC connects");
-  const visible = createMpvArguments({ ipcPath: "\\\\.\\pipe\\vivid-mpv-test", headless: false, windowId: "12345" });
+  const visible = createMpvArguments({ ipcPath: "\\\\.\\pipe\\vivid-mpv-test", headless: false, windowId: "12345", oscScriptPath: "C:\\Vivid\\resources\\native-player\\scripts\\osc.lua" });
   assert.ok(visible.includes("--force-window=yes"));
   assert.ok(visible.includes("--wid=12345"));
   assert.ok(!visible.includes("--force-window=no"));
@@ -177,5 +177,5 @@ test("mpv IPC errors identify the command that failed", async () => {
 test("embedded MPV explicitly loads the packaged OSC controller", () => {
   const args = createMpvArguments({ ipcPath: "\\\\.\\pipe\\vivid-mpv-test", headless: false, windowId: "1234", oscScriptPath: "C:\\Vivid\\resources\\native-player\\scripts\\osc.lua" });
   assert.ok(args.includes("--script=C:\\Vivid\\resources\\native-player\\scripts\\osc.lua"));
-  assert.throws(() => createMpvArguments({ ipcPath: "pipe", headless: false, windowId: "1234" }), /OSC controller script is required/);
+  assert.throws(() => createMpvArguments({ ipcPath: "pipe", headless: false, windowId: "1234" }), /on-screen controller script is required/);
 });
