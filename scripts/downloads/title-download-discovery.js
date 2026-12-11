@@ -145,8 +145,8 @@ export function rankTitleDownloadResults(results) {
     (a.sizeBytes || Number.MAX_SAFE_INTEGER) - (b.sizeBytes || Number.MAX_SAFE_INTEGER) ||
     (Number(b.seeds) || 0) - (Number(a.seeds) || 0)
   );
-  const standard = ranked.filter(item => !item.sizeBytes || item.sizeBytes <= LARGE_RELEASE_BYTES);
-  const shortlist = (standard.length ? standard : ranked).slice(0, RESULT_SHORTLIST_LIMIT);
+  // Keep every quality and file size eligible for the first five; large files are labeled, not hidden.
+  const shortlist = ranked.slice(0, RESULT_SHORTLIST_LIMIT);
   return {
     ranked,
     shortlist,
