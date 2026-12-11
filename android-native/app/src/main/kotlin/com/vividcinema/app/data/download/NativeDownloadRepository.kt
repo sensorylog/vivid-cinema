@@ -70,7 +70,9 @@ class NativeDownloadRepository(
     suspend fun restorePending(profileId: String) {
         if (profileId.isBlank() || profileId == "device-local") return
         val pending = list(profileId).filter {
-            it.download.state != Download.STATE_COMPLETED && it.download.state != Download.STATE_REMOVING
+            it.download.state == Download.STATE_QUEUED ||
+                it.download.state == Download.STATE_DOWNLOADING ||
+                it.download.state == Download.STATE_RESTARTING
         }
         for (item in pending) {
             try {
@@ -85,9 +87,6 @@ class NativeDownloadRepository(
 
     private fun requireAuthorization(): DownloadAuthorizationRepository =
         authorization ?: error("Vivid could not verify offline-download permission. Sign in and try again.")
-
-    /** Kept as a no-op for older activity call sites; no torrent transfer runtime is included. */
-    fun restoreTorrentTransfers() = Unit
 
     companion object {
         const val DOWNLOADS_DISABLED_MESSAGE = "No downloads have been added yet."
