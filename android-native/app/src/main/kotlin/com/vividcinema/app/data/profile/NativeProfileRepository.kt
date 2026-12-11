@@ -4,6 +4,7 @@ import android.util.Base64
 import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Source
 import com.google.firebase.Timestamp
 import com.vividcinema.app.data.auth.FirebaseAuthRepository
@@ -68,7 +69,12 @@ class NativeProfileRepository(
     suspend fun fetchProfiles(forceRefresh: Boolean = false): List<NativeProfile> {
         val cached = cachedProfiles
         if (!forceRefresh && cached != null && System.currentTimeMillis() - cachedProfilesAtMs < PROFILE_CACHE_TTL_MS) return cached
-        ensureOwnerProfile()
+        try {
+            ensureOwnerProfile()
+        } catch (_: FirebaseFirestoreException) {
+            // The authenticated profile API is authoritative. A transient client
+            // Firestore failure must not block loading existing household profiles.
+        }
         val result = request("/api/profiles?includeAvatars=1")
         migrationComplete = result.optBoolean("migrationComplete", false)
         val profiles = result.optJSONArray("profiles") ?: JSONArray()
