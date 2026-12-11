@@ -411,8 +411,8 @@ test("Android native performance profile reads Navigator capability getters with
 
 
 test("Android guest downloads obtain an anonymous Firebase token and use device guest scope", async () => {
-  const authorization = await read("../android-native/app/src/main/kotlin/com/vividcinema/app/data/download/DownloadAuthorizationRepository.kt");
-  const hybrid = await read("../android-native/app/src/main/kotlin/com/vividcinema/app/ui/HybridVividApp.kt");
+  const authorization = await readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/data/download/DownloadAuthorizationRepository.kt", import.meta.url), "utf8");
+  const hybrid = await readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/ui/HybridVividApp.kt", import.meta.url), "utf8");
   assert.match(authorization, /auth\.signInAnonymously\(\)\.await\(\)\.user/);
   assert.match(hybrid, /webSession\.idToken\.isNullOrBlank\(\)\) "guest"/);
   assert.match(hybrid, /profileId\.value = activeProfile/);
