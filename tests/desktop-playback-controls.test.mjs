@@ -24,6 +24,8 @@ test("offline movies render through MPV inside a Vivid-owned native window", () 
   assert.match(mpv, /--osc=yes/);
   assert.match(mpv, /osc-visibility=always/);
   assert.match(mpv, /osc-hidetimeout=0/);
+  assert.match(mpv, /--script=.*oscScriptPath/);
+  assert.match(main, /scripts", "osc\\.lua/);
 });
 
 test("downloaded movies and local files both use the one MPV playback backend", () => {
