@@ -30,7 +30,7 @@ test("browser offline storage adapters remain separate from the Windows desktop 
   assert.match(desktop, /engine\.openNativePlayerDownload/);
   assert.doesNotMatch(desktop, /createTranscodePlayer|startCompatibilityPlayback/);
   assert.match(desktop, /Downloads are saved to your computer/);
-  assert.match(bootstrap, /import\("\.\/downloads\/desktop-offline\.js\?windows-mpv-embedded-v1"\)/);
+  assert.match(bootstrap, /import\("\.\/downloads\/desktop-offline\.js\?windows-mpv-embedded-v2"\)/);
   assert.match(preload, /mediaUrl: \(id, fileIndex = 0\)/);
   assert.doesNotMatch(preload, /readFile|readFileSync/);
 });
@@ -163,11 +163,11 @@ test("Windows player runtime and stylesheet have cache-busting URLs", async () =
   const page = await readFile(new URL("../my-downloads.html", import.meta.url), "utf8");
   const script = await readFile(new URL("../scripts/my-downloads.js", import.meta.url), "utf8");
   const worker = await readFile(new URL("../service-worker.js", import.meta.url), "utf8");
-  assert.match(page, /my-downloads\.css\?v=offline-cinema-phase3-1/);
-  assert.match(script, /desktop-offline\.js\?windows-mpv-embedded-v1/);
+  assert.match(page, /my-downloads\.css\?v=offline-cinema-mpv-controls-2/);
+  assert.match(script, /desktop-offline\.js\?windows-mpv-embedded-v2/);
   assert.match(worker, /vivid-cinema-shell-v\d+/);
-  assert.match(worker, /desktop-offline\.js\?windows-mpv-embedded-v1/);
-  assert.match(worker, /my-downloads\.css\?v=offline-cinema-phase3-1/);
+  assert.match(worker, /desktop-offline\.js\?windows-mpv-embedded-v2/);
+  assert.match(worker, /my-downloads\.css\?v=offline-cinema-mpv-controls-2/);
 });
 
 test("offline library filters movies, sorts saved media, and reports on-device storage", async () => {
@@ -209,9 +209,9 @@ test("offline redesign provides title details, season grouping and continue watc
 test("offline redesign cache is versioned and precaches the active stylesheet", async () => {
   const page = await readFile(new URL("../my-downloads.html", import.meta.url), "utf8");
   const worker = await readFile(new URL("../service-worker.js", import.meta.url), "utf8");
-  assert.match(page, /my-downloads\.css\?v=offline-cinema-phase3-1/);
+  assert.match(page, /my-downloads\.css\?v=offline-cinema-mpv-controls-2/);
   assert.match(worker, /vivid-cinema-shell-v\d+/);
-  assert.match(worker, /my-downloads\.css\?v=offline-cinema-phase3-1/);
+  assert.match(worker, /my-downloads\.css\?v=offline-cinema-mpv-controls-2/);
 });
 
 test("My Downloads uses a clear discover, playback and offline-library hierarchy", async () => {
@@ -234,7 +234,7 @@ test("Windows offline downloads use only the embedded MPV player", async () => {
   const desktop = await readFile(new URL("../scripts/downloads/desktop-offline.js", import.meta.url), "utf8");
   const page = await readFile(new URL("../my-downloads.html", import.meta.url), "utf8");
   const main = await readFile(new URL("../desktop/main.cjs", import.meta.url), "utf8");
-  assert.match(bootstrap, /windows-mpv-embedded-v1/);
+  assert.match(bootstrap, /windows-mpv-embedded-v2/);
   assert.match(page, /id="offline-player-surface"/);
   assert.match(desktop, /engine\.openNativePlayerDownload\(job\.id,fileIndex,getNativePlayerBounds\(\)\)/);
   assert.match(desktop, /engine\.openNativePlayerLocal\(getNativePlayerBounds\(\)\)/);
