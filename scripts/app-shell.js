@@ -824,6 +824,8 @@ function syncAccountNavigation() {
           const profileId = String(tokenResult.claims.profileId || "");
           if (/^[A-Za-z0-9_-]{1,64}$/.test(profileId)) {
             await notifyNativeDownloadSession(user, profileId);
+          } else {
+            await notifyNativeDownloadSession(user, null);
           }
         } catch (error) {
           console.warn("Vivid could not refresh the native download session:", error);
