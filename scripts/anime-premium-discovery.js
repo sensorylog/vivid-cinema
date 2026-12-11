@@ -69,7 +69,7 @@ function identityCard(item) {
     '<span class="vap-identity-art">' +
       (poster ? '<svg class="vap-identity-svg" viewBox="0 0 240 320" aria-hidden="true"><defs><clipPath id="' + maskId + '"><path d="' + path + '"/></clipPath></defs><path d="' + path + '" fill="#2a203a"/><image href="' + escapeHtml(poster) + '" width="240" height="320" preserveAspectRatio="xMidYMid slice" clip-path="url(#' + maskId + ')"/></svg><img class="vap-identity-mobile-poster" loading="lazy" decoding="async" src="' + escapeHtml(poster) + '" alt="' + escapeHtml(title) + ' poster">' : '<span class="vap-identity-fallback">VIVID</span>') +
       '<span class="vap-identity-shade"></span><span class="vap-identity-stamp">VAP / ' + String((seed % 90) + 10) + '</span>' +
-    '</span><span class="vap-identity-copy"><small>' + type + '</small><strong>' + escapeHtml(title) + '</strong><span>' + escapeHtml(yearOf(item) || "Premium collection") + '</span></span></a>';
+    '</span><span class="vap-identity-copy"><small>' + type + '</small><strong>' + escapeHtml(title) + '</strong><span>' + escapeHtml(yearOf(item) || "Anime collection") + '</span></span></a>';
 }
 function renderShelf(container, items) {
   if (!container) return;
@@ -107,7 +107,7 @@ function setHero(item) {
   const image = getImageUrl(item.backdrop_path || item.poster_path, "w1280");
   if (hero && image) hero.style.setProperty("--vap-hero-image", 'url("' + image.replace(/["\\]/g, "") + '")');
   $("vap-hero-title").textContent = titleOf(item);
-  $("vap-hero-copy").textContent = item.overview || "Discover a new favourite from the Vivid Anime Premium catalogue.";
+  $("vap-hero-copy").textContent = item.overview || "Discover a new favourite from the Vivid Anime catalogue.";
   $("vap-hero-meta").textContent = (item.media_type === "movie" ? "FEATURED ANIME FILM" : "FEATURED ANIME SERIES") + " · " + (yearOf(item) || "VIVID ANIME");
   $("vap-hero-open").dataset.vapTitle = (item.media_type || "tv") + ":" + item.id;
   setItems([item]);
@@ -164,7 +164,7 @@ async function loadCatalogue(reset = true) {
     updateStatus("The catalogue could not load. Please try again.");
     if (reset) $("vap-catalogue-grid").innerHTML = '<div class="vap-empty-state"><strong>Anime is taking a moment</strong><span>Check your connection and try again.</span><button type="button" id="vap-retry">Retry</button></div>';
     $("vap-load-more").hidden = true;
-    console.warn("Vivid Anime Premium catalogue request failed:", error);
+    console.warn("Vivid Anime catalogue request failed:", error);
   } finally {
     if (request === state.request) {
       $("vap-catalogue-grid").removeAttribute("aria-busy");
@@ -229,7 +229,7 @@ function init() {
     else $("vap-catalogue").scrollIntoView({ behavior: "smooth", block: "start" });
   });
   loadShelves().then(() => loadCatalogue(true)).catch(error => {
-    console.warn("Vivid Anime Premium discovery initialization failed:", error);
+    console.warn("Vivid Anime discovery initialization failed:", error);
     loadCatalogue(true);
   });
 }

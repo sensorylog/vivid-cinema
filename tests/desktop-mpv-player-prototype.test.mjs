@@ -11,6 +11,11 @@ test("mpv prototype launches with isolated config, a local named pipe and hardwa
   assert.ok(args.includes("--no-config"));
   assert.ok(args.includes("--idle=once"));
   assert.ok(args.includes("--keep-open=no"));
+  assert.ok(args.includes("--keepaspect=yes"));
+  assert.ok(args.includes("--panscan=0"));
+  assert.ok(args.includes("--video-zoom=0"));
+  assert.ok(args.includes("--video-pan-x=0"));
+  assert.ok(args.includes("--video-pan-y=0"));
   assert.ok(args.includes("--input-ipc-server=\\\\.\\pipe\\vivid-mpv-test"));
   assert.ok(args.includes("--hwdec=auto-safe"));
   assert.ok(args.includes("--osc=yes"));
@@ -47,6 +52,7 @@ test("mpv prototype is Windows-only and validates command values", async () => {
   await assert.rejects(player.start("/media/film.mkv", { executablePath: "/tools/mpv.exe" }), /only on Windows/);
   assert.throws(() => player.seek(-1), /non-negative/);
   assert.throws(() => player.setVolume(101), /between 0 and 100/);
+  assert.throws(() => player.setSpeed(5), /between 0.25 and 4/);
 });
 
 test("mpv prototype sends bounded controls over its private named-pipe protocol", async () => {
@@ -97,16 +103,18 @@ test("mpv prototype sends bounded controls over its private named-pipe protocol"
   await player.pause();
   await player.seek(42);
   await player.setVolume(65);
+  await player.setSpeed(1.25);
   await player.selectAudioTrack(1);
   await player.selectSubtitleTrack(null);
   assert.deepEqual(commands.slice(0,4).map(command => command[0]), ["observe_property","observe_property","observe_property","observe_property"]);
   assert.deepEqual(commands[4], ["loadfile", mediaPath, "replace", -1, { start: "12.5" }], "mpv 0.38+ requires an insertion index before per-file options, and option values must be strings");
   assert.deepEqual(commands.slice(5).map(command => command[0]), [
-    "set_property", "set_property", "seek", "set_property", "set_property", "set_property"
+    "set_property", "set_property", "seek", "set_property", "set_property", "set_property", "set_property"
   ]);
   assert.deepEqual(commands[7], ["seek", 42, "absolute+exact"]);
-  assert.deepEqual(commands[9], ["set_property", "aid", 1]);
-  assert.deepEqual(commands[10], ["set_property", "sid", "no"]);
+  assert.deepEqual(commands[9], ["set_property", "speed", 1.25]);
+  assert.deepEqual(commands[10], ["set_property", "aid", 1]);
+  assert.deepEqual(commands[11], ["set_property", "sid", "no"]);
   assert.equal(await player.stop(), true);
 });
 

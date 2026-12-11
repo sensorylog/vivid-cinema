@@ -1,0 +1,70 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile, access } from "node:fs/promises";
+
+const read = path => readFile(new URL(path, import.meta.url), "utf8");
+const [anime, legacy, shell, worker, playback, progress, profile, title, watch, library] = await Promise.all([
+  read("../anime.html"),
+  read("../anime-premium.html"),
+  read("../scripts/app-shell.js"),
+  read("../service-worker.js"),
+  read("../cloudflare/functions/api/anime-premium/playback.js"),
+  read("../cloudflare/functions/api/anime-premium/progress.js"),
+  read("../cloudflare/functions/api/anime-premium/profile.js"),
+  read("../scripts/anime-premium-title.js"),
+  read("../scripts/anime-premium-watch.js"),
+  read("../scripts/anime-premium-library.js")
+]);
+
+test("the canonical Anime page is the full catalogue and has no subscription checkout", () => {
+  assert.match(anime, /data-vivid-page="anime"/);
+  assert.match(anime, /scripts\/anime-premium-discovery\.js/);
+  assert.match(anime, /vap-catalogue-grid/);
+  assert.doesNotMatch(anime, /anime-premium-membership|Paystack|subscribe|membership/i);
+  assert.match(legacy, /window\.location\.replace\("anime\.html"/);
+});
+
+test("shared navigation exposes one Anime destination", () => {
+  assert.match(shell, /navLink\("anime\.html", "bi-stars", "Anime"/);
+  assert.doesNotMatch(shell, /"Free Anime"|"Premium"/);
+});
+
+test("anime playback remains account-verified and free of membership entitlements", () => {
+  assert.match(playback, /requirePremiumUser\(request, env\)/);
+  assert.match(playback, /enforceRateLimit\(db, user\.uid, "playback"/);
+  assert.match(playback, /isAnimeMetadata\(metadata\)/);
+  assert.match(playback, /animePremiumPlaybackSessions/);
+  assert.doesNotMatch(playback, /hasPremiumMembership|animePremiumMemberships|premium-membership-required/);
+  assert.match(progress, /session\.uid !== user\.uid/);
+  assert.match(progress, /sessionExpiry <= Date\.now\(\)/);
+  assert.doesNotMatch(progress, /hasPremiumMembership|animePremiumMemberships|premium-membership-required/);
+  assert.match(profile, /requirePremiumUser\(request, env\)/);
+  assert.doesNotMatch(profile, /hasPremiumMembership|animePremiumMemberships|premium-membership-required/);
+});
+
+test("anime title, playback and library client flows do not call membership APIs", () => {
+  for (const source of [title, watch, library]) {
+    assert.doesNotMatch(source, /\/api\/anime-premium\/membership|anime-premium-membership\.html|Subscribe to Vivid Anime Premium/);
+  }
+});
+
+test("retired subscription endpoints and pages are removed", async () => {
+  for (const path of [
+    "../anime-premium-membership.html",
+    "../anime-premium-return.html",
+    "../anime-premium-admin.html",
+    "../cloudflare/functions/api/anime-premium/membership.js",
+    "../cloudflare/functions/api/anime-premium/page-checkout.js",
+    "../cloudflare/functions/api/anime-premium/checkout.js",
+    "../cloudflare/functions/api/anime-premium/webhook.js",
+    "../cloudflare/functions/api/anime-premium/cancel.js",
+    "../cloudflare/functions/api/anime-premium/pricing.js"
+  ]) {
+    await assert.rejects(access(new URL(path, import.meta.url)));
+  }
+});
+
+test("service worker cache version is bumped and no longer precaches free-preview or billing modules", () => {
+  assert.match(worker, /vivid-cinema-shell-v425/);
+  assert.doesNotMatch(worker, /anime-free-policy|anime-premium-membership\.js|anime-premium-return\.js|anime-premium-admin\.js|anime-premium-membership\.html/);
+});

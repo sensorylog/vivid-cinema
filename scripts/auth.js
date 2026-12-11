@@ -27,7 +27,7 @@ async function sendVividVerificationEmail() {
       Authorization: "Bearer " + token,
       "Content-Type": "application/json"
     },
-    body: JSON.stringify(["anime-premium.html", "anime-premium-membership.html"].includes(requestedPostAuthDestination()) ? { returnTo: requestedPostAuthDestination() } : {}),
+    body: JSON.stringify(["anime.html", "anime-premium-title.html", "anime-premium-watch.html", "anime-premium-library.html"].includes(requestedPostAuthDestination()) ? { returnTo: requestedPostAuthDestination() } : {}),
     credentials: "omit",
     cache: "no-store"
   });

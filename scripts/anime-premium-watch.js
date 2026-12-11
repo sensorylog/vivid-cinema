@@ -59,7 +59,7 @@ function disposePlayer() {
   const frame = $("vap-player-frame");
   if (frame) { frame.onload = null; frame.onerror = null; frame.src = "about:blank"; frame.hidden = true; }
 }
-function showGate(title, message, actionLabel = "Sign in to Vivid", actionHref = "auth.html?returnTo=anime-premium.html", retry = false) {
+function showGate(title, message, actionLabel = "Sign in to Vivid", actionHref = "auth.html?returnTo=anime.html", retry = false) {
   disposePlayer();
   currentPlaybackSessionId = "";
   activeProviderId = "";
@@ -319,12 +319,12 @@ function handleProviderMessage(event) {
 async function requestPlayback(episode) {
   const requestId = ++playbackRequestId;
   if (!currentUser) {
-    showGate("Sign in to continue", "A Vivid account is required before Premium playback can be checked. Sign in with the same account you use across Vivid Cinema.");
+    showGate("Sign in to continue", "A Vivid account is required before Anime playback can be checked. Sign in with the same account you use across Vivid Cinema.");
     setStatus("Sign in with your existing Vivid account to continue.");
     return;
   }
-  showGate("Checking Premium access", "Vivid is verifying your account before opening the anime servers.", "Open Vivid account", "account.html", true);
-  setStatus("Checking your Premium access…");
+  showGate("Preparing playback", "Vivid is checking your account and the selected anime before opening a streaming server.", "Open Vivid account", "account.html", true);
+  setStatus("Preparing anime playback…");
   try {
     if (mediaType === "tv") await animeIdPromise;
     const token = await currentUser.getIdToken(true);
@@ -340,19 +340,25 @@ async function requestPlayback(episode) {
       setStatus("Please sign in again."); return;
     }
     if (response.status === 403) {
-      showGate("Premium membership required", "An active Vivid Anime Premium membership is required to open these servers.", "Get Premium membership", "anime-premium-membership.html");
-      setStatus("Your account does not currently have Premium playback access."); return;
+      const failure = await response.json().catch(() => ({}));
+      if (failure.code === "email-not-verified") {
+        const returnTo = "anime-premium-watch.html" + window.location.search;
+        showGate("Verify your Vivid email", "Verify your account email before opening anime playback.", "Verify email", "verify-email.html?returnTo=" + encodeURIComponent(returnTo));
+      } else {
+        showGate("Anime playback unavailable", failure.message || "Vivid could not approve this anime playback request.", "Back to title", titleRoute(), true);
+      }
+      setStatus(failure.message || "Anime playback is unavailable."); return;
     }
     if (!response.ok) {
       const failure = await response.json().catch(() => ({}));
-      throw new Error(failure.message || "The Premium playback check could not be completed.");
+      throw new Error(failure.message || "The Anime playback check could not be completed.");
     }
     const payload = await response.json();
     if (requestId !== playbackRequestId) return;
     const playback = payload?.playback;
-    if (!playback?.sessionId || !playback?.expiresAt || playback.providerMode !== "vivid-third-party-embeds") throw new Error("Vivid returned an incomplete Premium playback session.");
+    if (!playback?.sessionId || !playback?.expiresAt || playback.providerMode !== "vivid-third-party-embeds") throw new Error("Vivid returned an incomplete Anime playback session.");
     const expiresAt = Date.parse(playback.expiresAt);
-    if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) throw new Error("The Premium playback session is invalid or expired.");
+    if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) throw new Error("The Anime playback session is invalid or expired.");
     currentPlaybackSessionId = String(playback.sessionId);
     failedProviderIds = new Set();
     latestProviderProgress = null;
@@ -375,14 +381,14 @@ async function requestPlayback(episode) {
     }
     playbackExpiryTimer = window.setTimeout(() => {
       void syncPlaybackProgress(true);
-      showGate("Playback session expired", "Your Premium playback session has expired. Request a fresh session to continue.", "Back to title", titleRoute(), true);
+      showGate("Playback session expired", "Your Anime playback session has expired. Request a fresh session to continue.", "Back to title", titleRoute(), true);
       setStatus("Playback session expired.");
     }, Math.max(0, expiresAt - Date.now()));
     activateProvider(first.id);
   } catch (error) {
     if (requestId !== playbackRequestId) return;
-    showGate("Playback could not start", error?.message || "Vivid could not verify Premium playback. Please try again.", "Try again", titleRoute(), true);
-    setStatus("Premium playback could not be opened.");
+    showGate("Playback could not start", error?.message || "Vivid could not verify Anime playback. Please try again.", "Try again", titleRoute(), true);
+    setStatus("Anime playback could not be opened.");
   }
 }
 function recordAnimeHistory(progress, duration) {
@@ -426,7 +432,7 @@ async function syncPlaybackProgress(force = false) {
         if (!response.ok) throw new Error("Progress endpoint returned HTTP " + response.status);
       } catch (error) {
         if (!pendingProgressSnapshot && Number(snapshot.retries || 0) < 1) pendingProgressSnapshot = { ...snapshot, retries: Number(snapshot.retries || 0) + 1 };
-        console.warn("Vivid Anime Premium playback progress could not be saved:", error);
+        console.warn("Vivid Anime Anime playback progress could not be saved:", error);
       }
     }
   } finally { progressSyncInFlight = false; }
@@ -441,7 +447,7 @@ async function selectEpisode(index, request = false) {
   const season = Number(params.get("season") || 1);
   history.replaceState({}, "", watchRoute(season, episode.episode_number || index + 1));
   updateEpisodeControls();
-  showGate("Episode selected", "Choose an episode to request Premium playback from Vivid's anime servers.");
+  showGate("Episode selected", "Choose an episode to request Anime playback from Vivid's anime servers.");
   setStatus("Selected " + (episode.name || "episode " + (episode.episode_number || index + 1)) + ".");
   if (request) await requestPlayback(episode);
 }
@@ -491,12 +497,12 @@ function bindSeasonPicker(details) {
   return selected;
 }
 async function loadWatchPage() {
-  if (!titleId) throw new Error("This watch link is invalid. Return to the Premium catalogue and choose a title.");
+  if (!titleId) throw new Error("This watch link is invalid. Return to the Anime catalogue and choose a title.");
   const getDetails = mediaType === "movie" ? tmdbApi.movieDetails : tmdbApi.tvDetails;
   titleDetails = await getDetails(titleId);
   if (!titleDetails?.id) throw new Error("This anime title could not be found.");
   if (!await isTitleAllowed({ ...titleDetails, id: titleId, media_type: mediaType })) { renderParentalBlock(document.getElementById("vap-watch-content"), titleName(titleDetails)); return; }
-  if (!isAnimeMetadata(titleDetails)) throw new Error("This title is not listed as Japanese animation in the Vivid Anime Premium catalogue.");
+  if (!isAnimeMetadata(titleDetails)) throw new Error("This title is not listed as Japanese animation in the Vivid Anime catalogue.");
   animeIdPromise = resolveAnimeIds(titleName(titleDetails)).then(ids => {
     baseAnimeIds = ids || { aniListId: "", malId: "" };
     if (mediaType === "tv" && Number(params.get("season") || 1) === 1) seasonAnimeIds = { ...baseAnimeIds };
@@ -504,7 +510,7 @@ async function loadWatchPage() {
   }).catch(() => baseAnimeIds);
   seasonAnimeIds = { ...baseAnimeIds };
   const name = titleName(titleDetails);
-  document.title = "Watch " + name + " · VIVID ANIME PREMIUM";
+  document.title = "Watch " + name + " · VIVID ANIME";
   $("vap-watch-title").textContent = name;
   $("vap-watch-subtitle").textContent = mediaType === "movie" ? "Anime film · " + (titleDetails.release_date || "").slice(0, 4) : "Anime series · " + (titleDetails.first_air_date || "").slice(0, 4);
   $("vap-watch-title-link").href = titleRoute();
@@ -522,7 +528,7 @@ async function loadWatchPage() {
     const selected = bindSeasonPicker(titleDetails) || 1;
     await loadSeason(selected);
   }
-  setStatus("Select an episode to choose a Premium streaming server.");
+  setStatus("Select an episode to choose a streaming server.");
 }
 function bindControls() {
   $("vap-previous-episode").addEventListener("click", () => { if (activeEpisodeIndex > 0) void selectEpisode(activeEpisodeIndex - 1, true); });
@@ -549,56 +555,40 @@ function bindControls() {
   window.addEventListener("message", handleProviderMessage);
 }
 function bindAuth() {
-  onAuthStateChanged(auth, async user => {
+  onAuthStateChanged(auth, user => {
     const nextUser = user && !user.isAnonymous ? user : null;
     if (currentUser?.uid && currentUser.uid !== nextUser?.uid) {
       void syncPlaybackProgress(true);
       playbackRequestId += 1;
       latestProviderProgress = null;
-      showGate("Vivid account changed", "Playback has stopped because the signed-in Vivid account changed. Sign in with the account that holds your Premium membership.");
+      showGate("Vivid account changed", "Playback stopped because the signed-in Vivid account changed. Select an episode to start again.");
       setStatus("Playback stopped after the Vivid account changed.");
     }
     currentUser = nextUser;
-    if (currentUser) {
-      void syncAnimePreferencesForUser(currentUser).then(preferences => {
-        if (currentUser?.uid !== user?.uid) return;
-        animeTrack = preferences.track;
-        $("vap-audio-track")?.querySelectorAll("[data-vap-track]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.vapTrack === animeTrack)));
-      }).catch(error => console.warn("Vivid Anime Premium preferences could not sync:", error));
-      try {
-        const token = await currentUser.getIdToken();
-        const response = await fetch("/api/anime-premium/membership", { headers: { Authorization: "Bearer " + token }, cache: "no-store" });
-        const payload = response.ok ? await response.json() : null;
-        if (currentUser !== nextUser) return;
-        if (response.status === 403 && currentUser.emailVerified !== true) {
-          const returnTo = "anime-premium-watch.html" + window.location.search;
-          showGate("Verify your Vivid email", "Verify your account email before opening Premium playback.", "Verify email", "verify-email.html?returnTo=" + encodeURIComponent(returnTo));
-        } else if (payload?.membership?.active === true) {
-          showGate("Premium access confirmed", "Your Vivid Anime Premium membership is active. Select an episode to start watching.", "Open Vivid account", "account.html");
-        } else {
-          showGate("Premium membership required", "You are signed in to Vivid. Subscribe to Anime Premium to unlock this title and its episodes.", "Subscribe to Vivid Anime Premium", "anime-premium-membership.html");
-        }
-      } catch (error) {
-        console.warn("Premium membership status could not be checked:", error);
-        showGate("Checking your Premium access", "We could not confirm your membership just now. Try again in a moment.", "Retry membership check", "anime-premium-membership.html", true);
-      }
-      $("vap-player-signin").href = "account.html";
-      $("vap-player-signin").textContent = "Open Vivid account →";
-    } else {
-      const returnTo = "anime-premium-watch.html" + window.location.search;
-      showGate("Sign in to continue", "Sign in with your existing Vivid account. If you do not have Premium yet, you can subscribe after signing in.", "Sign in & subscribe", "auth.html?returnTo=" + encodeURIComponent(returnTo));
-      $("vap-player-signin").href = "auth.html?returnTo=" + encodeURIComponent(returnTo);
-      $("vap-player-signin").textContent = "Sign in & subscribe →";
+    if (!currentUser) {
+      showGate("Sign in to watch", "Sign in with your Vivid account to start anime playback.", "Sign in to Vivid", "auth.html?returnTo=" + encodeURIComponent("anime-premium-watch.html" + window.location.search));
+      setStatus("Sign in with your Vivid account to continue.");
+      return;
     }
+    void syncAnimePreferencesForUser(currentUser).then(preferences => {
+      if (currentUser?.uid !== user?.uid) return;
+      animeTrack = preferences.track;
+      $("vap-audio-track")?.querySelectorAll("[data-vap-track]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.vapTrack === animeTrack)));
+    }).catch(error => console.warn("Vivid Anime preferences could not sync:", error));
+    showGate("Ready to watch", "Choose an episode to start free anime playback.", "Open Vivid account", "account.html");
+    $("vap-player-signin").href = "account.html";
+    $("vap-player-signin").textContent = "My Vivid account →";
+    $("vap-player-signin").hidden = true;
+    setStatus("Choose an episode to start watching.");
   }, error => {
+    console.warn("Vivid authentication state unavailable:", error);
     currentUser = null;
-    console.warn("Vivid Anime Premium auth state unavailable:", error);
-    showGate("Sign in to continue", "We could not confirm your Vivid account session. Please sign in again.", "Sign in & subscribe", "auth.html?returnTo=" + encodeURIComponent("anime-premium-watch.html" + window.location.search));
+    showGate("Sign in to watch", "We could not confirm your Vivid account session. Please sign in again.", "Sign in to Vivid", "auth.html?returnTo=" + encodeURIComponent("anime-premium-watch.html" + window.location.search));
   });
 }
 
 function renderError(error) {
-  $("vap-watch-content").innerHTML = '<section class="vap-title-error"><span class="vap-eyebrow">VIVID ANIME PREMIUM</span><h1>We couldn’t open this episode.</h1><p>' + escapeHtml(error?.message || "Please return to the Premium catalogue and choose a title.") + '</p><a class="vap-primary" href="anime-premium.html">Back to discovery <span aria-hidden="true">→</span></a></section>';
+  $("vap-watch-content").innerHTML = '<section class="vap-title-error"><span class="vap-eyebrow">VIVID ANIME</span><h1>We couldn’t open this episode.</h1><p>' + escapeHtml(error?.message || "Please return to the Anime catalogue and choose a title.") + '</p><a class="vap-primary" href="anime.html">Back to discovery <span aria-hidden="true">→</span></a></section>';
 }
 window.addEventListener("pagehide", () => {
   if (currentPlaybackSessionId) void syncPlaybackProgress(true);
@@ -610,7 +600,7 @@ bindAuth();
 loadWatchPage().catch(renderError);
 
 
-// A profile switch invalidates the current premium-anime playback context.
+// A profile switch invalidates the current anime playback context.
 if (typeof window !== "undefined") {
   window.addEventListener("vivid:profile-changed", () => {
     try { window.location.replace("home.html"); } catch {}

@@ -20,8 +20,8 @@ const PUBLIC_PAGES = {
   },
   "anime.html": {
     path: "/anime.html",
-    title: "Free Anime Previews & Anime Series | Vivid Cinema",
-    description: "Explore anime series and films on Vivid Cinema. Start with selected free episode previews and discover the wider Anime Premium catalogue."
+    title: "Anime Series & Films | Vivid Cinema",
+    description: "Explore the full Vivid Anime catalogue, discover anime series and films, and watch supported episodes for free."
   },
   "free-movies.html": {
     path: "/free-movies.html",
@@ -35,8 +35,8 @@ const PUBLIC_PAGES = {
   },
   "anime-streaming.html": {
     path: "/anime-streaming.html",
-    title: "Watch Anime Online & Explore Free Previews | Vivid Cinema",
-    description: "Discover anime series and films, start selected free episode previews and explore the Vivid Anime Premium catalogue."
+    title: "Watch Anime Online | Vivid Cinema",
+    description: "Discover anime series and films, explore the full catalogue and watch supported episodes with Vivid Cinema."
   },
   "offline-downloads.html": {
     path: "/offline-downloads.html",
@@ -47,16 +47,6 @@ const PUBLIC_PAGES = {
     path: "/live.html",
     title: "Free Live TV Online — Vivid Live Channel Guide",
     description: "Explore public live TV channel listings in Vivid Cinema. Search channels by country and language and play compatible streams where available."
-  },
-  "anime-premium.html": {
-    path: "/anime-premium.html",
-    title: "Vivid Anime Premium — Discover Anime Series & Films",
-    description: "Explore a dedicated anime destination with curated collections, popular series, anime films, ratings and a purpose-built discovery experience."
-  },
-  "anime-premium-membership.html": {
-    path: "/anime-premium-membership.html",
-    title: "Vivid Anime Premium Membership | Vivid Cinema",
-    description: "Learn about Vivid Anime Premium membership, account access and the benefits available across the Vivid Cinema experience."
   },
   "news.html": {
     path: "/news.html",
@@ -160,7 +150,7 @@ const NOINDEX_PAGES = [
   "verify-email.html", "library.html", "my-downloads.html", "for-you.html", "watch.html",
   "watch-rooms.html", "watch-room-cinema.html", "offline.html", "moderator.html",
   "african-stories-admin.html", "african-stories-submit.html", "african-stories-watch.html",
-  "anime-premium-admin.html", "anime-premium-library.html", "anime-premium-return.html",
+  "anime-premium-library.html",
   "donation-success.html", "african-stories.html",
   "search.html"
 ];

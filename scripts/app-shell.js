@@ -267,10 +267,9 @@ function buildPrimaryLinks(page) {
     navLink("discover.html", "bi-compass", "Discover", page === "discover"),
     navLink("for-you.html", "bi-stars", "For You", page === "for-you"),
     navLink("home.html#trending", "bi-fire", "Trending", page === "home" && location.hash === "#trending"),
-    navLink("collection.html?collection=movies", "bi-film", "Movies", isCollectionType("movies")),
-    navLink("collection.html?collection=tv", "bi-tv", "Series", isCollectionType("tv")),
-    navLink("anime.html", "bi-stars", "Free Anime", page === "anime"),
-    navLink("anime-premium.html", "bi-gem", "Premium", page.startsWith("anime-premium")),
+    navLink("collection.html?collection=movies", "bi-film", "Movies", (isCollectionType("movies") || page === "free-movies")),
+    navLink("collection.html?collection=tv", "bi-tv", "Series", (isCollectionType("tv") || page === "tv-shows")),
+    navLink("anime.html", "bi-stars", "Anime", page === "anime" || page.startsWith("anime-premium") || page === "anime-streaming"),
     navLink("live.html", "bi-broadcast-pin", "Live", page === "live"),
     navLink("news.html", "bi-newspaper", "News", page === "news"),
     africanStoriesNavLink(page === "african-stories")
@@ -283,20 +282,35 @@ function buildPrimaryLinks(page) {
   return navGroup("Explore", discover) + navGroup("Your space", personal);
 }
 
+function ensureSidebarNavigation() {
+  let header = document.querySelector("header.vivid-sidebar-header, header.vivid-topbar, header.vivid-unified-header, header.vap-header, header.guide-header, header.downloads-header, header.nav.container");
+  if (!header) {
+    header = document.createElement("header");
+    document.body.prepend(header);
+  }
+  let nav = header.querySelector(".vivid-nav, .vivid-unified-nav, nav");
+  if (!nav) nav = document.createElement("nav");
+  for (const child of [...header.children]) if (child !== nav) child.remove();
+  if (!header.contains(nav)) header.appendChild(nav);
+  header.classList.add("vivid-topbar", "vivid-sidebar-header");
+  nav.classList.add("vivid-nav");
+  nav.setAttribute("aria-label", "Primary navigation");
+  return nav;
+}
+
 function buildSearchControl() {
   return '<a class="vivid-search-trigger vivid-shell-search-link" href="search.html" aria-label="Search Vivid Cinema" title="Search"><i class="bi bi-search" aria-hidden="true"></i><span>Search</span><kbd>⌘K</kbd></a>';
 }
 
 function syncDesktopNavigation() {
   const page = currentPage();
-  const nav = document.querySelector(".vivid-nav, .vivid-unified-nav");
-  if (!nav) return;
+  const nav = ensureSidebarNavigation();
 
   const notification = nav.querySelector("#release-alert-button");
   const searchControl = nav.querySelector(".vivid-search-trigger, .vivid-nav-search");
   const languageControl = nav.querySelector(".vivid-language, [data-vivid-language], .vivid-language-selector");
   nav.innerHTML = "";
-  nav.classList.add("vivid-v3-sidebar-nav");
+  nav.classList.add("vivid-v3-sidebar-nav", "vivid-nav");
   document.body.classList.add("vivid-sidebar-layout");
 
   const brandRow = document.createElement("div");
@@ -386,10 +400,9 @@ function syncMoreNavigation(nav, page) {
     navLink("discover.html", "bi-compass", "Discover", page === "discover"),
     navLink("for-you.html", "bi-stars", "For You", page === "for-you"),
     navLink("home.html#trending", "bi-fire", "Trending", page === "home" && location.hash === "#trending"),
-    navLink("collection.html?collection=movies", "bi-film", "Movies", isCollectionType("movies")),
-    navLink("collection.html?collection=tv", "bi-tv", "Series", isCollectionType("tv")),
-    navLink("anime-premium.html", "bi-gem", "Premium", page.startsWith("anime-premium")),
-    navLink("anime.html", "bi-stars", "Free Anime", page === "anime"),
+    navLink("collection.html?collection=movies", "bi-film", "Movies", (isCollectionType("movies") || page === "free-movies")),
+    navLink("collection.html?collection=tv", "bi-tv", "Series", (isCollectionType("tv") || page === "tv-shows")),
+    navLink("anime.html", "bi-stars", "Anime", page === "anime" || page.startsWith("anime-premium") || page === "anime-streaming"),
     navLink("live.html", "bi-broadcast-pin", "Live", page === "live"),
     ...(window.vividDownloads?.available ? [navLink("my-downloads.html", "bi-cloud-download", "Offline", page === "downloads-library")] : []),
     navLink("library.html", "bi-bookmark-fill", "Library", page === "library"),
@@ -477,9 +490,9 @@ function syncMobileNavigation() {
 
   nav.innerHTML = [
     navLink("home.html", "bi-house-fill", "Home", page === "home"),
-    navLink("collection.html?collection=movies", "bi-film", "Movies", isCollectionType("movies")),
-    navLink("collection.html?collection=tv", "bi-tv", "Series", isCollectionType("tv")),
-    navLink("anime-premium.html", "bi-stars", "Premium", page.startsWith("anime-premium")),
+    navLink("collection.html?collection=movies", "bi-film", "Movies", (isCollectionType("movies") || page === "free-movies")),
+    navLink("collection.html?collection=tv", "bi-tv", "Series", (isCollectionType("tv") || page === "tv-shows")),
+    navLink("anime.html", "bi-stars", "Anime", page === "anime" || page.startsWith("anime-premium") || page === "anime-streaming"),
     '<button type="button" data-vivid-more-navigation aria-label="More destinations"><i class="bi bi-three-dots" aria-hidden="true"></i><span>More</span></button>'
   ].join("");
   syncMoreNavigation(nav, page);
@@ -605,7 +618,7 @@ function rememberProfileReturnRoute() {
     document.getElementById("vivid-profile-gate-notice")?.remove();
     return;
   }
-  if (["auth.html", "login.html", "forgot-password.html", "auth-diagnostics.html", "verify-email.html", "anime-premium-return.html"].includes(page)) return;
+  if (["auth.html", "login.html", "forgot-password.html", "auth-diagnostics.html", "verify-email.html"].includes(page)) return;
   try { sessionStorage.setItem(PROFILE_RETURN_TO_KEY, currentRoute()); } catch {}
 }
 
@@ -665,7 +678,7 @@ async function enforceProfileSelectionNow(user) {
     window.location.replace("profiles.html");
     return;
   }
-  if (["profiles.html", "auth.html", "login.html", "forgot-password.html", "auth-diagnostics.html", "verify-email.html", "anime-premium-return.html"].includes(page)) return;
+  if (["profiles.html", "auth.html", "login.html", "forgot-password.html", "auth-diagnostics.html", "verify-email.html"].includes(page)) return;
   const redirectToProfiles = () => {
     rememberProfileReturnRoute();
     const key = PROFILE_GATE_REDIRECT_PREFIX + String(activeUser.uid);
@@ -1160,12 +1173,13 @@ function ensureAppShellStyles() {
   if (document.querySelector('link[data-vivid-app-shell-styles]')) return;
   const link = document.createElement("link");
   link.rel = "stylesheet";
-  link.href = "./styles/vivid-app-shell.css?v=2";
+  link.href = "./styles/vivid-app-shell.css?v=3";
   link.dataset.vividAppShellStyles = "true";
   document.head.appendChild(link);
 }
 
 function initHeaderScrollBehavior() {
+  if (document.body.classList.contains("vivid-sidebar-layout")) return;
   const headers = [...document.querySelectorAll(".vivid-topbar, .vivid-unified-header, .vivid-discovery-nav, .vivid-library-nav, .vivid-title-nav, .vivid-watch-nav")];
   if (!headers.length) return;
   let lastY = Math.max(0, window.scrollY || 0);

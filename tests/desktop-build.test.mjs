@@ -174,9 +174,10 @@ test("desktop runtime stays on bundled local pages and uses Cloudflare only for 
   assert.match(main, /"Cross-Origin-Opener-Policy": "same-origin-allow-popups"/);
   assert.match(main, /cacheHeaders\["Permissions-Policy"\] = permissionsPolicy/);
   assert.match(main, /PROXIED_API_PATHS/);
-  assert.match(main, /api\/anime-premium\/membership/);
-  assert.match(main, /api\/anime-premium\/page-checkout/);
+  assert.doesNotMatch(main, /api\/anime-premium\/(?:membership|page-checkout|pricing|webhook|cancel)/);
   assert.match(main, /api\/anime-premium\/playback/);
+  assert.match(main, /api\/anime-premium\/progress/);
+  assert.match(main, /api\/anime-premium\/profile/);
   assert.match(main, /api\/african-stories\/submissions/);
   assert.match(main, /api\/ai/);
   assert.match(main, /const timeoutMs = parsedUrl\.pathname === "\/api\/ai" \? 60000 : 20000/);

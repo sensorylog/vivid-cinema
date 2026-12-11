@@ -8,12 +8,12 @@
 
 This is the server model the VIVID team requested: the external player/embed providers already used by VIVID Cinema, plus additional anime-capable embed providers. This is **not** a commercial Crunchyroll/HIDIVE partner API project and it is not a raw HLS scraper.
 
-Premium playback now:
-1. Verifies the signed-in Firebase user and active VIVID Anime Premium membership through `/api/anime-premium/playback`.
+Anime playback now:
+1. Verifies the signed-in Firebase user and active VIVID Anime membership through `/api/anime-premium/playback`.
 2. Creates a short-lived, user-owned playback session.
 3. Resolves public catalogue identifiers (TMDB, AniList and MAL) for the selected title/season.
 4. Builds the selected provider's documented iframe URL.
-5. Embeds that provider inside the Premium player.
+5. Embeds that provider inside the Anime player.
 6. Switches to another provider when a provider reports a playback error, fails to become ready where it supports events, or the viewer chooses another server.
 
 The iframe remains cross-origin. VIVID does not scrape the provider's page, extract its raw stream URL, or attempt to bypass its player.
@@ -47,7 +47,7 @@ The registry contains **14 selectable provider endpoints**. Some are separate en
 - **VidSrc** is retained because the existing VIVID Anime watch flow already uses its TMDB movie/TV embed route for anime titles represented in TMDB. It is not treated as a dedicated MAL/AniList anime endpoint.
 - **AniLink** documents an AniList episode route, requires an explicit audio variant and publishes a validated `postMessage` event contract.
 - **AniXo** documents both AniList and MAL embed routes, as well as its claimed multi-engine failover.
-- **MegaPlay, Megavid and MegaFlix** document MAL/AniList anime routes and iframe player events. MegaPlay's current public API documentation uses `megaplay.buzz/stream/...`; VIVID also retains its older `ani.megaplay.su` endpoint as a compatibility fallback. MegaPlay's docs warn that not every title is mapped to MAL/AniList. They document a separate Anikoto catalogue API (`recent-anime` then `series/{id}`) that returns episode embed IDs, but explicitly recommend server-side use and document rate limits. Premium currently uses the documented MAL/AniList iframe routes; a future Anikoto catalog adapter should be added only after its response schema and title-matching behavior are validated server-side.
+- **MegaPlay, Megavid and MegaFlix** document MAL/AniList anime routes and iframe player events. MegaPlay's current public API documentation uses `megaplay.buzz/stream/...`; VIVID also retains its older `ani.megaplay.su` endpoint as a compatibility fallback. MegaPlay's docs warn that not every title is mapped to MAL/AniList. They document a separate Anikoto catalogue API (`recent-anime` then `series/{id}`) that returns episode embed IDs, but explicitly recommend server-side use and document rate limits. Anime currently uses the documented MAL/AniList iframe routes; a future Anikoto catalog adapter should be added only after its response schema and title-matching behavior are validated server-side.
 - **VidRift** documents TMDB and AniList routes, a multi-source player with automatic failover, and progress/error messages.
 - **VidFast** documents TMDB/IMDb movie and TV routes. It is a generic catalogue fallback, not an anime-specific ID provider.
 - **Embed API Stream** documents TMDB/IMDb movie and TV routes and advertises an 11-provider player with subtitles, quality selection and episode navigation. It is a generic catalogue fallback, not an AniList/MAL-specific anime API.
@@ -74,7 +74,7 @@ The registry contains **14 selectable provider endpoints**. Some are separate en
 
 ## Catalogue ID and episode mapping
 
-The Premium catalogue is TMDB-backed. The watch page resolves AniList and MAL IDs through VIVID's existing `scripts/playback/anime-id-resolver.js` module.
+The Anime catalogue is TMDB-backed. The watch page resolves AniList and MAL IDs through VIVID's existing `scripts/playback/anime-id-resolver.js` module.
 
 - TMDB-based providers receive the selected TMDB title ID and the exact TMDB season/episode numbers.
 - AniList-based providers receive the AniList ID and episode number.
@@ -90,14 +90,14 @@ A provider is shown as available only when the required catalogue identifier is 
 - Providers with documented readiness/error events can trigger automatic failover when they report an error or do not report readiness within 18 seconds.
 - Providers without a public event contract are not assumed to be playing merely because the iframe's document loaded. VIVID exposes a manual **Try next server** action after the initial load window instead of falsely claiming that cross-origin playback was verified.
 - The message handler validates both `event.origin` and `event.source` against the currently active iframe before accepting progress or failure events.
-- Progress is saved through the existing Premium progress endpoint only when the provider supplies a valid current-time and duration pair. VIVID does not invent watch progress for providers that expose no events.
+- Progress is saved through the existing Anime progress endpoint only when the provider supplies a valid current-time and duration pair. VIVID does not invent watch progress for providers that expose no events.
 - A provider outage does not break the rest of the player. The viewer can move through the remaining available options.
 
 ## Important limits
 
 The provider's public documentation establishes route formats and claimed player features, not a guaranteed uptime SLA or successful playback for every title. A route may return a player shell while the selected anime episode is missing, region-blocked, or unavailable upstream. Actual success must be measured per title and territory during QA.
 
-The Premium membership gate protects the VIVID Premium watch route and creates a VIVID playback session. It cannot make a third-party provider enforce VIVID membership inside that provider's own iframe. The upstream player remains operated by that third party.
+The Anime membership gate protects the VIVID Anime watch route and creates a VIVID playback session. It cannot make a third-party provider enforce VIVID membership inside that provider's own iframe. The upstream player remains operated by that third party.
 
 Only use these embeds for content VIVID has the right to make available in its target markets. This integration does not validate the upstream content rights, and no provider is represented as a commercial partner of VIVID. Do not add raw-stream extraction, mirror scraping, DRM circumvention or hidden-source bypasses.
 
@@ -112,7 +112,7 @@ Only use these embeds for content VIVID has the right to make available in its t
 - [ ] Test manual source switching when an iframe loads but its video does not start.
 - [ ] Confirm AniLink, AniXo, MegaPlay, Megavid, MegaFlix and VidRift progress messages are origin-checked and saved correctly.
 - [ ] Confirm providers without progress events do not create fake Continue Watching progress.
-- [ ] Test the Premium gate for signed-out, expired and active members.
+- [ ] Test the Anime gate for signed-out, expired and active members.
 - [ ] Verify that account changes and expired playback sessions remove the active iframe.
 
 **No uptime claim is made until live title-by-title playback QA has been completed.**

@@ -13,6 +13,7 @@ const { createMediaResponse } = require("./media-protocol.cjs");
 const { isPermissionAllowed } = require("./permission-policy.cjs");
 const { createLocalMediaRegistry, isSupportedLocalVideoFile, LOCAL_VIDEO_EXTENSIONS } = require("./local-media.cjs");
 const { createMpvPlayerPrototype } = require("./mpv-player-prototype.cjs");
+const { normalizeNativePlayerBounds, resolveNativePlayerScreenBounds } = require("./native-player-bounds.cjs");
 protocol.registerSchemesAsPrivileged([{ scheme: "vivid-media", privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }]);
 
 const appRoot = app.getAppPath();
@@ -43,12 +44,9 @@ else app.on("second-instance", () => {
 });
 
 const PROXIED_API_PATHS = new Set([
-  "/api/anime-premium/pricing",
-  "/api/anime-premium/membership",
-  "/api/anime-premium/page-checkout",
-  "/api/anime-premium/exchange-rate",
-  "/api/anime-premium/cancel",
   "/api/anime-premium/playback",
+  "/api/anime-premium/progress",
+  "/api/anime-premium/profile",
   "/api/african-stories/submissions",
   "/api/ai"
 ]);
@@ -195,6 +193,10 @@ let nativePlayerHostWindow = null;
 let nativePlayerOwner = null;
 let nativePlayerSenderId = null;
 let nativePlayerPosition = null;
+let nativePlayerParentWindow = null;
+let nativePlayerRelativeBounds = null;
+let nativePlayerParentMoveHandler = null;
+let nativePlayerParentClosedHandler = null;
 let nativePlayerLastSavedAt = 0;
 let autoUpdater = null;
 let autoUpdaterListenersInstalled = false;
@@ -294,10 +296,24 @@ function sendNativePlayerState(payload) {
   if (sender && !sender.isDestroyed()) sender.send("vivid-native-player-state", payload);
 }
 
+function clearNativePlayerParentTracking() {
+  if (nativePlayerParentWindow && nativePlayerParentMoveHandler) {
+    for (const eventName of ["move", "resize", "maximize", "unmaximize", "enter-full-screen", "leave-full-screen"]) {
+      nativePlayerParentWindow.removeListener(eventName, nativePlayerParentMoveHandler);
+    }
+    if (nativePlayerParentClosedHandler) nativePlayerParentWindow.removeListener("closed", nativePlayerParentClosedHandler);
+  }
+  nativePlayerParentWindow = null;
+  nativePlayerRelativeBounds = null;
+  nativePlayerParentMoveHandler = null;
+  nativePlayerParentClosedHandler = null;
+}
+
 async function stopNativePlayer() {
   const current = nativePlayer;
   const hostWindow = nativePlayerHostWindow;
   const position = nativePlayerPosition;
+  clearNativePlayerParentTracking();
   nativePlayer = null;
   nativePlayerHostWindow = null;
   nativePlayerOwner = null;
@@ -322,13 +338,17 @@ async function stopNativePlayer() {
   return Boolean(current);
 }
 
-function normalizeNativePlayerBounds(bounds) {
-  if (!bounds || typeof bounds !== "object") throw new Error("The Vivid player surface is not ready.");
-  const x = Number(bounds.x), y = Number(bounds.y), width = Number(bounds.width), height = Number(bounds.height);
-  if (![x, y, width, height].every(Number.isFinite) || width < 160 || height < 90) {
-    throw new Error("The Vivid player surface has invalid dimensions.");
-  }
-  return { x: Math.round(x), y: Math.round(y), width: Math.round(width), height: Math.round(height) };
+function resolveNativePlayerScreenBoundsForWindow(parentWindow, relativeBounds) {
+  if (!parentWindow || parentWindow.isDestroyed()) throw new Error("The Vivid app window is unavailable.");
+  return resolveNativePlayerScreenBounds(parentWindow.getContentBounds(), relativeBounds, parentWindow.webContents.getZoomFactor());
+}
+
+function applyNativePlayerBounds() {
+  if (!nativePlayerHostWindow || nativePlayerHostWindow.isDestroyed() ||
+      !nativePlayerParentWindow || nativePlayerParentWindow.isDestroyed() ||
+      !nativePlayerRelativeBounds) return false;
+  nativePlayerHostWindow.setBounds(resolveNativePlayerScreenBoundsForWindow(nativePlayerParentWindow, nativePlayerRelativeBounds));
+  return true;
 }
 
 async function createNativePlayerHost(parentWindow, bounds) {
@@ -342,6 +362,9 @@ async function createNativePlayerHost(parentWindow, bounds) {
     webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true, webSecurity: true }
   });
   try {
+    // Match the tested integration path: initialise the host WebContents before
+    // attaching MPV, otherwise the native child surface can be created too early.
+    await host.loadURL("about:blank");
     const handle = host.getNativeWindowHandle();
     if (!Buffer.isBuffer(handle) || handle.length < 4) throw new Error("Could not obtain the embedded MPV host window handle.");
     // mpv's Win32 --wid contract is a uint32_t HWND, even in a 64-bit process.
@@ -358,8 +381,8 @@ async function createNativePlayerHost(parentWindow, bounds) {
 
 function updateNativePlayerBounds(bounds) {
   if (!nativePlayerHostWindow || nativePlayerHostWindow.isDestroyed()) return false;
-  nativePlayerHostWindow.setBounds(normalizeNativePlayerBounds(bounds));
-  return true;
+  nativePlayerRelativeBounds = normalizeNativePlayerBounds(bounds);
+  return applyNativePlayerBounds();
 }
 
 async function startNativePlayer(mediaPath, senderId, { jobId = null, fileIndex = 0, bounds } = {}) {
@@ -368,9 +391,19 @@ async function startNativePlayer(mediaPath, senderId, { jobId = null, fileIndex 
   if (!nativePlayerRuntimeAvailable()) return { available: false, reason: "The MPV runtime, Vulkan loader, or on-screen controller is missing from this build." };
   if (nativePlayer || nativePlayerHostWindow) await stopNativePlayer();
   const parentWindow = BrowserWindow.getAllWindows().find(win => !win.isDestroyed() && win.webContents.id === senderId);
-  const normalizedBounds = normalizeNativePlayerBounds(bounds);
-  const { host, windowId } = await createNativePlayerHost(parentWindow, normalizedBounds);
+  if (!parentWindow) throw new Error("The Vivid app window is unavailable.");
+  const relativeBounds = normalizeNativePlayerBounds(bounds);
+  const screenBounds = resolveNativePlayerScreenBoundsForWindow(parentWindow, relativeBounds);
+  const { host, windowId } = await createNativePlayerHost(parentWindow, screenBounds);
   nativePlayerHostWindow = host;
+  nativePlayerParentWindow = parentWindow;
+  nativePlayerRelativeBounds = relativeBounds;
+  nativePlayerParentMoveHandler = () => { applyNativePlayerBounds(); };
+  for (const eventName of ["move", "resize", "maximize", "unmaximize", "enter-full-screen", "leave-full-screen"]) {
+    parentWindow.on(eventName, nativePlayerParentMoveHandler);
+  }
+  nativePlayerParentClosedHandler = () => { void stopNativePlayer(); };
+  parentWindow.once("closed", nativePlayerParentClosedHandler);
   host.once("closed", () => {
     if (nativePlayerHostWindow !== host) return;
     nativePlayerHostWindow = null;
@@ -383,6 +416,7 @@ async function startNativePlayer(mediaPath, senderId, { jobId = null, fileIndex 
     result = await player.start(mediaPath, { executablePath, hardwareDecode: "auto-safe", startAt: savedPosition, headless: false, windowId, oscScriptPath: path.join(path.dirname(executablePath), "scripts", "osc.lua") });
   } catch (error) {
     nativePlayerHostWindow = null;
+    clearNativePlayerParentTracking();
     if (!host.isDestroyed()) host.destroy();
     throw error;
   }
@@ -422,6 +456,7 @@ async function startNativePlayer(mediaPath, senderId, { jobId = null, fileIndex 
     nativePlayerPosition = null;
     const hostWindow = nativePlayerHostWindow;
     nativePlayerHostWindow = null;
+    clearNativePlayerParentTracking();
     if (hostWindow && !hostWindow.isDestroyed()) {
       try { hostWindow.close(); } catch {}
     }
@@ -703,6 +738,7 @@ function configureDownloadEngine() {
       case "pause": return nativePlayer.pause();
       case "seek": return nativePlayer.seek(value);
       case "volume": return nativePlayer.setVolume(value);
+      case "speed": return nativePlayer.setSpeed(value);
       case "audio-track": return nativePlayer.selectAudioTrack(value);
       case "subtitle-track": return nativePlayer.selectSubtitleTrack(value);
       case "tracks": return nativePlayer.getTracks();

@@ -15,7 +15,7 @@ function loginDestination() {
     try { requested = new URL(params.get("continueUrl"), window.location.origin).searchParams.get("returnTo"); }
     catch { requested = null; }
   }
-  const allowed = new Set(["anime-premium.html", "anime-premium-membership.html"]);
+  const allowed = new Set(["anime.html", "anime-premium-title.html", "anime-premium-watch.html", "anime-premium-library.html"]);
   return allowed.has(requested)
     ? "login.html?returnTo=" + encodeURIComponent(requested)
     : "login.html";

@@ -21,18 +21,21 @@ async function run() {
     webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true }
   });
   await parentWindow.loadURL("data:text/html;charset=utf-8,<html><body style='margin:0;background:#050608'></body></html>");
+  const contentBounds = parentWindow.getContentBounds();
+  const expectedBounds = { x: contentBounds.x + 80, y: contentBounds.y + 80, width: 720, height: 405 };
   hostWindow = new BrowserWindow({
-    parent: parentWindow, x: 80, y: 80, width: 720, height: 405,
+    parent: parentWindow, ...expectedBounds,
     show: true, frame: false, resizable: false, backgroundColor: "#000000",
     webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true }
   });
   await hostWindow.loadURL("about:blank");
+  assert.deepEqual(hostWindow.getBounds(), expectedBounds, "embedded host uses screen coordinates offset by the parent content origin");
   const hwnd = hostWindow.getNativeWindowHandle().readUInt32LE(0);
   assert.ok(hwnd > 0, "Electron must provide a valid Win32 HWND");
 
   player = createMpvPlayerPrototype({ socketTimeoutMs: 5000, connectTimeoutMs: 10000 });
   await player.start(mediaPath, {
-    executablePath, hardwareDecode: "auto-safe", headless: false, windowId: String(hwnd)
+    executablePath, hardwareDecode: "auto-safe", headless: false, windowId: String(hwnd), oscScriptPath: path.join(path.dirname(executablePath), "scripts", "osc.lua")
   });
   await player.play();
   await new Promise(resolve => setTimeout(resolve, 750));

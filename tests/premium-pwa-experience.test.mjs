@@ -10,7 +10,7 @@ test("premium PWA shell keeps four direct mobile destinations and a More menu", 
   assert.ok(mobileNav.includes('navLink("home.html", "bi-house-fill", "Home"'));
   assert.ok(mobileNav.includes('navLink("collection.html?collection=movies", "bi-film", "Movies"'));
   assert.ok(mobileNav.includes('navLink("collection.html?collection=tv", "bi-tv", "Series"'));
-  assert.ok(mobileNav.includes('navLink("anime-premium.html", "bi-stars", "Premium"'));
+  assert.ok(mobileNav.includes('navLink("anime.html", "bi-stars", "Anime"'));
   assert.match(mobileNav, /data-vivid-more-navigation/);
   assert.equal((mobileNav.match(/navLink\(/g) || []).length, 4);
   assert.ok(mobileNav.includes(`.join("")`));
@@ -44,10 +44,10 @@ test("premium PWA experience styles are loaded globally and respect reduced moti
   const shell = read("../scripts/app-shell.js");
   const worker = read("../service-worker.js");
   const css = read("../styles/vivid-app-shell.css");
-  assert.match(shell, /vivid-app-shell\.css\?v=2/);
+  assert.match(shell, /vivid-app-shell\.css\?v=3/);
   assert.match(shell, /vivid-app-experience/);
   assert.match(worker, /vivid-cinema-shell-v\d+/);
-  assert.match(worker, /vivid-app-shell\.css\?v=2/);
+  assert.match(worker, /vivid-app-shell\.css\?v=3/);
   assert.match(css, /@view-transition\s*\{\s*navigation:\s*auto;/);
   assert.match(css, /grid-template-columns:\s*repeat\(5/);
   assert.match(css, /aria-current="page"/);
@@ -63,9 +63,9 @@ test("installed iOS PWA gets a standalone app shell and safe-area-aware content"
   assert.match(shell, /display-mode:\s*standalone/);
   assert.match(shell, /vivid-ios-standalone/);
   assert.match(shell, /apple-mobile-web-app-status-bar-style/);
-  assert.match(shell, /vivid-app-shell\.css\?v=2/);
+  assert.match(shell, /vivid-app-shell\.css\?v=3/);
   assert.match(worker, /vivid-cinema-shell-v\d+/);
-  assert.match(worker, /vivid-app-shell\.css\?v=2/);
+  assert.match(worker, /vivid-app-shell\.css\?v=3/);
   assert.match(css, /env\(safe-area-inset-bottom/);
   assert.match(css, /overscroll-behavior-y:\s*contain/);
 });
@@ -92,8 +92,8 @@ test("canonical design tokens are available to the app shell and public landing 
   const tokenFiles = ["tokens", "typography", "spacing", "motion", "theme"];
   const appShellCss = read("../styles/vivid-app-shell.css");
   assert.match(shell, /function ensureAppShellStyles\(\)/);
-  assert.ok(shell.includes("vivid-app-shell.css?v=2"));
-  assert.ok(worker.includes("vivid-app-shell.css?v=2"));
+  assert.ok(shell.includes("vivid-app-shell.css?v=3"));
+  assert.ok(worker.includes("vivid-app-shell.css?v=3"));
   for (const name of tokenFiles) {
     assert.ok(worker.includes(`styles/${name}.css?v=1`));
     assert.ok(landing.includes(`styles/${name}.css?v=1`));
@@ -145,7 +145,7 @@ test("desktop navigation exposes the complete destination set in grouped section
   const start = shell.indexOf("function buildPrimaryLinks(page)");
   const end = shell.indexOf("function buildSearchControl()", start);
   const builder = shell.slice(start, end);
-  for (const destination of ["Home", "Discover", "For You", "Trending", "Movies", "Series", "Free Anime", "Premium", "Live", "News", "Library", "Offline", "Account", "African Stories"]) {
+  for (const destination of ["Home", "Discover", "For You", "Trending", "Movies", "Series", "Anime", "Live", "News", "Library", "Offline", "Account", "African Stories"]) {
     assert.ok(destination === "African Stories" ? builder.includes("africanStoriesNavLink") : builder.includes(destination), "desktop navigation is missing " + destination);
   }
   assert.match(builder, /navGroup\("Explore"/);
@@ -153,6 +153,22 @@ test("desktop navigation exposes the complete destination set in grouped section
   assert.match(shell, /vivid-sidebar-layout/);
   assert.match(shell, /data-vivid-sidebar-toggle/);
   assert.match(shell, /aria-controls", "vivid-primary-navigation"/);
+});
+
+test("the shared sidebar normalizes legacy Anime, guide and authentication headers", () => {
+  const shell = read("../scripts/app-shell.js");
+  assert.match(shell, /function ensureSidebarNavigation\(\)/);
+  assert.match(shell, /header\.vap-header/);
+  assert.match(shell, /header\.guide-header/);
+  assert.match(shell, /header\.downloads-header/);
+  assert.match(shell, /header\.nav\.container/);
+  assert.match(shell, /document\.body\.prepend\(header\)/);
+  assert.match(shell, /header\.classList\.add\("vivid-topbar", "vivid-sidebar-header"\)/);
+  assert.match(shell, /if \(document\.body\.classList\.contains\("vivid-sidebar-layout"\)\) return/);
+  assert.match(shell, /\["profiles", "profiles\.html"\]/);
+  for (const page of ["anime-premium-library.html", "anime-streaming.html", "free-movies.html", "tv-shows.html", "offline-downloads.html", "downloads.html", "community.html", "african-stories-admin.html"]) {
+    assert.match(read("../" + page), /scripts\/app-shell\.js/);
+  }
 });
 
 test("tablet and desktop navigation uses a responsive vertical sidebar without horizontal overflow", () => {
@@ -163,6 +179,10 @@ test("tablet and desktop navigation uses a responsive vertical sidebar without h
   assert.match(css, /@media\s*\(min-width:\s*1024px\)/);
   assert.match(css, /@media\s*\(max-width:\s*640px\)/);
   assert.match(css, /overflow-y:\s*auto/);
+  assert.match(css, /height:\s*0\s*!important/);
+  assert.match(css, /overscroll-behavior-y:\s*contain/);
+  assert.match(css, /max-height:\s*700px/);
+  assert.match(css, /padding-bottom:calc\(88px \+ env\(safe-area-inset-bottom,0px\)\)/);
   assert.match(css, /prefers-reduced-motion:\s*reduce/);
 });
 
@@ -171,7 +191,7 @@ test("mobile More menu keeps all primary destinations reachable", () => {
   const start = shell.indexOf("function syncMoreNavigation(");
   const end = shell.indexOf("function syncMobileNavigation()", start);
   const more = shell.slice(start, end);
-  for (const destination of ["Home", "Discover", "For You", "Trending", "Movies", "Series", "Premium", "Free Anime", "Live", "Library", "News", "Search", "Account"]) {
+  for (const destination of ["Home", "Discover", "For You", "Trending", "Movies", "Series", "Anime", "Live", "Library", "News", "Search", "Account"]) {
     assert.ok(more.includes(destination), "mobile More menu is missing " + destination);
   }
   assert.match(more, /window\.vividDownloads\?\.available/);

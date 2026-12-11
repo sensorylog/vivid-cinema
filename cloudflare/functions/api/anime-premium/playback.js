@@ -2,7 +2,7 @@ import { VIVID_CONFIG } from "../../../../scripts/config.js";
 import { isAnimeMetadata } from "../../../../scripts/anime-eligibility.js";
 import {
   allowedOrigin, AnimePremiumError, enforceRateLimit, getPremiumServices,
-  jsonResponse, optionsResponse, requirePremiumUser, timestampFromMillis, hasPremiumMembership
+  jsonResponse, optionsResponse, requirePremiumUser, timestampFromMillis
 } from "../../lib/anime-premium-service.js";
 
 export function onRequestOptions({ request, env }) {
@@ -29,13 +29,7 @@ export async function onRequestPost({ request, env }) {
 
     const { db } = getPremiumServices(env);
     await enforceRateLimit(db, user.uid, "playback", 40, 60 * 1000);
-    const membershipSnapshot = await db.collection("animePremiumMemberships").doc(user.uid).get();
-    const membership = membershipSnapshot.exists ? membershipSnapshot.data() : null;
-    if (!hasPremiumMembership(user, membership, env)) {
-      throw new AnimePremiumError(403, "premium-membership-required", "An active Vivid Anime Premium membership is required.");
-    }
-
-    // A Premium playback session is only for titles in the anime catalogue.
+    // A Vivid Anime playback session is only for titles in the anime catalogue.
     // Do not rely on client-side catalogue filters for this security boundary.
     const tmdbUrl = new URL("https://api.themoviedb.org/3/" + mediaType + "/" + titleId);
     tmdbUrl.searchParams.set("api_key", VIVID_CONFIG.api.tmdbApiKey);
@@ -49,10 +43,10 @@ export async function onRequestPost({ request, env }) {
     if (!metadataResponse.ok) throw new AnimePremiumError(503, "anime-catalogue-unavailable", "Vivid could not verify this anime title right now. Please try again.");
     const metadata = await metadataResponse.json().catch(() => null);
     if (!metadata || !isAnimeMetadata(metadata)) {
-      throw new AnimePremiumError(403, "anime-title-not-eligible", "This title is not part of the Vivid Anime Premium catalogue.");
+      throw new AnimePremiumError(403, "anime-title-not-eligible", "This title is not part of the Vivid Anime catalogue.");
     }
 
-    // Premium access is checked here. The browser then embeds the same third-party
+    // The server validates the account and title. The browser then embeds the same third-party
     // player providers already used by Vivid Cinema; it never receives raw stream URLs.
     const sessionId = crypto.randomUUID();
     const expiresAt = Date.now() + 2 * 60 * 60 * 1000;
@@ -68,6 +62,6 @@ export async function onRequestPost({ request, env }) {
     }, 200, origin, env);
   } catch (error) {
     const status = error instanceof AnimePremiumError ? error.status : 500;
-    return jsonResponse({ ok: false, code: error.code || "playback-failed", message: status < 500 ? error.message : "Premium playback is temporarily unavailable." }, status, origin, env);
+    return jsonResponse({ ok: false, code: error.code || "playback-failed", message: status < 500 ? error.message : "Anime playback is temporarily unavailable." }, status, origin, env);
   }
 }

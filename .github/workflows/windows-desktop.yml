@@ -86,7 +86,7 @@ jobs:
         run: ./automation/build-windows-native-player.ps1
       - name: Verify native mpv playback and track controls on Windows
         timeout-minutes: 2
-        run: node --test tests/desktop-mpv-player-windows.integration.test.cjs
+        run: npx electron tests/desktop-mpv-electron-host.integration.cjs
       - name: Upload native player corresponding source bundle
         if: steps.release-decision.outputs.publish != 'true'
         uses: actions/upload-artifact@v7

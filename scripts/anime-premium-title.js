@@ -16,7 +16,6 @@ let backdropTimer = null;
 let backdropAdvancing = false;
 let activeTitleDetails = null;
 let activeVividUser = null;
-let premiumMembershipActive = false;
 let titleAccessRequest = 0;
 let libraryApi = { hasLibraryItem: () => false, toggleLibraryItem: () => ({}) };
 let animeLibraryApi = { markAnimeCompleted: () => {}, unmarkAnimeCompleted: () => {}, addAnimeFavorite: () => {}, removeAnimeFavorite: () => {} };
@@ -29,54 +28,20 @@ function setMemberActionsVisible(visible) {
 async function syncTitleAccess(user) {
   const requestId = ++titleAccessRequest;
   activeVividUser = user && !user.isAnonymous ? user : null;
-  premiumMembershipActive = false;
-  let emailVerificationRequired = false;
-  if (activeVividUser) {
-    try {
-      const token = await activeVividUser.getIdToken(true);
-      const response = await fetch("/api/anime-premium/membership", { headers: { Authorization: "Bearer " + token }, cache: "no-store" });
-      if (requestId !== titleAccessRequest || activeVividUser?.uid !== user.uid) return;
-      if (response.status === 403 && activeVividUser.emailVerified !== true) emailVerificationRequired = true;
-      if (response.ok) {
-        const payload = await response.json();
-        premiumMembershipActive = payload?.membership?.active === true;
-      }
-    } catch (error) {
-      if (requestId !== titleAccessRequest) return;
-      console.warn("Vivid Anime Premium membership status could not be checked:", error);
-    }
-  }
   if (requestId !== titleAccessRequest) return;
-  setMemberActionsVisible(premiumMembershipActive);
+  setMemberActionsVisible(Boolean(activeVividUser));
   const primary = $("vap-title-account");
   const watch = $("vap-title-watch");
-  const membership = $("vap-title-membership");
   if (!primary) return;
-  if (activeVividUser && emailVerificationRequired) {
-    primary.textContent = "Verify your email →";
-    primary.href = "verify-email.html?returnTo=" + encodeURIComponent("anime-premium-title.html" + window.location.search);
-    if (watch) watch.hidden = true;
-    if (membership) membership.hidden = true;
-    return;
-  }
   if (!activeVividUser) {
-    primary.textContent = "Sign in & subscribe →";
+    primary.textContent = "Sign in to watch →";
     primary.href = "auth.html?returnTo=" + encodeURIComponent("anime-premium-title.html" + window.location.search);
     if (watch) watch.hidden = true;
-    if (membership) membership.hidden = true;
     return;
   }
-  if (premiumMembershipActive) {
-    primary.textContent = "Watch with Premium →";
-    primary.href = watch?.href || "anime-premium.html";
-    if (watch) watch.hidden = true;
-    if (membership) membership.hidden = true;
-  } else {
-    primary.textContent = "Subscribe to Vivid Anime Premium →";
-    primary.href = "anime-premium-membership.html";
-    if (watch) watch.hidden = true;
-    if (membership) membership.hidden = true;
-  }
+  primary.textContent = "Watch anime →";
+  primary.href = watch?.href || "anime.html";
+  if (watch) watch.hidden = true;
 }
 // Firebase and library startup must never block public title metadata.
 async function initializeOptionalAccountFeatures() {
@@ -95,11 +60,11 @@ async function initializeOptionalAccountFeatures() {
       updateStarButton(activeTitleDetails);
     }
     authSdk.onAuthStateChanged(firebaseModule.auth, user => { void syncTitleAccess(user); }, error => {
-      console.warn("Vivid Anime Premium account status could not be resolved:", error);
+      console.warn("Vivid Anime account status could not be resolved:", error);
       void syncTitleAccess(null);
     });
   } catch (error) {
-    console.warn("Vivid Anime Premium account/library features are temporarily unavailable:", error);
+    console.warn("Vivid Anime account/library features are temporarily unavailable:", error);
     void syncTitleAccess(null);
   }
 }
@@ -326,13 +291,13 @@ window.addEventListener("vivid:library-changed", () => {
 function renderTitle(details) {
   activeTitleDetails = details;
   const name = titleName(details);
-  document.title = name + " · VIVID ANIME PREMIUM";
+  document.title = name + " · VIVID ANIME";
   const canonicalUrl = new URL("anime-premium-title.html", window.location.origin);
   canonicalUrl.searchParams.set("id", String(details.id));
   canonicalUrl.searchParams.set("type", mediaType);
   const canonical = document.querySelector('link[rel="canonical"]');
   if (canonical) canonical.href = canonicalUrl.toString();
-  const description = String(details.overview || "Explore the story, characters and world behind " + name + " on Vivid Anime Premium.").replace(/\s+/g, " ").trim().slice(0, 160);
+  const description = String(details.overview || "Explore the story, characters and world behind " + name + " on Vivid Anime.").replace(/\s+/g, " ").trim().slice(0, 160);
   const descriptionMeta = document.querySelector('meta[name="description"]');
   if (descriptionMeta) descriptionMeta.content = description;
   const socialTitle = document.querySelector('meta[property="og:title"]');
@@ -347,10 +312,10 @@ function renderTitle(details) {
   $("vap-title-watch").href = "anime-premium-watch.html?" + watchParams.toString();
   $("vap-title-watch").hidden = true;
   void syncTitleAccess(activeVividUser);
-  $("vap-title-meta").textContent = (mediaType === "movie" ? "ANIME FILM" : "ANIME SERIES") + " · " + releaseYear(details) + " · VIVID ANIME PREMIUM";
+  $("vap-title-meta").textContent = (mediaType === "movie" ? "ANIME FILM" : "ANIME SERIES") + " · " + releaseYear(details) + " · VIVID ANIME";
   $("vap-title-tagline").textContent = details.tagline || "";
   $("vap-title-overview").textContent = details.overview || "Explore the characters, setting and story behind this anime.";
-  $("vap-title-description").textContent = details.overview || "A story from the Vivid Anime Premium collection.";
+  $("vap-title-description").textContent = details.overview || "A story from the Vivid Anime collection.";
   updateFavoriteButton(details);
   updateCompletedButton(details);
   updateStarButton(details);
@@ -362,7 +327,7 @@ function renderTitle(details) {
   observeHeroScroll();
 }
 async function loadTitle() {
-  if (!titleId) throw new Error("This title link is invalid. Return to the Premium catalogue and choose an anime.");
+  if (!titleId) throw new Error("This title link is invalid. Return to the Anime catalogue and choose an anime.");
 
   // Fetch the small, authoritative record first. The old append_to_response
   // request bundled credits, videos, recommendations and provider data into
@@ -371,7 +336,7 @@ async function loadTitle() {
   const details = await getDetails(titleId);
   if (!details?.id) throw new Error("The anime title could not be found.");
   if (!await isTitleAllowed({ ...details, id: titleId, media_type: mediaType })) { renderParentalBlock(document.getElementById("vap-title-content"), details?.name || details?.title || "This title"); return; }
-  if (!isAnimeMetadata(details)) throw new Error("This title is not listed as Japanese animation in the Vivid Anime Premium catalogue.");
+  if (!isAnimeMetadata(details)) throw new Error("This title is not listed as Japanese animation in the Vivid Anime catalogue.");
 
   // Render the title as soon as its core metadata is available.
   renderTitle(details);
@@ -398,7 +363,7 @@ async function loadTitle() {
 }
 function renderError(error) {
   const message = error?.message || "We couldn't load this anime title right now.";
-  $("vap-title-content").innerHTML = '<section class="vap-title-error"><span class="vap-eyebrow">VIVID ANIME PREMIUM</span><h1>We couldn’t load this title.</h1><p>' + escapeHtml(message) + '</p><a class="vap-primary" href="anime-premium.html">Back to discovery <span aria-hidden="true">→</span></a></section>';
+  $("vap-title-content").innerHTML = '<section class="vap-title-error"><span class="vap-eyebrow">VIVID ANIME</span><h1>We couldn’t load this title.</h1><p>' + escapeHtml(message) + '</p><a class="vap-primary" href="anime.html">Back to discovery <span aria-hidden="true">→</span></a></section>';
 }
 if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", () => loadTitle().catch(renderError), { once: true });
