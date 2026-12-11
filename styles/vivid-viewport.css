@@ -259,21 +259,17 @@ body.vivid-cinema-home, .vivid-home, .vivid-feature-strip, .vivid-section-wrap, 
 
 /* Apple-TV-style scrolling discipline: cards never shift while the finger is moving. */
 .vivid-rail,.vivid-feature-track{
-  transform:translateZ(0);
-  will-change:scroll-position;
-  scroll-behavior:smooth;
+  /* Do not promote every shelf and poster into its own GPU layer. */
+  scroll-behavior:auto;
   scrollbar-width:none;
   -ms-overflow-style:none;
+  touch-action:pan-x pan-y;
 }
 .vivid-rail::-webkit-scrollbar,.vivid-feature-track::-webkit-scrollbar{display:none}
 .vivid-rail .vivid-card,.vivid-feature-track .vivid-feature-card{
-  transform:translateZ(0)!important;
-  transition:opacity .18s ease,filter .18s ease;
+  transition:opacity .14s ease;
 }
-.vivid-rail .vivid-card:hover,.vivid-rail .vivid-card:focus,.vivid-rail .vivid-card:focus-visible,
-.vivid-feature-track .vivid-feature-card:hover,.vivid-feature-track .vivid-feature-card:focus,.vivid-feature-track .vivid-feature-card:focus-visible{
-  transform:translateZ(0)!important;
-}
+
 @media(pointer:coarse){
   .vivid-rail,.vivid-feature-track{
     scroll-snap-type:x proximity;
@@ -513,13 +509,13 @@ body{
 /* Prevent accidental horizontal drag from moving the whole document. */
 .vivid-rail,
 .vivid-feature-track{
-  touch-action:pan-x;
+  touch-action:pan-x pan-y;
 }
 @media(pointer:coarse){
   .vivid-rail,
   .vivid-feature-track{
-    touch-action:pan-x;
-    scroll-snap-type:x mandatory;
+    touch-action:pan-x pan-y;
+    scroll-snap-type:x proximity;
   }
 }
 
