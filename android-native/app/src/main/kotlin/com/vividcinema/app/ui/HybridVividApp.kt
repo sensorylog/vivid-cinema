@@ -713,6 +713,16 @@ private val NATIVE_WEB_BRIDGE_SCRIPT = """
     decorateEpisodeDownloads();
     document.getElementById("season-select")?.addEventListener("change", decorateEpisodeDownloads);
   }
+  if (window.vividAuthUser && typeof window.vividAuthUser.getIdTokenResult === "function") {
+    window.vividAuthUser.getIdTokenResult().then(function (tokenResult) {
+      var profileId = String(tokenResult.claims.profileId || "");
+      if (/^[A-Za-z0-9_-]{1,64}$/.test(profileId)) {
+        window.vividAuthUser.getIdToken().then(function (idToken) {
+          send({ type: "session", idToken: idToken, profileId: profileId });
+        });
+      }
+    }).catch(function () {});
+  }
   if (window.VividNative && typeof window.VividNative.addEventListener === "function") {
     window.VividNative.addEventListener("message", function (event) {
       var result;
