@@ -91,7 +91,7 @@ function dedupeSearchRows(rows) {
     const size = safeText(source.size, 40).toLowerCase();
     const provider = safeText(source.provider || "Torrent provider", 80);
     // Provider must be initialized before it is used in the fallback key.
-    const key = hash ? "btih:" + hash.toLowerCase() : magnet ? "magnet:" + magnet : "unverified-release:" + normalizedTitle + "|" + size + "|" + provider;
+    const key = hash ? "btih:" + hash.toLowerCase() : magnet ? "magnet:" + magnet : "unverified-release:" + normalizedTitle + "|" + size;
     const existing = unique.get(key);
     if (!existing) {
       unique.set(key, { source, title, magnet, seeds: Math.max(0, Number(source.seeds) || 0), peers: Math.max(0, Number(source.peers) || 0), size: safeText(source.size, 40), providers: new Set([provider]) });
@@ -567,13 +567,38 @@ class DesktopDownloadEngine {
     await this.ready;
     const term = safeText(query, 160);
     if (term.length < 2) throw new Error("Enter at least two characters.");
-    // "All" asks torrent-search-api to query its enabled providers. Collapse
-    // mirrored listings by info-hash, or by normalized release title + size
-    // when a provider omits the hash.
-    const rows = await getTorrentSearchApi().search(term, "All", 60);
+    // Keep the broad title search as the reliability fallback, then actively
+    // probe common compact-release resolutions. Many torrent indexes do not
+    // support a true size filter, but resolution-qualified queries surface
+    // smaller encodes instead of relying only on post-search sorting.
+    const api = getTorrentSearchApi();
+    const queryPlan = [
+      { query: term, limit: 60, required: true },
+      { query: term + " 480p", limit: 30, required: false },
+      { query: term + " 720p", limit: 30, required: false },
+      { query: term + " 1080p", limit: 30, required: false }
+    ];
+    const rows = [];
+    for (const [index, plan] of queryPlan.entries()) {
+      try {
+        const batch = await api.search(plan.query, "All", plan.limit);
+        if (Array.isArray(batch)) rows.push(...batch);
+      } catch (error) {
+        // The original broad search remains mandatory. Compact-resolution
+        // probes are best-effort so a provider hiccup cannot break downloads.
+        if (index === 0) throw error;
+      }
+    }
     const unique = dedupeSearchRows(rows);
     const results = [...unique.values()]
-      .sort((a, b) => b.seeds - a.seeds || b.peers - a.peers)
+      .sort((a, b) => {
+        const sizeA = parseByteSize(a.size) || Number.MAX_SAFE_INTEGER;
+        const sizeB = parseByteSize(b.size) || Number.MAX_SAFE_INTEGER;
+        const qualityRank = { "2160p": 5, "1080p": 4, "720p": 3, "480p": 2, "low": 1, "unknown": 0 };
+        return sizeA - sizeB ||
+          (qualityRank[classifyReleaseQuality(b.title)] || 0) - (qualityRank[classifyReleaseQuality(a.title)] || 0) ||
+          b.seeds - a.seeds || b.peers - a.peers;
+      })
       .map(entry => {
         const id = crypto.randomUUID();
         const trustedSource = { ...entry.source, magnet: entry.magnet || entry.source.magnet };
@@ -583,6 +608,7 @@ class DesktopDownloadEngine {
           provider: [...entry.providers].join(" · "),
           seeds: entry.seeds, peers: entry.peers, size: entry.size,
           quality: classifyReleaseQuality(entry.title),
+          sizeBytes: parseByteSize(entry.size),
           magnet: entry.magnet || null
         };
       });

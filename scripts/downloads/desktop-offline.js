@@ -1,7 +1,5 @@
 import { tmdbApi } from "../tmdb.js";
 import { matchesSelectedRelease } from "./release-matcher.js";
-import { describeLoadedMedia, probePlaybackCapabilities } from "./media-capabilities.js";
-import { inspectMediaUrl } from "./media-inspector.js";
 import { choosePreferredTrack, clearSubtitleOverlay, parseSubtitleFile, renderSubtitleAtTime } from "./subtitle-engine.js";
 import { getPlaybackPreferences, playbackProfileKey, savePlaybackPreferences } from "./playback-preferences.js";
 import { getActiveProfileId, initializeProfileFoundation } from "../profiles.js";
@@ -59,10 +57,8 @@ function transferText(job){
   const speed=Math.max(0,Number(job.speed)||0);
   const downloaded=Math.max(0,Number(job.downloaded)||0);
   const total=Math.max(0,Number(job.total)||0);
-  const peers=Math.max(0,Number(job.peers)||0);
   if(speed>0)parts.push(bytes(speed)+"/s");
   else if(job.phase)parts.push(String(job.phase));
-  if(peers>0)parts.push(peers+" peers");
   if(total>0)parts.push(bytes(downloaded)+" / "+bytes(total));
   if(speed>0&&total>downloaded){
     const seconds=Math.ceil((total-downloaded)/speed);
@@ -355,7 +351,7 @@ function renderSearch(items){
       : "";
     const qualityLabel=item.quality==="2160p"?"4K":item.quality==="1080p"?"1080p HD":item.quality==="720p"?"720p":item.quality==="480p"?"480p":item.quality==="low"?"Low resolution":"Quality unknown";
     const sizeLabel=item.size||"Size unknown";
-    const checkbox=currentMedia?'<label class="offline-result-select"><input type="checkbox" data-batch-result="'+escapeHtml(item.id)+'"><span><strong>'+escapeHtml(item.title)+'</strong><p><b class="offline-result-quality">'+escapeHtml(qualityLabel)+'</b> · '+escapeHtml(sizeLabel)+' · '+escapeHtml(item.provider)+' · '+Math.max(0,Number(item.seeds)||0)+' seeds · '+Math.max(0,Number(item.peers)||0)+' peers</p></span></label>':'<div><strong>'+escapeHtml(item.title)+'</strong><p><b>'+escapeHtml(qualityLabel)+'</b> · '+escapeHtml(sizeLabel)+' · '+escapeHtml(item.provider)+'</p></div>';
+    const checkbox=currentMedia?'<label class="offline-result-select"><input type="checkbox" data-batch-result="'+escapeHtml(item.id)+'"><span><strong>'+escapeHtml(item.title)+'</strong><p><b class="offline-result-quality">'+escapeHtml(qualityLabel)+'</b> · '+escapeHtml(sizeLabel)+'</p></span></label>':'<div><strong>'+escapeHtml(item.title)+'</strong><p><b>'+escapeHtml(qualityLabel)+'</b> · '+escapeHtml(sizeLabel)+'</p></div>';
     return '<article class="offline-result">'+checkbox+'<button type="button" data-result="'+escapeHtml(item.id)+'">Download</button></article>';
   }).join(""):'<p class="offline-muted">'+(currentMedia&&items.length?"No releases matched this exact title and release identity.":"No matching releases. Try another quality or search term.")+'</p>';
   return filtered.length;
@@ -521,8 +517,6 @@ let audioGain = null;
 let audioCompressor = null;
 let audioDelay = null;
 let audioGraphUnavailable = false;
-let capabilityReportPromise = null;
-let diagnosticsRequest = 0;
 const clock = value => {
   const seconds = Math.max(0, Math.floor(Number(value) || 0));
   const hours = Math.floor(seconds / 3600);
@@ -530,66 +524,7 @@ const clock = value => {
   const rest = seconds % 60;
   return hours ? hours + ":" + String(minutes).padStart(2,"0") + ":" + String(rest).padStart(2,"0") : minutes + ":" + String(rest).padStart(2,"0");
 };
-async function updatePlaybackDiagnostics(){
-  const request=++diagnosticsRequest;
-  const filename=player.dataset.mediaFilename||"";
-  const media=describeLoadedMedia(player,filename);
-  const summary=byId("offline-media-summary");
-  summary.textContent=media.filename+" · "+media.container.label+" · "+media.resolution+" · "+(media.duration===null?"Duration unavailable":clock(media.duration))+" · "+media.codec;
-  const details=byId("offline-file-details");
-  details.textContent="Inspecting actual container and track metadata…";
-  if(player.dataset.transcodeSessionId){
-    let codecs={};
-    try{codecs=JSON.parse(player.dataset.transcodeCodecs||"{}");}catch{}
-    details.textContent="FFmpeg compatibility stream · H.264 video · "+(codecs.outputAudio||"No audio stream")+" · Original video: "+(codecs.inputVideo||"unknown")+" · Original audio: "+(codecs.inputAudio||"none");
-  }else{
-  try{
-    const inspected=await inspectMediaUrl(player.currentSrc,filename);
-    if(request!==diagnosticsRequest)return;
-    const videoTrack=inspected.tracks.find(track=>track.kind==="video"&&Number.isFinite(track.frameRate)&&track.frameRate>0);
-    player.dataset.frameRate=videoTrack?String(videoTrack.frameRate):"";
-    const frameControlsAvailable=Boolean(videoTrack);
-    byId("offline-frame-back").disabled=!frameControlsAvailable;
-    byId("offline-frame-forward").disabled=!frameControlsAvailable;
-    const trackSummary=inspected.tracks.length?inspected.tracks.map(track=>track.kind+": "+track.codec+(track.language?" ("+track.language+")":"")+(track.kind==="video"&&track.frameRate?" · "+track.frameRate.toFixed(3)+" fps":"")).join(" · "):"No tracks identified in inspected metadata";
-    const duration=Number.isFinite(inspected.duration)?clock(inspected.duration):"Duration not present in inspected metadata";
-    const resolution=inspected.width&&inspected.height?Math.round(inspected.width)+" × "+Math.round(inspected.height):media.resolution;
-    details.textContent=inspected.format+" · "+trackSummary+" · "+duration+" · "+resolution+" · "+(inspected.partial?"Metadata scan limited to first 32 MiB":"Metadata scan complete")+". "+inspected.note;
-  }catch(error){
-    if(request===diagnosticsRequest){player.dataset.frameRate="";byId("offline-frame-back").disabled=true;byId("offline-frame-forward").disabled=true;details.textContent="Media metadata scan unavailable: "+(error?.message||"Unknown inspection error");}
-  }
-  }
-  if(!capabilityReportPromise)capabilityReportPromise=probePlaybackCapabilities({video:player});
-  const report=await capabilityReportPromise;
-  if(request!==diagnosticsRequest)return;
-  const grid=byId("offline-capability-grid");
-  grid.replaceChildren();
-  const addGroup=(title,items)=>{
-    const group=document.createElement("section");
-    group.className="offline-capability-group";
-    const heading=document.createElement("h4");heading.textContent=title;group.appendChild(heading);
-    const list=document.createElement("ul");
-    for(const item of items){
-      const row=document.createElement("li");
-      const name=document.createElement("span");name.textContent=item.label;
-      const state=document.createElement("strong");
-      state.textContent=item.supported?"Reported supported":"Not reported";
-      state.className=item.supported?"is-supported":"is-unknown";
-      row.append(name,state);
-      if(item.mediaCapabilities){
-        const detail=document.createElement("small");
-        detail.textContent=(item.mediaCapabilities.smooth===null?"":item.mediaCapabilities.smooth?"Smooth estimate":"May not be smooth")
-          +(item.mediaCapabilities.powerEfficient===null?"":(item.mediaCapabilities.smooth===null?"":" · ")+(item.mediaCapabilities.powerEfficient?"Power efficient":"Not power efficient"));
-        row.appendChild(detail);
-      }
-      list.appendChild(row);
-    }
-    group.appendChild(list);grid.appendChild(group);
-  };
-  addGroup("Video codecs",report.videoProfiles);
-  addGroup("Audio codecs",report.audioProfiles);
-  byId("offline-capability-note").textContent=report.note+" These estimates describe this Windows device and Chromium build; they do not confirm the codecs inside the selected file.";
-}
+
 function playbackDuration(){
   if(player.dataset.transcodeSessionId){
     const sourceDuration=Number(player.dataset.transcodeSourceDuration||player.dataset.transcodeDuration);
@@ -957,7 +892,6 @@ let seekPreviewTarget=null;
 let seekPreviewSource="";
 let seekPreviewRequest=0;
 function resetSeekPreviewSource(){
-  diagnosticsRequest++;
   seekPreviewRequest++;
   seekPreviewTarget=null;
   seekPreviewSource="";
@@ -1153,8 +1087,8 @@ playerSection.addEventListener("pointerdown",showPlayerControls);
 playerSection.addEventListener("pointerleave",hidePlayerControls);
 playerSection.addEventListener("focusin",showPlayerControls);
 playerSection.addEventListener("focusout",()=>{if(!playerSection.matches(":focus-within"))showPlayerControls();});
-document.addEventListener("fullscreenchange",()=>{syncFullscreenButton();showPlayerControls();});
-document.addEventListener("webkitfullscreenchange",()=>{syncFullscreenButton();showPlayerControls();});
+document.addEventListener("fullscreenchange",()=>{syncFullscreenButton();showPlayerControls();scheduleNativePlayerLayout();});
+document.addEventListener("webkitfullscreenchange",()=>{syncFullscreenButton();showPlayerControls();scheduleNativePlayerLayout();});
 player.addEventListener("play",showPlayerControls);
 player.addEventListener("pause",showPlayerControls);
 player.addEventListener("timeupdate",()=>{
@@ -1221,7 +1155,6 @@ player.addEventListener("durationchange",()=>{
     showResumePrompt(pending);
   }
 });
-player.addEventListener("loadedmetadata",()=>{void updatePlaybackDiagnostics();});
 player.addEventListener("loadedmetadata",refreshAudioTracks);
 player.addEventListener("waiting",()=>{
   if(!player.paused)setMessage("Buffering your saved video…");
@@ -1506,7 +1439,7 @@ byId("offline-player-close").addEventListener("click",async()=>{
   await engine.nativePlayerCommand("stop").catch(()=>{});
   nativePlayerActive=false;
   void releaseLocalMedia();
-  player.pause();clearExternalSubtitle();chapterTrack=null;chapterCues=[];byId("offline-chapter-controls").hidden=true;byId("offline-skip-intro").hidden=true;byId("offline-skip-credits").hidden=true;byId("offline-audio-boost").value="100";byId("offline-audio-boost-value").textContent="100%";byId("offline-audio-delay").value="0";byId("offline-audio-delay-value").textContent="0 ms";if(audioGain&&audioContext)audioGain.gain.setTargetAtTime(1,audioContext.currentTime,0.015);if(audioDelay&&audioContext)audioDelay.delayTime.setTargetAtTime(0,audioContext.currentTime,0.015);player.removeAttribute("src");player.load();player.dataset.jobId="";player.dataset.mediaFilename="";diagnosticsRequest++;
+  player.pause();clearExternalSubtitle();chapterTrack=null;chapterCues=[];byId("offline-chapter-controls").hidden=true;byId("offline-skip-intro").hidden=true;byId("offline-skip-credits").hidden=true;byId("offline-audio-boost").value="100";byId("offline-audio-boost-value").textContent="100%";byId("offline-audio-delay").value="0";byId("offline-audio-delay-value").textContent="0 ms";if(audioGain&&audioContext)audioGain.gain.setTargetAtTime(1,audioContext.currentTime,0.015);if(audioDelay&&audioContext)audioDelay.delayTime.setTargetAtTime(0,audioContext.currentTime,0.015);player.removeAttribute("src");player.load();player.dataset.jobId="";player.dataset.mediaFilename="";
   player.controls=true;byId("offline-custom-controls").hidden=true;byId("offline-player-section").classList.remove("windowed-cinema");byId("offline-player-section").hidden=true;
   byId("offline-cinema-mode").setAttribute("aria-pressed","false");byId("offline-cinema-mode").textContent="Windowed cinema";
   byId("offline-audio-track").parentElement.hidden=true;byId("offline-resume-prompt").hidden=true;

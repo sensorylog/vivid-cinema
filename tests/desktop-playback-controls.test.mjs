@@ -43,7 +43,13 @@ test("MPV retains playback, seeking, volume, audio and subtitle controls", () =>
 
 test("the old Chromium offline player and its controls are not visible", () => {
   assert.match(page, /<video id="offline-player"[^>]*hidden/);
+  assert.doesNotMatch(page, /offline-diagnostics|offline-media-summary|offline-file-details|offline-capability-grid|Playback diagnostics/);
+  assert.doesNotMatch(renderer, /updatePlaybackDiagnostics|probePlaybackCapabilities|inspectMediaUrl/);
   assert.match(styles, /#offline-custom-controls,[\s\S]*display:none!important/);
   assert.match(styles, /\.offline-player-settings,[\s\S]*display:none!important/);
+  assert.match(styles, /\.offline-player-section\{[\s\S]*width:min\(100%,1080px\)/);
+  assert.match(styles, /\.offline-player-surface\{[\s\S]*width:min\(100%,960px\)/);
+  assert.match(styles, /\.offline-player-section:fullscreen \.offline-player-surface/);
   assert.match(renderer, /scheduleNativePlayerLayout/);
+  assert.match(renderer, /fullscreenchange[^\n]*scheduleNativePlayerLayout/);
 });

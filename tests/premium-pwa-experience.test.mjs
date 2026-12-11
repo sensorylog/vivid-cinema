@@ -25,9 +25,11 @@ test("mobile navigation distributes all five destinations across the full bar", 
   assert.match(glass, /grid-template-columns:\s*repeat\(5,\s*minmax\(0,\s*1fr\)\)/);
   assert.match(glass, /\.vivid-mobile-nav :is\(a, button\)/);
   const premium = read("../styles/vivid-premium-experience.css");
-  assert.match(premium, /grid-template-columns:\s*repeat\(5,minmax\(0,1fr\)\)/);
+  const appShellCss = read("../styles/vivid-app-shell.css");
+  assert.doesNotMatch(premium, /Unified Vivid navigation|vivid-sidebar-layout/);
+  assert.match(appShellCss, /Unified Vivid navigation/);
+  assert.match(appShellCss, /grid-template-columns:\s*repeat\(5/);
   assert.doesNotMatch(premium, /grid-template-columns:\s*repeat\(7/);
-  assert.match(premium, /:is\(a, button\)/);
   const appShell = read("../scripts/app-shell.js");
   const moreStart = appShell.indexOf("function syncMoreNavigation(");
   const moreEnd = appShell.indexOf("function syncMobileNavigation()", moreStart);
@@ -42,10 +44,10 @@ test("premium PWA experience styles are loaded globally and respect reduced moti
   const shell = read("../scripts/app-shell.js");
   const worker = read("../service-worker.js");
   const css = read("../styles/vivid-app-shell.css");
-  assert.match(shell, /vivid-app-shell\.css\?v=1/);
+  assert.match(shell, /vivid-app-shell\.css\?v=2/);
   assert.match(shell, /vivid-app-experience/);
   assert.match(worker, /vivid-cinema-shell-v\d+/);
-  assert.match(worker, /vivid-app-shell\.css\?v=1/);
+  assert.match(worker, /vivid-app-shell\.css\?v=2/);
   assert.match(css, /@view-transition\s*\{\s*navigation:\s*auto;/);
   assert.match(css, /grid-template-columns:\s*repeat\(5/);
   assert.match(css, /aria-current="page"/);
@@ -61,9 +63,9 @@ test("installed iOS PWA gets a standalone app shell and safe-area-aware content"
   assert.match(shell, /display-mode:\s*standalone/);
   assert.match(shell, /vivid-ios-standalone/);
   assert.match(shell, /apple-mobile-web-app-status-bar-style/);
-  assert.match(shell, /vivid-app-shell\.css\?v=1/);
+  assert.match(shell, /vivid-app-shell\.css\?v=2/);
   assert.match(worker, /vivid-cinema-shell-v\d+/);
-  assert.match(worker, /vivid-app-shell\.css\?v=1/);
+  assert.match(worker, /vivid-app-shell\.css\?v=2/);
   assert.match(css, /env\(safe-area-inset-bottom/);
   assert.match(css, /overscroll-behavior-y:\s*contain/);
 });
@@ -90,8 +92,8 @@ test("canonical design tokens are available to the app shell and public landing 
   const tokenFiles = ["tokens", "typography", "spacing", "motion", "theme"];
   const appShellCss = read("../styles/vivid-app-shell.css");
   assert.match(shell, /function ensureAppShellStyles\(\)/);
-  assert.ok(shell.includes("vivid-app-shell.css?v=1"));
-  assert.ok(worker.includes("vivid-app-shell.css?v=1"));
+  assert.ok(shell.includes("vivid-app-shell.css?v=2"));
+  assert.ok(worker.includes("vivid-app-shell.css?v=2"));
   for (const name of tokenFiles) {
     assert.ok(worker.includes(`styles/${name}.css?v=1`));
     assert.ok(landing.includes(`styles/${name}.css?v=1`));
@@ -135,4 +137,43 @@ test("all Vivid top navigation uses one safe-area inset without external top mar
     const html = read(path);
     assert.match(html, /viewport-fit=cover/, path + " must opt into safe-area layout");
   }
+});
+
+
+test("desktop navigation exposes the complete destination set in grouped sections", () => {
+  const shell = read("../scripts/app-shell.js");
+  const start = shell.indexOf("function buildPrimaryLinks(page)");
+  const end = shell.indexOf("function buildSearchControl()", start);
+  const builder = shell.slice(start, end);
+  for (const destination of ["Home", "Discover", "For You", "Trending", "Movies", "Series", "Free Anime", "Premium", "Live", "News", "Library", "Offline", "Account", "African Stories"]) {
+    assert.ok(destination === "African Stories" ? builder.includes("africanStoriesNavLink") : builder.includes(destination), "desktop navigation is missing " + destination);
+  }
+  assert.match(builder, /navGroup\("Explore"/);
+  assert.match(builder, /navGroup\("Your space"/);
+  assert.match(shell, /vivid-sidebar-layout/);
+  assert.match(shell, /data-vivid-sidebar-toggle/);
+  assert.match(shell, /aria-controls", "vivid-primary-navigation"/);
+});
+
+test("tablet and desktop navigation uses a responsive vertical sidebar without horizontal overflow", () => {
+  const css = read("../styles/vivid-app-shell.css");
+  assert.match(css, /body\.vivid-sidebar-layout\s*\{\s*padding-left:\s*256px/s);
+  assert.match(css, /@media\s*\(min-width:\s*641px\)\s*and\s*\(max-width:\s*1023px\)/);
+  assert.match(css, /body\.vivid-sidebar-layout\.vivid-sidebar-expanded/);
+  assert.match(css, /@media\s*\(min-width:\s*1024px\)/);
+  assert.match(css, /@media\s*\(max-width:\s*640px\)/);
+  assert.match(css, /overflow-y:\s*auto/);
+  assert.match(css, /prefers-reduced-motion:\s*reduce/);
+});
+
+test("mobile More menu keeps all primary destinations reachable", () => {
+  const shell = read("../scripts/app-shell.js");
+  const start = shell.indexOf("function syncMoreNavigation(");
+  const end = shell.indexOf("function syncMobileNavigation()", start);
+  const more = shell.slice(start, end);
+  for (const destination of ["Home", "Discover", "For You", "Trending", "Movies", "Series", "Premium", "Free Anime", "Live", "Library", "News", "Search", "Account"]) {
+    assert.ok(more.includes(destination), "mobile More menu is missing " + destination);
+  }
+  assert.match(more, /window\.vividDownloads\?\.available/);
+  assert.match(more, /event\.key === "Escape"/);
 });

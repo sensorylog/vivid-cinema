@@ -609,6 +609,9 @@ test("Vivid Native Player is integrated, packaged and isolated behind trusted IP
   assert.match(main, /nativePlayerExecutablePath/);
   assert.match(main, /setPlaybackPosition\(current\.jobId/);
   assert.match(main, /stopNativePlayer\(\)/);
+  assert.match(main, /hostWindow\.hide\(\)/);
+  assert.match(main, /hostWindow\.destroy\(\)/);
+  assert.doesNotMatch(main, /hostWindow\.close\(\)/);
   assert.match(preload, /openNativePlayerDownload/);
   assert.match(preload, /openNativePlayerLocal/);
   assert.match(preload, /nativePlayerCommand/);

@@ -154,3 +154,11 @@ html[data-vivid-theme="light"] .vivid-download-sort-select option{background:#ff
 .vivid-download-release-action .bi-arrow-repeat{animation:vivid-download-spin .9s linear infinite}
 .vivid-download-release-action .bi-check2{color:#9cf5cb}
 .vivid-download-release-action:focus-visible,.vivid-download-close:focus-visible,.vivid-download-search-button:focus-visible{outline:2px solid rgba(220,177,255,.95);outline-offset:3px}
+
+/* Compact shortlist controls reuse the existing title-download surface. */
+.vivid-download-show-more{display:flex;align-items:center;justify-content:center;width:100%;min-height:42px;margin:12px 0 4px;padding:8px 14px;border:1px solid rgba(255,255,255,.18);border-radius:12px;background:rgba(255,255,255,.055);color:inherit;font:inherit;font-weight:700;cursor:pointer}
+.vivid-download-show-more:hover{background:rgba(255,255,255,.1)}
+.vivid-download-large-note{margin:8px 2px 0;color:rgba(255,255,255,.62);font-size:.78rem}
+.vivid-download-chip--large{color:#ffc98a;background:rgba(220,142,48,.12)}
+html[data-vivid-theme="light"] .vivid-download-show-more{color:#302640;border-color:rgba(50,38,72,.14);background:rgba(40,28,60,.05)}
+html[data-vivid-theme="light"] .vivid-download-large-note{color:rgba(28,22,40,.58)}

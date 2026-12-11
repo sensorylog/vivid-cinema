@@ -5,6 +5,9 @@ import {
   isBrowserCompatibleTorrent,
   isDirectDownload,
   parseReleaseQuality,
+  parseReleaseSizeBytes,
+  formatReleaseSize,
+  rankTitleDownloadResults,
   searchTitleDownloadReleases,
   registerBrowserDownloadProvider,
   getBrowserDownloadProvider,
@@ -174,4 +177,41 @@ test("direct downloads recognize MKV and lower/higher common quality labels", ()
   assert.equal(isDirectDownload(source), true);
   assert.equal(parseReleaseQuality("Open Film 360p.mkv"), "360p");
   assert.equal(parseReleaseQuality("Open Film 1440p.mp4"), "1440p");
+});
+
+test("file sizes parse reported units and render readable labels", () => {
+  assert.equal(parseReleaseSizeBytes("44 GB"), 44 * 1024 ** 3);
+  assert.equal(parseReleaseSizeBytes("1.5 GiB"), Math.floor(1.5 * 1024 ** 3));
+  assert.equal(parseReleaseSizeBytes("850 MB"), 850 * 1024 ** 2);
+  assert.equal(parseReleaseSizeBytes("unknown"), 0);
+  assert.equal(formatReleaseSize(2 * 1024 ** 3), "2 GB");
+});
+
+test("large releases stay out of the first five while every result remains expandable", () => {
+  const normal = Array.from({ length: 5 }, (_, index) => ({
+    id: "normal-" + index, title: "Example Film 2026 1080p WEB-DL " + index,
+    size: (900 + index * 100) + " MB", seeds: 10 - index
+  }));
+  const huge = Array.from({ length: 50 }, (_, index) => ({
+    id: "huge-" + index, title: "Example Film 2026 4K UHD " + index,
+    size: (44 + index) + " GB", seeds: 100 - index
+  }));
+  const result = rankTitleDownloadResults([...normal, ...huge]);
+  assert.equal(result.ranked.length, 55);
+  assert.equal(result.shortlist.length, 5);
+  assert.equal(result.hiddenCount, 50);
+  assert.equal(result.largeCount, 50);
+  assert.ok(result.shortlist.every(item => item.sizeBytes <= 15 * 1024 ** 3));
+  assert.ok(result.ranked.some(item => item.sizeBytes >= 44 * 1024 ** 3));
+});
+
+test("same hash mirrors collapse and preserve the strongest swarm and provider names", () => {
+  const result = rankTitleDownloadResults([
+    { title: "Example Film 2026 720p", infoHash: "abc123", provider: "Alpha", size: "1 GB", seeds: 4 },
+    { title: "Example Film 2026 720p", infoHash: "ABC123", provider: "Beta", size: "1 GB", seeds: 12 }
+  ]);
+  assert.equal(result.ranked.length, 1);
+  assert.equal(result.ranked[0].seeds, 12);
+  assert.match(result.ranked[0].provider, /Alpha/);
+  assert.match(result.ranked[0].provider, /Beta/);
 });
