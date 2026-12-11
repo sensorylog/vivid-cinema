@@ -21,12 +21,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Keep WebView and native screens inside Android's safe content area.
-        // Edge-to-edge transparent bars allowed fixed controls to sit underneath
-        // the status and gesture-navigation bars on real phones.
-        WindowCompat.setDecorFitsSystemWindows(window, true)
-        window.statusBarColor = AndroidColor.rgb(7, 13, 24)
-        window.navigationBarColor = AndroidColor.rgb(7, 13, 24)
+        // Draw edge-to-edge, then apply the system-bar/cutout safe area once at the
+        // Compose root. This also covers Android 15+ where edge-to-edge is enforced.
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = AndroidColor.TRANSPARENT
+        window.navigationBarColor = AndroidColor.TRANSPARENT
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.isStatusBarContrastEnforced = false
             window.isNavigationBarContrastEnforced = false
