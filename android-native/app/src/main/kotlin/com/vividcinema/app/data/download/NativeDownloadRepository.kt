@@ -1,8 +1,8 @@
 package com.vividcinema.app.data.download
 
 import android.content.Context
+import androidx.media3.exoplayer.offline.Download
 
-/** Compatibility boundary only: this class intentionally owns no transfer engine. */
 data class OfflineReleaseSearchResult(
     val releases: List<OfflineReleaseOption>,
     val message: String? = null,
@@ -10,49 +10,82 @@ data class OfflineReleaseSearchResult(
     val providersSucceeded: Int = 0
 )
 
+/** Vivid authorization and UI adapter over the Reikai Media3 transfer engine. */
 class NativeDownloadRepository(
-    @Suppress("UNUSED_PARAMETER") context: Context,
+    context: Context,
     private val authorization: DownloadAuthorizationRepository? = null
 ) {
-    fun restoreTorrentTransfers() = Unit
+    private val appContext = context.applicationContext
 
     suspend fun availableOfflineReleases(
-        @Suppress("UNUSED_PARAMETER") contentId: String,
-        @Suppress("UNUSED_PARAMETER") profileId: String,
+        contentId: String,
+        profileId: String,
         @Suppress("UNUSED_PARAMETER") displayTitle: String,
         @Suppress("UNUSED_PARAMETER") isAnime: Boolean = false
-    ) = OfflineReleaseSearchResult(emptyList(), DOWNLOADS_DISABLED_MESSAGE)
-
-    suspend fun enqueueDiscoveredTorrent(
-        @Suppress("UNUSED_PARAMETER") contentId: String,
-        @Suppress("UNUSED_PARAMETER") profileId: String,
-        @Suppress("UNUSED_PARAMETER") releaseId: String,
-        @Suppress("UNUSED_PARAMETER") displayTitle: String
-    ): String = unavailable()
+    ): OfflineReleaseSearchResult {
+        val releases = requireAuthorization().listReleases(contentId, profileId)
+        return OfflineReleaseSearchResult(releases, if (releases.isEmpty()) "No approved offline releases are available." else null)
+    }
 
     suspend fun authorizeOffline(contentId: String, profileId: String, releaseId: String): OfflineDownloadGrant =
-        (authorization ?: error(DOWNLOADS_DISABLED_MESSAGE)).authorize(contentId, profileId, releaseId)
+        requireAuthorization().authorize(contentId, profileId, releaseId)
 
-    suspend fun enqueueAuthorizedTorrent(
-        @Suppress("UNUSED_PARAMETER") grant: OfflineDownloadGrant,
-        @Suppress("UNUSED_PARAMETER") displayTitle: String? = null
-    ): String = unavailable()
+    suspend fun enqueueAuthorizedFile(grant: OfflineDownloadGrant, displayTitle: String? = null): String {
+        require(grant.sourceType.lowercase() in setOf("https", "direct", "file")) {
+            "This release is not a direct HTTPS video."
+        }
+        return VividDownloadStore.enqueue(appContext, grant, displayTitle ?: grant.title)
+    }
 
-    suspend fun enqueueAuthorizedFile(
-        @Suppress("UNUSED_PARAMETER") grant: OfflineDownloadGrant,
-        @Suppress("UNUSED_PARAMETER") displayTitle: String? = null
-    ): String = unavailable()
+    suspend fun enqueueAuthorizedAdaptive(grant: OfflineDownloadGrant, displayTitle: String? = null): String {
+        require(grant.sourceType.lowercase() in setOf("hls", "dash")) {
+            "This release is not an HLS or DASH stream."
+        }
+        return VividDownloadStore.enqueue(appContext, grant, displayTitle ?: grant.title)
+    }
 
-    suspend fun enqueueAuthorizedAdaptive(
-        @Suppress("UNUSED_PARAMETER") grant: OfflineDownloadGrant,
-        @Suppress("UNUSED_PARAMETER") displayTitle: String? = null
-    ): String = unavailable()
+    suspend fun list(profileId: String): List<VividDownloadStore.Item> =
+        VividDownloadStore.list(appContext).filter { it.meta.grant.profileId == profileId }
 
-    private fun unavailable(): Nothing = error(DOWNLOADS_DISABLED_MESSAGE)
+    fun pause(id: String) = VividDownloadStore.pause(appContext, id)
+
+    suspend fun resume(id: String, profileId: String) {
+        val item = list(profileId).firstOrNull { it.id == id }
+            ?: error("This download does not belong to the active profile.")
+        val renewed = requireAuthorization().revalidate(item.meta.grant)
+        VividDownloadStore.resume(appContext, item, renewed)
+    }
+
+    suspend fun remove(id: String, profileId: String) {
+        val item = list(profileId).firstOrNull { it.id == id }
+            ?: error("This download does not belong to the active profile.")
+        VividDownloadStore.remove(appContext, item.id)
+    }
+
+    /** Revalidate every unfinished grant before allowing Media3's persisted queue to run. */
+    suspend fun restorePending() {
+        val pending = VividDownloadStore.list(appContext).filter {
+            it.download.state != Download.STATE_COMPLETED && it.download.state != Download.STATE_REMOVING
+        }
+        for (item in pending) {
+            try {
+                val renewed = requireAuthorization().revalidate(item.meta.grant)
+                VividDownloadStore.resume(appContext, item, renewed, resumeNow = false)
+            } catch (_: Exception) {
+                VividDownloadStore.pause(appContext, item.id)
+            }
+        }
+        VividDownloadStore.resumeAll(appContext)
+    }
+
+    private fun requireAuthorization(): DownloadAuthorizationRepository =
+        authorization ?: error("Vivid could not verify offline-download permission. Sign in and try again.")
+
+    /** Kept as a no-op for older activity call sites; no torrent transfer runtime is included. */
+    fun restoreTorrentTransfers() = Unit
 
     companion object {
-        const val DOWNLOADS_DISABLED_MESSAGE =
-            "Android downloads are temporarily paused while Vivid replaces the old download engine."
+        const val DOWNLOADS_DISABLED_MESSAGE = "No downloads have been added yet."
     }
 }
 
