@@ -553,6 +553,20 @@ function rememberProfileReturnRoute() {
   try { sessionStorage.setItem(PROFILE_RETURN_TO_KEY, currentRoute()); } catch {}
 }
 
+async function notifyNativeDownloadSession(user, profileId) {
+  if (!window.__VIVID_NATIVE_APP__ || typeof window.VividNative?.postMessage !== "function") return;
+  try {
+    const idToken = user?.getIdToken ? await user.getIdToken() : "";
+    window.VividNative.postMessage(JSON.stringify({
+      type: "session",
+      idToken: idToken || "",
+      profileId: user && profileId ? String(profileId) : ""
+    }));
+  } catch (error) {
+    console.warn("Vivid could not synchronize the native download session:", error);
+  }
+}
+
 function bindProfileActivity(user, profileId) {
   if (!user?.uid || (profileActivityBound && profileActivityUid === user.uid && profileActivityProfileId === profileId)) return;
   profileActivityBound = true;
@@ -783,6 +797,7 @@ async function enforceProfileSelectionNow(user) {
     }
     bindProfileActivity(user, activeId);
   }
+  await notifyNativeDownloadSession(activeUser, activeId);
   if (page === "auth.html") window.location.replace("home.html");
 }
 
@@ -823,7 +838,10 @@ function syncAccountNavigation() {
         });
         window.vividAuthUser = user || null;
         window.vividAuthResolved = true;
-        if (!user) finishVividProfileGate();
+        if (!user) {
+          finishVividProfileGate();
+          void notifyNativeDownloadSession(null, null);
+        }
         window.dispatchEvent(new CustomEvent("vivid:auth-ready", { detail: user || null }));
         if (user) void enforceProfileSelection(user);
       });
