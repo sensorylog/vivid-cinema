@@ -105,6 +105,8 @@ test("Android downloads use the Reikai Media3 engine behind Vivid profile author
 });
 
 test("Android mobile navigation uses five accessible primary tabs and a secondary More menu", () => {
+  assert.match(appShell, /notifyNativeDownloadSession/);
+  assert.match(appShell, /onIdTokenChanged/);
   assert.match(appShell, /function syncMobileNavigation\(\)/);
   assert.match(appShell, /data-vivid-more-navigation/);
   assert.match(appShell, /aria-expanded/);
