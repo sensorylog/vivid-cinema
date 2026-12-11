@@ -9,7 +9,7 @@
 
 ## Scope
 
-Android-native Vivid only. Do not change the website, browser download adapters, Windows/Electron app, or Windows download engine. No torrent implementation is in scope.
+Android-native Vivid only. The APK bundles shared title/app-shell scripts, so those files may receive Android-only conditional hooks for the native download bridge and episode buttons. Do not change browser/desktop download adapters, the Windows/Electron app, or the Windows download engine.
 
 ## Upstream implementation to port
 
@@ -26,8 +26,8 @@ Do not import Reikai's unrelated streaming/source-plugin, anime, torrent, or app
 1. Keep `DownloadAuthorizationRepository` as the authority for approved offline releases. It already lists releases, obtains profile-bound grants and revalidates grants.
 2. Replace the no-op `NativeDownloadRepository` facade with a Vivid adapter over the ported Reikai engine.
 3. Accept only authorized direct HTTPS, HLS and DASH grants. Do not add local/public-index discovery or magnet/torrent routes.
-4. Validate grant expiry, source expiry, HTTPS scheme, allowed hostnames and redirects before enqueue. Revalidate grants before resuming persisted jobs after process recreation; never treat a stored URL as permanent authorization.
-5. Persist Vivid content ID, profile ID, release ID, title/episode label, quality, MIME type and request headers alongside each Media3 DownloadRequest. Keep downloads profile-scoped in the UI.
+4. Validate grant expiry, source expiry, HTTPS scheme, allowed hostnames and redirects before enqueue. Request a fresh server authorization before resuming persisted jobs after process recreation; never treat a stored URL or expired grant as permanent authorization.
+5. Persist Vivid content ID, profile ID, release ID, title/episode label, quality, MIME type and request headers alongside each Media3 DownloadRequest. Prefix cache keys with the profile ID, filter the queue by active profile, and pause other profiles' pending transfers on profile changes.
 6. Preserve the existing Vivid in-app offline player and connect completed Media3 downloads/cache entries to it.
 7. Replace the temporary pause notice in My Downloads with a real queue/library view using the Reikai state model: queued, downloading with progress, paused, completed, failed, retry/resume and delete.
 8. Preserve the existing movie, season and episode download entry points and quality-selection dialog. The approved release list remains the discovery/search layer; the transfer engine only handles the selected source URL.
@@ -45,7 +45,7 @@ Do not import Reikai's unrelated streaming/source-plugin, anime, torrent, or app
 - Unit tests cover source type routing, host/redirect validation, grant expiry/revalidation, stable job IDs, quality selection, metadata round-trip and queue state mapping.
 - Instrumented/fixture tests cover direct-file, HLS and DASH downloads, pause/resume, failed retry, process restart and offline playback.
 - No torrent code or dependency is added.
-- Website and Windows files remain unchanged.
+- Windows files and browser/desktop download adapters remain unchanged; shared scripts change only behind Android-native guards.
 - No APK release and no PR merge until CI and device verification pass.
 
 ## Upstream attribution and permission record
