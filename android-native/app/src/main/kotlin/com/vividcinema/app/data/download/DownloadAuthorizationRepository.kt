@@ -51,13 +51,16 @@ class DownloadAuthorizationRepository(
     }
 
     private suspend fun currentIdToken(): String {
-        val websiteProvider = externalIdTokenProvider
-        if (websiteProvider != null) {
-            return websiteProvider()?.takeIf { it.isNotBlank() }
-                ?: error("Sign in to Vivid before downloading.")
-        }
-        val user = auth.currentUser ?: error("Sign in to Vivid before downloading.")
-        return user.getIdToken(false).await().token ?: error("Your Vivid sign-in needs refreshing.")
+        val websiteToken = externalIdTokenProvider?.invoke()?.takeIf { it.isNotBlank() }
+        if (websiteToken != null) return websiteToken
+
+        // Guest downloads use Firebase's anonymous identity. This is invisible to
+        // the viewer, remains device-local, and lets the server rate-limit and bind
+        // short-lived grants without creating a Vivid account or viewing profile.
+        val user = auth.currentUser ?: auth.signInAnonymously().await().user
+            ?: error("Vivid could not start a secure guest download session. Please retry.")
+        return user.getIdToken(false).await().token
+            ?: error("Your guest download session needs refreshing. Please retry.")
     }
     suspend fun listReleases(contentId: String, profileId: String): List<OfflineReleaseOption> {
         require(contentId.isNotBlank() && contentId.length <= 180)
