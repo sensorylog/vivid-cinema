@@ -74,7 +74,7 @@ function normalizedRequestHeaders(value) {
     const headerValue = String(rawValue ?? "").trim();
     if (!/^[!#$%&'*+.^_`|~0-9a-z-]{1,80}$/i.test(name) ||
         blocked.has(name.toLowerCase()) || !headerValue || headerValue.length > 2048 ||
-        /[\\r\\n]/.test(headerValue)) continue;
+        /[\r\n]/.test(headerValue)) continue;
     result[name] = headerValue;
   }
   return result;
