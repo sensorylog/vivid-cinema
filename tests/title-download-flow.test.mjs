@@ -2,25 +2,39 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-test("Android transfer engine is retired while Windows downloads and local playback remain", async () => {
+test("Android movie and episode downloads use the Reikai engine with Vivid authorization", async () => {
   const androidRepository = await readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/data/download/NativeDownloadRepository.kt", import.meta.url), "utf8");
+  const androidStore = await readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/data/download/VividDownloadStore.kt", import.meta.url), "utf8");
+  const androidService = await readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/data/download/VividDownloadService.kt", import.meta.url), "utf8");
   const androidDownloads = await readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/ui/NativeDownloadsScreen.kt", import.meta.url), "utf8");
-  const androidHybrid = await readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/ui/HybridVividApp.kt", import.meta.url), "utf8");
+  const cinemaScreens = await readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/ui/CinemaScreens.kt", import.meta.url), "utf8");
   const manifest = await readFile(new URL("../android-native/app/src/main/AndroidManifest.xml", import.meta.url), "utf8");
   const desktopEngine = await readFile(new URL("../desktop/download-engine.cjs", import.meta.url), "utf8");
   const desktopMain = await readFile(new URL("../desktop/main.cjs", import.meta.url), "utf8");
 
-  assert.match(androidRepository, /Compatibility boundary only/);
-  assert.match(androidRepository, /DOWNLOADS_DISABLED_MESSAGE/);
-  assert.match(androidRepository, /private fun unavailable\(\): Nothing/);
-  assert.match(androidDownloads, /Open an offline video/);
-  assert.match(androidDownloads, /ExoPlayer\.Builder/);
-  assert.match(androidHybrid, /NATIVE_EARLY_DOWNLOAD_GUARD/);
-  assert.match(androidHybrid, /Android downloads are temporarily paused/);
-  assert.doesNotMatch(manifest, /NativeTorrentTransferService|NativeTorrentTransferJobService|FOREGROUND_SERVICE_DATA_SYNC|RUN_USER_INITIATED_JOBS/);
-  assert.doesNotMatch(androidRepository, /WorkManager|libtorrent4j|TorrentSearchApi|DownloadManager/);
+  assert.match(androidRepository, /authorizeOffline/);
+  assert.match(androidRepository, /enqueueAuthorizedFile/);
+  assert.match(androidRepository, /enqueueAuthorizedAdaptive/);
+  assert.match(androidRepository, /authorization\.revalidate/);
+  assert.match(androidStore, /DefaultDownloadIndex/);
+  assert.match(androidStore, /DefaultDownloaderFactory/);
+  assert.match(androidStore, /HlsPlaylistParser/);
+  assert.match(androidStore, /DashManifestParser/);
+  assert.match(androidStore, /CacheDataSource/);
+  assert.match(androidStore, /allowedHosts/);
+  assert.match(androidStore, /sourceExpiresAtEpochMs/);
+  assert.match(androidService, /DownloadService/);
+  assert.match(androidDownloads, /Download\.STATE_COMPLETED/);
+  assert.match(androidDownloads, /repository\.resume/);
+  assert.match(androidDownloads, /offlineMediaSourceFactory/);
+  assert.match(cinemaScreens, /enqueueAuthorizedAdaptive/);
+  assert.match(cinemaScreens, /downloads\.restorePending/);
+  assert.doesNotMatch(androidRepository, /enqueueAuthorizedTorrent|TorrentSearchApi|libtorrent4j/);
+  assert.doesNotMatch(androidStore, /magnet:|libtorrent4j|torrent/i);
+  assert.match(manifest, /VividDownloadService/);
+  assert.match(manifest, /FOREGROUND_SERVICE_DATA_SYNC/);
 
-  // Android cleanup must not remove or alter the independent Windows transfer engine.
+  // Android changes must not touch the independent Windows transfer engine.
   assert.match(desktopEngine, /new WebTorrent\(\)/);
   assert.match(desktopMain, /configureDownloadEngine\(\)/);
 });
