@@ -8,6 +8,7 @@ import androidx.media3.common.StreamKey
 import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.cache.CacheDataSource
+import androidx.media3.datasource.cache.CacheKeyFactory
 import androidx.media3.datasource.cache.NoOpCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.datasource.okhttp.OkHttpDataSource
@@ -111,6 +112,7 @@ object VividDownloadStore {
                 val saved = meta(request) ?: throw IOException("The saved Vivid download metadata is invalid.")
                 val upstream = http(saved)
                 val source = CacheDataSource.Factory().setCache(cache(app))
+                    .setCacheKeyFactory(profileCacheKeyFactory(saved.grant.profileId))
                     .setUpstreamDataSourceFactory(upstream)
                 return DefaultDownloaderFactory(source, executor).createDownloader(request)
             }
@@ -253,18 +255,26 @@ object VividDownloadStore {
         enqueue(context, grant, item.meta.displayTitle, resume = resumeNow)
     }
 
-    fun requestFor(context: Context, url: String): DownloadRequest? = runCatching {
+    fun requestFor(context: Context, url: String, profileId: String): DownloadRequest? = runCatching {
         manager(context).downloadIndex.getDownloads(Download.STATE_COMPLETED).use { cursor ->
             while (cursor.moveToNext()) {
-                if (cursor.download.request.uri.toString() == url) return@use cursor.download.request
+                val request = cursor.download.request
+                if (request.uri.toString() == url && meta(request)?.grant?.profileId == profileId) {
+                    return@use request
+                }
             }
             null
         }
     }.getOrNull()
 
-    fun offlineMediaSourceFactory(context: Context): DefaultMediaSourceFactory {
+    private fun profileCacheKeyFactory(profileId: String) = CacheKeyFactory { dataSpec ->
+        profileId + "|" + (dataSpec.key ?: dataSpec.uri.toString())
+    }
+
+    fun offlineMediaSourceFactory(context: Context, profileId: String): DefaultMediaSourceFactory {
         val cacheOnly = CacheDataSource.Factory()
             .setCache(cache(context))
+            .setCacheKeyFactory(profileCacheKeyFactory(profileId))
             .setUpstreamDataSourceFactory(DataSource.Factory {
                 throw IOException("This video is not fully available offline.")
             })
