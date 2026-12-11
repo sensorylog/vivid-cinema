@@ -131,7 +131,7 @@ test("desktop runtime stays on bundled local pages and uses Cloudflare only for 
   assert.match(main, /"ETag": etag/);
   assert.match(main, /writeHead\(304, cacheHeaders\)/);
   assert.match(main, /if-none-match/);
-  assert.match(main, /"Cache-Control": "no-cache"/);
+  assert.match(main, /"Cache-Control": isHtml \? "no-cache" : "private, max-age=2592000, immutable"/);
   assert.match(main, /HOSTED_APP_URL = "https:\/\/vivid-cinema\.pages\.dev\/home\.html"/);
   assert.doesNotMatch(main, /vivid-cinema\.web\.app|FIREBASE_FALLBACK|fallbackToFirebase/);
   assert.match(main, /loadURL\(localOrigin \+ "\/home\.html"\)/);
