@@ -132,7 +132,9 @@ export function rankTitleDownloadResults(results) {
       unique.set(identity, { ...preferred, provider: providers.join(" · "), seeds: Math.max(Number(current.seeds) || 0, Number(candidate.seeds) || 0), peers: Math.max(Number(current.peers) || 0, Number(candidate.peers) || 0) });
     }
   }
+  const isPreferred = item => /megusta/i.test(String(item.title || "") + " " + String(item.provider || "")) && /eztv(?:x)?(?:\\.to)?/i.test(String(item.title || "") + " " + String(item.provider || ""));
   const ranked = [...unique.values()].sort((a, b) =>
+    Number(isPreferred(b)) - Number(isPreferred(a)) ||
     (RESULT_QUALITY_RANK[b.quality] || 0) - (RESULT_QUALITY_RANK[a.quality] || 0) ||
     (a.sizeBytes || Number.MAX_SAFE_INTEGER) - (b.sizeBytes || Number.MAX_SAFE_INTEGER) ||
     (Number(b.seeds) || 0) - (Number(a.seeds) || 0)
