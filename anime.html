@@ -67,7 +67,7 @@
     <label class="vap-search-box"><i class="bi bi-search" aria-hidden="true"></i><input id="vap-search" type="search" maxlength="80" placeholder="Search anime titles…" autocomplete="off" aria-label="Search anime titles"></label>
     <button type="submit" class="vap-search-submit">Search</button><button type="button" class="vap-search-clear" id="vap-search-clear">Clear</button>
   </form>
-  <div class="vap-filter-bar vivid-anime-controls">
+  <div class="vivid-anime-controls"><div class="vap-filter-bar">
     <div class="vap-type-filters" role="group" aria-label="Filter by anime type">
       <button type="button" class="is-active" data-vap-type="all" aria-pressed="true">All</button>
       <button type="button" data-vap-type="tv" aria-pressed="false">Series</button>
@@ -75,7 +75,7 @@
     </div>
     <label><span>Release year</span><select id="vap-year"><option value="">Any year</option></select></label>
     <label><span>Sort by</span><select id="vap-sort"><option value="popularity.desc">Most popular</option><option value="vote_average.desc">Highest rated</option><option value="first_air_date.desc">Newest first</option></select></label>
-  </div>
+  </div></div>
   <p class="vap-catalogue-status" id="vap-catalogue-status" role="status" aria-live="polite">Preparing the anime catalogue…</p>
   <div id="anime-grid"><div class="vap-catalogue-grid" id="vap-catalogue-grid" aria-live="polite" aria-busy="true"></div>
   <button class="vap-load-more" type="button" id="vap-load-more" hidden>Load more anime</button></div>
