@@ -145,6 +145,7 @@ object VividDownloadStore {
             .setData(encode(meta))
             .build()
         val app = context.applicationContext
+        ensureStorage(app, grant, uri)
         manager(app)
         DownloadService.sendAddDownload(app, VividDownloadService::class.java, request, false)
         if (resume) manager(app).resumeDownloads()
@@ -153,6 +154,20 @@ object VividDownloadStore {
 
     private fun jobId(grant: OfflineDownloadGrant): String =
         listOf(grant.contentId, grant.profileId, grant.releaseId).joinToString("|")
+
+    private fun ensureStorage(context: Context, grant: OfflineDownloadGrant, uri: Uri) {
+        if (grant.sizeBytes <= 0L) return
+        val app = context.applicationContext
+        val directory = app.getExternalFilesDir(null) ?: app.filesDir
+        val existing = runCatching { manager(app).downloadIndex.getDownload(jobId(grant)) }.getOrNull()
+        val alreadyDownloaded = if (existing?.request?.uri == uri) existing.bytesDownloaded.coerceAtLeast(0L) else 0L
+        val remaining = (grant.sizeBytes - alreadyDownloaded).coerceAtLeast(0L)
+        val safetyMargin = maxOf(64L * 1024L * 1024L, remaining / 20L)
+        val available = directory.usableSpace
+        if (available > 0L && available < remaining + safetyMargin) {
+            throw IOException("There is not enough free storage for this download. Free up space and try again.")
+        }
+    }
 
     private fun get(url: String, meta: Meta, range: String? = null): Response {
         val request = Request.Builder().url(url).apply {
