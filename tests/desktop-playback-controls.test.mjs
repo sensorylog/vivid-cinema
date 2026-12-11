@@ -23,8 +23,8 @@ test("offline movies render through MPV inside a Vivid-owned native window", () 
   assert.match(main, /nativePlayerHostWindow\.setBounds/);
   assert.match(main, /parentWindow\.getContentBounds\(\)/);
   assert.match(main, /await host\.loadURL\("about:blank"\)/);
-  assert.match(bounds, /contentBounds\.x \+ relative\.x/);
-  assert.match(bounds, /contentBounds\.y \+ relative\.y/);
+  assert.match(bounds, /Number\(contentBounds\.x\) \+ relative\.x \* zoom/);
+  assert.match(bounds, /Number\(contentBounds\.y\) \+ relative\.y \* zoom/);
   assert.match(mpv, /--wid=/);
   assert.match(mpv, /--osc=yes/);
   assert.match(mpv, /osc-visibility=always/);
