@@ -449,8 +449,8 @@ function openTitleDownload() {
   if (!window.vividDownloads?.available) {
     const isAndroidApp = window.Capacitor?.isNativePlatform?.() && window.Capacitor?.getPlatform?.() === "android";
     window.alert(isAndroidApp
-      ? "Movie and TV offline downloads are coming to the Vivid Cinema Android app. This feature is not available on Android yet. For offline watching today, use Vivid Cinema for Windows."
-      : "Download movies and TV episodes in the Vivid Cinema Windows app, then watch them offline in My Downloads. Android offline downloads are in development, and website downloads are still being developed.");
+      ? "Vivid's secure Android download manager could not connect. Reload the app and try again."
+      : "Download movies and TV episodes in the Vivid Cinema Windows app, then watch them offline in My Downloads. Website downloads are still being developed.");
     return;
   }
   try {
