@@ -172,3 +172,10 @@ test("mpv IPC errors identify the command that failed", async () => {
   });
   await assert.rejects(player.start(mediaPath, { executablePath }), /mpv observe_property: invalid parameter/);
 });
+
+
+test("embedded MPV explicitly loads the packaged OSC controller", () => {
+  const args = createMpvArguments({ ipcPath: "\\\\.\\pipe\\vivid-mpv-test", headless: false, windowId: "1234", oscScriptPath: "C:\\Vivid\\resources\\native-player\\scripts\\osc.lua" });
+  assert.ok(args.includes("--script=C:\\Vivid\\resources\\native-player\\scripts\\osc.lua"));
+  assert.throws(() => createMpvArguments({ ipcPath: "pipe", headless: false, windowId: "1234" }), /OSC controller script is required/);
+});
