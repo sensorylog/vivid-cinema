@@ -53,3 +53,14 @@ test("native offline authorization parses standard Firebase Bearer headers", asy
   assert.ok(endpoint.includes(String.raw\`authorization.match(/^Bearer\s+(.+)$/i);\`));
   assert.ok(!endpoint.includes(String.raw\`authorization.match(/^Bearer\\\\s+(.+)$/i);\`));
 });
+
+
+test("anonymous guest download grants are limited to non-anime movies and device guest scope", async () => {
+  const endpoint = await readFile(new URL("../cloudflare/functions/api/download-authorization.js", import.meta.url), "utf8");
+  assert.match(endpoint, /claims\.firebase\?\.sign_in_provider === "anonymous"/);
+  assert.match(endpoint, /isAnonymousGuest && profileId !== "guest"/);
+  assert.match(endpoint, /isAnonymousGuest && mediaIdentity\.mediaType !== "movie"/);
+  assert.match(endpoint, /guest-anime-download-unavailable/);
+  assert.match(endpoint, /verifyAppCheckToken\(appCheck\)/);
+  assert.match(endpoint, /sourceFromRecord\(record, contentId, now/);
+});
