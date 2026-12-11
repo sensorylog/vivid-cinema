@@ -47,7 +47,7 @@ test("canonical layout is loaded app-wide and refreshed by the service worker", 
   const appShell = read("../scripts/app-shell.js");
   const serviceWorker = read("../service-worker.js");
   const landing = read("../index.html");
-  assert.match(appShell, /vivid-app-shell\.css\?v=1/);
+  assert.match(appShell, /vivid-app-shell\.css\?v=3/);
   assert.match(serviceWorker, /const CACHE_NAME = "vivid-cinema-shell-v\d+";/);
   assert.match(serviceWorker, /vivid-media-layout\.css\?v=1/);
   assert.match(landing, /vivid-media-layout\.css\?v=1/);
