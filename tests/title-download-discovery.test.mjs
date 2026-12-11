@@ -38,6 +38,12 @@ test("MeGusta EZTV releases are prioritized without excluding other groups or qu
   ]);
   assert.deepEqual(ranked.shortlist.slice(0, 2).map(item => item.id), ["megusta-1080", "megusta-720"]);
   assert.ok(ranked.ranked.some(item => item.id === "other-1080"), "other release groups remain available");
+  const duplicate = rankTitleDownloadResults([
+    { id: "other-hash", infoHash: "samehash", title: "Example Series S01E02 1080p", seeds: 100 },
+    { id: "megusta-hash", infoHash: "samehash", title: "Example Series S01E02 1080p MeGusta[EZTVx.to]", seeds: 1 }
+  ]);
+  assert.match(duplicate.ranked[0].title, /MeGusta/i, "deduplication preserves the preferred release identity");
+
 });
 test("quality is parsed from the release title", () => {
   assert.equal(parseReleaseQuality("Example.Movie.2160p.WEB-DL"), "4K");
