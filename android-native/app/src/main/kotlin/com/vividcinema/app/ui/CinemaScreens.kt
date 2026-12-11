@@ -98,24 +98,17 @@ fun NativeCinemaScreen(profile: NativeProfile, catalog: NativeCatalogRepository,
     var downloadBusy by remember { mutableStateOf(false) }
     var releaseSelection by remember { mutableStateOf<PendingOfflineReleaseSelection?>(null) }
     val downloadScope = rememberCoroutineScope()
+    LaunchedEffect(downloads) { downloads.restorePending() }
     val startDownload: (String, String, String) -> Unit = { contentId, displayTitle, releaseId ->
         downloadScope.launch {
             downloadBusy = true
             downloadNotice = "Preparing your offline download…"
             try {
-                if (releaseId.startsWith("discovered:")) {
-                    // User-selected local search results go directly to the
-                    // device-local torrent manager; no server grant or Vivid
-                    // sign-in is part of this flow.
-                    downloads.enqueueDiscoveredTorrent(contentId, profile.id, releaseId, displayTitle)
-                } else {
-                    val grant = downloads.authorizeOffline(contentId, profile.id, releaseId)
-                    when (grant.sourceType) {
-                        "magnet" -> downloads.enqueueAuthorizedTorrent(grant, displayTitle)
-                        "https" -> downloads.enqueueAuthorizedFile(grant, displayTitle)
-                        "hls", "dash" -> downloads.enqueueAuthorizedAdaptive(grant, displayTitle)
-                        else -> error("This download format is not supported.")
-                    }
+                val grant = downloads.authorizeOffline(contentId, profile.id, releaseId)
+                when (grant.sourceType.lowercase()) {
+                    "https", "direct", "file" -> downloads.enqueueAuthorizedFile(grant, displayTitle)
+                    "hls", "dash" -> downloads.enqueueAuthorizedAdaptive(grant, displayTitle)
+                    else -> error("This approved release uses an unsupported download format.")
                 }
                 downloadNotice = "$displayTitle added to My Downloads."
             } catch (error: Exception) {
