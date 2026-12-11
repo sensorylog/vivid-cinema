@@ -84,7 +84,7 @@ function requireClaims(claims, projectId, issuer) {
     throw new Error("Firebase ID token claims are invalid or expired.");
   }
 }
-export async function verifyFirebaseIdToken(idToken, projectId, serviceAccount) {
+export async function verifyFirebaseIdToken(idToken, projectId, serviceAccount, allowAnonymous = false) {
   let claims;
   try {
     claims = await verifyRs256(idToken, "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com");
@@ -94,7 +94,7 @@ export async function verifyFirebaseIdToken(idToken, projectId, serviceAccount) 
       ? "auth/internal-error" : "auth/invalid-id-token";
     throw error;
   }
-  if (claims.firebase?.sign_in_provider === "anonymous") throw new Error("Anonymous Firebase accounts are not allowed.");
+  if (claims.firebase?.sign_in_provider === "anonymous" && allowAnonymous !== true) throw new Error("Anonymous Firebase accounts are not allowed.");
   const accessToken = await serviceAccountAccessToken(serviceAccount);
   const response = await fetch("https://identitytoolkit.googleapis.com/v1/projects/" + encodeURIComponent(projectId) + "/accounts:lookup", {
     method: "POST",
