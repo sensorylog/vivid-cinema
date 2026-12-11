@@ -507,12 +507,17 @@ async function refreshDesktopAssetCacheForVersion() {
   try { cachedVersion = JSON.parse(await fs.promises.readFile(markerPath, "utf8")).version || null; } catch {}
   const currentVersion = app.getVersion();
   if (cachedVersion === currentVersion) return false;
-  await session.defaultSession.clearCache();
-  await fs.promises.mkdir(path.dirname(markerPath), { recursive: true });
-  const temporaryPath = markerPath + ".tmp";
-  await fs.promises.writeFile(temporaryPath, JSON.stringify({ version: currentVersion }), "utf8");
-  await fs.promises.rename(temporaryPath, markerPath);
-  return true;
+  try {
+    await session.defaultSession.clearCache();
+    await fs.promises.mkdir(path.dirname(markerPath), { recursive: true });
+    const temporaryPath = markerPath + ".tmp";
+    await fs.promises.writeFile(temporaryPath, JSON.stringify({ version: currentVersion }), "utf8");
+    await fs.promises.rename(temporaryPath, markerPath);
+    return true;
+  } catch (error) {
+    console.warn("Vivid could not refresh its versioned asset cache; continuing without the cache optimization:", error?.message || error);
+    return false;
+  }
 }
 
 async function startLocalServer() {
