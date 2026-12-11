@@ -193,8 +193,10 @@ object VividDownloadStore {
                 MimeTypes.APPLICATION_M3U8 to hlsKeys(url, meta)
             "<MPD" in head || "dash+xml" in type ->
                 MimeTypes.APPLICATION_MPD to dashKeys(url, meta)
-            "text/html" in type ->
-                throw IOException("This source is a web page, not a downloadable video.")
+            "text/html" in type || head.startsWith("<!doctype html", ignoreCase = true) ||
+                head.startsWith("<html", ignoreCase = true) || "application/json" in type ||
+                head.startsWith("{") ->
+                throw IOException("This source returned a web page or API error, not a downloadable video.")
             else -> {
                 val sourceType = meta.grant.sourceType.lowercase()
                 require(sourceType == "https" || sourceType == "direct" || sourceType == "file") {
