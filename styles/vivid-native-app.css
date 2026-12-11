@@ -325,8 +325,8 @@ html.vivid-native-app :is(
   height: var(--vivid-native-viewport-height, 100dvh) !important;
   max-height: var(--vivid-native-viewport-height, 100dvh) !important;
   min-height: 0 !important;
-  padding-top: max(12px, var(--vivid-native-safe-top, var(--vivid-native-safe-top, 0px))) !important;
-  padding-bottom: max(12px, var(--vivid-native-safe-bottom, var(--vivid-native-safe-bottom, 0px))) !important;
+  padding-top: max(12px, var(--vivid-native-safe-top, 0px)) !important;
+  padding-bottom: max(12px, var(--vivid-native-safe-bottom, 0px)) !important;
   overflow-x: hidden !important;
   overflow-y: auto !important;
   overscroll-behavior: contain;
@@ -349,8 +349,8 @@ html.vivid-native-app :is(
   max-width: min(calc(100vw - 24px), 100%) !important;
   max-height: calc(
     var(--vivid-native-viewport-height, 100dvh) -
-    var(--vivid-native-safe-top, var(--vivid-native-safe-top, 0px)) -
-    var(--vivid-native-safe-bottom, var(--vivid-native-safe-bottom, 0px)) - 24px
+    var(--vivid-native-safe-top, 0px) -
+    var(--vivid-native-safe-bottom, 0px) - 24px
   ) !important;
   min-height: 0 !important;
   overflow-x: hidden !important;
@@ -470,8 +470,8 @@ html.vivid-native-app :is(
   max-width: min(calc(100vw - 24px), 100%) !important;
   max-height: calc(
     var(--vivid-native-viewport-height, 100dvh) -
-    var(--vivid-native-safe-top, var(--vivid-native-safe-top, 0px)) -
-    var(--vivid-native-safe-bottom, var(--vivid-native-safe-bottom, 0px)) - 24px
+    var(--vivid-native-safe-top, 0px) -
+    var(--vivid-native-safe-bottom, 0px) - 24px
   ) !important;
   min-height: 0 !important;
   overflow-x: hidden !important;
