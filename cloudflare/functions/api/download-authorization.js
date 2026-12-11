@@ -65,6 +65,20 @@ function normalizedHosts(value) {
     host.length <= 253 && /^[a-z0-9.-]+$/.test(host) && !host.startsWith(".") && !host.endsWith(".")
   ))].slice(0, 20);
 }
+function normalizedRequestHeaders(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const blocked = new Set(["host", "content-length", "connection", "transfer-encoding", "accept-encoding"]);
+  const result = {};
+  for (const [rawName, rawValue] of Object.entries(value).slice(0, 20)) {
+    const name = String(rawName || "").trim();
+    const headerValue = String(rawValue ?? "").trim();
+    if (!/^[!#$%&'*+.^_`|~0-9a-z-]{1,80}$/i.test(name) ||
+        blocked.has(name.toLowerCase()) || !headerValue || headerValue.length > 2048 ||
+        /[\\r\\n]/.test(headerValue)) continue;
+    result[name] = headerValue;
+  }
+  return result;
+}
 function sourceFromRecord(record, contentId, now, releaseId = "") {
   if (!record || record.enabled !== true || record.status !== "active") {
     throw new AnimePremiumError(403, "offline-not-authorized", "This title is not currently authorized for offline viewing.");
@@ -118,6 +132,7 @@ function sourceFromRecord(record, contentId, now, releaseId = "") {
     sourceType,
     sourceUrl,
     allowedHosts,
+    headers: normalizedRequestHeaders(release.headers || release.requestHeaders || record.headers || record.requestHeaders),
     title: String(release.title || record.title || contentId).slice(0, 180),
     quality: String(release.quality || release.resolution || "Available").slice(0, 40),
     sizeBytes: Number.isFinite(Number(release.sizeBytes || 0)) ? Math.max(0, Math.min(Number(release.sizeBytes || 0), 10_000_000_000_000)) : 0,
@@ -244,7 +259,7 @@ export async function onRequestPost({ request, env }) {
     const source = sourceFromRecord(record, contentId, now, requestedReleaseId || "default");
     const sourceHash = b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", json({
       url: source.sourceUrl, version: source.sourceVersion, sourceType: source.sourceType,
-      allowedHosts: source.allowedHosts, fileName: source.fileName, mimeType: source.mimeType,
+      allowedHosts: source.allowedHosts, headers: source.headers, fileName: source.fileName, mimeType: source.mimeType,
       quality: source.quality, sizeBytes: source.sizeBytes, sha256: source.sha256
     }))));
     if (action === "validate") {
