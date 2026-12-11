@@ -1,6 +1,6 @@
 import {
   allowedOrigin, AnimePremiumError, enforceRateLimit, getPremiumServices,
-  jsonResponse, optionsResponse, requirePremiumUser, timestampFromMillis, hasPremiumMembership
+  jsonResponse, optionsResponse, requirePremiumUser, timestampFromMillis
 } from "../../lib/anime-premium-service.js";
 
 function iso(value) {
@@ -40,11 +40,6 @@ export async function onRequest({ request, env }) {
     const user = await requirePremiumUser(request, env);
     const { db } = getPremiumServices(env);
     await enforceRateLimit(db, user.uid, "profile", 60, 60000);
-    const membershipSnapshot = await db.collection("animePremiumMemberships").doc(user.uid).get();
-    const membership = membershipSnapshot.exists ? membershipSnapshot.data() || {} : {};
-    if (!hasPremiumMembership(user, membership, env)) {
-      throw new AnimePremiumError(403, "premium-membership-required", "An active Vivid Anime Premium membership is required to access your anime library.");
-    }
     const ref = db.collection("animePremiumProfiles").doc(user.uid);
     if (request.method === "GET") {
       const snapshot = await ref.get();
@@ -92,6 +87,6 @@ export async function onRequest({ request, env }) {
     return jsonResponse({ ok: true, profile: safeProfile(updated.data() || {}) }, 200, origin, env);
   } catch (error) {
     const status = error instanceof AnimePremiumError ? error.status : 500;
-    return jsonResponse({ ok: false, code: error.code || "profile-failed", message: status < 500 ? error.message : "Your Premium profile is temporarily unavailable." }, status, origin, env);
+    return jsonResponse({ ok: false, code: error.code || "profile-failed", message: status < 500 ? error.message : "Your anime profile is temporarily unavailable." }, status, origin, env);
   }
 }

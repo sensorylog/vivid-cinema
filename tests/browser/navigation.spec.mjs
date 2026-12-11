@@ -10,12 +10,9 @@ const routes = [
   "/african-stories.html",
   "/watch.html",
   "/anime.html",
-  "/anime-premium.html",
   "/anime-premium-title.html?id=1&type=tv",
   "/anime-premium-watch.html?id=1&type=tv&season=1&episode=1",
-  "/anime-premium-membership.html",
-  "/anime-premium-return.html?reference=VAP123456",
-  "/anime-premium-admin.html",
+  "/anime-premium-library.html",
   "/community.html"
 ];
 

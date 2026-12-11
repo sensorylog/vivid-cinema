@@ -22,7 +22,7 @@ function createMpvArguments({ ipcPath, hardwareDecode = "auto-safe", headless = 
   if (!headless && (!oscScriptPath || !path.win32.isAbsolute(String(oscScriptPath)))) throw new Error("The packaged MPV on-screen controller script is required.");
   return [
     "--no-config", "--terminal=no", ...(headless ? ["--force-window=no"] : ["--force-window=yes", "--wid=" + String(windowId)]),
-    "--idle=once", "--keep-open=no",
+    "--idle=once", "--keep-open=no", "--keepaspect=yes", "--panscan=0", "--video-zoom=0", "--video-pan-x=0", "--video-pan-y=0",
     "--input-default-bindings=yes", "--input-cursor=yes", "--osc=yes", "--osd-level=1", "--osd-duration=2500",
     // Keep MPV frames available to Discord and other screen-sharing/capture apps.
     "--window-affinity=default",
@@ -258,6 +258,11 @@ function createMpvPlayerPrototype({
       const value = Number(volume);
       if (!Number.isFinite(value) || value < 0 || value > 100) throw new Error("Volume must be between 0 and 100.");
       return request("set_property", ["volume", value]);
+    },
+    setSpeed: speed => {
+      const value = Number(speed);
+      if (!Number.isFinite(value) || value < 0.25 || value > 4) throw new Error("Playback speed must be between 0.25 and 4.");
+      return request("set_property", ["speed", value]);
     },
     selectAudioTrack: id => {
       if (id !== null && (!Number.isInteger(Number(id)) || Number(id) < 1)) throw new Error("Audio track ID must be a positive integer or null.");

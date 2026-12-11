@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#08070d">
 <meta name="robots" content="noindex,nofollow">
-<meta name="description" content="Your private VIVID ANIME PREMIUM library, watch history and playback preferences.">
-<title>My Anime · VIVID ANIME PREMIUM</title>
+<meta name="description" content="Your private VIVID ANIME library, watch history and playback preferences.">
+<title>My Anime · VIVID ANIME</title>
 <link rel="icon" href="icons/vivid-icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="styles/vivid-foundation.css">
@@ -14,13 +14,13 @@
 <link rel="stylesheet" href="styles/vivid-anime-premium.css">
 <link rel="stylesheet" href="styles/vivid-anime-premium-library.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.9.1/font/bootstrap-icons.css">
-<script type="module" src="scripts/google-tag.js"></script>
+
 </head>
 <body class="vivid-anime-premium-page vap-library-page" data-vivid-page="anime-premium-library">
 <div class="vap-shell">
 <header class="vap-header">
-  <a class="vap-brand" href="anime-premium.html" aria-label="Vivid Anime Premium home"><span>VIVID</span><b>ANIME</b><small>PREMIUM</small></a>
-  <nav aria-label="Premium navigation"><a href="anime-premium.html">Discover</a><a href="anime-premium-library.html" aria-current="page">My Anime</a><a href="home.html">Cinema</a><a href="anime-premium-membership.html">Membership</a><a class="vap-account-link" href="auth.html?returnTo=anime-premium-library.html">Vivid account</a></nav>
+  <a class="vap-brand" href="anime.html" aria-label="Vivid Anime home"><span>VIVID</span><b>ANIME</b></a>
+  <nav aria-label="Anime navigation"><a href="anime.html">Discover</a><a href="anime-premium-library.html" aria-current="page">My Anime</a><a href="home.html">Cinema</a><a class="vap-account-link" href="auth.html?returnTo=anime-premium-library.html">Vivid account</a></nav>
 </header>
 <main class="vap-library-main">
   <section class="vap-library-hero">
@@ -31,9 +31,9 @@
   </section>
 
   <section class="vap-library-gate" id="vap-library-gate" role="status" aria-live="polite">
-    <span class="vap-eyebrow">VIVID ANIME PREMIUM</span>
-    <h2 id="vap-library-gate-title">Checking your membership…</h2>
-    <p id="vap-library-gate-copy">Your private anime library is available to active Premium members.</p>
+    <span class="vap-eyebrow">VIVID ANIME</span>
+    <h2 id="vap-library-gate-title">Loading your anime library…</h2>
+    <p id="vap-library-gate-copy">Sign in to sync your anime library and viewing progress.</p>
     <a class="vap-primary" id="vap-library-gate-link" href="auth.html?returnTo=anime-premium-library.html">Continue with Vivid <span aria-hidden="true">→</span></a>
   </section>
 
@@ -75,6 +75,7 @@
   </div>
 </main>
 </div>
+<script type="module" src="scripts/app-shell.js?v=sidebar-shell-1"></script>
 <script type="module" src="scripts/anime-premium-library.js"></script>
 </body>
 </html>

@@ -28,6 +28,7 @@ const sizeBytes = value => {
 const engine = window.vividDownloads;
 let nativePlayerEnabled=false;
 let nativePlayerActive=false;
+let nativePlayerSnapshot={time:0,duration:0,paused:false,tracks:[]};
 let currentMedia = null;
 let jobs = [];
 let visibleJobIds = new Set();
@@ -535,6 +536,7 @@ const clock = value => {
 };
 
 function playbackDuration(){
+  if(nativePlayerActive)return Math.max(0,Number(nativePlayerSnapshot.duration)||0);
   if(player.dataset.transcodeSessionId){
     const sourceDuration=Number(player.dataset.transcodeSourceDuration||player.dataset.transcodeDuration);
     if(Number.isFinite(sourceDuration)&&sourceDuration>0)return sourceDuration;
@@ -546,16 +548,49 @@ function playbackDuration(){
 }
 function playbackSeekLimit(){
   const duration=playbackDuration();
-  if(!player.dataset.transcodeSessionId||player.dataset.transcodeComplete==="true")return duration;
+  if(nativePlayerActive||!player.dataset.transcodeSessionId||player.dataset.transcodeComplete==="true")return duration;
   const available=Number(player.dataset.transcodeAvailableDuration);
   return Number.isFinite(available)&&available>0?Math.min(duration,available):0;
 }
 function syncPlayerControls(){
   const duration=playbackDuration();
-  if(seekPreviewTarget===null)byId("offline-seek").value=duration?String(Math.round(player.currentTime/duration*100000)):"0";
-  byId("offline-time").textContent=clock(player.currentTime)+" / "+clock(duration);
-  byId("offline-play-toggle").textContent=player.paused?"Play":"Pause";
-  byId("offline-play-toggle").setAttribute("aria-label",player.paused?"Play":"Pause");
+  const currentTime=nativePlayerActive?Math.max(0,Number(nativePlayerSnapshot.time)||0):Math.max(0,Number(player.currentTime)||0);
+  const paused=nativePlayerActive?nativePlayerSnapshot.paused:player.paused;
+  if(seekPreviewTarget===null)byId("offline-seek").value=duration?String(Math.round(Math.min(duration,currentTime)/duration*100000)):"0";
+  byId("offline-time").textContent=clock(currentTime)+" / "+clock(duration);
+  byId("offline-play-toggle").textContent=paused?"Play":"Pause";
+  byId("offline-play-toggle").setAttribute("aria-label",paused?"Play":"Pause");
+}
+function configureNativePlayerControls(active){
+  byId("offline-player-section").classList.toggle("native-mpv-active",active);
+  const controls=byId("offline-custom-controls");
+  const settings=document.querySelector(".offline-player-settings");
+  if(controls)controls.hidden=!active;
+  if(settings){
+    settings.hidden=false;
+    const summary=settings.querySelector("summary");
+    if(summary)summary.textContent=active?"Playback speed":"Audio, subtitles & playback settings";
+    const nativeUnsupported=[
+      ".offline-audio-boost-control",".offline-audio-delay-control",".offline-subtitle-track-control",
+      ".offline-subtitle-control",".offline-subtitle-sync-control",".offline-subtitle-file-control",
+      ".offline-audio-language-control",".offline-subtitle-language-control",".offline-subtitle-font-control",
+      ".offline-subtitle-color-control",".offline-subtitle-position-control",".offline-subtitle-background-control",
+      ".offline-subtitle-outline-control",".offline-audio-track-control"
+    ];
+    settings.querySelectorAll(nativeUnsupported.join(",")).forEach(control=>{control.hidden=active;});
+  }
+  byId("offline-pip").hidden=active;
+  byId("offline-frame-back").disabled=active;
+  byId("offline-frame-forward").disabled=active;
+  byId("offline-chapter-controls").hidden=active;
+  byId("offline-audio-track").parentElement.hidden=active;
+  byId("offline-subtitle-track").parentElement.hidden=active;
+}
+function runNativePlayerCommand(action,value){
+  return engine.nativePlayerCommand(action,value).catch(error=>{
+    setMessage("MPV "+action+" failed. "+(error?.message||"Try again."));
+    return false;
+  });
 }
 function ensureAudioProcessing(){
   if(audioGraphUnavailable)return false;
@@ -595,7 +630,13 @@ let seekFeedbackTimer=0;
 function seekBy(seconds){
   const duration=playbackSeekLimit();
   if(!duration)return;
-  player.currentTime=Math.max(0,Math.min(duration,player.currentTime+seconds));
+  const currentTime=nativePlayerActive?Number(nativePlayerSnapshot.time)||0:Number(player.currentTime)||0;
+  const target=Math.max(0,Math.min(duration,currentTime+seconds));
+  if(nativePlayerActive){
+    nativePlayerSnapshot.time=target;
+    syncPlayerControls();
+    void runNativePlayerCommand("seek",target);
+  }else player.currentTime=target;
   const feedback=byId("offline-seek-feedback");
   if(Math.abs(seconds)===10)feedback.textContent=seconds<0?"−10 seconds":"+10 seconds";else feedback.textContent=(seconds<0?"−":"+")+Math.abs(seconds)+" seconds";
   feedback.className="offline-seek-feedback "+(seconds<0?"is-back":"is-forward");
@@ -812,10 +853,11 @@ function refreshAudioTracks(){
   select.parentElement.hidden=false;
 }
 
-byId("offline-play-toggle").addEventListener("click",()=>{if(player.paused)void player.play().catch(()=>{});else player.pause();});
+byId("offline-play-toggle").addEventListener("click",()=>{if(nativePlayerActive){void runNativePlayerCommand(nativePlayerSnapshot.paused?"play":"pause");return;}if(player.paused)void player.play().catch(()=>{});else player.pause();});
 byId("offline-skip-back").addEventListener("click",()=>seekBy(-10));
 byId("offline-skip-forward").addEventListener("click",()=>seekBy(10));
 function stepFrame(direction){
+  if(nativePlayerActive){setMessage("Frame stepping is not available in the embedded MPV controls yet.");return;}
   const frameRate=Number(player.dataset.frameRate);
   const duration=playbackDuration();
   if(!duration||!Number.isFinite(frameRate)||frameRate<=0){
@@ -953,11 +995,27 @@ seekPreviewVideo.addEventListener("loadeddata",drawSeekPreview);
 seekInput.addEventListener("input",event=>{
   const duration=playbackDuration();
   if(!duration)return;
+  if(nativePlayerActive){
+    seekPreviewTarget=Math.max(0,Math.min(duration,duration*(Number(event.target.value)/100000)));
+    seekPreview.hidden=true;
+    return;
+  }
   seekPreview.hidden=false;
   updateSeekPreview(Math.min(playbackSeekLimit()||0,duration*(Number(event.target.value)/100000)));
 });
 function commitSeekPreview(){
   const limit=playbackSeekLimit();
+  if(nativePlayerActive){
+    if(seekPreviewTarget!==null&&limit>0){
+      const target=Math.max(0,Math.min(limit,seekPreviewTarget));
+      nativePlayerSnapshot.time=target;
+      syncPlayerControls();
+      void runNativePlayerCommand("seek",target);
+    }
+    seekPreviewTarget=null;
+    seekPreview.hidden=true;
+    return;
+  }
   if(seekPreviewTarget!==null&&limit>0)player.currentTime=seekPreviewTarget;
   seekPreviewTarget=null;
   seekPreview.hidden=true;
@@ -967,7 +1025,7 @@ seekInput.addEventListener("pointerup",commitSeekPreview);
 seekInput.addEventListener("pointercancel",commitSeekPreview);
 seekInput.addEventListener("keyup",event=>{if(["ArrowLeft","ArrowRight","Home","End","PageUp","PageDown"].includes(event.key))commitSeekPreview();});
 seekInput.addEventListener("blur",commitSeekPreview);
-byId("offline-volume").addEventListener("input",event=>{player.volume=Number(event.target.value);player.muted=player.volume===0;});
+byId("offline-volume").addEventListener("input",event=>{const volume=Number(event.target.value);if(nativePlayerActive){void runNativePlayerCommand("volume",Math.round(volume*100));return;}player.volume=volume;player.muted=player.volume===0;});
 byId("offline-audio-boost").addEventListener("input",event=>{
   const value=Math.max(100,Math.min(250,Number(event.target.value)||100));
   byId("offline-audio-boost-value").textContent=value+"%";
@@ -978,7 +1036,7 @@ byId("offline-audio-delay").addEventListener("input",event=>{
   byId("offline-audio-delay-value").textContent=value+" ms";
   if(ensureAudioProcessing()&&audioDelay)audioDelay.delayTime.setTargetAtTime(value/1000,audioContext.currentTime,0.015);
 });
-byId("offline-speed").addEventListener("change",event=>{player.playbackRate=Number(event.target.value)||1;});
+byId("offline-speed").addEventListener("change",event=>{const speed=Number(event.target.value)||1;if(nativePlayerActive){void runNativePlayerCommand("speed",speed);return;}player.playbackRate=speed;});
 function currentFullscreenElement(){
   return document.fullscreenElement||document.webkitFullscreenElement||null;
 }
@@ -1232,7 +1290,7 @@ window.addEventListener("pagehide",()=>{
 window.addEventListener("keydown",event=>{
   if(playerSection.hidden||event.target.matches("input,textarea,select,button,[contenteditable='true']"))return;
   const key=event.key.toLowerCase();
-  if(event.code==="Space"||key==="k"){event.preventDefault();if(player.paused)void player.play().catch(()=>{});else player.pause();return;}
+  if(event.code==="Space"||key==="k"){event.preventDefault();if(nativePlayerActive){void runNativePlayerCommand(nativePlayerSnapshot.paused?"play":"pause");}else if(player.paused)void player.play().catch(()=>{});else player.pause();return;}
   if(key==="arrowright"||key==="l"){event.preventDefault();seekBy(event.shiftKey?30:5);return;}
   if(key==="arrowleft"||key==="j"){event.preventDefault();seekBy(event.shiftKey?-30:-5);return;}
   if(key==="."||key===">"){event.preventDefault();stepFrame(1);return;}
@@ -1241,8 +1299,8 @@ window.addEventListener("keydown",event=>{
   if(key==="p"){event.preventDefault();void byId("offline-pip").click();return;}
   if(key==="c"){event.preventDefault();byId("offline-cinema-mode").click();return;}
   if(key==="m"){event.preventDefault();player.muted=!player.muted;return;}
-  if(key==="arrowup"){event.preventDefault();player.volume=Math.min(1,player.volume+0.05);if(player.volume>0)player.muted=false;byId("offline-volume").value=String(player.volume);return;}
-  if(key==="arrowdown"){event.preventDefault();player.volume=Math.max(0,player.volume-0.05);byId("offline-volume").value=String(player.volume);}
+  if(key==="arrowup"){event.preventDefault();const volume=Math.min(1,Number(byId("offline-volume").value||1)+0.05);byId("offline-volume").value=String(volume);if(nativePlayerActive)void runNativePlayerCommand("volume",Math.round(volume*100));else{player.volume=volume;if(volume>0)player.muted=false;}return;}
+  if(key==="arrowdown"){event.preventDefault();const volume=Math.max(0,Number(byId("offline-volume").value||1)-0.05);byId("offline-volume").value=String(volume);if(nativePlayerActive)void runNativePlayerCommand("volume",Math.round(volume*100));else player.volume=volume;}
 });
 async function releaseLocalMedia(){
   if(nativeFallbackTimer)window.clearTimeout(nativeFallbackTimer);
@@ -1290,6 +1348,7 @@ async function playLocalFile(){
   byId("offline-custom-controls").hidden=true;
   byId("offline-player-loading-title").textContent="Opening local video";
   setPlayerLoading(true,"Opening local video","Starting the embedded MPV player…");
+  nativePlayerSnapshot={time:0,duration:0,paused:false,tracks:[]};
   section.scrollIntoView({behavior:"smooth",block:"start"});
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   if(request!==playbackRequest)return;
@@ -1298,6 +1357,8 @@ async function playLocalFile(){
     if(request!==playbackRequest){await engine.nativePlayerCommand("stop").catch(()=>{});return;}
     if(!result?.available)throw new Error("The embedded MPV player could not start.");
     nativePlayerActive=true;
+    configureNativePlayerControls(true);
+    syncPlayerControls();
     byId("offline-player-title").textContent="MPV Player";
     setPlayerLoading(false);
     setMessage("Your video is playing inside Vivid Cinema with MPV.");
@@ -1327,6 +1388,7 @@ async function play(job,fileIndex=0){
   byId("offline-player-section").classList.remove("controls-hidden");
   byId("offline-player-section").scrollIntoView({behavior:"smooth",block:"start"});
   setPlayerLoading(true,"Opening your movie","Starting MPV inside Vivid Cinema…");
+  nativePlayerSnapshot={time:0,duration:0,paused:false,tracks:[]};
   setMessage("Opening "+title+" with the Vivid MPV player…");
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   if(request!==playbackRequest)return;
@@ -1335,6 +1397,8 @@ async function play(job,fileIndex=0){
     if(request!==playbackRequest){await engine.nativePlayerCommand("stop").catch(()=>{});return;}
     if(!result?.available)throw new Error("MPV could not open this downloaded video.");
     nativePlayerActive=true;
+    configureNativePlayerControls(true);
+    syncPlayerControls();
     byId("offline-player-title").textContent=title;
     setPlayerLoading(false);
     setMessage(title+" is playing inside Vivid Cinema with MPV.");
@@ -1449,6 +1513,8 @@ byId("offline-player-close").addEventListener("click",async()=>{
   }
   await engine.nativePlayerCommand("stop").catch(()=>{});
   nativePlayerActive=false;
+  configureNativePlayerControls(false);
+  nativePlayerSnapshot={time:0,duration:0,paused:false,tracks:[]};
   void releaseLocalMedia();
   player.pause();clearExternalSubtitle();chapterTrack=null;chapterCues=[];byId("offline-chapter-controls").hidden=true;byId("offline-skip-intro").hidden=true;byId("offline-skip-credits").hidden=true;byId("offline-audio-boost").value="100";byId("offline-audio-boost-value").textContent="100%";byId("offline-audio-delay").value="0";byId("offline-audio-delay-value").textContent="0 ms";if(audioGain&&audioContext)audioGain.gain.setTargetAtTime(1,audioContext.currentTime,0.015);if(audioDelay&&audioContext)audioDelay.delayTime.setTargetAtTime(0,audioContext.currentTime,0.015);player.removeAttribute("src");player.load();player.dataset.jobId="";player.dataset.mediaFilename="";
   player.controls=true;byId("offline-custom-controls").hidden=true;byId("offline-player-section").classList.remove("windowed-cinema");byId("offline-player-section").hidden=true;
@@ -1481,7 +1547,23 @@ engine.onProgress(payload=>{
 });
 engine.onComplete(()=>{void refresh();setMessage("Download complete. Your movie is ready to watch offline.");});
 engine.onError(()=>{void refresh();setMessage("A download needs attention. Try Resume, or cancel it and choose another release.");});
-engine.onNativePlayerState(payload=>{if(payload?.type==="exit"){nativePlayerActive=false;setMessage("MPV playback closed. Your progress has been saved.");}});
+engine.onNativePlayerState(payload=>{
+  if(payload?.type==="property"){
+    if(payload.name==="time-pos")nativePlayerSnapshot.time=Math.max(0,Number(payload.value)||0);
+    else if(payload.name==="duration")nativePlayerSnapshot.duration=Math.max(0,Number(payload.value)||0);
+    else if(payload.name==="pause")nativePlayerSnapshot.paused=Boolean(payload.value);
+    else if(payload.name==="track-list")nativePlayerSnapshot.tracks=Array.isArray(payload.value)?payload.value:[];
+    if(nativePlayerActive)syncPlayerControls();
+    return;
+  }
+  if(payload?.type==="started"){setMessage("MPV is playing. Use the Vivid controls below the video.");return;}
+  if(payload?.type==="exit"){
+    nativePlayerActive=false;
+    configureNativePlayerControls(false);
+    nativePlayerSnapshot={time:0,duration:0,paused:false,tracks:[]};
+    setMessage("MPV playback closed. Your progress has been saved.");
+  }
+});
 byId("offline-library-search").addEventListener("input",event=>{
   libraryQuery=event.target.value.trim().toLowerCase();
   libraryVisibleCount=24;

@@ -20,7 +20,7 @@ test("signup and resend use the authenticated external verification API", () => 
   assert.doesNotMatch(auth, /firebase-functions\.js|httpsCallable|getFunctions/);
   assert.doesNotMatch(auth, /sendEmailVerification/);
   assert.match(auth, /Verify My Email/);
-  assert.match(auth, /JSON\.stringify\(\["anime-premium\.html", "anime-premium-membership\.html"\]\.includes\(requestedPostAuthDestination\(\)\) \? \{ returnTo: requestedPostAuthDestination\(\) \} : \{\}\)/);
+  assert.match(auth, /JSON\.stringify\(\["anime\.html", "anime-premium-title\.html", "anime-premium-watch\.html", "anime-premium-library\.html"\]\.includes\(requestedPostAuthDestination\(\)\) \? \{ returnTo: requestedPostAuthDestination\(\) \} : \{\}\)/);
 });
 
 test("Google redirect recovery only runs when a redirect was explicitly started", () => {
@@ -57,7 +57,7 @@ test("external API verifies Firebase identity before sending a custom email", ()
   assert.match(api, /Access-Control-Allow-Origin/);
   assert.match(api, /DEFAULT_ALLOWED_ORIGINS/);
   assert.match(api, /VERIFY_CONTINUE_URL = "https:\/\/vivid-cinema\.pages\.dev\/verify-email\.html"/);
-  assert.match(api, /ALLOWED_RETURN_DESTINATIONS = new Set\(\["anime-premium\.html", "anime-premium-membership\.html"\]\)/);
+  assert.match(api, /ALLOWED_RETURN_DESTINATIONS = new Set\(\["anime\.html", "anime-premium-title\.html", "anime-premium-watch\.html", "anime-premium-library\.html"\]\)/);
   assert.match(api, /function verificationContinueUrl\(body\)/);
   assert.match(api, /url: verificationContinueUrl\(req\.body\)/);
   assert.match(api, /"https:\/\/vivid-cinema\.pages\.dev"/);

@@ -9,7 +9,6 @@ import { filterAllowedTitles } from "./parental-controls.js";
 
 const $ = id => document.getElementById(id);
 let currentUser = null;
-let membershipChecked = false;
 let renderRevision = 0;
 
 function showGate(title, copy, href, label) {
@@ -77,9 +76,9 @@ async function render() {
       ["COMPLETED", data.completed.length],
       ["HISTORY", data.history.length]
     ].map(([label, value]) => '<div class="vap-library-stat"><b>' + value + '</b><span>' + label + '</span></div>').join("");
-    renderSection("vap-library-continue", data.continueWatching, "continue", "Start an episode in Premium and your progress will appear here.");
+    renderSection("vap-library-continue", data.continueWatching, "continue", "Start an episode and your progress will appear here.");
     renderSection("vap-library-watchlist", data.watchlist, "watchlist", "Save anime from its title page and it will appear here.");
-    renderSection("vap-library-completed", data.completed, "completed", "Mark a title as completed from its Premium title page.");
+    renderSection("vap-library-completed", data.completed, "completed", "Mark a title as completed from its anime title page.");
     renderSection("vap-library-favorites", data.favorites, "favorites", "Your favourite anime titles will appear here.");
     renderSection("vap-library-history", data.history, "history", "Your watched anime will appear here once you start playback.");
     renderSection("vap-library-episodes", data.completedEpisodes, "episodes", "Completed episode progress will appear here.");
@@ -89,41 +88,17 @@ async function render() {
     $("vap-pref-player").value = data.preferences.preferredPlayer;
   } catch (error) {
     if (revision !== renderRevision) return;
-    console.warn("Vivid Anime Premium library viewing limits could not be verified:", error);
-    showGate("Viewing settings unavailable", "We could not verify this profile’s viewing limits. Reload the page and try again before opening saved titles.", "anime-premium.html", "Back to Premium");
+    console.warn("Vivid Anime library viewing limits could not be verified:", error);
+    showGate("Viewing settings unavailable", "We could not verify this profile’s viewing limits. Reload the page and try again before opening saved titles.", "anime.html", "Back to Anime");
   }
-}
-
-async function verifyMembership(user) {
-  const response = await fetch("/api/anime-premium/membership", {
-    headers: { Authorization: "Bearer " + await user.getIdToken(true) },
-    cache: "no-store"
-  });
-  if (response.status === 401) return { active: false, reason: "signin" };
-  if (response.status === 403) return { active: false, reason: "verify" };
-  if (!response.ok) throw new Error("Membership check returned HTTP " + response.status);
-  const payload = await response.json();
-  return { active: payload?.membership?.active === true, reason: "membership" };
 }
 
 async function openLibrary(user) {
-  try {
-    const membership = await verifyMembership(user);
-    if (!membership.active) {
-      if (membership.reason === "verify") showGate("Verify your Vivid email", "Email verification is required before Premium account features can be opened.", "verify-email.html", "Verify email");
-      else if (membership.reason === "signin") showGate("Sign in again", "Your Vivid session needs to be refreshed before we can check your membership.", "auth.html?returnTo=anime-premium-library.html", "Sign in to Vivid");
-      else showGate("Premium membership required", "Your private anime library is available to active VIVID ANIME PREMIUM members.", "anime-premium-membership.html", "Explore membership");
-      return;
-    }
-    $("vap-library-gate").hidden = true;
-    $("vap-library-content").hidden = false;
-    await Promise.allSettled([syncLibraryForUser(user), syncPlaybackProgressForUser(user), syncAnimePreferencesForUser(user)]);
-    if (currentUser?.uid !== user.uid) return;
-    await render();
-  } catch (error) {
-    console.warn("Vivid Anime Premium library could not load:", error);
-    showGate("Your library could not be loaded", "Vivid could not verify your membership or sync your private library. Check your connection and try again.", "anime-premium.html", "Back to Premium");
-  }
+  $("vap-library-gate").hidden = true;
+  $("vap-library-content").hidden = false;
+  await Promise.allSettled([syncLibraryForUser(user), syncPlaybackProgressForUser(user), syncAnimePreferencesForUser(user)]);
+  if (currentUser?.uid !== user.uid) return;
+  await render();
 }
 
 document.addEventListener("click", event => {
@@ -157,11 +132,11 @@ onAuthStateChanged(auth, user => {
   currentUser = user && !user.isAnonymous ? user : null;
   if (!currentUser) {
     renderRevision += 1;
-    showGate("Sign in to see your anime", "Use your existing Vivid account to open your private Premium library.", "auth.html?returnTo=anime-premium-library.html", "Sign in to Vivid");
+    showGate("Sign in to see your anime", "Use your existing Vivid account to open your private anime library.", "auth.html?returnTo=anime-premium-library.html", "Sign in to Vivid");
     return;
   }
   void openLibrary(currentUser);
 }, error => {
-  console.warn("Vivid Anime Premium library authentication failed:", error);
+  console.warn("Vivid Anime library authentication failed:", error);
   showGate("Sign in to continue", "Vivid could not verify your account. Please sign in again.", "auth.html?returnTo=anime-premium-library.html", "Sign in to Vivid");
 });

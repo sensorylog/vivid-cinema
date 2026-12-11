@@ -174,9 +174,10 @@ test("desktop runtime stays on bundled local pages and uses Cloudflare only for 
   assert.match(main, /"Cross-Origin-Opener-Policy": "same-origin-allow-popups"/);
   assert.match(main, /cacheHeaders\["Permissions-Policy"\] = permissionsPolicy/);
   assert.match(main, /PROXIED_API_PATHS/);
-  assert.match(main, /api\/anime-premium\/membership/);
-  assert.match(main, /api\/anime-premium\/page-checkout/);
+  assert.doesNotMatch(main, /api\/anime-premium\/(?:membership|page-checkout|pricing|webhook|cancel)/);
   assert.match(main, /api\/anime-premium\/playback/);
+  assert.match(main, /api\/anime-premium\/progress/);
+  assert.match(main, /api\/anime-premium\/profile/);
   assert.match(main, /api\/african-stories\/submissions/);
   assert.match(main, /api\/ai/);
   assert.match(main, /const timeoutMs = parsedUrl\.pathname === "\/api\/ai" \? 60000 : 20000/);
@@ -619,7 +620,7 @@ test("Vivid Native Player is integrated, packaged and isolated behind trusted IP
   assert.match(main, /hostWindow\.hide\(\)/);
   assert.match(main, /hostWindow\.destroy\(\)/);
   const stopStart = main.indexOf("async function stopNativePlayer()");
-  const stopEnd = main.indexOf("\nfunction normalizeNativePlayerBounds", stopStart);
+  const stopEnd = main.indexOf("\nfunction resolveNativePlayerScreenBoundsForWindow", stopStart);
   const stopBody = main.slice(stopStart, stopEnd);
   assert.ok(stopStart >= 0 && stopEnd > stopStart, "native player shutdown function must be present");
   assert.doesNotMatch(stopBody, /hostWindow\.close\(\)/, "explicit MPV shutdown must destroy, not close, the embedded host");
@@ -684,10 +685,10 @@ test("Windows runtime is current, hardened, and the offline shell cache is inval
   assert.doesNotMatch(preload, /\bBuffer\b|\bsetImmediate\b|\bclearImmediate\b|require\(["'](?:events|timers|url)["']\)/);
   const serviceWorker = fs.readFileSync(path.join(root, "service-worker.js"), "utf8");
   assert.match(serviceWorker, /CACHE_NAME = "vivid-cinema-shell-v\d+"/);
-  assert.ok(serviceWorker.includes("./scripts/downloads/desktop-offline.js?windows-mpv-embedded-v1"));
+  assert.ok(serviceWorker.includes("./scripts/downloads/desktop-offline.js?windows-mpv-embedded-v2"));
   const offlineRenderer = fs.readFileSync(path.join(root, "scripts", "downloads", "desktop-offline.js"), "utf8");
   const myDownloads = fs.readFileSync(path.join(root, "scripts", "my-downloads.js"), "utf8");
-  assert.ok(myDownloads.includes('import("./downloads/desktop-offline.js?windows-mpv-embedded-v1")'));
+  assert.ok(myDownloads.includes('import("./downloads/desktop-offline.js?windows-mpv-embedded-v2")'));
 });
 
 test("Windows desktop keeps MPV as the only offline movie player", () => {

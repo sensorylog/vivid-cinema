@@ -24,7 +24,7 @@ test("adult profiles retain unrestricted defaults", () => {
 test("parental controls cover every discovery, saved-library and playback entry point", async () => {
   const [
     content, searchPage, discover, title, watch, service, searchEngine, collection,
-    libraryPage, animePremiumLibrary, freeAnime, animePremiumDiscovery,
+    libraryPage, animePremiumLibrary, animePremiumDiscovery,
     animeTitle, animeWatch, person, offline, browserOffline
   ] = await Promise.all([
     read("../scripts/content.js"),
@@ -37,7 +37,6 @@ test("parental controls cover every discovery, saved-library and playback entry 
     read("../scripts/collection.js"),
     read("../scripts/library-page.js"),
     read("../scripts/anime-premium-library.js"),
-    read("../scripts/anime.js"),
     read("../scripts/anime-premium-discovery.js"),
     read("../scripts/anime-premium-title.js"),
     read("../scripts/anime-premium-watch.js"),
@@ -48,7 +47,7 @@ test("parental controls cover every discovery, saved-library and playback entry 
 
   for (const source of [
     content, searchPage, discover, title, watch, searchEngine, collection,
-    libraryPage, animePremiumLibrary, freeAnime, animePremiumDiscovery,
+    libraryPage, animePremiumLibrary, animePremiumDiscovery,
     animeTitle, animeWatch, person, offline
   ]) assert.match(source, /parental-controls/);
   assert.match(browserOffline, /downloads\/desktop-offline\.js/);
@@ -59,7 +58,6 @@ test("parental controls cover every discovery, saved-library and playback entry 
   assert.match(libraryPage, /filterAllowedTitles\(source\.favorites/);
   assert.match(libraryPage, /filterAllowedTitles\(getContinueWatching\(8\)\)/);
   assert.match(animePremiumLibrary, /filterAllowedTitles\(source\.watchlist/);
-  assert.match(freeAnime, /filterAllowedTitles\(resolved\)/);
   assert.match(animePremiumDiscovery, /filterAllowedTitles\(raw\.flatMap/);
 
   assert.match(service, /parent-authorization-required/);

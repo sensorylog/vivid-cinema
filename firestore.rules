@@ -1087,9 +1087,9 @@ service cloud.firestore {
     }
 
 
-    // Anime Premium billing, entitlements, authorised sources and audit trails
-    // are server-owned. Even signed-in users and custom-claim admins must use
-    // the authenticated Cloudflare API; browser clients cannot read or mutate them.
+    // Legacy Anime billing records remain explicitly inaccessible to browser
+    // clients. Current Anime profiles, playback sessions and rate limits are
+    // also server-owned and are accessed only through authenticated Cloudflare APIs.
     match /animePremiumMemberships/{uid} {
       allow read, write: if false;
     }

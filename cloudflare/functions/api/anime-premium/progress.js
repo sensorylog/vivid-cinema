@@ -1,6 +1,6 @@
 import {
   allowedOrigin, AnimePremiumError, enforceRateLimit, getPremiumServices,
-  jsonResponse, optionsResponse, requirePremiumUser, timestampFromMillis, hasPremiumMembership
+  jsonResponse, optionsResponse, requirePremiumUser, timestampFromMillis
 } from "../../lib/anime-premium-service.js";
 
 export function onRequestOptions({ request, env }) {
@@ -24,11 +24,6 @@ export async function onRequestPost({ request, env }) {
     }
     const { db } = getPremiumServices(env);
     await enforceRateLimit(db, user.uid, "progress", 60, 60 * 1000);
-    const membershipSnapshot = await db.collection("animePremiumMemberships").doc(user.uid).get();
-    const membership = membershipSnapshot.exists ? membershipSnapshot.data() || {} : {};
-    if (!hasPremiumMembership(user, membership, env)) {
-      throw new AnimePremiumError(403, "premium-membership-required", "An active Vivid Anime Premium membership is required.");
-    }
     const sessionRef = db.collection("animePremiumPlaybackSessions").doc(sessionId);
     const sessionSnapshot = await sessionRef.get();
     if (!sessionSnapshot.exists) throw new AnimePremiumError(404, "playback-session-not-found", "This playback session has expired.");

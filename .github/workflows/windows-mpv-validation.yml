@@ -7,13 +7,17 @@ on:
       - ".github/workflows/windows-mpv-validation.yml"
       - "desktop/mpv-player-prototype.cjs"
       - "desktop/main.cjs"
+      - "desktop/native-player-bounds.cjs"
       - "desktop/preload.cjs"
       - "automation/build-windows-native-player.ps1"
       - "automation/verify-windows-native-player-package.ps1"
       - "tests/desktop-mpv-player-*.test.*"
+      - "tests/desktop-native-player-bounds.test.mjs"
+      - "tests/desktop-playback-controls.test.mjs"
       - "tests/desktop-mpv-electron-host.integration.cjs"
       - "my-downloads.html"
       - "scripts/downloads/desktop-offline.js"
+      - "styles/my-downloads.css"
       - "package.json"
       - "package-lock.json"
       - "desktop/package.json"
@@ -45,7 +49,7 @@ jobs:
         run: ./automation/build-windows-native-player.ps1
 
       - name: Test MPV IPC and embedded native-window rendering
-        run: node --test tests/desktop-mpv-player-prototype.test.mjs tests/desktop-mpv-player-windows.integration.test.cjs
+        run: node --test tests/desktop-mpv-player-prototype.test.mjs tests/desktop-native-player-bounds.test.mjs tests/desktop-playback-controls.test.mjs
 
       - name: Install Vivid root dependencies
         run: npm ci --no-audit --no-fund
