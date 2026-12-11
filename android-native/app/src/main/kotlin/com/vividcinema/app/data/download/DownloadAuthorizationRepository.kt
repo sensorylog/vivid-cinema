@@ -57,9 +57,17 @@ class DownloadAuthorizationRepository(
         // Guest downloads use Firebase's anonymous identity. This is invisible to
         // the viewer, remains device-local, and lets the server rate-limit and bind
         // short-lived grants without creating a Vivid account or viewing profile.
-        val user = auth.currentUser ?: auth.signInAnonymously().await().user
-            ?: error("Vivid could not start a secure guest download session. Please retry.")
-        return user.getIdToken(false).await().token
+        // No website profile token means this request is a guest download.
+        // A stale native account session must not be sent with profileId="guest":
+        // the server correctly rejects that identity/profile mismatch.
+        val current = auth.currentUser
+        val guest = if (current?.isAnonymous == true) {
+            current
+        } else {
+            if (current != null) auth.signOut()
+            auth.signInAnonymously().await().user
+        } ?: error("Vivid could not start a secure guest download session. Please retry.")
+        return guest.getIdToken(false).await().token
             ?: error("Your guest download session needs refreshing. Please retry.")
     }
     suspend fun listReleases(contentId: String, profileId: String): List<OfflineReleaseOption> {
