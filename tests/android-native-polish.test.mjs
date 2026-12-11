@@ -80,14 +80,23 @@ test("Android WebView preserves website-owned temporary window geometry", () => 
     "notification/release popovers must retain website sizing rules");
 });
 
-test("Android download cleanup leaves a disabled compatibility boundary and local-file playback", () => {
-  assert.match(nativeDownloadRepository, /Compatibility boundary only/);
-  assert.match(nativeDownloadRepository, /DOWNLOADS_DISABLED_MESSAGE/);
-  assert.match(nativeDownloadRepository, /fun unavailable\(\): Nothing/);
-  assert.match(nativeDownloadRepository, /Android downloads are temporarily paused/);
-  assert.match(downloadsScreen, /Open an offline video/);
-  assert.match(downloadsScreen, /ExoPlayer\.Builder/);
-  assert.doesNotMatch(nativeDownloadRepository, /WorkManager|libtorrent|TorrentSearchApi|DownloadManager/);
+test("Android downloads use the Reikai Media3 engine behind Vivid profile authorization", async () => {
+  const store = await readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/data/download/VividDownloadStore.kt", import.meta.url), "utf8");
+  const service = await readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/data/download/VividDownloadService.kt", import.meta.url), "utf8");
+  assert.match(nativeDownloadRepository, /authorizeOffline/);
+  assert.match(nativeDownloadRepository, /enqueueAuthorizedFile/);
+  assert.match(nativeDownloadRepository, /authorization\.revalidate/);
+  assert.match(nativeDownloadRepository, /restorePending/);
+  assert.match(store, /DefaultDownloadIndex/);
+  assert.match(store, /HlsPlaylistParser/);
+  assert.match(store, /DashManifestParser/);
+  assert.match(store, /allowedHosts/);
+  assert.match(store, /pauseDownloads/);
+  assert.match(service, /extends DownloadService/);
+  assert.match(downloadsScreen, /Download\.STATE_COMPLETED/);
+  assert.match(downloadsScreen, /Open another video stored on this device/);
+  assert.match(downloadsScreen, /offlineMediaSourceFactory/);
+  assert.doesNotMatch(nativeDownloadRepository, /enqueueAuthorizedTorrent|TorrentSearchApi|libtorrent4j/);
 });
 
 test("Android mobile navigation uses five accessible primary tabs and a secondary More menu", () => {
