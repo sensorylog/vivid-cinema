@@ -12,20 +12,21 @@ function isSupportedFile(filePath) {
   return LOCAL_VIDEO_EXTENSIONS.includes(path.extname(String(filePath || "")).slice(1).toLowerCase());
 }
 
-function createMpvArguments({ ipcPath, hardwareDecode = "auto-safe", headless = true, startPaused = false, windowId = null }) {
+function createMpvArguments({ ipcPath, hardwareDecode = "auto-safe", headless = true, startPaused = false, windowId = null, oscScriptPath = null }) {
   if (!ipcPath) throw new Error("An IPC endpoint is required.");
   if (!["auto-safe", "auto", "no"].includes(hardwareDecode)) throw new Error("Unsupported hardware decode mode.");
   if (windowId !== null && (!/^[0-9]+$/.test(String(windowId)) || BigInt(windowId) <= 0n || BigInt(windowId) > 0xffffffffn)) {
     throw new Error("A valid native host window handle is required for embedded playback.");
   }
   if (!headless && windowId === null) throw new Error("MPV must be attached to a Vivid host window.");
+  if (!headless && (!oscScriptPath || !path.isAbsolute(String(oscScriptPath)))) throw new Error("The packaged MPV on-screen controller script is required.");
   return [
     "--no-config", "--terminal=no", ...(headless ? ["--force-window=no"] : ["--force-window=yes", "--wid=" + String(windowId)]),
     "--idle=once", "--keep-open=no",
     "--input-default-bindings=yes", "--input-cursor=yes", "--osc=yes", "--osd-level=1", "--osd-duration=2500",
     // Keep MPV frames available to Discord and other screen-sharing/capture apps.
     "--window-affinity=default",
-    "--script-opts=osc-visibility=always,osc-hidetimeout=0,osc-deadzonesize=0", "--cursor-autohide=0", "--save-position-on-quit=no",
+    "--script-opts=osc-visibility=always,osc-hidetimeout=0,osc-deadzonesize=0", ...(headless ? [] : ["--script=" + String(oscScriptPath)]), "--cursor-autohide=0", "--save-position-on-quit=no",
     "--input-ipc-server=" + ipcPath, "--hwdec=" + hardwareDecode,
     ...(headless || startPaused ? ["--pause=yes"] : []), ...(headless ? ["--vo=null", "--ao=null"] : [])
   ];
@@ -137,7 +138,7 @@ function createMpvPlayerPrototype({
     stderrTail = "";
     buffer = "";
     nextRequestId = 1;
-    const args = createMpvArguments({ ipcPath: pipePath, hardwareDecode, headless, startPaused, windowId });
+    const args = createMpvArguments({ ipcPath: pipePath, hardwareDecode, headless, startPaused, windowId, oscScriptPath });
     child = spawn(binary, args, {
       cwd: path.dirname(binary),
       // MPV renders into Vivid's native child-window surface; it never creates a detached window.
