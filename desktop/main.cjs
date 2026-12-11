@@ -381,7 +381,7 @@ async function createNativePlayerHost(parentWindow, bounds) {
 
 function updateNativePlayerBounds(bounds) {
   if (!nativePlayerHostWindow || nativePlayerHostWindow.isDestroyed()) return false;
-  nativePlayerRelativeBounds = normalizeNativePlayerBounds(bounds);
+  nativePlayerRelativeBounds = normalizeNativePlayerBounds(bounds, false);
   return applyNativePlayerBounds();
 }
 
