@@ -10,6 +10,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
 
+data class WatchRoomCreated(val roomId: String, val inviteCode: String)
+
 data class WatchRoomSummary(
     val roomId: String,
     val name: String,
@@ -68,11 +70,12 @@ class WatchRoomsRepository(private val auth: FirebaseAuth) {
         }
     }
 
-    suspend fun createRoom(name: String, filmTitle: String, appCheckToken: String): String {
+    suspend fun createRoom(name: String, filmTitle: String, appCheckToken: String): WatchRoomCreated {
         val data = call("createWatchRoom", JSONObject().put("name", name.trim()).put("filmTitle", filmTitle.trim()), appCheckToken)
         val inviteCode = data.optString("inviteCode")
-        if (inviteCode.isBlank()) throw IOException("Vivid created the room but did not return its invitation code.")
-        return inviteCode
+        val roomId = data.optString("roomId")
+        if (inviteCode.isBlank() || roomId.isBlank()) throw IOException("Vivid created the room but did not return its room invitation.")
+        return WatchRoomCreated(roomId, inviteCode)
     }
 
     suspend fun redeemInvitation(code: String, appCheckToken: String): String {
