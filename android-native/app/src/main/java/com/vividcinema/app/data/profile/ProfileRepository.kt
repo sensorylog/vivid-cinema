@@ -1,7 +1,6 @@
 package com.vividcinema.app.data.profile
 
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.ktx.auth
 import com.vividcinema.app.core.network.VividHttpClient
 import com.vividcinema.app.domain.model.VividProfile
 import kotlinx.coroutines.tasks.await
