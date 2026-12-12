@@ -26,6 +26,7 @@ import java.io.FileNotFoundException
 import java.util.Locale
 import com.vividcinema.app.download.VividDownloadBridge
 import com.vividcinema.app.download.VividDownloadStore
+import com.vividcinema.app.download.VividTorrentDownloadEngine
 
 /**
  * Runs the real Vivid Cinema website source bundled from the repository root.
@@ -85,6 +86,7 @@ class MainActivity : ComponentActivity() {
 
         setContentView(webView)
         VividDownloadStore.resumePending(this)
+        VividTorrentDownloadEngine.resumePending(this)
         ViewCompat.setOnApplyWindowInsetsListener(webView) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             // The website then lays out its own top and bottom navigation
