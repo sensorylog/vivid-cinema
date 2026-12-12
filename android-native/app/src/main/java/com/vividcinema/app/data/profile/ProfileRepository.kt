@@ -2,6 +2,7 @@ package com.vividcinema.app.data.profile
 
 import com.google.firebase.auth.FirebaseAuth
 import com.vividcinema.app.core.network.VividHttpClient
+import com.vividcinema.app.core.profile.ProfilePinHasher
 import com.vividcinema.app.domain.model.VividProfile
 import kotlinx.coroutines.tasks.await
 import okhttp3.MediaType.Companion.toMediaType
@@ -9,9 +10,6 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import java.io.IOException
-import java.util.Base64
-import javax.crypto.SecretKeyFactory
-import javax.crypto.spec.PBEKeySpec
 
 class ProfileRepository(private val auth: FirebaseAuth) {
     private class ProfileRequestException(val statusCode: Int, message: String) : IOException(message)
@@ -59,9 +57,9 @@ class ProfileRepository(private val auth: FirebaseAuth) {
         } else {
             if (!Regex("^\\d{4}$").matches(pin)) throw IOException("Enter the four-digit profile PIN.")
             val challenge = profilePinRequest(token, JSONObject().put("action", "challenge").put("profileId", profileId))
-            val salt = decodeBase64Url(challenge.getString("pinSalt"))
+            val salt = ProfilePinHasher.decodeSalt(challenge.getString("pinSalt"))
             val iterations = challenge.getInt("iterations")
-            val verifier = derivePinHash(pin, salt, iterations)
+            val verifier = ProfilePinHasher.derive(pin, salt, iterations)
             JSONObject().put("action", "verify").put("profileId", profileId).put("pinHash", verifier)
         }
         val result = profilePinRequest(token, details)
@@ -98,19 +96,5 @@ class ProfileRepository(private val auth: FirebaseAuth) {
         }
     }
 
-    private fun decodeBase64Url(value: String): ByteArray {
-        val normalized = value.replace('-', '+').replace('_', '/')
-        return Base64.getDecoder().decode(normalized + "=".repeat((4 - normalized.length % 4) % 4))
-    }
 
-    private fun derivePinHash(pin: String, salt: ByteArray, iterations: Int): String {
-        if (iterations !in 100_000..1_000_000) throw IOException("Profile PIN security settings are invalid.")
-        val spec = PBEKeySpec(pin.toCharArray(), salt, iterations, 256)
-        return try {
-            val bytes = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
-            Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
-        } finally {
-            spec.clearPassword()
-        }
-    }
 }
