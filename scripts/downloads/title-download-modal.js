@@ -13,6 +13,7 @@ let episodeRequest = 0;
 let profileListenerAttached = false;
 let authListenerAttached = false;
 let authStateInitialized = false;
+const isNativeAndroidDownloads = () => Boolean(window.VividNativeDownloads && /VividCinemaAndroid/i.test(navigator.userAgent));
 
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
@@ -150,8 +151,9 @@ async function attachAuthStateListener() {
 
 export async function openTitleDownloadModal({ media, details, returnFocus = document.activeElement } = {}) {
   if (!media || !["movie", "tv"].includes(media.media_type)) return;
-  if (!window.vividDownloads?.available) {
-    window.alert("Downloads are currently available only in the Vivid Cinema Windows app.");
+  const nativeAndroid = isNativeAndroidDownloads();
+  if (!nativeAndroid && !window.vividDownloads?.available) {
+    window.alert("Downloads are currently available only in the Vivid Cinema app.");
     return;
   }
   if (!await isTitleAllowed(media)) {
@@ -159,11 +161,13 @@ export async function openTitleDownloadModal({ media, details, returnFocus = doc
     return;
   }
   attachProfileChangeListener();
-  try {
-    await attachAuthStateListener();
-    await ensureDesktopOwner();
+  if (!nativeAndroid) {
+    try {
+      await attachAuthStateListener();
+      await ensureDesktopOwner();
+    }
+    catch (error) { window.alert(error?.message || "Vivid could not prepare your profile-specific download library."); return; }
   }
-  catch (error) { window.alert(error?.message || "Vivid could not prepare your profile-specific download library."); return; }
   closeModal();
   const seasons = (Array.isArray(details?.seasons) ? details.seasons : [])
     .filter(item => Number.isInteger(Number(item.season_number)) && Number(item.episode_count) > 0);
@@ -245,11 +249,30 @@ export async function openTitleDownloadModal({ media, details, returnFocus = doc
     status.textContent = "Searching available versions…";
     resultsNode.innerHTML = "";
     try {
-      await ensureDesktopOwner();
-      if (!activeModal || actionGeneration !== ownerGeneration) throw new Error("Your Vivid profile changed. Reopen the title download search.");
+      if (!nativeAndroid) {
+        await ensureDesktopOwner();
+        if (!activeModal || actionGeneration !== ownerGeneration) throw new Error("Your Vivid profile changed. Reopen the title download search.");
+      }
       if (!await isTitleAllowed(media)) throw new Error("This title is restricted by the active profile.");
       const query = buildTitleDownloadQuery(request);
-      const rows = await window.vividDownloads.search(query);
+      let rows;
+      if (nativeAndroid) {
+        const response = await fetch("/api/downloads/search", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({
+            title: media.title, originalTitle: media.original_title || media.originalTitle || "",
+            imdbId: media.imdb_id || media.imdbId || "", year: media.year || String(media.release_date || media.first_air_date || "").slice(0, 4),
+            mediaType: media.media_type, mode: request.mode, season, episode,
+            isAnime: media.isAnime === true
+          })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data?.error || "Download source search failed.");
+        rows = data?.releases || [];
+      } else {
+        rows = await window.vividDownloads.search(query);
+      }
       const searchMedia = media.media_type === "tv" ? { ...media, season, episode } : media;
       const matches = (Array.isArray(rows) ? rows : []).filter(item => matchesSelectedRelease(searchMedia, item));
       renderResults(matches, request, status, resultsNode);
@@ -278,14 +301,36 @@ export async function openTitleDownloadModal({ media, details, returnFocus = doc
     button.disabled = true;
     button.innerHTML = '<i class="bi bi-arrow-repeat"></i>';
     try {
-      await ensureDesktopOwner();
-      if (!activeModal || actionGeneration !== ownerGeneration) throw new Error("Your Vivid profile changed. Reopen the title download search.");
+      if (!nativeAndroid) {
+        await ensureDesktopOwner();
+        if (!activeModal || actionGeneration !== ownerGeneration) throw new Error("Your Vivid profile changed. Reopen the title download search.");
+      }
       if (!await isTitleAllowed(media)) throw new Error("This title is restricted by the active profile.");
       if (!activeModal || actionGeneration !== ownerGeneration) throw new Error("Your Vivid profile changed. Reopen the title download search.");
       const downloadMedia = media.media_type === "tv"
         ? { ...media, season: request.season, episode: request.episode }
         : media;
-      await window.vividDownloads.start(result, downloadMedia);
+      if (nativeAndroid) {
+        const posterUrl = media.poster_path ? "https://image.tmdb.org/t/p/w500" + media.poster_path : "";
+        const episodeLabel = request.season == null ? "" : "S" + String(request.season).padStart(2, "0") + "E" + String(request.episode).padStart(2, "0");
+        const payload = {
+          title: { id: Number(media.id), mediaType: media.media_type, title: media.title,
+            overview: media.overview || "", posterUrl, releaseDate: media.release_date || media.first_air_date || media.year || "",
+            year: media.year || String(media.release_date || media.first_air_date || "").slice(0, 4), voteAverage: Number(media.vote_average || 0) },
+          quality: result.quality || "Unspecified", sourceName: result.provider || "Vivid source", episodeLabel
+        };
+        let started;
+        if (result.sourceType === "torrent" && result.magnet) {
+          started = JSON.parse(window.VividNativeDownloads.startTorrentDownload(JSON.stringify({ ...payload, magnet: result.magnet, fileIdx: result.fileIdx, webSeeds: result.webSeeds || [] })));
+        } else if (result.sourceType === "direct" && result.downloadUrl) {
+          started = JSON.parse(window.VividNativeDownloads.startDownload(JSON.stringify({ ...payload, url: result.downloadUrl, sourceName: result.provider || "Verified direct source" })));
+        } else {
+          throw new Error("This release has no supported native download transport.");
+        }
+        if (!started?.ok) throw new Error(started?.error || "The native download could not be queued.");
+      } else {
+        await window.vividDownloads.start(result, downloadMedia);
+      }
       status.dataset.state = "ready";
       status.textContent = "Download added to your profile's offline library.";
       button.innerHTML = '<i class="bi bi-check2"></i>';
