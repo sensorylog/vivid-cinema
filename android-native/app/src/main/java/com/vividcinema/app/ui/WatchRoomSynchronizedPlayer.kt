@@ -9,8 +9,11 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.view.View
+import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,6 +36,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.vividcinema.app.core.playback.PlaybackUrlBuilder
@@ -40,6 +46,41 @@ import com.vividcinema.app.data.watchrooms.WatchRoomPlaybackSnapshot
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 
+private class WatchRoomFullscreenClient(
+    private val container: FrameLayout,
+    private val webView: WebView,
+    private val onFullscreenChanged: (Boolean) -> Unit
+) : WebChromeClient() {
+    private var customView: View? = null
+    private var customViewCallback: CustomViewCallback? = null
+
+    override fun onShowCustomView(view: View, callback: CustomViewCallback) {
+        if (customView != null) { callback.onCustomViewHidden(); return }
+        customView = view
+        customViewCallback = callback
+        container.removeView(webView)
+        container.addView(view, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT
+        ))
+        onFullscreenChanged(true)
+    }
+
+    override fun onHideCustomView() {
+        val activeView = customView ?: return
+        container.removeView(activeView)
+        customView = null
+        customViewCallback?.onCustomViewHidden()
+        customViewCallback = null
+        if (webView.parent == null) container.addView(webView, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT
+        ))
+        onFullscreenChanged(false)
+    }
+
+    fun exitFullscreen() = onHideCustomView()
+}
 private class WatchRoomPlayerBridge(private val onEvent: (String, Double) -> Unit) {
     fun onPlayerEvent(eventName: String, value: String) {
         val safeEvent = eventName.take(32)
@@ -87,6 +128,8 @@ fun WatchRoomSynchronizedPlayerScreen(
     var localStatus by remember { mutableStateOf("paused") }
     var lastPublishedAt by remember { mutableLongStateOf(0L) }
     val webViewState = remember { mutableStateOf<WebView?>(null) }
+    val fullscreenClientState = remember { mutableStateOf<WatchRoomFullscreenClient?>(null) }
+    var isFullscreen by remember { mutableStateOf(false) }
     val currentCanControl by rememberUpdatedState(canControl)
     val currentPlayback by rememberUpdatedState(playback)
 
@@ -149,12 +192,14 @@ fun WatchRoomSynchronizedPlayerScreen(
         }
     }
 
-    BackHandler(onBack = onBack)
+    BackHandler(enabled = isFullscreen) { fullscreenClientState.value?.exitFullscreen() }
+    BackHandler(enabled = !isFullscreen, onBack = onBack)
 
     Column(
-        Modifier.fillMaxSize().padding(16.dp),
+        Modifier.fillMaxSize().padding(if (isFullscreen) 0.dp else 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        if (!isFullscreen) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Column(Modifier.weight(1f)) {
                 Text("VIVID WATCH ROOMS", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
@@ -168,11 +213,12 @@ fun WatchRoomSynchronizedPlayerScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall
         )
+        }
         if (playerUrl == null) {
             Text("This screening has an invalid catalogue link.", color = MaterialTheme.colorScheme.error)
         } else {
             AndroidView(
-                modifier = Modifier.fillMaxWidth().weight(1f),
+                modifier = Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(if (isFullscreen) 0.dp else 14.dp)).background(Color.Black),
                 factory = { context ->
                     val container = FrameLayout(context)
                     val webView = WebView(context).apply {
@@ -243,6 +289,7 @@ fun WatchRoomSynchronizedPlayerScreen(
                 update = {}
             )
         }
+        if (!isFullscreen) {
         Spacer(Modifier.height(2.dp))
         Text(
             if (playerReady) "Player connected · ${localStatus.replaceFirstChar { it.uppercase() }} · ${localPosition.toInt()}s / ${localDuration.toInt()}s"
@@ -250,5 +297,6 @@ fun WatchRoomSynchronizedPlayerScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.labelSmall
         )
+        }
     }
 }
