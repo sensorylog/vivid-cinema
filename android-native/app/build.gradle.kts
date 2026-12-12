@@ -26,6 +26,15 @@ android {
             versionNameSuffix = "-debug"
             buildConfigField("String", "FIREBASE_APP_ID", "\"1:1016345599146:android:4ec7a8f62be0e0ecba44d3\"")
         }
+        // QA build: installable with the production package identity while
+        // retaining debug signing, so the owner can test without release keys.
+        create("qa") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ""
+            versionNameSuffix = "-qa"
+            matchingFallbacks += listOf("debug")
+            buildConfigField("String", "FIREBASE_APP_ID", "\"1:1016345599146:android:5fd243fec8816701ba44d3\"")
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
