@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.vividcinema.app.domain.model.MediaTitle
@@ -43,7 +44,8 @@ fun VividApp(vm: VividViewModel = viewModel()) {
             "browse" -> vm.loadCategory("Trending")
             "for-you" -> vm.loadCategory("Trending")
             "anime" -> vm.loadCategory("Anime")
-            "live", "news" -> vm.loadCategory("Trending")
+            "live" -> vm.loadCategory("Trending")
+            "news" -> vm.loadNews()
         }
     }
     Scaffold(
@@ -94,7 +96,7 @@ fun VividApp(vm: VividViewModel = viewModel()) {
                     onReset = vm::resetPassword, onSignOut = vm::signOut)
                 page == "anime" -> CatalogueScreen("Anime", state, onSelect = { vm.select(it); page = "detail" }, onRefresh = { vm.loadCategory("Anime") })
                 page == "live" -> LiveScreen()
-                page == "news" -> NewsScreen(state, onSelect = { vm.select(it); page = "detail" })
+                page == "news" -> NewsScreen(state)
                 page == "watch-rooms" -> WatchRoomsScreen(state.accountEmail)
                 page == "watch" -> WatchScreen(state.selected, onBack = { page = "detail" })
                 page == "african-stories" -> FeatureInfoScreen("African Stories", "Discover stories from across the continent. The native catalogue and rights-aware playback connection are being completed in this migration.")
@@ -314,11 +316,26 @@ private fun LiveScreen() {
 }
 
 @Composable
-private fun NewsScreen(state: VividUiState, onSelect: (MediaTitle) -> Unit) {
+private fun NewsScreen(state: VividUiState) {
+    val uriHandler = LocalUriHandler.current
     Column(Modifier.fillMaxSize()) {
-        Text("Cinema News", Modifier.padding(18.dp), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
-        Text("Explore trending films and series while the native editorial feed integration is completed.", Modifier.padding(horizontal = 18.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        MediaGrid(state.trending, onSelect)
+        Text("Cinema News", Modifier.padding(start = 18.dp, top = 18.dp, bottom = 4.dp), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
+        Text("Stories from film, television and entertainment culture.", Modifier.padding(horizontal = 18.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (state.news.isEmpty() && !state.loading) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("The newsroom feed is temporarily unavailable.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        } else LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            items(state.news, key = { it.id }) { story ->
+                Surface(onClick = { runCatching { uriHandler.openUri(story.sourceUrl) } }, color = Color(0xFF151B25), shape = RoundedCornerShape(14.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        story.imageUrl?.let { AsyncImage(model = it, contentDescription = null, modifier = Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(10.dp))) }
+                        Text(story.category.uppercase() + "  ·  " + story.publisher, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                        Text(story.headline, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(story.summary, maxLines = 4, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                        Text("Read story  →", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+            }
+        }
     }
 }
 
