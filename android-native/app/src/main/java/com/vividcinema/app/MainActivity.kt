@@ -24,6 +24,8 @@ import androidx.activity.OnBackPressedCallback
 import androidx.core.content.ContextCompat
 import java.io.FileNotFoundException
 import java.util.Locale
+import com.vividcinema.app.download.VividDownloadBridge
+import com.vividcinema.app.download.VividDownloadStore
 
 /**
  * Runs the real Vivid Cinema website source bundled from the repository root.
@@ -78,9 +80,11 @@ class MainActivity : ComponentActivity() {
             CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
             webViewClient = VividWebsiteClient()
             webChromeClient = VividChromeClient()
+            addJavascriptInterface(VividDownloadBridge(this@MainActivity, this), "VividNativeDownloads")
         }
 
         setContentView(webView)
+        VividDownloadStore.resumePending(this)
         ViewCompat.setOnApplyWindowInsetsListener(webView) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             // The website then lays out its own top and bottom navigation
