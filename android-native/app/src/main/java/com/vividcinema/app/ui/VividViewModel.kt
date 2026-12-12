@@ -51,11 +51,12 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
         val claimedProfileId = withContext(Dispatchers.IO) {
             auth.currentUser?.getIdTokenResult(false)?.await()?.claims?.get("profileId") as? String
         }
-        val activeId = claimedProfileId?.takeIf { id ->
-            profiles.any { it.id == id && !it.isKids }
-        } ?: library.activeProfileId(libraryOwner).takeIf { id ->
-            profiles.any { it.id == id && !it.isKids && !it.hasPin }
-        } ?: profiles.firstOrNull { !it.isKids && !it.hasPin }?.id ?: "default"
+        val activeSessionValid = claimedProfileId != null &&
+            profiles.any { it.id == claimedProfileId && !it.isKids } &&
+            withContext(Dispatchers.IO) { profilesRepository.validateProfileSession(claimedProfileId) }
+        // A cached local profile ID is never treated as proof of an active server session.
+        // If the session expired, the user must explicitly select/unlock the profile again.
+        val activeId = if (activeSessionValid) claimedProfileId!! else "default"
         library.setActiveProfileId(activeId, libraryOwner)
         mutable.value = mutable.value.copy(loading = false, profiles = profiles, activeProfileId = activeId, saved = library.all(libraryOwner, activeId), error = null)
     }
