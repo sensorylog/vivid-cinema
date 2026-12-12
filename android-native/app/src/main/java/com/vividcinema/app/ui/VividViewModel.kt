@@ -134,7 +134,7 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
                 val created = withContext(Dispatchers.IO) { watchRoomsRepository.createRoom(name, filmTitle, appCheckToken) }
                 val rooms = withContext(Dispatchers.IO) { watchRoomsRepository.dashboard(appCheckToken) }
                 val lobby = withContext(Dispatchers.IO) { watchRoomsRepository.lobby(created.roomId, appCheckToken) }
-                val playback = withContext(Dispatchers.IO) { watchRoomsRepository.playbackSnapshot(created.roomId, appCheckToken) }
+                val playback = fetchWatchRoomPlaybackSnapshot(created.roomId, appCheckToken)
                 mutable.value = mutable.value.copy(watchRoomBusy = false, watchRooms = rooms, watchRoomLobby = lobby, watchRoomPlayback = playback, watchRoomInviteCode = created.inviteCode, watchRoomMessage = "Your Watch Room is ready.")
             } catch (e: Exception) {
                 mutable.value = mutable.value.copy(watchRoomBusy = false, watchRoomError = e.message ?: "The Watch Room could not be created.")
@@ -147,7 +147,7 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 val roomId = withContext(Dispatchers.IO) { watchRoomsRepository.redeemInvitation(inviteCode, appCheckToken) }
                 val lobby = withContext(Dispatchers.IO) { watchRoomsRepository.lobby(roomId, appCheckToken) }
-                val playback = withContext(Dispatchers.IO) { watchRoomsRepository.playbackSnapshot(roomId, appCheckToken) }
+                val playback = fetchWatchRoomPlaybackSnapshot(roomId, appCheckToken)
                 mutable.value = mutable.value.copy(watchRoomBusy = false, watchRoomLobby = lobby, watchRoomPlayback = playback, watchRoomError = null, watchRoomMessage = "Joined " + lobby.name)
             } catch (e: Exception) {
                 mutable.value = mutable.value.copy(watchRoomBusy = false, watchRoomError = e.message ?: "That invitation could not be used.")
@@ -229,6 +229,52 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
                 )
             } catch (e: Exception) {
                 mutable.value = mutable.value.copy(watchRoomBusy = false, watchRoomError = e.message ?: "The screening could not be started.")
+            }
+        }
+    }
+
+    private suspend fun fetchWatchRoomPlaybackSnapshot(roomId: String, appCheckToken: String): WatchRoomPlaybackSnapshot {
+        val startedAt = System.currentTimeMillis()
+        val snapshot = withContext(Dispatchers.IO) { watchRoomsRepository.playbackSnapshot(roomId, appCheckToken) }
+        val finishedAt = System.currentTimeMillis()
+        val midpoint = (startedAt + finishedAt) / 2
+        return snapshot.copy(clockOffsetMs = snapshot.serverTime - midpoint)
+    }
+
+    fun publishWatchRoomPlayback(
+        eventType: String,
+        status: String,
+        position: Double,
+        duration: Double,
+        appCheckToken: String
+    ) {
+        val lobby = mutable.value.watchRoomLobby ?: return
+        val screening = lobby.activeScreening ?: return
+        val currentRevision = mutable.value.watchRoomPlayback?.playback?.revision ?: 0L
+        viewModelScope.launch {
+            try {
+                var result = withContext(Dispatchers.IO) {
+                    watchRoomsRepository.publishPlayback(
+                        lobby.roomId, screening, "bingeapi", eventType, status,
+                        position, duration, currentRevision, appCheckToken
+                    )
+                }
+                if (!result.accepted && result.reason == "stale-revision") {
+                    val fresh = fetchWatchRoomPlaybackSnapshot(lobby.roomId, appCheckToken)
+                    result = withContext(Dispatchers.IO) {
+                        watchRoomsRepository.publishPlayback(
+                            lobby.roomId, screening, "bingeapi", eventType, status,
+                            position, duration, fresh.playback?.revision ?: 0L, appCheckToken
+                        )
+                    }
+                }
+                val latest = fetchWatchRoomPlaybackSnapshot(lobby.roomId, appCheckToken)
+                mutable.value = mutable.value.copy(watchRoomPlayback = latest)
+                if (!result.accepted && result.reason !in setOf("rate-limited", "stale-revision")) {
+                    mutable.value = mutable.value.copy(watchRoomError = "Vivid rejected this playback update. Refresh the screening and try again.")
+                }
+            } catch (e: Exception) {
+                mutable.value = mutable.value.copy(watchRoomError = e.message ?: "The shared playback state could not be updated.")
             }
         }
     }
