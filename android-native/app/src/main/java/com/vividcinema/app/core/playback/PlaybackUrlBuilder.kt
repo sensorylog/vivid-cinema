@@ -41,7 +41,7 @@ object PlaybackUrlBuilder {
         return when (playerTwoServer) {
             "moviesapi" -> if (type == "tv") "https://moviesapi.to/tv/$id-$safeSeason-$safeEpisode" else "https://moviesapi.to/movie/$id"
             "vidsrc-embed" -> if (type == "tv") "https://vidsrc-embed.ru/embed/tv?tmdb=$id&season=$safeSeason&episode=$safeEpisode&autoplay=1" else "https://vidsrc-embed.ru/embed/movie?tmdb=$id&autoplay=1"
-            "cinesrc" -> if (type == "tv") "https://cinesrc.st/embed/tv/$id?s=$safeSeason&e=$safeEpisode&autoplay=true&autonext=true&prioritize=true&lastserver=wave" else "https://cinesrc.st/embed/movie/$id?autoplay=true&prioritize=true&lastserver=wave"
+            "cinesrc" -> if (type == "tv") "https://cinesrc.st/embed/tv/$id?s=$safeSeason&e=$safeEpisode&autoplay=$autoplay&autonext=true&prioritize=true&lastserver=wave" else "https://cinesrc.st/embed/movie/$id?autoplay=$autoplay&prioritize=true&lastserver=wave"
             "vidfast" -> if (type == "tv") "https://vidfast.vc/tv/$id/$safeSeason/$safeEpisode?autoPlay=true" else "https://vidfast.vc/movie/$id?autoPlay=true"
             "vidlink" -> if (type == "tv") "https://vidlink.pro/tv/$id/$safeSeason/$safeEpisode?title=true&poster=true&autoplay=true&nextbutton=true" else "https://vidlink.pro/movie/$id?title=true&poster=true&autoplay=true"
             else -> if (type == "tv") "https://moviesapi.to/tv/$id-$safeSeason-$safeEpisode" else "https://moviesapi.to/movie/$id"
