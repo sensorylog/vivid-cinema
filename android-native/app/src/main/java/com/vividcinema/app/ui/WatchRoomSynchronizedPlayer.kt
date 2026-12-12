@@ -1,0 +1,249 @@
+package com.vividcinema.app.ui
+
+import android.graphics.Color as AndroidColor
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import com.vividcinema.app.core.playback.PlaybackUrlBuilder
+import com.vividcinema.app.data.watchrooms.WatchRoomLobby
+import com.vividcinema.app.data.watchrooms.WatchRoomPlaybackSnapshot
+import kotlinx.coroutines.delay
+import kotlin.math.abs
+
+private class WatchRoomPlayerBridge(private val onEvent: (String, Double) -> Unit) {
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    @JavascriptInterface
+    fun onPlayerEvent(eventName: String, value: String) {
+        val safeEvent = eventName.take(32)
+        val safeValue = value.toDoubleOrNull()?.takeIf { it.isFinite() } ?: 0.0
+        mainHandler.post { onEvent(safeEvent, safeValue) }
+    }
+
+    @JavascriptInterface
+    fun onReady() {
+        mainHandler.post { onEvent("ready", 0.0) }
+    }
+}
+
+@Composable
+fun WatchRoomSynchronizedPlayerScreen(
+    lobby: WatchRoomLobby,
+    playback: WatchRoomPlaybackSnapshot?,
+    vm: VividViewModel,
+    appCheckToken: String,
+    onBack: () -> Unit
+) {
+    val screening = lobby.activeScreening
+    if (screening == null) {
+        Column(Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("No active screening", style = MaterialTheme.typography.headlineSmall)
+            OutlinedButton(onClick = onBack) { Text("Back to Watch Room") }
+        }
+        return
+    }
+
+    val isHost = playback?.role == "host"
+    val canControl = isHost || lobby.allowGuestPlaybackControl
+    val playerUrl = remember(screening.sessionId) {
+        PlaybackUrlBuilder.build(
+            tmdbId = screening.contentId.toIntOrNull(),
+            mediaType = screening.mediaType,
+            season = screening.season ?: 1,
+            episode = screening.episode ?: 1,
+            playerOneSource = "bingeapi",
+            autoplay = false
+        )
+    }
+    var playerReady by remember { mutableStateOf(false) }
+    var localPosition by remember { mutableFloatStateOf(0f) }
+    var localDuration by remember { mutableFloatStateOf(0f) }
+    var localStatus by remember { mutableStateOf("paused") }
+    var lastPublishedAt by remember { mutableLongStateOf(0L) }
+    val webViewState = remember { mutableStateOf<WebView?>(null) }
+    val currentCanControl by rememberUpdatedState(canControl)
+    val currentPlayback by rememberUpdatedState(playback)
+
+    val bridge = remember(screening.sessionId, vm, appCheckToken) {
+        WatchRoomPlayerBridge { event, value ->
+            when (event) {
+                "ready" -> playerReady = true
+                "duration" -> localDuration = value.toFloat().coerceAtLeast(0f)
+                "time", "seek" -> localPosition = value.toFloat().coerceAtLeast(0f)
+            }
+            if (!currentCanControl) return@WatchRoomPlayerBridge
+            val status = when (event) {
+                "play" -> "playing"
+                "pause" -> "paused"
+                "ended" -> "ended"
+                else -> localStatus
+            }
+            if (event in setOf("play", "pause", "ended")) localStatus = status
+            val now = System.currentTimeMillis()
+            val heartbeatDue = event == "time" && status == "playing" && now - lastPublishedAt >= 4000L
+            val shouldPublish = event in setOf("play", "pause", "seek", "ended") || heartbeatDue
+            if (shouldPublish) {
+                lastPublishedAt = now
+                val eventType = if (event == "seek") "seeked" else event
+                vm.publishWatchRoomPlayback(
+                    eventType = eventType,
+                    status = status,
+                    position = localPosition.toDouble(),
+                    duration = localDuration.toDouble(),
+                    appCheckToken = appCheckToken
+                )
+            }
+        }
+    }
+
+    LaunchedEffect(lobby.roomId, screening.sessionId, appCheckToken) {
+        while (true) {
+            vm.refreshWatchRoomPlayback(appCheckToken)
+            delay(2000)
+        }
+    }
+
+    LaunchedEffect(playback?.playback?.revision, playerReady, canControl, playback?.role) {
+        val remote = currentPlayback?.playback ?: return@LaunchedEffect
+        if (canControl || !playerReady || remote.sessionId != screening.sessionId) return@LaunchedEffect
+        val clockNow = System.currentTimeMillis() + (currentPlayback?.clockOffsetMs ?: 0L)
+        val expectedPosition = if (remote.status == "playing") {
+            remote.position + ((clockNow - remote.updatedAt).coerceAtLeast(0L) / 1000.0)
+        } else remote.position
+        val web = webViewState.value ?: return@LaunchedEffect
+        if (abs(expectedPosition - localPosition.toDouble()) > 2.5) {
+            web.evaluateJavascript("window.VividRoomPlayer && window.VividRoomPlayer.seek(${expectedPosition.coerceIn(0.0, 86400.0)})", null)
+        }
+        if (remote.status == "playing") {
+            web.evaluateJavascript("window.VividRoomPlayer && window.VividRoomPlayer.play()", null)
+            localStatus = "playing"
+        } else {
+            web.evaluateJavascript("window.VividRoomPlayer && window.VividRoomPlayer.pause()", null)
+            localStatus = remote.status
+        }
+    }
+
+    BackHandler(onBack = onBack)
+
+    Column(
+        Modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Column(Modifier.weight(1f)) {
+                Text("VIVID WATCH ROOMS", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+                Text(screening.title, style = MaterialTheme.typography.titleLarge)
+            }
+            OutlinedButton(onClick = onBack) { Text("Room") }
+        }
+        Text(
+            if (canControl) "You're controlling the shared screening. Player 1 · BingeAPI."
+            else "Following the host's playback clock. Small timing differences are corrected automatically.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall
+        )
+        if (playerUrl == null) {
+            Text("This screening has an invalid catalogue link.", color = MaterialTheme.colorScheme.error)
+        } else {
+            AndroidView(
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                factory = { context ->
+                    val container = FrameLayout(context)
+                    val webView = WebView(context).apply {
+                        setBackgroundColor(AndroidColor.BLACK)
+                        settings.javaScriptEnabled = true
+                        settings.domStorageEnabled = false
+                        settings.allowFileAccess = false
+                        settings.allowContentAccess = false
+                        settings.javaScriptCanOpenWindowsAutomatically = false
+                        settings.setSupportMultipleWindows(false)
+                        settings.mediaPlaybackRequiresUserGesture = true
+                        settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                        addJavascriptInterface(bridge, "VividRoomBridge")
+                        webViewClient = object : WebViewClient() {
+                            override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                                if (request == null || !request.isForMainFrame) return false
+                                val host = request.url.host?.lowercase()
+                                return host !in setOf("vivid-cinema.pages.dev", "bingeapi.st")
+                            }
+                        }
+                        webChromeClient = WebChromeClient()
+                    }
+                    container.addView(webView, FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT,
+                        FrameLayout.LayoutParams.MATCH_PARENT
+                    ))
+                    webViewState.value = webView
+                    val html = """
+                        <!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+                        <style>html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100%;height:100%;background:#000}</style></head>
+                        <body><iframe id="vivid-room-player" src="$playerUrl" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+                        <script>
+                        (function(){
+                          const frame=document.getElementById("vivid-room-player");
+                          const providerOrigin="https://bingeapi.st";
+                          window.VividRoomPlayer={
+                            play:function(){frame.contentWindow.postMessage({source:"bingeapi_player_command",command:"play"},providerOrigin);},
+                            pause:function(){frame.contentWindow.postMessage({source:"bingeapi_player_command",command:"pause"},providerOrigin);},
+                            seek:function(value){frame.contentWindow.postMessage({source:"bingeapi_player_command",command:"seek",value:Math.max(0,Number(value)||0)},providerOrigin);}
+                          };
+                          window.addEventListener("message",function(event){
+                            if(event.source!==frame.contentWindow||event.origin!==providerOrigin)return;
+                            let payload=event.data;
+                            if(typeof payload==="string"){try{payload=JSON.parse(payload);}catch(_){return;}}
+                            if(!payload||typeof payload!=="object"||payload.source!=="bingeapi_player")return;
+                            const name=String(payload.event||"").toLowerCase();
+                            if(["play","pause","ended","time","duration","seek"].includes(name)){
+                              window.VividRoomBridge.onPlayerEvent(name,String(payload.info??""));
+                            }
+                          });
+                          frame.addEventListener("load",function(){window.VividRoomBridge.onReady();});
+                        })();
+                        </script></body></html>
+                    """.trimIndent()
+                    webView.loadDataWithBaseURL("https://vivid-cinema.pages.dev/", html, "text/html", "UTF-8", null)
+                    container
+                },
+                update = {}
+            )
+        }
+        Spacer(Modifier.height(2.dp))
+        Text(
+            if (playerReady) "Player connected · ${localStatus.replaceFirstChar { it.uppercase() }} · ${localPosition.toInt()}s / ${localDuration.toInt()}s"
+            else "Connecting to the shared player…",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.labelSmall
+        )
+    }
+}
