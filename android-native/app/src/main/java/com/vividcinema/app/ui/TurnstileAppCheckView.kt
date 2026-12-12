@@ -35,7 +35,7 @@ fun TurnstileAppCheckView(
     val latestOnError = rememberUpdatedState(onError)
     val webViewState = remember { mutableStateOf<WebView?>(null) }
 
-    DisposableEffect(webViewState.value) {
+    DisposableEffect(Unit) {
         onDispose {
             webViewState.value?.let { webView ->
                 webView.stopLoading()
