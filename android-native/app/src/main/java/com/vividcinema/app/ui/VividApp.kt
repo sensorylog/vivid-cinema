@@ -519,6 +519,7 @@ private fun WatchRoomsScreen(
             }
             verificationError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         } else if (state.watchRoomLobby == null) {
+            TextButton(onClick = { appCheckToken = ""; appCheckExpiry = 0L; verificationError = null }) { Text("Renew secure connection") }
             Text("Create a private screening", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             OutlinedTextField(roomName, { roomName = it.take(48) }, modifier = Modifier.fillMaxWidth(), label = { Text("Room name") }, singleLine = true)
             OutlinedTextField(filmTitle, { filmTitle = it.take(100) }, modifier = Modifier.fillMaxWidth(), label = { Text("Film or series (optional)") }, singleLine = true)
@@ -562,6 +563,7 @@ private fun WatchRoomsScreen(
             }
         } else {
             val lobby = state.watchRoomLobby!!
+            TextButton(onClick = { appCheckToken = ""; appCheckExpiry = 0L; verificationError = null }) { Text("Renew secure connection") }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = { vm.closeWatchRoomView(); vm.loadWatchRooms(appCheckToken) }) { Text("← All rooms") }
                 TextButton(onClick = { vm.refreshWatchRoom(appCheckToken) }, enabled = !state.watchRoomBusy) { Text("Refresh") }
