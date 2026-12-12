@@ -31,6 +31,7 @@ import android.webkit.WebSettings
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.vividcinema.app.domain.model.MediaTitle
+import com.vividcinema.app.domain.model.VividProfile
 
 private data class NavItem(val route: String, val label: String, val glyph: String)
 private val primaryNav = listOf(
