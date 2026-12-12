@@ -49,8 +49,17 @@ import kotlin.math.abs
 private class WatchRoomFullscreenClient(
     private val container: FrameLayout,
     private val webView: WebView,
+    private val bridge: WatchRoomPlayerBridge,
     private val onFullscreenChanged: (Boolean) -> Unit
 ) : WebChromeClient() {
+    override fun onReceivedTitle(view: WebView?, title: String?) {
+        if (title == "vivid-room-ready") { bridge.onReady(); return }
+        if (title?.startsWith("vivid-room-event|") == true) {
+            val parts = title.split("|", limit = 4)
+            if (parts.size == 4) bridge.onPlayerEvent(parts[2], parts[3])
+        }
+    }
+
     private var customView: View? = null
     private var customViewCallback: CustomViewCallback? = null
 
@@ -238,18 +247,7 @@ fun WatchRoomSynchronizedPlayerScreen(
                                 return host !in setOf("vivid-cinema.pages.dev", "bingeapi.st")
                             }
                         }
-                        webChromeClient = object : WebChromeClient() {
-                            override fun onReceivedTitle(view: WebView?, title: String?) {
-                                if (title == "vivid-room-ready") {
-                                    bridge.onReady()
-                                    return
-                                }
-                                if (title?.startsWith("vivid-room-event|") == true) {
-                                    val parts = title.split("|", limit = 4)
-                                    if (parts.size == 4) bridge.onPlayerEvent(parts[2], parts[3])
-                                }
-                            }
-                        }
+                        webChromeClient = WatchRoomFullscreenClient(container, webView, bridge) { isFullscreen = it }.also { fullscreenClientState.value = it }
                     }
                     container.addView(webView, FrameLayout.LayoutParams(
                         FrameLayout.LayoutParams.MATCH_PARENT,
