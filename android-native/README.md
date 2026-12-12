@@ -27,10 +27,10 @@ Install JDK 21, Android SDK Platform 36 and Build Tools, and Gradle 9.6.0. From 
 ```sh
 gradle -p android-native wrapper --gradle-version 9.6.0
 cd android-native
-./gradlew :app:assembleDebug :app:testDebugUnitTest
+./gradlew :app:testDebugUnitTest
 ```
 
-The debug build uses the distinct application ID `com.vividcinema.app.native` so it can be installed alongside the existing app during native development. The release variant reserves the established `com.vividcinema.app` identity.
+During Phase 3, use the JVM unit-test task only; do not run APK assembly or packaging tasks. The debug variant reserves the distinct application ID `com.vividcinema.app.native` for later engineering installs. The release variant reserves the established `com.vividcinema.app` identity.
 
 ## Compatibility and release guardrails
 
