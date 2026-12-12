@@ -452,8 +452,7 @@ private fun WatchScreen(item: MediaTitle?, onBack: () -> Unit) {
                 FilterChip(selected = source == "embedwave", onClick = { source = "embedwave" }, label = { Text("EmbedWave · Alternate") })
             }
         } else {
-            val servers = listOf("moviesapi" to "Bard", "vidsrc-embed" to "Xayah", "cinesrc" to "Ekko", "vidfast" to "Naafiri", "vidlink" to "Ryze")
-                .filterNot { numericId == "1477104" && it.first in setOf("cinesrc", "vidfast") }
+            val servers = com.vividcinema.app.core.playback.PlaybackUrlBuilder.playerTwoServers(item?.id)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(servers) { server ->
                     FilterChip(selected = playerTwoServer == server.first, onClick = { playerTwoServer = server.first }, label = { Text(server.second) })
