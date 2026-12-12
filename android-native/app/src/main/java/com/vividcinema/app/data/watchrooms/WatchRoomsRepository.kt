@@ -12,6 +12,8 @@ import java.io.IOException
 
 data class WatchRoomCreated(val roomId: String, val inviteCode: String)
 
+data class WatchRoomVoiceCredentials(val url: String, val roomName: String, val token: String, val expiresAt: Long)
+
 data class WatchRoomSummary(
     val roomId: String,
     val name: String,
@@ -133,6 +135,17 @@ class WatchRoomsRepository(private val auth: FirebaseAuth) {
 
     suspend fun leaveRoom(roomId: String, appCheckToken: String) {
         call("leaveWatchRoom", JSONObject().put("roomId", roomId), appCheckToken)
+    }
+
+    suspend fun voiceCredentials(roomId: String, appCheckToken: String): WatchRoomVoiceCredentials {
+        val data = call("getWatchRoomVoiceToken", JSONObject().put("roomId", roomId), appCheckToken)
+        val url = data.optString("url")
+        val roomName = data.optString("roomName")
+        val token = data.optString("token")
+        if (!url.startsWith("wss://") || roomName.isBlank() || token.isBlank()) {
+            throw IOException("The voice service returned incomplete connection details.")
+        }
+        return WatchRoomVoiceCredentials(url, roomName, token, data.optLong("expiresAt"))
     }
 
     private suspend fun call(action: String, data: JSONObject, appCheckToken: String): JSONObject {
