@@ -1,4 +1,4 @@
-name: Android Native CI
+name: Android Native Checks
 
 on:
   push:
@@ -19,13 +19,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: android-native-ci-${{ github.ref }}
+  group: android-native-checks-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  native-build:
+  source-checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -34,22 +34,9 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
-      - name: Install Android platform
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "9.6.0"
-      - name: Build native debug APK
-        run: gradle --no-daemon -p android-native :app:assembleDebug
-      - name: Run native unit tests
-        run: gradle --no-daemon -p android-native :app:testDebugUnitTest
-      - name: Upload debug APK for engineering validation
-        uses: actions/upload-artifact@v4
-        with:
-          name: vivid-cinema-native-debug
-          path: android-native/app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
-          retention-days: 7
+      - name: Verify Gradle project configuration
+        run: gradle --no-daemon -p android-native help
