@@ -529,7 +529,7 @@ private fun WatchRoomsScreen(
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Create Watch Room") }
 
-            Divider(color = MaterialTheme.colorScheme.outlineVariant)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Text("Join with an invitation", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             OutlinedTextField(inviteCode, { inviteCode = it.uppercase().filter { ch -> ch.isLetterOrDigit() }.take(10) },
                 modifier = Modifier.fillMaxWidth(), label = { Text("10-character invite code") }, singleLine = true)
