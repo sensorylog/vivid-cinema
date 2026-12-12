@@ -218,6 +218,7 @@ object VividTorrentDownloadEngine {
             for (index in 0 until files.numFiles()) {
                 torrent.filePriority(index, if (index == selected) Priority.DEFAULT else Priority.IGNORE)
             }
+            torrent.resume()
             val relativePath = files.filePath(selected)
             val root = directory.canonicalFile
             val output = File(directory, relativePath).canonicalFile
@@ -280,7 +281,8 @@ object VividTorrentDownloadEngine {
                 it.copy(status = "failed", speedBps = 0L, error = error.message ?: "Torrent download failed.")
             }
         } finally {
-            synchronized(handles) { handles.remove(original.id) }
+            // Keep the handle registered after pause/completion so resume and delete
+            // can control the same libtorrent session without creating duplicate jobs.
         }
     }
 
