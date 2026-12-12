@@ -13,6 +13,13 @@ class PlaybackUrlBuilderTest {
         )
     }
 
+    @Test fun watchRoomGuestCanLoadBingeApiPaused() {
+        assertEquals(
+            "https://bingeapi.st/embed/movie/550?theme=dark&color=e50914&title=0&episodes=0&next=0&autonext=0&autoplay=0&right_click=0",
+            PlaybackUrlBuilder.build(550, "movie", autoplay = false)
+        )
+    }
+
     @Test fun embedWaveRemainsTheOnlyPlayerOneAlternate() {
         assertEquals(
             "https://embedwave.cc/embed/tv/1399/2/7?autoplay=true",
