@@ -81,7 +81,7 @@ fun VividApp(vm: VividViewModel = viewModel()) {
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             when {
-                state.selected != null && page == "detail" -> DetailScreen(state.selected!!, state.recommendations,
+                state.selected != null && page == "detail" -> DetailScreen(state.selected!!, state.details, state.recommendations,
                     onBack = { vm.clearSelection(); page = "browse" },
                     onSave = { vm.toggleSaved(state.selected!!) },
                     isSaved = state.saved.any { it.id == state.selected!!.id && it.mediaType == state.selected!!.mediaType },
@@ -192,7 +192,7 @@ private fun MediaGrid(items: List<MediaTitle>, onSelect: (MediaTitle) -> Unit) {
 }
 
 @Composable
-private fun DetailScreen(item: MediaTitle, recommendations: List<MediaTitle>, onBack: () -> Unit, onSave: () -> Unit, isSaved: Boolean, onSelect: (MediaTitle) -> Unit, onWatch: () -> Unit) {
+private fun DetailScreen(item: MediaTitle, details: com.vividcinema.app.domain.model.MediaDetails?, recommendations: List<MediaTitle>, onBack: () -> Unit, onSave: () -> Unit, isSaved: Boolean, onSelect: (MediaTitle) -> Unit, onWatch: () -> Unit) {
     LazyColumn(contentPadding = PaddingValues(bottom = 30.dp)) {
         item {
             Box {
@@ -207,6 +207,14 @@ private fun DetailScreen(item: MediaTitle, recommendations: List<MediaTitle>, on
                     color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
                 Spacer(Modifier.height(12.dp))
                 Text(item.overview.ifBlank { "No synopsis is available yet." }, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                details?.let { info ->
+                    if (info.tagline.isNotBlank()) Text("“" + info.tagline + "”", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                    if (info.genres.isNotEmpty()) Text(info.genres.joinToString("  ·  "), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+                    info.runtimeMinutes?.let { Text(it.toString() + " min", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall) }
+                    if (info.cast.isNotEmpty()) Text("Starring  ·  " + info.cast.joinToString(", "), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    if (info.streamingProviders.isNotEmpty()) Text("Available on  ·  " + info.streamingProviders.joinToString(", "), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    info.trailerUrl?.let { url -> TextButton(onClick = { runCatching { LocalUriHandler.current.openUri(url) } }) { Text("Watch trailer ↗") } }
+                }
                 Spacer(Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button(onClick = onWatch, modifier = Modifier.weight(1f)) { Text("▶  Watch") }
