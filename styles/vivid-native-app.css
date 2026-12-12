@@ -297,6 +297,11 @@ html.vivid-native-app .vivid-native-more-menu {
   left: 12px;
   right: 12px;
   bottom: calc(88px + var(--vivid-native-safe-bottom, 0px));
+  max-height: calc(var(--vivid-native-viewport-height, 100dvh) - var(--vivid-native-safe-top, 0px) - var(--vivid-native-safe-bottom, 0px) - 100px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
@@ -443,6 +448,65 @@ html.vivid-native-app .vivid-search-window {
   min-width: 0 !important;
   min-height: 0 !important;
   overflow: hidden !important;
+}
+
+/* Notification center and anchored popovers: keep the panel within the
+   visible WebView area and let the content list scroll independently. */
+@media (max-width: 768px) {
+  html.vivid-native-app .vivid-release-popover:not([hidden]) {
+    position: fixed !important;
+    top: calc(var(--vivid-native-safe-top, 0px) + 58px) !important;
+    right: 12px !important;
+    left: auto !important;
+    bottom: auto !important;
+    width: min(430px, calc(100vw - 24px)) !important;
+    max-width: calc(100vw - 24px) !important;
+    max-height: calc(
+      var(--vivid-native-viewport-height, 100dvh) -
+      var(--vivid-native-safe-top, 0px) -
+      var(--vivid-native-safe-bottom, 0px) - 82px
+    ) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    overscroll-behavior: contain;
+  }
+  html.vivid-native-app :is(
+    .vivid-release-popover-head,
+    .vivid-release-toolbar,
+    .vivid-release-settings,
+    .vivid-release-footnote
+  ) {
+    flex: 0 0 auto !important;
+  }
+  html.vivid-native-app .vivid-release-alert-list {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  /* Other temporary anchored panels/popovers stay scrollable on short phones. */
+  html.vivid-native-app :is(
+    .vivid-search-panel,
+    .vivid-filter-panel,
+    .vivid-server-panel,
+    [role="listbox"],
+    [role="menu"]
+  ) {
+    max-height: min(
+      65dvh,
+      calc(var(--vivid-native-viewport-height, 100dvh) - 32px -
+      var(--vivid-native-safe-top, 0px) - var(--vivid-native-safe-bottom, 0px))
+    ) !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
 }
 
 /* Catch temporary dialogs created at runtime as well as named page components.
