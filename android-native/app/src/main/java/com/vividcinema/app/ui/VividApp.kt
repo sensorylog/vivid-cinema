@@ -384,6 +384,8 @@ private fun WatchRoomsScreen(email: String?) {
 private fun WatchScreen(item: MediaTitle?, onBack: () -> Unit) {
     val context = LocalContext.current
     var source by remember(item?.id) { mutableStateOf("bingeapi") }
+    var playerTwo by remember(item?.id) { mutableStateOf(false) }
+    var playerTwoServer by remember(item?.id) { mutableStateOf("moviesapi") }
     var season by remember(item?.id) { mutableStateOf("1") }
     var episode by remember(item?.id) { mutableStateOf("1") }
     val numericId = item?.id?.takeIf { it > 0 }?.toString().orEmpty()
@@ -391,10 +393,15 @@ private fun WatchScreen(item: MediaTitle?, onBack: () -> Unit) {
     val safeSeason = season.toIntOrNull()?.coerceIn(1, 100) ?: 1
     val safeEpisode = episode.toIntOrNull()?.coerceIn(1, 10000) ?: 1
     val path = if (type == "tv") "/embed/tv/" + numericId + "/" + safeSeason + "/" + safeEpisode else "/embed/movie/" + numericId
-    val playerUrl = if (source == "bingeapi") {
-        "https://bingeapi.st" + path + "?theme=dark&color=e50914&title=0&episodes=0&next=0&autonext=0&autoplay=1&right_click=0"
-    } else {
-        "https://embedwave.cc" + path + "?autoplay=true"
+    val playerUrl = if (!playerTwo) {
+        if (source == "bingeapi") "https://bingeapi.st" + path + "?theme=dark&color=e50914&title=0&episodes=0&next=0&autonext=0&autoplay=1&right_click=0"
+        else "https://embedwave.cc" + path + "?autoplay=true"
+    } else when (playerTwoServer) {
+        "moviesapi" -> if (type == "tv") "https://moviesapi.to/tv/" + numericId + "-" + safeSeason + "-" + safeEpisode else "https://moviesapi.to/movie/" + numericId
+        "vidsrc-embed" -> if (type == "tv") "https://vidsrc-embed.ru/embed/tv?tmdb=" + numericId + "&season=" + safeSeason + "&episode=" + safeEpisode + "&autoplay=1" else "https://vidsrc-embed.ru/embed/movie?tmdb=" + numericId + "&autoplay=1"
+        "cinesrc" -> if (type == "tv") "https://cinesrc.st/embed/tv/" + numericId + "?s=" + safeSeason + "&e=" + safeEpisode + "&autoplay=true&autonext=true&prioritize=true&lastserver=wave" else "https://cinesrc.st/embed/movie/" + numericId + "?autoplay=true&prioritize=true&lastserver=wave"
+        "vidfast" -> if (type == "tv") "https://vidfast.vc/tv/" + numericId + "/" + safeSeason + "/" + safeEpisode + "?autoPlay=true" else "https://vidfast.vc/movie/" + numericId + "?autoPlay=true"
+        else -> if (type == "tv") "https://vidlink.pro/tv/" + numericId + "/" + safeSeason + "/" + safeEpisode + "?title=true&poster=true&autoplay=true&nextbutton=true" else "https://vidlink.pro/movie/" + numericId + "?title=true&poster=true&autoplay=true"
     }
     val webView = remember {
         WebView(context).apply {
@@ -427,8 +434,22 @@ private fun WatchScreen(item: MediaTitle?, onBack: () -> Unit) {
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = source == "bingeapi", onClick = { source = "bingeapi" }, label = { Text("BingeAPI · Primary") })
-            FilterChip(selected = source == "embedwave", onClick = { source = "embedwave" }, label = { Text("EmbedWave · Alternate") })
+            FilterChip(selected = !playerTwo, onClick = { playerTwo = false }, label = { Text("PLAYER 1") })
+            FilterChip(selected = playerTwo, onClick = { playerTwo = true }, label = { Text("PLAYER 2") })
+        }
+        if (!playerTwo) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = source == "bingeapi", onClick = { source = "bingeapi" }, label = { Text("BingeAPI · Primary") })
+                FilterChip(selected = source == "embedwave", onClick = { source = "embedwave" }, label = { Text("EmbedWave · Alternate") })
+            }
+        } else {
+            val servers = listOf("moviesapi" to "Bard", "vidsrc-embed" to "Xayah", "cinesrc" to "Ekko", "vidfast" to "Naafiri", "vidlink" to "Ryze")
+                .filterNot { numericId == "1477104" && it.first in setOf("cinesrc", "vidfast") }
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(servers) { server ->
+                    FilterChip(selected = playerTwoServer == server.first, onClick = { playerTwoServer = server.first }, label = { Text(server.second) })
+                }
+            }
         }
         AndroidView(factory = { webView }, update = { view ->
             if (view.url != playerUrl && numericId.isNotBlank()) view.loadUrl(playerUrl)
