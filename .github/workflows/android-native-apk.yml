@@ -1,0 +1,72 @@
+name: Android Native APK Build
+
+on:
+  push:
+    branches:
+      - android-native
+    paths:
+      - "android-native/**"
+      - ".github/workflows/android-native-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-native-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-native-debug-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android platform
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.6.0"
+
+      - name: Verify Gradle configuration
+        run: gradle --no-daemon -p android-native help
+
+      - name: Run JVM unit tests
+        run: gradle --no-daemon -p android-native :app:testDebugUnitTest
+
+      - name: Assemble native debug APK
+        run: gradle --no-daemon -p android-native :app:assembleDebug
+
+      - name: Verify APK package identity and checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="android-native/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$apk"
+          aapt_path="$(find "$ANDROID_HOME/build-tools" -type f -name aapt -print -quit)"
+          test -n "$aapt_path"
+          "$aapt_path" dump badging "$apk" | grep -F "package: name='com.vividcinema.app.native'"
+          sha256sum "$apk" > android-native/app/build/outputs/apk/debug/app-debug.apk.sha256
+
+      - name: Upload native debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: vivid-cinema-native-debug-apk
+          path: |
+            android-native/app/build/outputs/apk/debug/app-debug.apk
+            android-native/app/build/outputs/apk/debug/app-debug.apk.sha256
+          if-no-files-found: error
+          retention-days: 14
