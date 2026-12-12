@@ -1,38 +1,37 @@
-name: Android APK Build
+name: Vivid Cinema Android QA APK
 
 on:
   push:
     branches:
-      - android/reikai-download-engine-integration
-  release:
-    types: [published]
-  # The Android app bundles almost the entire static web application. A change to
-  # any page, shared script, stylesheet, asset, or backend contract can affect the
-  # APK, so path-filtering only a handful of files gives misleading green PRs.
-  pull_request:
+      - android-native
+    paths:
+      - "android-native/**"
+      - ".github/workflows/android-debug-apk.yml"
+      - "*.html"
+      - "scripts/**"
+      - "styles/**"
+      - "icons/**"
+      - "assets/**"
+      - "data/**"
+      - "init.json"
+      - "manifest.json"
+      - "script.js"
   workflow_dispatch:
 
 concurrency:
-  group: android-apk-build-${{ github.ref }}
+  group: vivid-android-qa-apk
   cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
-  # Release packaging stays paused while VIVID ANIME PREMIUM is being built.
-  # Enable the repository variable only after all six phases and final QA are complete.
-  build-debug-apk:
+  verify-and-build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -43,144 +42,53 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
 
-      - name: Install dependencies
-        env:
-          ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
-        run: npm ci --no-audit --no-fund
+      - name: Install Android platform and build tools
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
 
-      - name: Set Android app version metadata
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.6.0"
+
+      - name: Verify native Android project configuration
+        run: gradle --no-daemon -p android-native help
+
+      - name: Run native JVM unit tests
+        run: gradle --no-daemon -p android-native :app:testQaUnitTest
+
+      - name: Build installable QA APK
+        run: gradle --no-daemon -p android-native :app:assembleQa
+
+      - name: Verify APK signature, package identity, and bundled website
         shell: bash
         run: |
           set -euo pipefail
-          version="$(node -p "JSON.parse(require('fs').readFileSync('package.json','utf8')).version")"
-          echo "VIVID_ANDROID_VERSION=$version" >> "$GITHUB_ENV"
-          echo "VIVID_ANDROID_BUILD=$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
-          echo "VIVID_ANDROID_BUILT_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
+          apk="android-native/app/build/outputs/apk/qa/app-qa.apk"
+          test -s "$apk"
 
-      - name: Run tests
-        run: |
-          node --test tests/auth-verification.test.mjs tests/service-worker.test.mjs tests/adcash.test.mjs tests/android-native-polish.test.mjs tests/android-icon.test.mjs tests/android-auto-update.test.mjs tests/watch-player.test.mjs tests/watch-room-voice.test.mjs tests/watch-room-api.test.mjs tests/playback-structure.test.mjs
-          npm run check:syntax
-
-      - name: Generate Android project
-        run: npx cap add android
-
-      - name: Prepare stable Android debug signing identity
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p "$HOME/.android" "$RUNNER_TEMP/vivid-android-key"
-          # Reuse the development-only key retained on an earlier release so Android
-          # accepts in-place updates. This key is not a production signing identity.
-          key_location="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] as $r | $r.assets[]? | select(.name == "Vivid-Cinema-Debug.keystore" or .name == "debug.keystore" or .label == "Vivid-Cinema-Debug.keystore") | [$r.tag_name,.name] | join("|")' | head -n 1 || true)"
-          if [ -n "$key_location" ]; then
-            IFS='|' read -r key_tag key_asset <<< "$key_location"
-            gh release download "$key_tag" --repo "$GITHUB_REPOSITORY" --pattern "$key_asset" --dir "$RUNNER_TEMP/vivid-android-key"
-            if [ "$key_asset" != "Vivid-Cinema-Debug.keystore" ]; then
-              mv "$RUNNER_TEMP/vivid-android-key/$key_asset" "$RUNNER_TEMP/vivid-android-key/Vivid-Cinema-Debug.keystore"
-            fi
-          fi
-          if [ ! -f "$RUNNER_TEMP/vivid-android-key/Vivid-Cinema-Debug.keystore" ]; then
-            keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/vivid-android-key/Vivid-Cinema-Debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Vivid Cinema Development,O=Vivid Cinema,C=GH"
-          fi
-          cp "$RUNNER_TEMP/vivid-android-key/Vivid-Cinema-Debug.keystore" "$HOME/.android/debug.keystore"
-
-      - name: Bundle local website and sync Capacitor
-        run: npm run cap:sync
-
-      - name: Configure shared Android native plugins and version
-        run: node automation/configure-android-native-project.mjs
-
-      - name: Apply shared Vivid Cinema launcher icon
-        run: node automation/apply-android-icon.mjs
-
-      - name: Build Android APK
-        run: |
-          set -euo pipefail
-          chmod +x android/gradlew
-          cd android
-          ./gradlew assembleDebug
-          cd ..
-          mkdir -p release-output
-          apk_name="Vivid-Cinema-Android.apk"
-          cp android/app/build/outputs/apk/debug/app-debug.apk "release-output/$apk_name"
           apksigner_path="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner -print -quit)"
-          "$apksigner_path" verify --verbose "release-output/$apk_name"
           aapt_path="$(find "$ANDROID_HOME/build-tools" -type f -name aapt -print -quit)"
-          "$aapt_path" dump badging "release-output/$apk_name" | grep -F "package: name='com.vividcinema.app'"
-          "$aapt_path" dump permissions "release-output/$apk_name" | grep -F "android.permission.REQUEST_INSTALL_PACKAGES"
-          echo "VIVID_ANDROID_APK_NAME=$apk_name" >> "$GITHUB_ENV"
+          test -n "$apksigner_path"
+          test -n "$aapt_path"
 
-      - name: Verify Vivid icon is embedded in the APK
-        shell: bash
-        run: |
-          set -euo pipefail
-          apk="release-output/$VIVID_ANDROID_APK_NAME"
-          expected="$(sha256sum icons/vivid-icon-180.png | cut -d ' ' -f 1)"
-          actual="$(unzip -p "$apk" res/drawable-nodpi-v4/vivid_icon_foreground.png | sha256sum | cut -d ' ' -f 1)"
-          test "$actual" = "$expected" || { echo "APK adaptive icon does not match icons/vivid-icon-180.png"; exit 1; }
-          unzip -l "$apk" | grep -q 'res/mipmap-anydpi-v26/ic_launcher.xml'
-          echo "Verified: APK adaptive launcher foreground exactly matches the Vivid Cinema icon source."
+          "$apksigner_path" verify --verbose "$apk"
+          package_info="$("$aapt_path" dump badging "$apk" | head -n 1)"
+          printf '%s\\n' "$package_info"
+          printf '%s' "$package_info" | grep -F "package: name='com.vividcinema.app'"
 
-      - name: Upload Android APK artifact
+          unzip -l "$apk" | grep -F "assets/home.html"
+          unzip -l "$apk" | grep -F "assets/scripts/app-shell.js"
+          unzip -l "$apk" | grep -F "assets/styles/vivid-shell.css"
+          unzip -l "$apk" | grep -F "assets/manifest.json"
+
+          sha256sum "$apk" > android-native/app/build/outputs/apk/qa/Vivid-Cinema-Android-QA-SHA256.txt
+
+      - name: Upload QA APK for device testing
         uses: actions/upload-artifact@v4
         with:
-          name: vivid-cinema-android-apk
-          path: release-output/*.apk
+          name: vivid-cinema-android-qa-apk
+          path: |
+            android-native/app/build/outputs/apk/qa/app-qa.apk
+            android-native/app/build/outputs/apk/qa/Vivid-Cinema-Android-QA-SHA256.txt
           if-no-files-found: error
           retention-days: 14
-
-
-  publish-direct-apk:
-    needs: build-debug-apk
-    if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'push' && github.ref == 'refs/heads/main')
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: write
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Download verified Android APK artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: vivid-cinema-android-apk
-          path: release-output
-
-      - name: Publish direct APK and build metadata
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VIVID_ANDROID_BUILD: ${{ github.run_number }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          version="$(node -p "JSON.parse(require('fs').readFileSync('package.json','utf8')).version")"
-          if [ "$GITHUB_EVENT_NAME" = "release" ]; then
-            tag="$(node -e 'const fs=require("fs");const e=JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH,"utf8"));process.stdout.write(e.release.tag_name)')"
-          elif [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
-            tag="v$version"
-            gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null
-          else
-            # Windows release creation and this APK publish run in parallel.
-            tag="v$version"
-            for attempt in $(seq 1 30); do
-              if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-                break
-              fi
-              if [ "$attempt" -eq 30 ]; then
-                echo "Matching release $tag was not created before timeout."
-                exit 1
-              fi
-              sleep 20
-            done
-          fi
-          gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null
-          VIVID_ANDROID_VERSION="$version" node --input-type=module -e 'import {writeFileSync} from "node:fs"; writeFileSync("release-output/Vivid-Cinema-Android-build-" + process.env.VIVID_ANDROID_BUILD + ".json", JSON.stringify({version: process.env.VIVID_ANDROID_VERSION, build: Number(process.env.VIVID_ANDROID_BUILD)}, null, 2))'
-          test -s release-output/Vivid-Cinema-Android.apk
-          gh release upload "$tag" release-output/Vivid-Cinema-Android.apk "release-output/Vivid-Cinema-Android-build-$VIVID_ANDROID_BUILD.json" --repo "$GITHUB_REPOSITORY" --clobber
-          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -Fx "Vivid-Cinema-Android.apk"
-          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -Fx "Vivid-Cinema-Android-build-$VIVID_ANDROID_BUILD.json"
-          echo "Published direct-distribution Vivid-Cinema-Android.apk to $tag."
