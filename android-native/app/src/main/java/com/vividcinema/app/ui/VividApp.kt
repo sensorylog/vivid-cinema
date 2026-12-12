@@ -390,10 +390,14 @@ private fun WatchScreen(item: MediaTitle?, onBack: () -> Unit) {
     var episode by remember(item?.id) { mutableStateOf("1") }
     val numericId = item?.id?.takeIf { it > 0 }?.toString().orEmpty()
     val type = item?.mediaType ?: "movie"
+    val isAnime = item?.let { it.genreIds.contains(16) && it.originalLanguage == "ja" } == true
     val safeSeason = season.toIntOrNull()?.coerceIn(1, 100) ?: 1
     val safeEpisode = episode.toIntOrNull()?.coerceIn(1, 10000) ?: 1
     val path = if (type == "tv") "/embed/tv/" + numericId + "/" + safeSeason + "/" + safeEpisode else "/embed/movie/" + numericId
-    val playerUrl = if (!playerTwo) {
+    val playerUrl = if (isAnime) {
+        if (type == "tv") "https://vaplayer.ru/embed/tv/" + numericId + "/" + safeSeason + "/" + safeEpisode + "?autoplay=1&controls=1&overlay=1"
+        else "https://vaplayer.ru/embed/movie/" + numericId + "?autoplay=1&controls=1&overlay=1"
+    } else if (!playerTwo) {
         if (source == "bingeapi") "https://bingeapi.st" + path + "?theme=dark&color=e50914&title=0&episodes=0&next=0&autonext=0&autoplay=1&right_click=0"
         else "https://embedwave.cc" + path + "?autoplay=true"
     } else when (playerTwoServer) {
@@ -433,11 +437,17 @@ private fun WatchScreen(item: MediaTitle?, onBack: () -> Unit) {
                 OutlinedTextField(episode, { episode = it.filter(Char::isDigit).take(5) }, modifier = Modifier.weight(1f), label = { Text("Episode") }, singleLine = true)
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = !playerTwo, onClick = { playerTwo = false }, label = { Text("PLAYER 1") })
-            FilterChip(selected = playerTwo, onClick = { playerTwo = true }, label = { Text("PLAYER 2") })
+        if (isAnime) {
+            FilterChip(selected = true, onClick = {}, label = { Text("Anime · VidAPI") })
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = !playerTwo, onClick = { playerTwo = false }, label = { Text("PLAYER 1") })
+                FilterChip(selected = playerTwo, onClick = { playerTwo = true }, label = { Text("PLAYER 2") })
+            }
         }
-        if (!playerTwo) {
+        if (isAnime) {
+            Text("Anime playback stays on Vivid's dedicated anime provider route.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+        } else if (!playerTwo) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = source == "bingeapi", onClick = { source = "bingeapi" }, label = { Text("BingeAPI · Primary") })
                 FilterChip(selected = source == "embedwave", onClick = { source = "embedwave" }, label = { Text("EmbedWave · Alternate") })
