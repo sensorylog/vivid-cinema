@@ -493,7 +493,8 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
     fun signIn(email: String, password: String) = authAction { auth.signIn(email, password); "Signed in successfully" }
-    fun signUp(email: String, password: String) = authAction { auth.signUp(email, password); "Your Vivid account has been created" }
+    fun signUp(email: String, password: String) = authAction { auth.signUp(email, password); "Account created. Check your inbox and verify your email before signing in." }
+    fun resendVerification(email: String, password: String) = authAction { auth.resendVerification(email, password) }
     fun resetPassword(email: String) = authAction { auth.resetPassword(email); "Password reset email sent" }
     fun signOut() {
         clearCachedAppCheckToken()
