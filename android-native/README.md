@@ -54,5 +54,8 @@ The `Android Native Checks` workflow validates Gradle configuration and runs JVM
 - Household profile selection uses the existing Firebase custom-token and Cloudflare profile-PIN APIs. Profile PINs are PBKDF2-derived on-device; stale server sessions must be validated before treating a profile as active. Kids Mode remains unavailable while the existing product switch is paused.
 - Watch Rooms uses the existing Cloudflare Turnstile → Firebase App Check exchange and Watch Rooms API. Native flows include room creation, invitation redemption, dashboard, lobby, member presence, queue display, and chat. Voice and synchronized playback controls are not yet implemented in the native client; device-level acceptance is also still outstanding.
 - Provider playback supports the WebChromeClient full-screen custom-view lifecycle. The main app shell remains native Compose.
+- African Stories is intentionally a closed, **In Development** destination, matching the current website gate. Do not add an African catalogue, discovery UI, submissions, or playback until the website opens that destination.
+- Vivid Live mirrors the current website guide state. The repository's live-channel feed is empty, so the native app must show an honest empty state and never invent channels or stream URLs.
+- Watch Rooms features must follow the existing website/backend contracts. Do not simulate synchronized playback or voice locally; only expose those controls when the native client is connected to the authoritative playback and LiveKit APIs and has passed device testing.
 - Local saved libraries are isolated by Firebase account and profile ID; guest data is never exposed to a different signed-in account.
 - Do not introduce a download engine in this phase.
