@@ -64,30 +64,34 @@ fun VividApp(vm: VividViewModel = viewModel()) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("VIVID", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Black)
-                        Spacer(Modifier.width(5.dp))
-                        Text("CINEMA", fontWeight = FontWeight.Bold)
-                    }
-                },
-                actions = {
-                    TextButton(onClick = { page = "browse" }) { Text("SEARCH") }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF090B10))
-            )
+            if (page != "watch") {
+                TopAppBar(
+                    title = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("VIVID", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Black)
+                            Spacer(Modifier.width(5.dp))
+                            Text("CINEMA", fontWeight = FontWeight.Bold)
+                        }
+                    },
+                    actions = {
+                        TextButton(onClick = { page = "browse" }) { Text("SEARCH") }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF090B10))
+                )
+            }
         },
         bottomBar = {
-            NavigationBar(containerColor = Color(0xFF10141C)) {
-                primaryNav.forEach { item ->
-                    NavigationBarItem(
-                        selected = page == item.route,
-                        onClick = { vm.clearSelection(); page = item.route },
-                        icon = { Text(item.glyph, style = MaterialTheme.typography.titleLarge) },
-                        label = { Text(item.label) },
-                        alwaysShowLabel = true
-                    )
+            if (page != "watch") {
+                NavigationBar(containerColor = Color(0xFF10141C)) {
+                    primaryNav.forEach { item ->
+                        NavigationBarItem(
+                            selected = page == item.route,
+                            onClick = { vm.clearSelection(); page = item.route },
+                            icon = { Text(item.glyph, style = MaterialTheme.typography.titleLarge) },
+                            label = { Text(item.label) },
+                            alwaysShowLabel = true
+                        )
+                    }
                 }
             }
         }
