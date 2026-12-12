@@ -39,6 +39,7 @@ class MainActivity : ComponentActivity() {
             setBackgroundColor(android.graphics.Color.rgb(5, 6, 8))
             setLayerType(View.LAYER_TYPE_HARDWARE, null)
             settings.apply {
+                userAgentString = "$userAgentString VividCinemaAndroid"
                 javaScriptEnabled = true
                 domStorageEnabled = true
                 databaseEnabled = true
