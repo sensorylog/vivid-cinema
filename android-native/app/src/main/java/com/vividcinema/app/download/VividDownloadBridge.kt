@@ -38,10 +38,8 @@ class VividDownloadBridge(
     }
 
     @JavascriptInterface
-    fun startDownload(payload: String): String {
-        if (!trustedPage()) return JSONObject().put("ok", false).put("error", "Untrusted page").toString()
-        requestDownloadNotifications()
-        return runCatching {
+    fun startDownload(payload: String): String = runCatching {
+            if (!trustedPage()) throw SecurityException("Untrusted page")
             val json = JSONObject(payload)
             val titleJson = json.optJSONObject("title") ?: json
             val posterUrl = titleJson.optString("posterUrl").takeIf { it.startsWith("https://") }
@@ -68,18 +66,17 @@ class VividDownloadBridge(
                 episodeLabel = json.optString("episodeLabel"),
                 headers = headers
             )
-            JSONObject().put("ok", true).put("id", id).toString()
+            requestDownloadNotifications()
+            JSONObject().put("ok", true).put("id", id)
         }.getOrElse {
             Log.e("VividDownloadBridge", "Invalid download request", it)
-            JSONObject().put("ok", false).put("error", it.message ?: "Invalid download request").toString()
-        }
+            JSONObject().put("ok", false).put("error", "${it.javaClass.simpleName}: ${it.message ?: "Invalid download request"}")
+        }.toString()
     }
 
     @JavascriptInterface
-    fun startTorrentDownload(payload: String): String {
-        if (!trustedPage()) return JSONObject().put("ok", false).put("error", "Untrusted page").toString()
-        requestDownloadNotifications()
-        return runCatching {
+    fun startTorrentDownload(payload: String): String = runCatching {
+            if (!trustedPage()) throw SecurityException("Untrusted page")
             val json = JSONObject(payload)
             val titleJson = json.optJSONObject("title") ?: json
             val poster = titleJson.optString("posterUrl").takeIf { it.startsWith("https://") }
@@ -99,12 +96,12 @@ class VividDownloadBridge(
                     (0 until array.length()).mapNotNull { array.optString(it).takeIf { value -> value.isNotBlank() } }
                 }.orEmpty()
             )
-            JSONObject().put("ok", true).put("id", jobId).toString()
+            requestDownloadNotifications()
+            JSONObject().put("ok", true).put("id", jobId)
         }.getOrElse {
             Log.e("VividDownloadBridge", "Invalid torrent request", it)
-            JSONObject().put("ok", false).put("error", it.message ?: "Invalid torrent request").toString()
-        }
-    }
+            JSONObject().put("ok", false).put("error", "${it.javaClass.simpleName}: ${it.message ?: "Invalid torrent request"}")
+        }.toString()
 
     @JavascriptInterface
     fun getDownloads(): String {
