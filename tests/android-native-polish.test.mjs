@@ -333,3 +333,25 @@ test("Android native performance profile reads Navigator capability getters with
     else globalThis.window = originalWindow;
   }
 });
+
+
+const [nativeMainActivity, advertisingModule, adultAdvertisingModule] = await Promise.all([
+  readFile(new URL("../android-native/app/src/main/java/com/vividcinema/app/MainActivity.kt", import.meta.url), "utf8"),
+  readFile(new URL("../scripts/advertising.js", import.meta.url), "utf8"),
+  readFile(new URL("../scripts/adult-advertising.js", import.meta.url), "utf8")
+]);
+
+test("native Android suppresses Vivid advertising without changing browser website ads", () => {
+  assert.match(advertisingModule, /VividCinemaAndroid/);
+  assert.match(adultAdvertisingModule, /VividCinemaAndroid/);
+  assert.match(nativeMainActivity, /ADVERTISING_MODULES/);
+  assert.match(nativeMainActivity, /ADVERTISING_HOSTS/);
+  assert.match(nativeMainActivity, /isAdvertisingHost\(\)/);
+  assert.match(nativeMainActivity, /onCreateWindow\([\s\S]*?\): Boolean = false/);
+});
+
+test("native Android bottom navigation uses a WebView viewport inset by its parent container", () => {
+  assert.match(nativeMainActivity, /val content = FrameLayout\(this\)/);
+  assert.match(nativeMainActivity, /setOnApplyWindowInsetsListener\(content\)/);
+  assert.doesNotMatch(nativeMainActivity, /setOnApplyWindowInsetsListener\(webView\)/);
+});
