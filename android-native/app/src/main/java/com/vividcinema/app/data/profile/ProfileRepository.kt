@@ -14,6 +14,7 @@ import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
 
 class ProfileRepository(private val auth: FirebaseAuth) {
+    private class ProfileRequestException(val statusCode: Int, message: String) : IOException(message)
     private val endpoint = "https://vivid-cinema.pages.dev/api/profiles"
     private val pinEndpoint = "https://vivid-cinema.pages.dev/api/profile-pin"
 
@@ -69,6 +70,17 @@ class ProfileRepository(private val auth: FirebaseAuth) {
         return customToken
     }
 
+    suspend fun validateProfileSession(profileId: String): Boolean {
+        val token = auth.currentUser?.getIdToken(false)?.await()?.token
+            ?: throw IOException("Sign in to validate your profile session.")
+        return try {
+            profilePinRequest(token, JSONObject().put("action", "validate").put("profileId", profileId))
+            true
+        } catch (error: ProfileRequestException) {
+            if (error.statusCode == 401 || error.statusCode == 403) false else throw error
+        }
+    }
+
     private fun profilePinRequest(token: String, payload: JSONObject): JSONObject {
         val body = payload.toString().toRequestBody("application/json; charset=utf-8".toMediaType())
         val request = Request.Builder().url(pinEndpoint)
@@ -80,7 +92,7 @@ class ProfileRepository(private val auth: FirebaseAuth) {
             if (!response.isSuccessful || !result.optBoolean("ok")) {
                 val message = result.optString("message").takeIf { it.isNotBlank() }
                     ?: "Vivid could not verify this profile."
-                throw IOException(message)
+                throw ProfileRequestException(response.code, message)
             }
             result
         }
