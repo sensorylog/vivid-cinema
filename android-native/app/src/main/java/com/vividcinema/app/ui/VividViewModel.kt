@@ -12,6 +12,7 @@ import com.vividcinema.app.data.watchrooms.WatchRoomsRepository
 import com.vividcinema.app.data.watchrooms.WatchRoomVoiceSession
 import com.vividcinema.app.data.watchrooms.WatchRoomSummary
 import com.vividcinema.app.data.watchrooms.WatchRoomLobby
+import com.vividcinema.app.data.watchrooms.WatchRoomPlaybackSnapshot
 import com.vividcinema.app.domain.model.VividProfile
 import com.vividcinema.app.domain.model.NewsStory
 import com.vividcinema.app.domain.model.MediaDetails
@@ -34,6 +35,7 @@ data class VividUiState(
     val recommendations: List<MediaTitle> = emptyList(), val details: MediaDetails? = null, val news: List<NewsStory> = emptyList(), val profiles: List<VividProfile> = emptyList(), val accountEmail: String? = null,
     val busy: Boolean = false, val message: String? = null, val activeProfileId: String = "default",
     val watchRooms: List<WatchRoomSummary> = emptyList(), val watchRoomLobby: WatchRoomLobby? = null,
+    val watchRoomSearchResults: List<MediaTitle> = emptyList(), val watchRoomPlayback: WatchRoomPlaybackSnapshot? = null,
     val watchRoomInviteCode: String? = null, val watchRoomBusy: Boolean = false,
     val watchRoomError: String? = null, val watchRoomMessage: String? = null,
     val watchRoomVoiceConnected: Boolean = false, val watchRoomVoiceMuted: Boolean = false,
@@ -161,6 +163,85 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
     }
+    fun searchWatchRoomTitles(query: String) {
+        if (query.isBlank()) {
+            mutable.value = mutable.value.copy(watchRoomSearchResults = emptyList(), watchRoomError = null)
+            return
+        }
+        viewModelScope.launch {
+            mutable.value = mutable.value.copy(watchRoomBusy = true, watchRoomError = null)
+            try {
+                val results = withContext(Dispatchers.IO) { catalog.search(query).take(12) }
+                mutable.value = mutable.value.copy(watchRoomBusy = false, watchRoomSearchResults = results)
+            } catch (e: Exception) {
+                mutable.value = mutable.value.copy(watchRoomBusy = false, watchRoomError = e.message ?: "Vivid could not search for that title.")
+            }
+        }
+    }
+
+    fun addWatchRoomQueueItem(item: MediaTitle, appCheckToken: String) {
+        val roomId = mutable.value.watchRoomLobby?.roomId ?: return
+        viewModelScope.launch {
+            mutable.value = mutable.value.copy(watchRoomBusy = true, watchRoomError = null)
+            try {
+                withContext(Dispatchers.IO) {
+                    watchRoomsRepository.addQueueItem(
+                        roomId = roomId,
+                        title = item.title,
+                        contentId = item.id.toString(),
+                        mediaType = item.mediaType,
+                        posterPath = item.posterPath.orEmpty(),
+                        releaseDate = item.year.takeIf { it.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) }.orEmpty(),
+                        appCheckToken = appCheckToken
+                    )
+                }
+                val lobby = withContext(Dispatchers.IO) { watchRoomsRepository.lobby(roomId, appCheckToken) }
+                mutable.value = mutable.value.copy(
+                    watchRoomBusy = false,
+                    watchRoomLobby = lobby,
+                    watchRoomSearchResults = emptyList(),
+                    watchRoomMessage = "Added " + item.title + " to the screening queue."
+                )
+            } catch (e: Exception) {
+                mutable.value = mutable.value.copy(watchRoomBusy = false, watchRoomError = e.message ?: "That title could not be added to the queue.")
+            }
+        }
+    }
+
+    fun startWatchRoomScreening(itemId: String, appCheckToken: String) {
+        val roomId = mutable.value.watchRoomLobby?.roomId ?: return
+        viewModelScope.launch {
+            mutable.value = mutable.value.copy(watchRoomBusy = true, watchRoomError = null)
+            try {
+                withContext(Dispatchers.IO) {
+                    watchRoomsRepository.startScreening(roomId, itemId, 1, 1, appCheckToken)
+                }
+                val lobby = withContext(Dispatchers.IO) { watchRoomsRepository.lobby(roomId, appCheckToken) }
+                val playback = withContext(Dispatchers.IO) { watchRoomsRepository.playbackSnapshot(roomId, appCheckToken) }
+                mutable.value = mutable.value.copy(
+                    watchRoomBusy = false,
+                    watchRoomLobby = lobby,
+                    watchRoomPlayback = playback,
+                    watchRoomMessage = "Screening started: " + (lobby.activeScreening?.title ?: "Vivid title")
+                )
+            } catch (e: Exception) {
+                mutable.value = mutable.value.copy(watchRoomBusy = false, watchRoomError = e.message ?: "The screening could not be started.")
+            }
+        }
+    }
+
+    fun refreshWatchRoomPlayback(appCheckToken: String) {
+        val roomId = mutable.value.watchRoomLobby?.roomId ?: return
+        viewModelScope.launch {
+            try {
+                val playback = withContext(Dispatchers.IO) { watchRoomsRepository.playbackSnapshot(roomId, appCheckToken) }
+                mutable.value = mutable.value.copy(watchRoomPlayback = playback)
+            } catch (e: Exception) {
+                mutable.value = mutable.value.copy(watchRoomError = e.message ?: "The room playback state could not be refreshed.")
+            }
+        }
+    }
+
     fun refreshWatchRoom(appCheckToken: String) {
         val roomId = mutable.value.watchRoomLobby?.roomId ?: return
         openWatchRoom(roomId, appCheckToken)
@@ -260,7 +341,7 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun closeWatchRoomView() {
-        mutable.value = mutable.value.copy(watchRoomLobby = null, watchRoomInviteCode = null, watchRoomError = null, watchRoomMessage = null)
+        mutable.value = mutable.value.copy(watchRoomLobby = null, watchRoomInviteCode = null, watchRoomError = null, watchRoomMessage = null, watchRoomSearchResults = emptyList(), watchRoomPlayback = null)
     }
     fun clearWatchRoomMessages() {
         mutable.value = mutable.value.copy(watchRoomError = null, watchRoomMessage = null, watchRoomInviteCode = null)
