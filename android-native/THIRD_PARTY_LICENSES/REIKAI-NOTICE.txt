@@ -1,0 +1,19 @@
+Reikai download engine attribution
+
+This Android download engine is adapted from Reikai:
+https://github.com/raman-codes-6368/Reikai
+
+Upstream project: Reikai
+Upstream license: GNU General Public License v3.0 (GPL-3.0)
+Upstream source files used as the implementation basis:
+- app/src/main/java/com/raman/coverflix/ui/DownloadStore.kt
+- app/src/main/java/com/raman/coverflix/ui/FlixDownloadService.kt
+
+Vivid Cinema modifications:
+- Adapted metadata to Vivid Cinema MediaTitle records.
+- Replaced Reikai-specific title, subtitle and playback model dependencies.
+- Added Vivid-specific queue identity and quality/source metadata.
+- Integrated the engine into the com.vividcinema.app Android package.
+
+Modified files identify their origin and modification date in their headers.
+The full GPL-3.0 text is in GPL-3.0.txt.
