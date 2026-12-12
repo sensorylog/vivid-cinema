@@ -75,13 +75,17 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
     fun select(item: MediaTitle) {
         mutable.value = mutable.value.copy(selected = item, recommendations = emptyList(), details = null, error = null)
         viewModelScope.launch {
-            val pair = withContext(Dispatchers.IO) { catalog.similar(item) to catalog.details(item) }
+            val pair = withContext(Dispatchers.IO) {
+                val recommendations = runCatching { catalog.similar(item) }.getOrDefault(emptyList())
+                val details = runCatching { catalog.details(item) }.getOrNull()
+                recommendations to details
+            }
             if (mutable.value.selected?.id == item.id && mutable.value.selected?.mediaType == item.mediaType) {
                 mutable.value = mutable.value.copy(recommendations = pair.first, details = pair.second)
             }
         }
     }
-    fun clearSelection() { mutable.value = mutable.value.copy(selected = null, recommendations = emptyList()) }
+    fun clearSelection() { mutable.value = mutable.value.copy(selected = null, recommendations = emptyList(), details = null) }
     fun toggleSaved(item: MediaTitle) {
         library.toggle(item)
         mutable.value = mutable.value.copy(saved = library.all(), message = if (library.contains(item)) "Added to your library" else "Removed from your library")
