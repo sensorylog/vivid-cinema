@@ -178,8 +178,16 @@ object VividTorrentDownloadEngine {
     fun resumePending(context: Context) {
         val jobs = readAll(context)
         if (jobs.any { it.status == "queued" || it.status == "downloading" || it.status == "finding" }) {
-            scope.launch { startQueued(context.applicationContext) }
+            ContextCompat.startForegroundService(
+                context.applicationContext,
+                Intent(context.applicationContext, VividTorrentDownloadService::class.java)
+            )
+            runPending(context)
         }
+    }
+
+    fun runPending(context: Context) {
+        scope.launch { startQueued(context.applicationContext) }
     }
 
     private suspend fun startQueued(context: Context) = queueMutex.withLock {
