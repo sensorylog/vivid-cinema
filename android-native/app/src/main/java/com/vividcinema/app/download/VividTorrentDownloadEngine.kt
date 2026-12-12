@@ -124,13 +124,14 @@ object VividTorrentDownloadEngine {
         posterUrl: String?,
         quality: String,
         sourceName: String,
-        episodeLabel: String
+        episodeLabel: String,
+        webSeeds: List<String> = emptyList()
     ): String {
         require(magnet.startsWith("magnet:?", true)) { "This release does not contain a valid magnet link." }
         val id = "vivid-torrent-" + (mediaType + titleId + episodeLabel + quality + magnet.hashCode()).hashCode().toUInt().toString(16)
         val directory = File(context.filesDir, "vivid-torrents/" + id)
         val job = Job(
-            id, addTrackers(magnet), fileIndex, title, titleId, mediaType, year, posterUrl,
+            id, addTrackers(magnet, webSeeds), fileIndex, title, titleId, mediaType, year, posterUrl,
             quality, sourceName, episodeLabel, directory.absolutePath, "queued", 0.0, 0, 0L, null, null
         )
         synchronized(this) {
@@ -146,13 +147,26 @@ object VividTorrentDownloadEngine {
         return id
     }
 
-    private fun addTrackers(magnet: String): String {
+    private fun addTrackers(magnet: String, webSeeds: List<String>): String {
         var value = magnet
         val trackers = listOf(
             "udp://tracker.opentrackr.org:1337/announce",
             "udp://open.stealth.si:80/announce",
             "udp://tracker.torrent.eu.org:451/announce"
         )
+        webSeeds.take(8).forEach { seed ->
+            runCatching {
+                val parsed = java.net.URI(seed)
+                val host = parsed.host?.lowercase().orEmpty()
+                val privateHost = host == "localhost" || host.endsWith(".local") ||
+                    host.startsWith("127.") || host.startsWith("10.") ||
+                    host.startsWith("192.168.") || host.startsWith("169.254.") ||
+                    Regex("^172\\.(1[6-9]|2[0-9]|3[01])\\.").containsMatchIn(host)
+                if (parsed.scheme == "https" && host.isNotBlank() && !privateHost) {
+                    value += "&ws=" + java.net.URLEncoder.encode(seed, "UTF-8")
+                }
+            }
+        }
         trackers.forEach { tracker ->
             if (!value.contains(java.net.URLEncoder.encode(tracker, "UTF-8"), true)) {
                 value += "&tr=" + java.net.URLEncoder.encode(tracker, "UTF-8")
@@ -163,23 +177,19 @@ object VividTorrentDownloadEngine {
 
     fun resumePending(context: Context) {
         val jobs = readAll(context)
-        if (jobs.any { it.status == "queued" || it.status == "downloading" }) {
+        if (jobs.any { it.status == "queued" || it.status == "downloading" || it.status == "finding" }) {
             scope.launch { startQueued(context.applicationContext) }
         }
     }
 
     private suspend fun startQueued(context: Context) = queueMutex.withLock {
-        val job = readAll(context).firstOrNull { it.status == "queued" || it.status == "downloading" }
-            ?: run {
-                context.stopService(Intent(context, VividTorrentDownloadService::class.java))
-                return@withLock
-            }
-        runOne(context, job)
-        if (readAll(context).any { it.status == "queued" || it.status == "downloading" }) {
-            startQueued(context)
-        } else {
-            context.stopService(Intent(context, VividTorrentDownloadService::class.java))
+        while (true) {
+            val job = readAll(context).firstOrNull {
+                it.status == "queued" || it.status == "downloading" || it.status == "finding"
+            } ?: break
+            runOne(context, job)
         }
+        context.stopService(Intent(context, VividTorrentDownloadService::class.java))
     }
 
     private suspend fun runOne(context: Context, original: Job) {
