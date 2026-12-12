@@ -448,7 +448,7 @@ private fun WatchRoomsScreen(email: String?) {
         Text("Watch Rooms", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
         Text("Watch together, share an invite and keep the room in sync.")
         if (email == null) Text("Sign in to your Vivid account to use Watch Rooms.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        else Text("Your Vivid account is signed in. The Watch Rooms API requires the native App Check / Play Integrity registration to be enabled before room creation and invitations can be safely connected.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        else Text("Your Vivid account is signed in. The existing Watch Rooms API requires both the Firebase sign-in token and a Cloudflare Turnstile-backed Firebase App Check token. The native Turnstile-to-App-Check bridge is not connected yet, so room creation and invitations remain safely unavailable.", color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
