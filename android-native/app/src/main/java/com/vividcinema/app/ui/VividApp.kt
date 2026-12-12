@@ -511,7 +511,7 @@ private fun WatchRoomsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text("Watch Rooms", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
-        Text("Watch together, share an invite and keep the room in sync.")
+        Text("Create a private room, share an invitation code and chat with members.")
         if (email == null) {
             Text("Sign in to your Vivid account to use Watch Rooms.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             Button(onClick = onAccount) { Text("Sign in to Vivid") }
