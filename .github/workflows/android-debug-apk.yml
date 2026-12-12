@@ -1,21 +1,6 @@
 name: Vivid Cinema Android QA APK
 
 on:
-  push:
-    branches:
-      - android-native
-    paths:
-      - "android-native/**"
-      - ".github/workflows/android-debug-apk.yml"
-      - "*.html"
-      - "scripts/**"
-      - "styles/**"
-      - "icons/**"
-      - "assets/**"
-      - "data/**"
-      - "init.json"
-      - "manifest.json"
-      - "script.js"
   workflow_dispatch:
 
 concurrency:
