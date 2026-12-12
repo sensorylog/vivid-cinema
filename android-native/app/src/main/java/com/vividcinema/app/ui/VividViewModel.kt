@@ -56,9 +56,14 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
         if (query.isBlank()) { mutable.value = mutable.value.copy(results = emptyList(), error = null); return }
         load { val items = withContext(Dispatchers.IO) { catalog.search(query) }; mutable.value = mutable.value.copy(loading = false, results = items, error = null) }
     }
-    fun select(item: MediaTitle) = load {
-        val recs = withContext(Dispatchers.IO) { catalog.similar(item) }
-        mutable.value = mutable.value.copy(loading = false, selected = item, recommendations = recs, error = null)
+    fun select(item: MediaTitle) {
+        mutable.value = mutable.value.copy(selected = item, recommendations = emptyList(), error = null)
+        viewModelScope.launch {
+            val recs = runCatching { withContext(Dispatchers.IO) { catalog.similar(item) } }.getOrDefault(emptyList())
+            if (mutable.value.selected?.id == item.id && mutable.value.selected?.mediaType == item.mediaType) {
+                mutable.value = mutable.value.copy(recommendations = recs)
+            }
+        }
     }
     fun clearSelection() { mutable.value = mutable.value.copy(selected = null, recommendations = emptyList()) }
     fun toggleSaved(item: MediaTitle) {
