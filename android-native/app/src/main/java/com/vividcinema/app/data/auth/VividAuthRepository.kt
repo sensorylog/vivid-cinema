@@ -1,6 +1,13 @@
 package com.vividcinema.app.data.auth
 
 import android.content.Context
+import androidx.credentials.CredentialManager
+import androidx.credentials.CustomCredential
+import androidx.credentials.GetCredentialRequest
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
+import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
@@ -80,6 +87,27 @@ class VividAuthRepository(context: Context) {
                         ?: "Vivid could not send the verification email.")
                 }
             }
+        }
+    }
+
+    suspend fun signInWithGoogle(context: Context) {
+        val option = GetSignInWithGoogleOption.Builder(VividAppConfig.GOOGLE_WEB_CLIENT_ID).build()
+        val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
+        val response = CredentialManager.create(context).getCredential(context, request)
+        val credential = response.credential
+        if (credential !is CustomCredential || credential.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+            throw IOException("Google did not return a supported sign-in credential.")
+        }
+        val idToken = try {
+            GoogleIdTokenCredential.createFrom(credential.data).idToken
+        } catch (error: GoogleIdTokenParsingException) {
+            throw IOException("Google returned an invalid sign-in response. Please try again.", error)
+        }
+        val user = auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await().user
+            ?: throw IOException("Vivid could not complete Google sign-in.")
+        if (!user.isEmailVerified) {
+            auth.signOut()
+            throw IOException("This Google account could not be verified by Firebase.")
         }
     }
 
