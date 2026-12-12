@@ -6,7 +6,7 @@ This is the permanent native Android project for Vivid Cinema. It is a standalon
 
 - **Phase 1 — Foundation:** native project/build configuration, Android 16 compatibility baseline, Compose entry point, five-destination navigation foundation, visual tokens, and shared network transport.
 - **Phase 2 — Product experience:** implement the existing Vivid Cinema product as native screens and connect each feature to its existing service contracts.
-- **Phase 3 — Release completion:** close feature gaps, optimize, test, validate on Android 16 devices/emulators, and produce the completed APK.
+- **Phase 3 — Release completion:** close feature gaps, optimize, add automated checks, and validate on Android 16 devices/emulators. APK packaging and release signing are explicitly deferred until Phase 3 is complete and the product owner authorizes a separate build.
 
 The movie/TV download engine is deliberately excluded from Phases 1–3. It will be integrated only after Phase 3 from the separate source repository supplied by the product owner.
 
@@ -43,4 +43,12 @@ The debug build uses the distinct application ID `com.vividcinema.app.native` so
 
 ## CI
 
-The `Android Native CI` workflow builds the debug variant and runs local unit tests on pushes to `android-native` and pull requests targeting `main`. It does not publish releases or alter existing Android distribution channels.
+The `Android Native Checks` workflow performs Gradle project configuration checks only on pushes to `android-native` and pull requests targeting `main`. It does not compile, assemble, package, upload, or publish an APK. APK generation is intentionally disabled during Phase 3.
+
+
+## Phase 3 development guardrail
+
+- Do not run `assembleDebug`, `assembleRelease`, bundle, signing, or APK upload tasks during Phase 3.
+- Keep CI to source/configuration checks that do not generate APKs.
+- Provider URL construction lives in `core/playback/PlaybackUrlBuilder.kt` and is covered by JVM unit tests. Preserve the existing Player 1, Player 2 and dedicated anime routing contracts.
+- Do not introduce a download engine in this phase.
