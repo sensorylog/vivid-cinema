@@ -325,9 +325,26 @@ private fun AccountScreen(state: VividUiState, onSignIn: (String, String) -> Uni
                     Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                         Column {
                             Text(profile.name, fontWeight = FontWeight.SemiBold)
-                            Text(if (profile.isKids) "Kids profile" else "Standard profile", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+                            Text(
+                                when {
+                                    profile.isKids -> "Kids profile · setup required"
+                                    profile.hasPin -> "PIN protected · verification required"
+                                    else -> "Standard profile"
+                                },
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.labelSmall
+                            )
                         }
-                        Text(if (active) "ACTIVE" else if (profile.hasPin) "PIN PROTECTED" else "SWITCH", color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                        Text(
+                            when {
+                                active -> "ACTIVE"
+                                profile.isKids || profile.hasPin -> "LOCKED"
+                                else -> "SWITCH"
+                            },
+                            color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
             }
