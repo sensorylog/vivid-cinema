@@ -35,16 +35,18 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
     private val auth = VividAuthRepository(app)
     private val profilesRepository = ProfileRepository(auth.firebaseAuth)
     private val libraryOwner: String get() = auth.currentUser?.uid ?: "guest"
+    // Signed-in profile context is untrusted until the server validates its session.
+    private val initialProfileId = if (auth.currentUser == null) library.activeProfileId("guest") else "default"
     private val mutable = MutableStateFlow(VividUiState(
-        saved = library.all(libraryOwner),
+        saved = library.all(libraryOwner, initialProfileId),
         accountEmail = auth.currentUser?.email,
-        activeProfileId = library.activeProfileId(libraryOwner)
+        activeProfileId = initialProfileId
     ))
     val state: StateFlow<VividUiState> = mutable
 
     fun loadHome() = load {
         val data = withContext(Dispatchers.IO) { listOf(catalog.trending(), catalog.popularMovies(), catalog.popularTv()) }
-        mutable.value = mutable.value.copy(loading = false, trending = data[0], movies = data[1], series = data[2], saved = library.all(libraryOwner), error = null)
+        mutable.value = mutable.value.copy(loading = false, trending = data[0], movies = data[1], series = data[2], saved = library.all(libraryOwner, mutable.value.activeProfileId), error = null)
     }
     fun loadProfiles() = load {
         val profiles = withContext(Dispatchers.IO) { profilesRepository.list() }
