@@ -53,6 +53,26 @@ jobs:
       - name: Verify native Android project configuration
         run: gradle --no-daemon -p android-native help
 
+      - name: Restore the established Vivid Cinema Android signing identity
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          key_location="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] as $r | $r.assets[]? | select(.name == "Vivid-Cinema-Debug.keystore" or .name == "debug.keystore" or .label == "Vivid-Cinema-Debug.keystore") | [$r.tag_name,.name] | join("|")' | head -n 1 || true)"
+          if [ -z "$key_location" ]; then
+            echo "::error::The established Vivid Cinema Android signing key was not found. Refusing to generate a different key that could block in-place updates."
+            exit 1
+          fi
+          IFS='|' read -r key_tag key_asset <<< "$key_location"
+          mkdir -p "$RUNNER_TEMP/vivid-android-key" "$HOME/.android"
+          gh release download "$key_tag" --repo "$GITHUB_REPOSITORY" --pattern "$key_asset" --dir "$RUNNER_TEMP/vivid-android-key"
+          if [ "$key_asset" != "Vivid-Cinema-Debug.keystore" ]; then
+            mv "$RUNNER_TEMP/vivid-android-key/$key_asset" "$RUNNER_TEMP/vivid-android-key/Vivid-Cinema-Debug.keystore"
+          fi
+          test -s "$RUNNER_TEMP/vivid-android-key/Vivid-Cinema-Debug.keystore"
+          cp "$RUNNER_TEMP/vivid-android-key/Vivid-Cinema-Debug.keystore" "$HOME/.android/debug.keystore"
+
       - name: Run native JVM unit tests
         run: gradle --no-daemon -p android-native :app:testDebugUnitTest
 
