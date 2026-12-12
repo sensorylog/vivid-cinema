@@ -350,9 +350,7 @@ object VividDownloadStore {
         }.onFailure { android.util.Log.w("VividDownloads", "Pending download service did not start", it) }
     }
 
-    companion object {
-        private const val STOP_REASON_USER = 1
-        private const val DEFAULT_USER_AGENT =
-            "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/125.0 Mobile Safari/537.36"
-    }
+    private const val STOP_REASON_USER = 1
+    private const val DEFAULT_USER_AGENT =
+        "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/125.0 Mobile Safari/537.36"
 }
