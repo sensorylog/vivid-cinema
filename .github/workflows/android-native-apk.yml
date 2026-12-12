@@ -40,12 +40,10 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "9.6.0"
-
-      - name: Verify Gradle configuration
-        run: gradle --no-daemon -p android-native help
+          cache-read-only: false
 
       - name: Run JVM unit tests
-        run: gradle --no-daemon -p android-native :app:testDebugUnitTest
+        run: gradle --no-daemon -p android-native :app:testDebugUnitTest --stacktrace
 
       - name: Assemble native debug APK
         run: gradle --no-daemon -p android-native :app:assembleDebug
