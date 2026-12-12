@@ -34,9 +34,15 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+      - name: Install Android platform
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "9.6.0"
       - name: Verify Gradle project configuration
         run: gradle --no-daemon -p android-native help
+      - name: Run JVM unit tests without assembling APKs
+        run: gradle --no-daemon -p android-native :app:testDebugUnitTest
