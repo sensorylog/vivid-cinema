@@ -105,7 +105,7 @@ fun VividApp(vm: VividViewModel = viewModel()) {
                 page == "library" -> LibraryScreen(state.saved, onSelect = { vm.select(it); page = "detail" })
                 page == "more" -> MoreScreen(onNavigate = { page = it }, email = state.accountEmail)
                 page == "account" -> AccountScreen(state, onSignIn = vm::signIn, onSignUp = vm::signUp,
-                    onReset = vm::resetPassword, onSignOut = vm::signOut, onCreateProfile = vm::createProfile)
+                    onReset = vm::resetPassword, onSignOut = vm::signOut, onCreateProfile = vm::createProfile, onSelectProfile = vm::selectProfile)
                 page == "anime" -> CatalogueScreen("Anime", state, onSelect = { vm.select(it); page = "detail" }, onRefresh = { vm.loadCategory("Anime") })
                 page == "live" -> LiveScreen()
                 page == "news" -> NewsScreen(state)
@@ -302,7 +302,7 @@ private fun MoreScreen(onNavigate: (String) -> Unit, email: String?) {
 }
 
 @Composable
-private fun AccountScreen(state: VividUiState, onSignIn: (String, String) -> Unit, onSignUp: (String, String) -> Unit, onReset: (String) -> Unit, onSignOut: () -> Unit, onCreateProfile: (String) -> Unit) {
+private fun AccountScreen(state: VividUiState, onSignIn: (String, String) -> Unit, onSignUp: (String, String) -> Unit, onReset: (String) -> Unit, onSignOut: () -> Unit, onCreateProfile: (String) -> Unit, onSelectProfile: (String) -> Unit) {
     var newProfile by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -314,11 +314,20 @@ private fun AccountScreen(state: VividUiState, onSignIn: (String, String) -> Uni
             Text(state.accountEmail, style = MaterialTheme.typography.titleLarge)
             Text("Your account is connected. Your Vivid household profiles are managed by the existing account service.")
             Text("Profiles", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text("Choose the active profile. Each profile keeps its own saved library on this device.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             state.profiles.forEach { profile ->
-                Surface(color = Color(0xFF151B25), shape = RoundedCornerShape(12.dp)) {
-                    Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(profile.name, fontWeight = FontWeight.SemiBold)
-                        Text(if (profile.isKids) "Kids" else "Standard", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val active = profile.id == state.activeProfileId
+                Surface(
+                    onClick = { onSelectProfile(profile.id) },
+                    color = if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else Color(0xFF151B25),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column {
+                            Text(profile.name, fontWeight = FontWeight.SemiBold)
+                            Text(if (profile.isKids) "Kids profile" else "Standard profile", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+                        }
+                        Text(if (active) "ACTIVE" else if (profile.hasPin) "PIN PROTECTED" else "SWITCH", color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                     }
                 }
             }
