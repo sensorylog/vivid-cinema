@@ -38,7 +38,7 @@ android {
             // Bundle the real website from the repository root. This keeps one
             // source of truth instead of maintaining a second Android UI copy.
             assets.setSrcDirs(listOf(rootProject.file("..")))
-            assets.filter.exclude(
+            assets.exclude(
                 ".git/**",
                 ".github/**",
                 "android-native/**",
