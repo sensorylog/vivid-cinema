@@ -355,3 +355,22 @@ test("native Android bottom navigation uses a WebView viewport inset by its pare
   assert.match(nativeMainActivity, /setOnApplyWindowInsetsListener\(content\)/);
   assert.doesNotMatch(nativeMainActivity, /setOnApplyWindowInsetsListener\(webView\)/);
 });
+
+const [nativeManifest, vividLauncherIcon, vividLauncherBackground, vividAdaptiveIcon, vividAdaptiveRoundIcon] = await Promise.all([
+  readFile(new URL("../android-native/app/src/main/AndroidManifest.xml", import.meta.url), "utf8"),
+  readFile(new URL("../android-native/app/src/main/res/drawable/ic_vivid_foreground.xml", import.meta.url), "utf8"),
+  readFile(new URL("../android-native/app/src/main/res/drawable/ic_vivid_background.xml", import.meta.url), "utf8"),
+  readFile(new URL("../android-native/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml", import.meta.url), "utf8"),
+  readFile(new URL("../android-native/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml", import.meta.url), "utf8")
+]);
+
+test("native Android launcher uses the Vivid Cinema adaptive app icon", () => {
+  assert.match(nativeManifest, /android:icon="@mipmap\/ic_launcher"/);
+  assert.match(nativeManifest, /android:roundIcon="@mipmap\/ic_launcher_round"/);
+  assert.match(vividLauncherIcon, /#315FFF/);
+  assert.match(vividLauncherIcon, /#FF8A1F/);
+  assert.match(vividLauncherBackground, /#030509/);
+  assert.match(vividAdaptiveIcon, /@drawable\/ic_vivid_foreground/);
+  assert.match(vividAdaptiveIcon, /@drawable\/ic_vivid_background/);
+  assert.match(vividAdaptiveRoundIcon, /@drawable\/ic_vivid_foreground/);
+});
