@@ -125,7 +125,8 @@ function navigateToPreviousVividPage(event) {
 
 function setStandaloneExperience() {
   const standalone = window.matchMedia?.("(display-mode: standalone)")?.matches ||
-    window.navigator.standalone === true;
+    window.navigator.standalone === true ||
+    /VividCinemaAndroid/i.test(navigator.userAgent);
   if (!standalone) return;
 
   document.documentElement.classList.add("vivid-standalone");
