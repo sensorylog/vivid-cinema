@@ -18,6 +18,7 @@ class VividAuthRepository(context: Context) {
                 .setStorageBucket("vivid-cinema.firebasestorage.app").build(), "VividCinemaNative")
         auth = FirebaseAuth.getInstance(app)
     }
+    val firebaseAuth get() = auth
     val currentUser get() = auth.currentUser
     suspend fun signIn(email: String, password: String) { auth.signInWithEmailAndPassword(email.trim(), password).await() }
     suspend fun signUp(email: String, password: String) { auth.createUserWithEmailAndPassword(email.trim(), password).await() }
