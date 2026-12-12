@@ -8,6 +8,9 @@ import com.vividcinema.app.data.catalog.TmdbRepository
 import com.vividcinema.app.data.library.LibraryStore
 import com.vividcinema.app.data.news.NewsRepository
 import com.vividcinema.app.data.profile.ProfileRepository
+import com.vividcinema.app.data.watchrooms.WatchRoomsRepository
+import com.vividcinema.app.data.watchrooms.WatchRoomSummary
+import com.vividcinema.app.data.watchrooms.WatchRoomLobby
 import com.vividcinema.app.domain.model.VividProfile
 import com.vividcinema.app.domain.model.NewsStory
 import com.vividcinema.app.domain.model.MediaDetails
@@ -25,7 +28,10 @@ data class VividUiState(
     val series: List<MediaTitle> = emptyList(), val results: List<MediaTitle> = emptyList(),
     val saved: List<MediaTitle> = emptyList(), val selected: MediaTitle? = null,
     val recommendations: List<MediaTitle> = emptyList(), val details: MediaDetails? = null, val news: List<NewsStory> = emptyList(), val profiles: List<VividProfile> = emptyList(), val accountEmail: String? = null,
-    val busy: Boolean = false, val message: String? = null, val activeProfileId: String = "default"
+    val busy: Boolean = false, val message: String? = null, val activeProfileId: String = "default",
+    val watchRooms: List<WatchRoomSummary> = emptyList(), val watchRoomLobby: WatchRoomLobby? = null,
+    val watchRoomInviteCode: String? = null, val watchRoomBusy: Boolean = false,
+    val watchRoomError: String? = null, val watchRoomMessage: String? = null
 )
 
 class VividViewModel(app: Application) : AndroidViewModel(app) {
@@ -34,6 +40,7 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
     private val newsRepository = NewsRepository()
     private val auth = VividAuthRepository(app)
     private val profilesRepository = ProfileRepository(auth.firebaseAuth)
+    private val watchRoomsRepository = WatchRoomsRepository(auth.firebaseAuth)
     private val libraryOwner: String get() = auth.currentUser?.uid ?: "guest"
     // Signed-in profile context is untrusted until the server validates its session.
     private val initialProfileId = if (auth.currentUser == null) library.activeProfileId("guest") else "default"
@@ -69,6 +76,97 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
     fun loadNews() = load {
         val stories = withContext(Dispatchers.IO) { newsRepository.latest() }
         mutable.value = mutable.value.copy(loading = false, news = stories, error = null)
+    }
+    fun loadWatchRooms(appCheckToken: String) {
+        viewModelScope.launch {
+            mutable.value = mutable.value.copy(watchRoomBusy = true, watchRoomError = null, watchRoomMessage = null)
+            try {
+                val rooms = withContext(Dispatchers.IO) { watchRoomsRepository.dashboard(appCheckToken) }
+                mutable.value = mutable.value.copy(watchRoomBusy = false, watchRooms = rooms, watchRoomError = null)
+            } catch (e: Exception) {
+                mutable.value = mutable.value.copy(watchRoomBusy = false, watchRoomError = e.message ?: "Watch Rooms could not be loaded.")
+            }
+        }
+    }
+    fun createWatchRoom(name: String, filmTitle: String, appCheckToken: String) {
+        viewModelScope.launch {
+            mutable.value = mutable.value.copy(watchRoomBusy = true, watchRoomError = null, watchRoomInviteCode = null)
+            try {
+                val invite = withContext(Dispatchers.IO) { watchRoomsRepository.createRoom(name, filmTitle, appCheckToken) }
+                val rooms = withContext(Dispatchers.IO) { watchRoomsRepository.dashboard(appCheckToken) }
+                mutable.value = mutable.value.copy(watchRoomBusy = false, watchRooms = rooms, watchRoomInviteCode = invite, watchRoomMessage = "Your Watch Room is ready.")
+            } catch (e: Exception) {
+                mutable.value = mutable.value.copy(watchRoomBusy = false, watchRoomError = e.message ?: "The Watch Room could not be created.")
+            }
+        }
+    }
+    fun joinWatchRoom(inviteCode: String, appCheckToken: String) {
+        viewModelScope.launch {
+            mutable.value = mutable.value.copy(watchRoomBusy = true, watchRoomError = null)
+            try {
+                val roomId = withContext(Dispatchers.IO) { watchRoomsRepository.redeemInvitation(inviteCode, appCheckToken) }
+                val lobby = withContext(Dispatchers.IO) { watchRoomsRepository.lobby(roomId, appCheckToken) }
+                mutable.value = mutable.value.copy(watchRoomBusy = false, watchRoomLobby = lobby, watchRoomError = null, watchRoomMessage = "Joined " + lobby.name)
+            } catch (e: Exception) {
+                mutable.value = mutable.value.copy(watchRoomBusy = false, watchRoomError = e.message ?: "That invitation could not be used.")
+            }
+        }
+    }
+    fun openWatchRoom(roomId: String, appCheckToken: String) {
+        viewModelScope.launch {
+            mutable.value = mutable.value.copy(watchRoomBusy = true, watchRoomError = null)
+            try {
+                val lobby = withContext(Dispatchers.IO) { watchRoomsRepository.lobby(roomId, appCheckToken) }
+                mutable.value = mutable.value.copy(watchRoomBusy = false, watchRoomLobby = lobby, watchRoomError = null)
+            } catch (e: Exception) {
+                mutable.value = mutable.value.copy(watchRoomBusy = false, watchRoomError = e.message ?: "This Watch Room could not be opened.")
+            }
+        }
+    }
+    fun refreshWatchRoom(appCheckToken: String) {
+        val roomId = mutable.value.watchRoomLobby?.roomId ?: return
+        openWatchRoom(roomId, appCheckToken)
+    }
+    fun sendWatchRoomMessage(message: String, appCheckToken: String) {
+        val roomId = mutable.value.watchRoomLobby?.roomId ?: return
+        viewModelScope.launch {
+            mutable.value = mutable.value.copy(watchRoomBusy = true, watchRoomError = null)
+            try {
+                withContext(Dispatchers.IO) { watchRoomsRepository.sendMessage(roomId, message, appCheckToken) }
+                val lobby = withContext(Dispatchers.IO) { watchRoomsRepository.lobby(roomId, appCheckToken) }
+                mutable.value = mutable.value.copy(watchRoomBusy = false, watchRoomLobby = lobby, watchRoomError = null)
+            } catch (e: Exception) {
+                mutable.value = mutable.value.copy(watchRoomBusy = false, watchRoomError = e.message ?: "Your message could not be sent.")
+            }
+        }
+    }
+    fun createWatchRoomInvite(appCheckToken: String) {
+        val roomId = mutable.value.watchRoomLobby?.roomId ?: return
+        viewModelScope.launch {
+            mutable.value = mutable.value.copy(watchRoomBusy = true, watchRoomError = null)
+            try {
+                val invite = withContext(Dispatchers.IO) { watchRoomsRepository.createInvitation(roomId, appCheckToken) }
+                mutable.value = mutable.value.copy(watchRoomBusy = false, watchRoomInviteCode = invite, watchRoomMessage = "Invitation created.")
+            } catch (e: Exception) {
+                mutable.value = mutable.value.copy(watchRoomBusy = false, watchRoomError = e.message ?: "An invitation could not be created.")
+            }
+        }
+    }
+    fun leaveWatchRoom(appCheckToken: String) {
+        val roomId = mutable.value.watchRoomLobby?.roomId ?: return
+        viewModelScope.launch {
+            mutable.value = mutable.value.copy(watchRoomBusy = true, watchRoomError = null)
+            try {
+                withContext(Dispatchers.IO) { watchRoomsRepository.leaveRoom(roomId, appCheckToken) }
+                val rooms = withContext(Dispatchers.IO) { watchRoomsRepository.dashboard(appCheckToken) }
+                mutable.value = mutable.value.copy(watchRoomBusy = false, watchRooms = rooms, watchRoomLobby = null, watchRoomInviteCode = null, watchRoomMessage = "You left the room.")
+            } catch (e: Exception) {
+                mutable.value = mutable.value.copy(watchRoomBusy = false, watchRoomError = e.message ?: "You could not leave this room.")
+            }
+        }
+    }
+    fun clearWatchRoomMessages() {
+        mutable.value = mutable.value.copy(watchRoomError = null, watchRoomMessage = null, watchRoomInviteCode = null)
     }
     fun loadForYou() = load {
         val picks = withContext(Dispatchers.IO) { catalog.forYou(library.all(libraryOwner, mutable.value.activeProfileId)) }
