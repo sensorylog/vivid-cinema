@@ -33,6 +33,39 @@ android {
         }
     }
 
+    sourceSets {
+        getByName("main") {
+            // Bundle the real website from the repository root. This keeps one
+            // source of truth instead of maintaining a second Android UI copy.
+            assets.srcDir("../../")
+            assets.exclude(
+                ".git/**",
+                ".github/**",
+                "android-native/**",
+                "node_modules/**",
+                "tests/**",
+                "functions/**",
+                "cloudflare/**",
+                "desktop/**",
+                "automation/**",
+                "docs/**",
+                "services/**",
+                "api/**",
+                "*.md",
+                "*.mdx",
+                "*.lock",
+                "package.json",
+                "package-lock.json",
+                "firebase.json",
+                "wrangler.toml",
+                "firestore.rules",
+                "firestore.indexes.json",
+                ".gitignore",
+                ".gitattributes"
+            )
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
