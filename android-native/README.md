@@ -18,7 +18,7 @@ The movie/TV download engine is deliberately excluded from Phases 1–3. It will
 - Package identity reserved as `com.vividcinema.app`.
 - Feature code will be separated by `core`, `data`, `domain`, and `feature` package boundaries.
 - OkHttp is the shared HTTP transport. Feature-specific Retrofit interfaces and service adapters belong in Phase 2 after existing backend contracts are mapped.
-- No WebView, Capacitor runtime, website asset bundle, download engine, or Windows code is part of this project.
+- No WebView application shell, Capacitor runtime, website asset bundle, download engine, or Windows code is part of this project. A narrowly scoped Android WebView hosts third-party provider playback only; native app navigation and screens remain Jetpack Compose.
 
 ## Local build
 
