@@ -242,6 +242,18 @@ class WatchRoomsRepository(private val auth: FirebaseAuth) {
         )
     }
 
+    suspend fun setPlayerSelection(roomId: String, playerId: String, providerId: String, appCheckToken: String) {
+        if (playerId !in setOf("player1", "player2")) throw IOException("Choose a valid Vivid player.")
+        val allowedProviders = if (playerId == "player1") setOf("bingeapi", "embedwave")
+            else setOf("moviesapi", "vidsrc-embed", "cinesrc", "vidfast", "vidlink")
+        if (providerId !in allowedProviders) throw IOException("Choose a valid server for this player.")
+        call(
+            "setWatchRoomPlayerSelection",
+            JSONObject().put("roomId", roomId).put("playerId", playerId).put("providerId", providerId),
+            appCheckToken
+        )
+    }
+
     suspend fun playbackSnapshot(roomId: String, appCheckToken: String): WatchRoomPlaybackSnapshot {
         val data = call("getWatchRoomPlaybackSnapshot", JSONObject().put("roomId", roomId), appCheckToken)
         val value = data.optJSONObject("playback")
