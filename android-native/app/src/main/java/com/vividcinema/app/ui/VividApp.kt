@@ -2,7 +2,13 @@
 
 package com.vividcinema.app.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -505,6 +511,13 @@ private fun WatchRoomsScreen(
     var filmTitle by remember { mutableStateOf("") }
     var inviteCode by remember { mutableStateOf("") }
     var chatMessage by remember { mutableStateOf("") }
+    val context = LocalContext.current
+    val microphonePermission = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) vm.joinWatchRoomVoice(appCheckToken)
+        else vm.setWatchRoomVoiceStatus("Microphone permission is required to join the voice call.")
+    }
 
     LaunchedEffect(appCheckToken, appCheckExpiry) {
         if (appCheckToken.isNotBlank() && appCheckExpiry > System.currentTimeMillis()) {
@@ -617,6 +630,31 @@ private fun WatchRoomsScreen(
                 Surface(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), shape = RoundedCornerShape(10.dp)) {
                     Text("Invite code:  $code", Modifier.padding(12.dp), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                 }
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Text("Room voice", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(
+                state.watchRoomVoiceStatus ?: "Join the optional voice call. Voice audio is separate from movie playback.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (state.watchRoomVoiceConnected) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { vm.setWatchRoomVoiceMuted(!state.watchRoomVoiceMuted) }) {
+                        Text(if (state.watchRoomVoiceMuted) "Unmute microphone" else "Mute microphone")
+                    }
+                    OutlinedButton(onClick = vm::leaveWatchRoomVoice) { Text("Leave voice") }
+                }
+            } else {
+                Button(
+                    onClick = {
+                        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                            vm.joinWatchRoomVoice(appCheckToken)
+                        } else {
+                            microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
+                        }
+                    },
+                    enabled = !state.watchRoomBusy
+                ) { Text("Join voice call") }
             }
             Text("People here", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             lobby.members.forEach { member ->
