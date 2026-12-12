@@ -438,7 +438,7 @@ private fun WatchScreen(item: MediaTitle?, onBack: () -> Unit) {
             }
         }
         if (isAnime) {
-            FilterChip(selected = true, onClick = {}, label = { Text("Anime · VidAPI") })
+            Text("ANIME PLAYER  ·  VIDAPI", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = !playerTwo, onClick = { playerTwo = false }, label = { Text("PLAYER 1") })
