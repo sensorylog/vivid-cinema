@@ -143,6 +143,9 @@ dependencies {
     implementation(libs.media3.datasource.okhttp)
     implementation(libs.media3.database)
     implementation(libs.media3.ui)
+    implementation(libs.libtorrent4j)
+    implementation(libs.libtorrent4j.android.arm64)
+    implementation(libs.libtorrent4j.android.arm)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.test.ext.junit)
