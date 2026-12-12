@@ -425,5 +425,6 @@ test("Android guest downloads obtain an anonymous Firebase token and use device 
 test("Android More menu retains its floating native panel treatment", () => {
   assert.match(nativeCss, /\.vivid-native-app \.vivid-native-more-menu\s*\{[\s\S]*?position:\s*fixed;[\s\S]*?display:\s*grid;[\s\S]*?background:\s*rgba\(11,14,19,\.97\);/);
   assert.match(nativeCss, /\.vivid-native-more-menu\[hidden\]\s*\{\s*display:\s*none !important;/);
-  const moreRule = nativeCss.match(/html\.vivid-native-app \.vivid-native-more-menu\s*\{[^}]*\}/)?.[0] ?? "";\n  assert.doesNotMatch(moreRule, /left:\s*auto !important;/);
+  const moreRule = nativeCss.match(/html\.vivid-native-app \.vivid-native-more-menu\s*\{[^}]*\}/)?.[0] ?? "";
+  assert.doesNotMatch(moreRule, /left:\s*auto !important;/);
 });
