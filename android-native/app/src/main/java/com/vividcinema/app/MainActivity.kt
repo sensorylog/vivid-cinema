@@ -6,6 +6,8 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.webkit.CookieManager
 import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
@@ -23,6 +25,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.core.content.ContextCompat
 import java.io.FileNotFoundException
+import java.io.ByteArrayInputStream
 import java.util.Locale
 import com.vividcinema.app.download.VividDownloadBridge
 import com.vividcinema.app.download.VividDownloadStore
@@ -43,8 +46,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Use Android edge-to-edge system bars while keeping the website's
-        // own top header and bottom tab bar clear of status/navigation areas.
+        // Keep Android edge-to-edge system bars. Insets are applied to a parent
+        // container (not WebView itself) so fixed website navigation is laid out
+        // inside the safe content bounds instead of underneath Android system UI.
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = Color.rgb(5, 6, 8)
         window.navigationBarColor = Color.rgb(5, 6, 8)
@@ -66,8 +70,9 @@ class MainActivity : ComponentActivity() {
                 domStorageEnabled = true
                 databaseEnabled = true
                 loadsImagesAutomatically = true
-                javaScriptCanOpenWindowsAutomatically = true
-                setSupportMultipleWindows(false)
+                // Prevent ad popunders from opening secondary browser windows.
+                javaScriptCanOpenWindowsAutomatically = false
+                setSupportMultipleWindows(true)
                 mediaPlaybackRequiresUserGesture = false
                 allowFileAccess = false
                 allowContentAccess = false
@@ -84,17 +89,29 @@ class MainActivity : ComponentActivity() {
             addJavascriptInterface(VividDownloadBridge(this@MainActivity, this), "VividNativeDownloads")
         }
 
-        setContentView(webView)
+        val content = FrameLayout(this).apply {
+            setBackgroundColor(Color.rgb(5, 6, 8))
+            clipToPadding = true
+            addView(
+                webView,
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
+            )
+        }
+        setContentView(content)
         VividDownloadStore.resumePending(this)
         VividTorrentDownloadEngine.resumePending(this)
-        ViewCompat.setOnApplyWindowInsetsListener(webView) { view, insets ->
+        ViewCompat.setOnApplyWindowInsetsListener(content) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            // The website then lays out its own top and bottom navigation
-            // inside the safe content area instead of beneath Android chrome.
+            // Shrink the WebView's actual viewport. Padding WebView directly
+            // leaves fixed-position website bars at the full-screen edge on
+            // several Android WebView versions.
             view.setPadding(0, bars.top, 0, bars.bottom)
             insets
         }
-        ViewCompat.requestApplyInsets(webView)
+        ViewCompat.requestApplyInsets(content)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (webView.canGoBack()) webView.goBack() else finish()
@@ -143,6 +160,13 @@ class MainActivity : ComponentActivity() {
     }
 
     private inner class VividChromeClient : WebChromeClient() {
+        override fun onCreateWindow(
+            view: WebView,
+            isDialog: Boolean,
+            isUserGesture: Boolean,
+            resultMsg: android.os.Message
+        ): Boolean = false
+
         override fun onPermissionRequest(request: PermissionRequest) {
             runOnUiThread {
                 val audioOnly = request.resources.isNotEmpty() &&
@@ -179,6 +203,12 @@ class MainActivity : ComponentActivity() {
             request: WebResourceRequest
         ): WebResourceResponse? {
             val uri = request.url
+            // Suppress the advertising modules only inside this native app.
+            // The actual website remains unchanged in normal browsers.
+            if (uri.isAdvertisingHost()) return emptyResponse("text/plain")
+            if (uri.isWebsiteOrigin() && uri.path.orEmpty().trimStart('/').lowercase(Locale.ROOT) in ADVERTISING_MODULES) {
+                return emptyResponse("text/javascript")
+            }
             if (request.method != "GET" || !uri.isWebsiteOrigin()) return null
 
             val relativePath = uri.path.orEmpty().trimStart('/').ifBlank { "index.html" }
@@ -208,6 +238,8 @@ class MainActivity : ComponentActivity() {
         ): Boolean {
             if (!request.isForMainFrame) return false
             val uri = request.url
+            // Never send known ad-provider redirects to the external browser.
+            if (uri.isAdvertisingHost()) return true
             if (uri.scheme == "https" && (
                     uri.isWebsiteOrigin() ||
                     uri.host == "vivid-cinema.firebaseapp.com" ||
@@ -227,6 +259,17 @@ class MainActivity : ComponentActivity() {
 
     private fun Uri.isWebsiteOrigin(): Boolean =
         scheme == "https" && host?.lowercase(Locale.ROOT) in WEBSITE_HOSTS
+
+    private fun Uri.isAdvertisingHost(): Boolean {
+        val hostname = host?.lowercase(Locale.ROOT)?.trimEnd('.') ?: return false
+        return ADVERTISING_HOSTS.any { hostname == it || hostname.endsWith(".$it") }
+    }
+
+    private fun emptyResponse(mimeType: String) = WebResourceResponse(
+        mimeType,
+        "UTF-8",
+        ByteArrayInputStream(ByteArray(0))
+    )
 
     private fun mimeTypeFor(path: String): String = when (
         path.substringAfterLast('.', "").lowercase(Locale.ROOT)
@@ -259,5 +302,16 @@ class MainActivity : ComponentActivity() {
         private const val SITE_ORIGIN = "https://vivid-cinema.pages.dev"
         private const val AUDIO_PERMISSION_REQUEST = 4102
         private val WEBSITE_HOSTS = setOf("vivid-cinema.pages.dev", "www.vivid-cinema.pages.dev")
+        private val ADVERTISING_MODULES = setOf(
+            "scripts/advertising.js",
+            "scripts/adult-advertising.js"
+        )
+        private val ADVERTISING_HOSTS = setOf(
+            "bancadeltempoidea.org",
+            "aarems.org",
+            "watchful-beyond.com",
+            "ptekuwiny.pro",
+            "prizefamily.com"
+        )
     }
 }
