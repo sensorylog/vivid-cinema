@@ -37,8 +37,9 @@ android {
         getByName("main") {
             // Bundle the real website from the repository root. This keeps one
             // source of truth instead of maintaining a second Android UI copy.
-            assets.setSrcDirs(listOf(rootProject.file("..")))
-            assets.exclude(
+            assets {
+                srcDir(rootProject.file(".."))
+                exclude(
                 ".git/**",
                 ".github/**",
                 "android-native/**",
@@ -62,7 +63,8 @@ android {
                 "firestore.indexes.json",
                 ".gitignore",
                 ".gitattributes"
-            )
+                )
+            }
         }
     }
 
