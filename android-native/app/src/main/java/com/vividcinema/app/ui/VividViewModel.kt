@@ -251,7 +251,9 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
         library.setActiveProfileId("default", "guest")
         mutable.value = mutable.value.copy(
             accountEmail = null, profiles = emptyList(), activeProfileId = "default",
-            saved = library.all("guest", "default"), message = "Signed out"
+            saved = library.all("guest", "default"), message = "Signed out",
+            watchRooms = emptyList(), watchRoomLobby = null, watchRoomInviteCode = null,
+            watchRoomBusy = false, watchRoomError = null, watchRoomMessage = null
         )
     }
     private fun authAction(action: suspend () -> String) {
