@@ -219,7 +219,13 @@ object VividTorrentDownloadEngine {
                 torrent.filePriority(index, if (index == selected) Priority.DEFAULT else Priority.IGNORE)
             }
             val relativePath = files.filePath(selected)
-            val output = File(directory, relativePath)
+            val root = directory.canonicalFile
+            val output = File(directory, relativePath).canonicalFile
+            require(output.path.startsWith(root.path + File.separator)) {
+                "The torrent contains an unsafe file path."
+            }
+            val fileSize = files.fileSize(selected)
+            require(fileSize > 0L) { "The selected torrent file is empty." }
             output.parentFile?.mkdirs()
             update(context, original.id) {
                 it.copy(status = "downloading", filePath = output.absolutePath, error = null)
@@ -228,7 +234,6 @@ object VividTorrentDownloadEngine {
             // Prioritise the beginning and container index at the tail, matching Reikai's startup strategy.
             val pieceLength = info.pieceLength().toLong()
             val fileOffset = files.fileOffset(selected)
-            val fileSize = files.fileSize(selected)
             val firstPiece = (fileOffset / pieceLength).toInt()
             val lastPiece = ((fileOffset + fileSize - 1) / pieceLength).toInt()
             val headCount = minOf(8, lastPiece - firstPiece + 1)
