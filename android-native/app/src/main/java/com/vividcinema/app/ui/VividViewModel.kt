@@ -16,6 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
 data class VividUiState(
@@ -90,21 +91,34 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
     fun clearSelection() { mutable.value = mutable.value.copy(selected = null, recommendations = emptyList(), details = null) }
-    fun selectProfile(profileId: String) {
+    fun selectProfile(profileId: String, pin: String? = null) {
         val profile = mutable.value.profiles.firstOrNull { it.id == profileId } ?: return
-        if (profile.isKids || profile.hasPin) {
-            mutable.value = mutable.value.copy(
-                message = if (profile.hasPin) "This profile requires PIN verification. Switching is disabled until native PIN verification is connected."
-                    else "Kids profiles remain locked until native parental restrictions are fully connected."
-            )
+        if (profile.isKids) {
+            mutable.value = mutable.value.copy(message = "Kids profiles are not available while Kids Mode is paused.")
             return
         }
-        library.setActiveProfileId(profileId)
-        mutable.value = mutable.value.copy(
-            activeProfileId = profileId,
-            saved = library.all(profileId),
-            message = "Switched to " + (mutable.value.profiles.firstOrNull { it.id == profileId }?.name ?: "profile")
-        )
+        viewModelScope.launch {
+            val accountUid = auth.currentUser?.uid
+            mutable.value = mutable.value.copy(busy = true, error = null, message = null)
+            try {
+                val customToken = withContext(Dispatchers.IO) { profilesRepository.selectProfile(profileId, pin) }
+                val credential = auth.firebaseAuth.signInWithCustomToken(customToken).await()
+                if (accountUid.isNullOrBlank() || credential.user?.uid != accountUid) {
+                    throw IllegalStateException("The selected profile session did not match this Vivid account.")
+                }
+                library.setActiveProfileId(profileId)
+                mutable.value = mutable.value.copy(
+                    busy = false,
+                    activeProfileId = profileId,
+                    saved = library.all(profileId),
+                    accountEmail = auth.currentUser?.email,
+                    message = "Switched to " + profile.name,
+                    error = null
+                )
+            } catch (e: Exception) {
+                mutable.value = mutable.value.copy(busy = false, error = e.message ?: "Vivid could not switch profiles.")
+            }
+        }
     }
     fun toggleSaved(item: MediaTitle) {
         val profileId = mutable.value.activeProfileId
