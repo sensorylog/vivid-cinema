@@ -149,6 +149,14 @@ fun WatchRoomSynchronizedPlayerScreen(
     val currentCanControl by rememberUpdatedState(canControl)
     val currentPlayback by rememberUpdatedState(playback)
 
+    LaunchedEffect(playerUrl) {
+        playerReady = false
+        localPosition = 0f
+        localDuration = 0f
+        localStatus = "paused"
+        lastPublishedAt = 0L
+    }
+
     val bridge = remember(screening.sessionId, vm, appCheckToken) {
         WatchRoomPlayerBridge { event, value ->
             when (event) {
