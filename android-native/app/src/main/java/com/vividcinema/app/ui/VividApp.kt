@@ -124,6 +124,7 @@ fun VividApp(vm: VividViewModel = viewModel()) {
                 page == "library" -> LibraryScreen(state.saved, onSelect = { vm.select(it); page = "detail" })
                 page == "more" -> MoreScreen(onNavigate = { page = it }, email = state.accountEmail)
                 page == "account" -> AccountScreen(state, onSignIn = vm::signIn, onSignUp = vm::signUp,
+                    onGoogleSignIn = vm::signInWithGoogle,
                     onReset = vm::resetPassword, onResendVerification = vm::resendVerification,
                     onSignOut = vm::signOut, onCreateProfile = vm::createProfile, onSelectProfile = vm::selectProfile,
                     onUpdateProfile = vm::updateProfile, onDeleteProfile = vm::deleteProfile,
@@ -351,6 +352,7 @@ private fun AccountScreen(
     state: VividUiState,
     onSignIn: (String, String) -> Unit,
     onSignUp: (String, String) -> Unit,
+    onGoogleSignIn: (android.content.Context) -> Unit,
     onReset: (String) -> Unit,
     onResendVerification: (String, String) -> Unit,
     onSignOut: () -> Unit,
@@ -361,6 +363,7 @@ private fun AccountScreen(
     onSetProfilePin: (String, String, String) -> Unit,
     onRemoveProfilePin: (String, String) -> Unit
 ) {
+    val context = LocalContext.current
     var newProfile by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -478,6 +481,12 @@ private fun AccountScreen(
             Button(onClick = onSignOut) { Text("Sign out") }
         } else {
             Text("Sign in to keep your Vivid experience connected.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            OutlinedButton(
+                onClick = { onGoogleSignIn(context) },
+                enabled = !state.busy,
+                modifier = Modifier.fillMaxWidth()
+            ) { Text(if (state.busy) "Please wait…" else "Continue with Google") }
+            Text("or continue with email", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
             OutlinedTextField(email, { email = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Email address") }, singleLine = true)
             OutlinedTextField(password, { password = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Password") }, visualTransformation = PasswordVisualTransformation(), singleLine = true)
             Button(onClick = { if (register) onSignUp(email, password) else onSignIn(email, password) }, enabled = !state.busy && email.contains("@") && password.length >= 6, modifier = Modifier.fillMaxWidth()) {
