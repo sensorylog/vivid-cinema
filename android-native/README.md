@@ -30,7 +30,7 @@ cd android-native
 ./gradlew :app:testDebugUnitTest
 ```
 
-During Phase 3, use the JVM unit-test task only; do not run APK assembly or packaging tasks. The debug variant reserves the distinct application ID `com.vividcinema.app.native` for later engineering installs. The release variant reserves the established `com.vividcinema.app` identity.
+During Phase 3, use the JVM unit-test task only; do not run APK assembly or packaging tasks. The debug variant uses the registered Firebase development application ID `com.vividcinema.app.dev`; the release variant uses the existing production ID `com.vividcinema.app`. The release variant reserves the established `com.vividcinema.app` identity.
 
 ## Compatibility and release guardrails
 
@@ -51,13 +51,14 @@ The `Android Native Checks` workflow validates Gradle configuration and runs JVM
 - Do not run `assembleDebug`, `assembleRelease`, bundle, signing, or APK upload tasks during Phase 3.
 - Keep CI to source/configuration checks and JVM unit tests that do not assemble or upload APKs.
 - Provider URL construction lives in `core/playback/PlaybackUrlBuilder.kt` and is covered by JVM unit tests. Preserve the existing Player 1, Player 2 and dedicated anime routing contracts.
+- Firebase email/password and Google Credential Manager sign-in use the existing `vivid-cinema` project. Debug and release variants map to their registered Firebase Android application IDs. Google sign-in requires the corresponding Android signing-certificate SHA-1/SHA-256 fingerprints and Google provider to be enabled in Firebase Authentication.
 - Household profile selection uses the existing Firebase custom-token and Cloudflare profile-PIN APIs. Profile PINs are PBKDF2-derived on-device; stale server sessions must be validated before treating a profile as active. Kids Mode remains unavailable while the existing product switch is paused.
 - Watch Rooms uses the existing Cloudflare Turnstile → Firebase App Check exchange and Watch Rooms API. Native flows include room creation, invitation redemption, dashboard, lobby, member presence, catalogue-backed queue search, screening start, chat, and native LiveKit voice controls. Synchronized playback supports the website's verified BingeAPI Player 1 and CineSRC Player 2 protocols, with shared server-side player selection, server revisions, clock-offset correction, and provider-origin validation. Native LiveKit voice uses the existing authenticated voice-token API. Physical device acceptance is intentionally deferred to the product owner's phone test after the separately authorized APK build.
 - Provider playback supports the WebChromeClient full-screen custom-view lifecycle. The main app shell remains native Compose.
 - African Stories is intentionally a closed, **In Development** destination, matching the current website gate. Do not add an African catalogue, discovery UI, submissions, or playback until the website opens that destination.
 - Vivid Live mirrors the current website guide state. The repository's live-channel feed is empty, so the native app must show an honest empty state and never invent channels or stream URLs.
 - Watch Rooms features follow the existing website/backend contracts. Do not simulate synchronized playback or voice locally; controls connect to the authoritative playback and LiveKit APIs. Device-specific acceptance is deferred to the product owner's physical phone test.
-- Local saved libraries are isolated by Firebase account and profile ID; guest data is never exposed to a different signed-in account.
+- Saved favourites sync to Firestore at `users/{uid}/profiles/{profileId}/favorites`, using the existing profile-session security rules. The local store remains an account/profile-scoped cache; a first-time empty cloud library is seeded from local saves. Guest data is never exposed to a different signed-in account.
 - Do not introduce a download engine in this phase.
 
 
