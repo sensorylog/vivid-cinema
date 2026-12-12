@@ -41,7 +41,49 @@ data class WatchRoomQueueItem(
     val id: String,
     val title: String,
     val voteCount: Int,
-    val status: String
+    val status: String,
+    val contentId: String = "",
+    val mediaType: String = "movie",
+    val posterPath: String = "",
+    val releaseDate: String = ""
+)
+
+data class WatchRoomActiveScreening(
+    val sessionId: String,
+    val queueItemId: String,
+    val contentId: String,
+    val mediaType: String,
+    val season: Int?,
+    val episode: Int?,
+    val title: String,
+    val startedAt: Long
+)
+
+data class WatchRoomPlaybackState(
+    val sessionId: String,
+    val provider: String,
+    val contentId: String,
+    val mediaType: String,
+    val season: Int?,
+    val episode: Int?,
+    val status: String,
+    val position: Double,
+    val duration: Double,
+    val revision: Long,
+    val updatedAt: Long,
+    val controllerUid: String
+)
+
+data class WatchRoomPlaybackSnapshot(
+    val role: String,
+    val playback: WatchRoomPlaybackState?,
+    val serverTime: Long
+)
+
+data class WatchRoomPlaybackPublishResult(
+    val accepted: Boolean,
+    val reason: String?,
+    val revision: Long
 )
 
 data class WatchRoomLobby(
@@ -50,7 +92,11 @@ data class WatchRoomLobby(
     val status: String,
     val members: List<WatchRoomMember>,
     val queue: List<WatchRoomQueueItem>,
-    val chat: List<WatchRoomChatMessage>
+    val chat: List<WatchRoomChatMessage>,
+    val activeScreening: WatchRoomActiveScreening? = null,
+    val allowGuestPlaybackControl: Boolean = false,
+    val selectedPlayerId: String = "player1",
+    val selectedProviderId: String = "bingeapi"
 )
 
 class WatchRoomsRepository(private val auth: FirebaseAuth) {
@@ -109,8 +155,16 @@ class WatchRoomsRepository(private val auth: FirebaseAuth) {
             },
             queue = (0 until queue.length()).mapNotNull { i ->
                 queue.optJSONObject(i)?.let {
-                    WatchRoomQueueItem(it.optString("id"), it.optString("title"),
-                        it.optInt("voteCount"), it.optString("status"))
+                    WatchRoomQueueItem(
+                        id = it.optString("id"),
+                        title = it.optString("title"),
+                        voteCount = it.optInt("voteCount"),
+                        status = it.optString("status"),
+                        contentId = it.optString("contentId"),
+                        mediaType = it.optString("mediaType", "movie"),
+                        posterPath = it.optString("posterPath"),
+                        releaseDate = it.optString("releaseDate")
+                    )
                 }
             },
             chat = (0 until chat.length()).mapNotNull { i ->
@@ -119,7 +173,132 @@ class WatchRoomsRepository(private val auth: FirebaseAuth) {
                     WatchRoomChatMessage(it.optString("id"), memberNames[uid] ?: "Vivid member",
                         it.optString("text"), it.optLong("createdAt"))
                 }
-            }
+            },
+            activeScreening = room.optJSONObject("activeScreening")?.let { screening ->
+                WatchRoomActiveScreening(
+                    sessionId = screening.optString("sessionId"),
+                    queueItemId = screening.optString("queueItemId"),
+                    contentId = screening.optString("contentId"),
+                    mediaType = screening.optString("mediaType", "movie"),
+                    season = if (screening.isNull("season")) null else screening.optInt("season"),
+                    episode = if (screening.isNull("episode")) null else screening.optInt("episode"),
+                    title = screening.optString("title"),
+                    startedAt = screening.optLong("startedAt")
+                ).takeIf { it.sessionId.isNotBlank() && it.contentId.isNotBlank() }
+            },
+            allowGuestPlaybackControl = room.optBoolean("allowGuestPlaybackControl"),
+            selectedPlayerId = room.optString("selectedPlayerId", "player1"),
+            selectedProviderId = room.optString("selectedProviderId", "bingeapi")
+        )
+    }
+
+    suspend fun addQueueItem(
+        roomId: String,
+        title: String,
+        contentId: String,
+        mediaType: String,
+        posterPath: String,
+        releaseDate: String,
+        appCheckToken: String
+    ) {
+        call(
+            "addWatchRoomQueueItem",
+            JSONObject()
+                .put("roomId", roomId)
+                .put("title", title)
+                .put("contentId", contentId)
+                .put("mediaType", mediaType)
+                .put("posterPath", posterPath)
+                .put("releaseDate", releaseDate),
+            appCheckToken
+        )
+    }
+
+    suspend fun startScreening(
+        roomId: String,
+        itemId: String,
+        season: Int,
+        episode: Int,
+        appCheckToken: String
+    ): WatchRoomActiveScreening {
+        val data = call(
+            "startWatchRoomScreening",
+            JSONObject().put("roomId", roomId).put("itemId", itemId)
+                .put("season", season).put("episode", episode),
+            appCheckToken
+        )
+        val screening = data.optJSONObject("screening")
+            ?: throw IOException("Vivid did not return the active screening.")
+        return WatchRoomActiveScreening(
+            sessionId = screening.optString("sessionId"),
+            queueItemId = screening.optString("queueItemId"),
+            contentId = screening.optString("contentId"),
+            mediaType = screening.optString("mediaType", "movie"),
+            season = if (screening.isNull("season")) null else screening.optInt("season"),
+            episode = if (screening.isNull("episode")) null else screening.optInt("episode"),
+            title = screening.optString("title"),
+            startedAt = screening.optLong("startedAt")
+        )
+    }
+
+    suspend fun playbackSnapshot(roomId: String, appCheckToken: String): WatchRoomPlaybackSnapshot {
+        val data = call("getWatchRoomPlaybackSnapshot", JSONObject().put("roomId", roomId), appCheckToken)
+        val value = data.optJSONObject("playback")
+        val playback = value?.let {
+            WatchRoomPlaybackState(
+                sessionId = it.optString("sessionId"),
+                provider = it.optString("provider"),
+                contentId = it.optString("contentId"),
+                mediaType = it.optString("mediaType", "movie"),
+                season = if (it.isNull("season")) null else it.optInt("season"),
+                episode = if (it.isNull("episode")) null else it.optInt("episode"),
+                status = it.optString("status", "paused"),
+                position = it.optDouble("position", 0.0),
+                duration = it.optDouble("duration", 0.0),
+                revision = it.optLong("revision"),
+                updatedAt = it.optLong("updatedAt"),
+                controllerUid = it.optString("controllerUid")
+            )
+        }
+        return WatchRoomPlaybackSnapshot(
+            role = data.optString("role"),
+            playback = playback,
+            serverTime = data.optLong("serverTime")
+        )
+    }
+
+    suspend fun publishPlayback(
+        roomId: String,
+        screening: WatchRoomActiveScreening,
+        provider: String,
+        eventType: String,
+        status: String,
+        position: Double,
+        duration: Double,
+        expectedRevision: Long,
+        appCheckToken: String
+    ): WatchRoomPlaybackPublishResult {
+        val data = call(
+            "publishWatchRoomPlayback",
+            JSONObject()
+                .put("roomId", roomId)
+                .put("sessionId", screening.sessionId)
+                .put("provider", provider)
+                .put("eventType", eventType)
+                .put("status", status)
+                .put("contentId", screening.contentId)
+                .put("mediaType", screening.mediaType)
+                .put("season", screening.season)
+                .put("episode", screening.episode)
+                .put("position", position)
+                .put("duration", duration)
+                .put("expectedRevision", expectedRevision),
+            appCheckToken
+        )
+        return WatchRoomPlaybackPublishResult(
+            accepted = data.optBoolean("accepted"),
+            reason = data.optString("reason").takeIf { it.isNotBlank() },
+            revision = data.optLong("revision")
         )
     }
 
