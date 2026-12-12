@@ -32,7 +32,11 @@ class VividDownloadBridge(
             activity.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
             activity.runOnUiThread {
-                activity.requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), NOTIFICATION_PERMISSION_REQUEST)
+                runCatching {
+                    if (!activity.isFinishing && !activity.isDestroyed) {
+                        activity.requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), NOTIFICATION_PERMISSION_REQUEST)
+                    }
+                }.onFailure { Log.w("VividDownloadBridge", "Notification permission prompt unavailable", it) }
             }
         }
     }
@@ -72,7 +76,6 @@ class VividDownloadBridge(
             Log.e("VividDownloadBridge", "Invalid download request", it)
             JSONObject().put("ok", false).put("error", "${it.javaClass.simpleName}: ${it.message ?: "Invalid download request"}")
         }.toString()
-    }
 
     @JavascriptInterface
     fun startTorrentDownload(payload: String): String = runCatching {
