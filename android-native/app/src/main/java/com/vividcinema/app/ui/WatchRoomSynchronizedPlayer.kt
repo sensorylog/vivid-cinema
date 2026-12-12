@@ -259,7 +259,7 @@ fun WatchRoomSynchronizedPlayerScreen(
                                 return host !in setOf("vivid-cinema.pages.dev", "bingeapi.st")
                             }
                         }
-                        webChromeClient = WatchRoomFullscreenClient(container, webView, bridge) { isFullscreen = it }.also { fullscreenClientState.value = it }
+                        webChromeClient = WatchRoomFullscreenClient(container, this, bridge) { isFullscreen = it }.also { fullscreenClientState.value = it }
                     }
                     container.addView(webView, FrameLayout.LayoutParams(
                         FrameLayout.LayoutParams.MATCH_PARENT,
