@@ -19,6 +19,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.viewinterop.AndroidView
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.vividcinema.app.domain.model.MediaTitle
@@ -375,14 +382,58 @@ private fun WatchRoomsScreen(email: String?) {
 
 @Composable
 private fun WatchScreen(item: MediaTitle?, onBack: () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        TextButton(onClick = onBack) { Text("← Title details") }
-        Text(item?.title ?: "Vivid Player", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
-        Box(Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(18.dp)).background(Color.Black), contentAlignment = Alignment.Center) {
-            Text("VIVID PLAYER", color = Color.White, fontWeight = FontWeight.Black)
+    val context = LocalContext.current
+    var source by remember(item?.id) { mutableStateOf("bingeapi") }
+    var season by remember(item?.id) { mutableStateOf("1") }
+    var episode by remember(item?.id) { mutableStateOf("1") }
+    val numericId = item?.id?.takeIf { it > 0 }?.toString().orEmpty()
+    val type = item?.mediaType ?: "movie"
+    val safeSeason = season.toIntOrNull()?.coerceIn(1, 100) ?: 1
+    val safeEpisode = episode.toIntOrNull()?.coerceIn(1, 10000) ?: 1
+    val path = if (type == "tv") "/embed/tv/" + numericId + "/" + safeSeason + "/" + safeEpisode else "/embed/movie/" + numericId
+    val playerUrl = if (source == "bingeapi") {
+        "https://bingeapi.st" + path + "?theme=dark&color=e50914&title=0&episodes=0&next=0&autonext=0&autoplay=1&right_click=0"
+    } else {
+        "https://embedwave.cc" + path + "?autoplay=true"
+    }
+    val webView = remember {
+        WebView(context).apply {
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.mediaPlaybackRequiresUserGesture = false
+            settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            settings.allowFileAccess = false
+            settings.allowContentAccess = false
+            settings.javaScriptCanOpenWindowsAutomatically = false
+            settings.setSupportMultipleWindows(false)
+            webChromeClient = WebChromeClient()
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                    return request.url.scheme != "https"
+                }
+            }
         }
-        Text("Native playback integration", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Text("The existing website uses third-party embedded streaming providers. This native build does not load website pages or WebViews. Native provider playback and the existing Embed Wave source require a verified native-compatible playback contract; that work remains part of the completion pass.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    androidx.compose.runtime.DisposableEffect(webView) {
+        onDispose { webView.stopLoading(); webView.destroy() }
+    }
+    Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        TextButton(onClick = onBack) { Text("← Title details") }
+        Text(item?.title ?: "Vivid Player", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
+        if (type == "tv") {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(season, { season = it.filter(Char::isDigit).take(3) }, modifier = Modifier.weight(1f), label = { Text("Season") }, singleLine = true)
+                OutlinedTextField(episode, { episode = it.filter(Char::isDigit).take(5) }, modifier = Modifier.weight(1f), label = { Text("Episode") }, singleLine = true)
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = source == "bingeapi", onClick = { source = "bingeapi" }, label = { Text("BingeAPI · Primary") })
+            FilterChip(selected = source == "embedwave", onClick = { source = "embedwave" }, label = { Text("EmbedWave · Alternate") })
+        }
+        AndroidView(factory = { webView }, update = { view ->
+            if (view.url != playerUrl && numericId.isNotBlank()) view.loadUrl(playerUrl)
+        }, modifier = Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(14.dp)).background(Color.Black))
+        Text("Vivid's native screens host the verified Player 1 provider inside a dedicated player surface. Provider stream quality, server availability and internal controls remain provider-managed.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
     }
 }
 
