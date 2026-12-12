@@ -34,9 +34,18 @@ async function profileRequest(path, method = "GET", payload = null) {
     let result = {};
     try { result = await response.json(); } catch {}
     if (!response.ok || result.ok === false) {
-      const error = new Error(result.message || "Vivid couldn't update profiles right now.");
-      error.code = result.code || "profile-request-failed";
+      const fallbackMessage = response.ok
+        ? "Vivid couldn't update profiles right now."
+        : "Vivid's profile service returned HTTP " + response.status + ". Retry, and share this code with support if it continues.";
+      const error = new Error(result.message || fallbackMessage);
+      error.code = result.code || ("profile-http-" + response.status);
       error.status = response.status;
+      console.error("Vivid profile request failed:", {
+        path,
+        status: response.status,
+        code: error.code,
+        message: error.message
+      });
       throw error;
     }
     return result;
