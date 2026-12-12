@@ -96,6 +96,7 @@ data class WatchRoomLobby(
     val chat: List<WatchRoomChatMessage>,
     val activeScreening: WatchRoomActiveScreening? = null,
     val allowGuestPlaybackControl: Boolean = false,
+    val allowGuestPlayerSelection: Boolean = false,
     val selectedPlayerId: String = "player1",
     val selectedProviderId: String = "bingeapi"
 )
@@ -188,6 +189,7 @@ class WatchRoomsRepository(private val auth: FirebaseAuth) {
                 ).takeIf { it.sessionId.isNotBlank() && it.contentId.isNotBlank() }
             },
             allowGuestPlaybackControl = room.optBoolean("allowGuestPlaybackControl"),
+            allowGuestPlayerSelection = room.optBoolean("allowGuestPlayerSelection"),
             selectedPlayerId = room.optString("selectedPlayerId", "player1"),
             selectedProviderId = room.optString("selectedProviderId", "bingeapi")
         )
