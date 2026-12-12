@@ -157,7 +157,7 @@ object VividDownloadStore {
         val id = "vivid-" + identity.hashCode().toUInt().toString(16)
         scope.launch {
             runCatching {
-                val (mime, streamKeys) = withContext(Dispatchers.IO) { inspect(url, safeHeaders) }
+                val (mime, streamKeys) = withContext(Dispatchers.IO) { inspect(url, safeHeaders, metadata.quality) }
                 val request = DownloadRequest.Builder(id, uri)
                     .setMimeType(mime)
                     .setStreamKeys(streamKeys)
@@ -189,30 +189,41 @@ object VividDownloadStore {
         return response
     }
 
-    private fun inspect(url: String, headers: Map<String, String>): Pair<String?, List<StreamKey>> {
+    private fun inspect(url: String, headers: Map<String, String>, quality: String): Pair<String?, List<StreamKey>> {
         val (contentType, prefix) = execute(url, headers, "bytes=0-2047").use { response ->
             response.header("Content-Type").orEmpty().lowercase() to
                 response.peekBody(2048).string().trimStart('\uFEFF', ' ', '\n', '\r')
         }
         return when {
             prefix.startsWith("#EXTM3U") || "mpegurl" in contentType ->
-                MimeTypes.APPLICATION_M3U8 to hlsKeys(url, headers)
+                MimeTypes.APPLICATION_M3U8 to hlsKeys(url, headers, quality)
             prefix.contains("<MPD", ignoreCase = true) || "dash+xml" in contentType ->
-                MimeTypes.APPLICATION_MPD to dashKeys(url, headers)
+                MimeTypes.APPLICATION_MPD to dashKeys(url, headers, quality)
             "text/html" in contentType || prefix.startsWith("<!doctype html", true) ->
                 throw IOException("This result is a webpage, not a downloadable media stream.")
             else -> null to emptyList()
         }
     }
 
-    private fun hlsKeys(url: String, headers: Map<String, String>): List<StreamKey> =
+    private fun qualityLimit(quality: String): Int = when (quality.lowercase().replace(" ", "")) {
+        "4k", "2160p", "uhd" -> 2160
+        "1440p" -> 1440
+        "1080p" -> 1080
+        "720p" -> 720
+        "480p" -> 480
+        "360p" -> 360
+        else -> Int.MAX_VALUE
+    }
+
+    private fun hlsKeys(url: String, headers: Map<String, String>, quality: String): List<StreamKey> =
         execute(url, headers).use { response ->
             val playlist = HlsPlaylistParser().parse(
                 Uri.parse(response.request.url.toString()), response.body.byteStream()
             )
             if (playlist !is HlsMultivariantPlaylist || playlist.variants.isEmpty()) return@use emptyList()
             val variants = playlist.variants.indices
-            val capped = variants.filter { playlist.variants[it].format.height <= 1080 }.ifEmpty { variants.toList() }
+            val limit = qualityLimit(quality)
+            val capped = variants.filter { playlist.variants[it].format.height <= limit }.ifEmpty { variants.toList() }
             val selected = capped.maxByOrNull {
                 playlist.variants[it].format.height * 100_000_000L + playlist.variants[it].format.bitrate
             } ?: return@use emptyList()
@@ -222,7 +233,7 @@ object VividDownloadStore {
                 .map { StreamKey(1, it) }
         }
 
-    private fun dashKeys(url: String, headers: Map<String, String>): List<StreamKey> =
+    private fun dashKeys(url: String, headers: Map<String, String>, quality: String): List<StreamKey> =
         execute(url, headers).use { response ->
             val manifest = DashManifestParser().parse(
                 Uri.parse(response.request.url.toString()), response.body.byteStream()
@@ -233,7 +244,8 @@ object VividDownloadStore {
                         val reps = set.representations
                         if (reps.isEmpty()) return@forEachIndexed
                         if (set.type == C.TRACK_TYPE_VIDEO || set.type == C.TRACK_TYPE_AUDIO) {
-                            val candidates = reps.indices.filter { reps[it].format.height <= 1080 }
+                            val limit = qualityLimit(quality)
+                            val candidates = reps.indices.filter { reps[it].format.height <= limit }
                                 .ifEmpty { reps.indices.toList() }
                             val best = candidates.maxByOrNull {
                                 reps[it].format.height * 100_000_000L + reps[it].format.bitrate
