@@ -8,6 +8,7 @@ on:
   push:
     branches:
       - rebuild/android-native-v1
+      - android/reikai-download-engine-integration
     paths:
       - "android-native/**"
       - "scripts/title.js"
