@@ -65,7 +65,7 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
             withContext(Dispatchers.IO) { profilesRepository.validateProfileSession(claimedProfileId) }
         // A cached local profile ID is never treated as proof of an active server session.
         // If the session expired, the user must explicitly select/unlock the profile again.
-        val activeId = if (activeSessionValid) claimedProfileId!! else "default"
+        val activeId = claimedProfileId.takeIf { activeSessionValid } ?: "default"
         library.setActiveProfileId(activeId, libraryOwner)
         mutable.value = mutable.value.copy(loading = false, profiles = profiles, activeProfileId = activeId, saved = library.all(libraryOwner, activeId), error = null)
     }
