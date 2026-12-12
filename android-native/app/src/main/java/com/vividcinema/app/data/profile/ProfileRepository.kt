@@ -97,6 +97,12 @@ class ProfileRepository(private val auth: FirebaseAuth) {
         profilePinRequest(token, payload)
     }
 
+    suspend fun resetPin(profileId: String) {
+        val token = auth.currentUser?.getIdToken(false)?.await()?.token
+            ?: throw IOException("Sign in again to reset this profile PIN.")
+        profilePinRequest(token, JSONObject().put("action", "reset").put("profileId", profileId))
+    }
+
     suspend fun removePin(profileId: String, currentPin: String) {
         if (!Regex("^\\d{4}$").matches(currentPin)) throw IOException("Enter the current four-digit profile PIN.")
         val token = auth.currentUser?.getIdToken(false)?.await()?.token
