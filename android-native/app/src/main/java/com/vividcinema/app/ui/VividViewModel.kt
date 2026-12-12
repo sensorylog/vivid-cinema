@@ -1,6 +1,7 @@
 package com.vividcinema.app.ui
 
 import android.app.Application
+import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.vividcinema.app.data.auth.VividAuthRepository
@@ -549,6 +550,7 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
     fun signIn(email: String, password: String) = authAction { auth.signIn(email, password); "Signed in successfully" }
+    fun signInWithGoogle(context: Context) = authAction { auth.signInWithGoogle(context); "Signed in with Google" }
     fun signUp(email: String, password: String) = authAction { auth.signUp(email, password); "Account created. Check your inbox and verify your email before signing in." }
     fun resendVerification(email: String, password: String) = authAction { auth.resendVerification(email, password) }
     fun resetPassword(email: String) = authAction { auth.resetPassword(email); "Password reset email sent" }
