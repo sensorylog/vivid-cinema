@@ -19,7 +19,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: android-native-ci-${{ github.ref }}
+  group: android-native-ci-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
