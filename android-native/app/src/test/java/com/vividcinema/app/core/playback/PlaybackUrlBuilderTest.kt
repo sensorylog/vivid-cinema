@@ -34,6 +34,20 @@ class PlaybackUrlBuilderTest {
         )
     }
 
+    @Test fun watchRoomPlayerTwoCineSrcLoadsPausedForGuests() {
+        assertEquals(
+            "https://cinesrc.st/embed/movie/550?autoplay=false&prioritize=true&lastserver=wave",
+            PlaybackUrlBuilder.build(550, "movie", playerTwo = true, playerTwoServer = "cinesrc", autoplay = false)
+        )
+    }
+
+    @Test fun playerTwoCineSrcPreservesTvEpisodeAndAutoplay() {
+        assertEquals(
+            "https://cinesrc.st/embed/tv/1399?s=2&e=7&autoplay=true&autonext=true&prioritize=true&lastserver=wave",
+            PlaybackUrlBuilder.build(1399, "tv", season = 2, episode = 7, playerTwo = true, playerTwoServer = "cinesrc")
+        )
+    }
+
     @Test fun playerTwoVidLinkRouteIsPreserved() {
         assertEquals(
             "https://vidlink.pro/tv/1399/1/5?title=true&poster=true&autoplay=true&nextbutton=true",
