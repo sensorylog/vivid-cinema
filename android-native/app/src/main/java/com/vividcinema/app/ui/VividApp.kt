@@ -302,11 +302,13 @@ private fun MoreScreen(onNavigate: (String) -> Unit, email: String?) {
 }
 
 @Composable
-private fun AccountScreen(state: VividUiState, onSignIn: (String, String) -> Unit, onSignUp: (String, String) -> Unit, onReset: (String) -> Unit, onSignOut: () -> Unit, onCreateProfile: (String) -> Unit, onSelectProfile: (String) -> Unit) {
+private fun AccountScreen(state: VividUiState, onSignIn: (String, String) -> Unit, onSignUp: (String, String) -> Unit, onReset: (String) -> Unit, onSignOut: () -> Unit, onCreateProfile: (String) -> Unit, onSelectProfile: (String, String?) -> Unit) {
     var newProfile by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var register by remember { mutableStateOf(false) }
+    var pinTarget by remember { mutableStateOf<VividProfile?>(null) }
+    var profilePin by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Your Vivid account", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
         if (state.accountEmail != null) {
@@ -318,7 +320,15 @@ private fun AccountScreen(state: VividUiState, onSignIn: (String, String) -> Uni
             state.profiles.forEach { profile ->
                 val active = profile.id == state.activeProfileId
                 Surface(
-                    onClick = { onSelectProfile(profile.id) },
+                    onClick = {
+                        if (!active) {
+                            when {
+                                profile.isKids -> onSelectProfile(profile.id, null)
+                                profile.hasPin -> { pinTarget = profile; profilePin = "" }
+                                else -> onSelectProfile(profile.id, null)
+                            }
+                        }
+                    },
                     color = if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else Color(0xFF151B25),
                     shape = RoundedCornerShape(12.dp)
                 ) {
@@ -327,8 +337,8 @@ private fun AccountScreen(state: VividUiState, onSignIn: (String, String) -> Uni
                             Text(profile.name, fontWeight = FontWeight.SemiBold)
                             Text(
                                 when {
-                                    profile.isKids -> "Kids profile · setup required"
-                                    profile.hasPin -> "PIN protected · verification required"
+                                    profile.isKids -> "Kids Mode is currently paused"
+                                    profile.hasPin -> "PIN protected · enter PIN to switch"
                                     else -> "Standard profile"
                                 },
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -338,7 +348,8 @@ private fun AccountScreen(state: VividUiState, onSignIn: (String, String) -> Uni
                         Text(
                             when {
                                 active -> "ACTIVE"
-                                profile.isKids || profile.hasPin -> "LOCKED"
+                                profile.isKids -> "UNAVAILABLE"
+                                profile.hasPin -> "PIN REQUIRED"
                                 else -> "SWITCH"
                             },
                             color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -363,6 +374,37 @@ private fun AccountScreen(state: VividUiState, onSignIn: (String, String) -> Uni
         }
         state.message?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
         state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    }
+    pinTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { pinTarget = null; profilePin = "" },
+            title = { Text("Unlock " + target.name) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Enter the four-digit profile PIN. Vivid verifies it securely without sending the PIN itself.")
+                    OutlinedTextField(
+                        value = profilePin,
+                        onValueChange = { profilePin = it.filter(Char::isDigit).take(4) },
+                        label = { Text("Profile PIN") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        singleLine = true
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = profilePin.length == 4 && !state.busy,
+                    onClick = {
+                        onSelectProfile(target.id, profilePin)
+                        pinTarget = null
+                        profilePin = ""
+                    }
+                ) { Text(if (state.busy) "Checking…" else "Unlock profile") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pinTarget = null; profilePin = "" }) { Text("Cancel") }
+            }
+        )
     }
 }
 
