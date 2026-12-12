@@ -5,6 +5,9 @@
 package com.vividcinema.app.download
 
 import android.content.Context
+import android.app.Activity
+import android.os.Build
+import android.content.pm.PackageManager
 import android.content.Intent
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
@@ -23,9 +26,21 @@ class VividDownloadBridge(
         webView.url?.startsWith("https://vivid-cinema.pages.dev/", true) == true ||
             webView.url?.startsWith("https://www.vivid-cinema.pages.dev/", true) == true
 
+    private fun requestDownloadNotifications() {
+        val activity = context as? Activity ?: return
+        if (Build.VERSION.SDK_INT >= 33 &&
+            activity.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            activity.runOnUiThread {
+                activity.requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), NOTIFICATION_PERMISSION_REQUEST)
+            }
+        }
+    }
+
     @JavascriptInterface
     fun startDownload(payload: String): String {
         if (!trustedPage()) return JSONObject().put("ok", false).put("error", "Untrusted page").toString()
+        requestDownloadNotifications()
         return runCatching {
             val json = JSONObject(payload)
             val titleJson = json.optJSONObject("title") ?: json
@@ -63,6 +78,7 @@ class VividDownloadBridge(
     @JavascriptInterface
     fun startTorrentDownload(payload: String): String {
         if (!trustedPage()) return JSONObject().put("ok", false).put("error", "Untrusted page").toString()
+        requestDownloadNotifications()
         return runCatching {
             val json = JSONObject(payload)
             val titleJson = json.optJSONObject("title") ?: json
@@ -173,5 +189,9 @@ class VividDownloadBridge(
             context.startActivity(intent)
             true
         }.getOrDefault(false)
+    }
+
+    companion object {
+        private const val NOTIFICATION_PERMISSION_REQUEST = 6404
     }
 }
