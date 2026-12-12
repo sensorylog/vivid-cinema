@@ -201,16 +201,18 @@ fun WatchRoomSynchronizedPlayerScreen(
 
     BackHandler(enabled = isFullscreen) { fullscreenClientState.value?.exitFullscreen() }
     BackHandler(enabled = !isFullscreen, onBack = onBack)
-    DisposableEffect(webViewState.value) {
+    val activeWebView = webViewState.value
+    val activeFullscreenClient = fullscreenClientState.value
+    DisposableEffect(activeWebView) {
         onDispose {
-            fullscreenClientState.value?.exitFullscreen()
-            webViewState.value?.let { web ->
+            activeFullscreenClient?.exitFullscreen()
+            activeWebView?.let { web ->
                 (web.parent as? ViewGroup)?.removeView(web)
                 web.stopLoading()
                 web.destroy()
             }
-            fullscreenClientState.value = null
-            webViewState.value = null
+            if (webViewState.value === activeWebView) webViewState.value = null
+            if (fullscreenClientState.value === activeFullscreenClient) fullscreenClientState.value = null
         }
     }
 
