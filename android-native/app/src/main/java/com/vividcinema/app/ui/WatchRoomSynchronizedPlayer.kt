@@ -4,7 +4,6 @@ import android.graphics.Color as AndroidColor
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
-import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
@@ -42,18 +41,14 @@ import kotlinx.coroutines.delay
 import kotlin.math.abs
 
 private class WatchRoomPlayerBridge(private val onEvent: (String, Double) -> Unit) {
-    private val mainHandler = Handler(Looper.getMainLooper())
-
-    @JavascriptInterface
     fun onPlayerEvent(eventName: String, value: String) {
         val safeEvent = eventName.take(32)
         val safeValue = value.toDoubleOrNull()?.takeIf { it.isFinite() } ?: 0.0
-        mainHandler.post { onEvent(safeEvent, safeValue) }
+        onEvent(safeEvent, safeValue)
     }
 
-    @JavascriptInterface
     fun onReady() {
-        mainHandler.post { onEvent("ready", 0.0) }
+        onEvent("ready", 0.0)
     }
 }
 
@@ -190,12 +185,22 @@ fun WatchRoomSynchronizedPlayerScreen(
                         settings.setSupportMultipleWindows(false)
                         settings.mediaPlaybackRequiresUserGesture = true
                         settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-                        addJavascriptInterface(bridge, "VividRoomBridge")
                         webViewClient = object : WebViewClient() {
                             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                                 if (request == null || !request.isForMainFrame) return false
                                 val host = request.url.host?.lowercase()
                                 return host !in setOf("vivid-cinema.pages.dev", "bingeapi.st")
+                            }
+
+                            override fun onReceivedTitle(view: WebView?, title: String?) {
+                                if (title == "vivid-room-ready") {
+                                    bridge.onReady()
+                                    return
+                                }
+                                if (title?.startsWith("vivid-room-event|") == true) {
+                                    val parts = title.split("|", limit = 4)
+                                    if (parts.size == 4) bridge.onPlayerEvent(parts[2], parts[3])
+                                }
                             }
                         }
                         webChromeClient = WebChromeClient()
@@ -225,10 +230,10 @@ fun WatchRoomSynchronizedPlayerScreen(
                             if(!payload||typeof payload!=="object"||payload.source!=="bingeapi_player")return;
                             const name=String(payload.event||"").toLowerCase();
                             if(["play","pause","ended","time","duration","seek"].includes(name)){
-                              window.VividRoomBridge.onPlayerEvent(name,String(payload.info??""));
+                              document.title="vivid-room-event|"+Date.now()+"|"+name+"|"+String(payload.info??"");
                             }
                           });
-                          frame.addEventListener("load",function(){window.VividRoomBridge.onReady();});
+                          frame.addEventListener("load",function(){document.title="vivid-room-ready";});
                         })();
                         </script></body></html>
                     """.trimIndent()
