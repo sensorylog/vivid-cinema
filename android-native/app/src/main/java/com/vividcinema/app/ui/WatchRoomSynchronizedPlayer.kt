@@ -1,9 +1,6 @@
 package com.vividcinema.app.ui
 
 import android.graphics.Color as AndroidColor
-import android.net.Uri
-import android.os.Handler
-import android.os.Looper
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
@@ -27,6 +24,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -203,6 +201,18 @@ fun WatchRoomSynchronizedPlayerScreen(
 
     BackHandler(enabled = isFullscreen) { fullscreenClientState.value?.exitFullscreen() }
     BackHandler(enabled = !isFullscreen, onBack = onBack)
+    DisposableEffect(webViewState.value) {
+        onDispose {
+            fullscreenClientState.value?.exitFullscreen()
+            webViewState.value?.let { web ->
+                (web.parent as? ViewGroup)?.removeView(web)
+                web.stopLoading()
+                web.destroy()
+            }
+            fullscreenClientState.value = null
+            webViewState.value = null
+        }
+    }
 
     Column(
         Modifier.fillMaxSize().padding(if (isFullscreen) 0.dp else 16.dp),
