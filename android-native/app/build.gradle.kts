@@ -15,12 +15,16 @@ android {
         versionName = "2.0.0-native"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
+        buildConfigField("String", "FIREBASE_APP_ID", "\"1:1016345599146:android:5fd243fec8816701ba44d3\"")
+        buildConfigField("String", "FIREBASE_API_KEY", "\"AIzaSyCTyCj5Ig1gY8qb7oU7KeT6mfZiLzwwcME\"")
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"1016345599146-82jseke8f9ainab0nnu8jtifr8gderfo.apps.googleusercontent.com\"")
     }
 
     buildTypes {
         debug {
-            applicationIdSuffix = ".native"
+            applicationIdSuffix = ".dev"
             versionNameSuffix = "-debug"
+            buildConfigField("String", "FIREBASE_APP_ID", "\"1:1016345599146:android:4ec7a8f62be0e0ecba44d3\"")
         }
         release {
             isMinifyEnabled = true
