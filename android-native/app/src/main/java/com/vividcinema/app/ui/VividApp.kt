@@ -128,7 +128,8 @@ fun VividApp(vm: VividViewModel = viewModel()) {
                     onReset = vm::resetPassword, onResendVerification = vm::resendVerification,
                     onSignOut = vm::signOut, onCreateProfile = vm::createProfile, onSelectProfile = vm::selectProfile,
                     onUpdateProfile = vm::updateProfile, onDeleteProfile = vm::deleteProfile,
-                    onSetProfilePin = vm::setProfilePin, onRemoveProfilePin = vm::removeProfilePin)
+                    onSetProfilePin = vm::setProfilePin, onRemoveProfilePin = vm::removeProfilePin,
+                    onResetProfilePin = vm::resetProfilePin)
                 page == "anime" -> CatalogueScreen("Anime", state, onSelect = { vm.select(it); page = "detail" }, onRefresh = { vm.loadCategory("Anime") })
                 page == "live" -> LiveScreen()
                 page == "news" -> NewsScreen(state)
@@ -361,7 +362,8 @@ private fun AccountScreen(
     onUpdateProfile: (String, String, String) -> Unit,
     onDeleteProfile: (String) -> Unit,
     onSetProfilePin: (String, String, String) -> Unit,
-    onRemoveProfilePin: (String, String) -> Unit
+    onRemoveProfilePin: (String, String) -> Unit,
+    onResetProfilePin: (String) -> Unit
 ) {
     val context = LocalContext.current
     var newProfile by remember { mutableStateOf("") }
@@ -530,7 +532,16 @@ private fun AccountScreen(
                 ) { Text(if (state.busy) "Checking…" else "Unlock profile") }
             },
             dismissButton = {
-                TextButton(onClick = { pinTarget = null; profilePin = "" }) { Text("Cancel") }
+                Row {
+                    if (target.hasPin) {
+                        TextButton(onClick = {
+                            onResetProfilePin(target.id)
+                            pinTarget = null
+                            profilePin = ""
+                        }) { Text("Forgot PIN?") }
+                    }
+                    TextButton(onClick = { pinTarget = null; profilePin = "" }) { Text("Cancel") }
+                }
             }
         )
     }
