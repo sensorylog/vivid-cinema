@@ -15,6 +15,7 @@ import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.NoOpCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
+import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.dash.manifest.DashManifestParser
 import androidx.media3.exoplayer.hls.playlist.HlsMultivariantPlaylist
@@ -303,6 +304,25 @@ object VividDownloadStore {
                 context.applicationContext, VividDownloadService::class.java,
                 item.id, Download.STOP_REASON_NONE, false
             )
+        }
+    }
+
+    fun request(context: Context, id: String): DownloadRequest? =
+        runCatching { manager(context).downloadIndex.getDownload(id)?.request }.getOrNull()
+
+    fun playbackDataSourceFactory(context: Context, request: DownloadRequest): DataSource.Factory {
+        val headers = decode(request.data)?.headers.orEmpty()
+        return CacheDataSource.Factory()
+            .setCache(cache(context))
+            .setUpstreamDataSourceFactory(dataSource(headers))
+    }
+
+    fun resumeById(context: Context, id: String) {
+        val item = runCatching { manager(context).downloadIndex.getDownload(id) }.getOrNull() ?: return
+        if (item.state == Download.STATE_FAILED) {
+            DownloadService.sendAddDownload(context.applicationContext, VividDownloadService::class.java, item.request, false)
+        } else {
+            DownloadService.sendSetStopReason(context.applicationContext, VividDownloadService::class.java, id, Download.STOP_REASON_NONE, false)
         }
     }
 
