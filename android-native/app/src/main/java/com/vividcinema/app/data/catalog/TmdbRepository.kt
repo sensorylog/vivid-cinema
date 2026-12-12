@@ -43,4 +43,10 @@ class TmdbRepository {
     fun anime() = list("discover/tv", mapOf("with_genres" to "16", "with_original_language" to "ja", "sort_by" to "popularity.desc"), "tv")
     fun search(query: String) = if (query.isBlank()) emptyList() else list("search/multi", mapOf("query" to query, "include_adult" to "false"))
     fun similar(title: MediaTitle) = list(title.mediaType + "/" + title.id + "/recommendations", type = title.mediaType)
+    fun forYou(saved: List<MediaTitle>): List<MediaTitle> {
+        val genres = saved.flatMap { it.genreIds }.groupingBy { it }.eachCount()
+            .entries.sortedByDescending { it.value }.take(3).map { it.key }
+        if (genres.isEmpty()) return trending()
+        return list("discover/movie", mapOf("with_genres" to genres.joinToString(","), "sort_by" to "popularity.desc", "vote_count.gte" to "25"), "movie")
+    }
 }
