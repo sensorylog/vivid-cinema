@@ -76,7 +76,7 @@ class ProfileRepository(private val auth: FirebaseAuth) {
     }
 
     suspend fun setPin(profileId: String, newPin: String, currentPin: String = "", openSession: Boolean = false) {
-        if (!Regex("^\\\\d{4}$").matches(newPin)) throw IOException("Enter a four-digit profile PIN.")
+        if (!Regex("^\\d{4}$").matches(newPin)) throw IOException("Enter a four-digit profile PIN.")
         val token = auth.currentUser?.getIdToken(false)?.await()?.token
             ?: throw IOException("Sign in to secure this profile.")
         var currentPinHash = ""
@@ -98,7 +98,7 @@ class ProfileRepository(private val auth: FirebaseAuth) {
     }
 
     suspend fun removePin(profileId: String, currentPin: String) {
-        if (!Regex("^\\\\d{4}$").matches(currentPin)) throw IOException("Enter the current four-digit profile PIN.")
+        if (!Regex("^\\d{4}$").matches(currentPin)) throw IOException("Enter the current four-digit profile PIN.")
         val token = auth.currentUser?.getIdToken(false)?.await()?.token
             ?: throw IOException("Sign in to manage profile security.")
         val challenge = profilePinRequest(token, JSONObject().put("action", "challenge").put("profileId", profileId))
