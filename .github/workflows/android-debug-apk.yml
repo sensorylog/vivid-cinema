@@ -54,7 +54,7 @@ jobs:
         run: gradle --no-daemon -p android-native help
 
       - name: Run native JVM unit tests
-        run: gradle --no-daemon -p android-native :app:testQaUnitTest
+        run: gradle --no-daemon -p android-native :app:testDebugUnitTest
 
       - name: Build installable QA APK
         run: gradle --no-daemon -p android-native :app:assembleQa
