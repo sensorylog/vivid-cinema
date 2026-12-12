@@ -42,9 +42,9 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
     }
     fun loadProfiles() = load {
         val profiles = withContext(Dispatchers.IO) { profilesRepository.list() }
-        val activeId = library.activeProfileId().takeIf { id -> profiles.any { it.id == id } }
-            ?: profiles.firstOrNull()?.id
-            ?: "default"
+        val activeId = library.activeProfileId().takeIf { id ->
+            profiles.any { it.id == id && !it.isKids && !it.hasPin }
+        } ?: profiles.firstOrNull { !it.isKids && !it.hasPin }?.id ?: "default"
         library.setActiveProfileId(activeId)
         mutable.value = mutable.value.copy(loading = false, profiles = profiles, activeProfileId = activeId, saved = library.all(activeId), error = null)
     }
@@ -91,7 +91,14 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
     }
     fun clearSelection() { mutable.value = mutable.value.copy(selected = null, recommendations = emptyList(), details = null) }
     fun selectProfile(profileId: String) {
-        if (mutable.value.profiles.none { it.id == profileId }) return
+        val profile = mutable.value.profiles.firstOrNull { it.id == profileId } ?: return
+        if (profile.isKids || profile.hasPin) {
+            mutable.value = mutable.value.copy(
+                message = if (profile.hasPin) "This profile requires PIN verification. Switching is disabled until native PIN verification is connected."
+                    else "Kids profiles remain locked until native parental restrictions are fully connected."
+            )
+            return
+        }
         library.setActiveProfileId(profileId)
         mutable.value = mutable.value.copy(
             activeProfileId = profileId,
