@@ -34,6 +34,14 @@ test("household profile API stays on the native Cloudflare Firebase service", ()
   assert.match(service, /transaction\.create\(reference, created\)/);
 });
 
+test("profile listing initializes the Main Profile for newly verified native accounts", () => {
+  assert.match(service, /async function ensureOwnerProfileDocument\(db, user\)/);
+  const listing = service.match(/export async function listAccountProfiles[\s\S]*?(?=\nexport async function|\nfunction )/)?.[0] || "";
+  assert.match(listing, /await ensureOwnerProfileDocument\(db, user\)/);
+  assert.match(service, /transaction\.create\(ownerReference, \{ \.\.\.profile, createdAt: now, updatedAt: now \}\)/);
+  assert.match(service, /owner-profile-invalid/);
+});
+
 test("shared profile schema defines a five-profile limit and original Vivid avatar collection", () => {
   assert.equal(MAX_PROFILES, 5);
   assert.equal(PROFILE_AVATARS.length, 16);

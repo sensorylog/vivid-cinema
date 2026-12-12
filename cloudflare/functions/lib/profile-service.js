@@ -215,10 +215,43 @@ function serializeProfile(id, data = {}) {
   };
 }
 
+async function ensureOwnerProfileDocument(db, user) {
+  const ownerReference = db.collection("users").doc(user.uid).collection("profiles").doc(OWNER_PROFILE_ID);
+  const existing = await ownerReference.get();
+  if (existing.exists) {
+    const data = existing.data() || {};
+    if (data.isOwner !== true || data.schemaVersion !== normalizeProfile(OWNER_PROFILE_ID, data).schemaVersion) {
+      throw new AnimePremiumError(409, "owner-profile-invalid", "The Main Profile has an invalid or unsupported profile record.");
+    }
+    return;
+  }
+
+  const googlePhoto = typeof user.picture === "string" && user.picture.startsWith("https://") ? user.picture : "";
+  const normalized = normalizeProfile(OWNER_PROFILE_ID, {
+    name: user.name || String(user.email || "").split("@")[0] || "Main Profile",
+    avatarUrl: googlePhoto,
+    avatarSource: googlePhoto ? "google" : "auto"
+  });
+  const { avatarData, ...profile } = normalized;
+  const now = Timestamp.fromMillis(Date.now());
+  await db.runTransaction(async transaction => {
+    const current = await transaction.get(ownerReference);
+    if (current.exists) {
+      const data = current.data() || {};
+      if (data.isOwner !== true || data.schemaVersion !== profile.schemaVersion) {
+        throw new AnimePremiumError(409, "owner-profile-invalid", "The Main Profile has an invalid or unsupported profile record.");
+      }
+      return;
+    }
+    transaction.create(ownerReference, { ...profile, createdAt: now, updatedAt: now });
+  });
+}
+
 export async function listAccountProfiles(request, env) {
   const { db, user } = await requireProfileUser(request, env);
   await enforceRateLimit(db, user.uid, "profiles-list", 60, 60 * 1000);
   const includeAvatars = new URL(request.url).searchParams.get("includeAvatars") === "1";
+  await ensureOwnerProfileDocument(db, user);
   const ownerReference = db.collection("users").doc(user.uid).collection("profiles").doc(OWNER_PROFILE_ID);
   const [snapshot, migrationSnapshot] = await Promise.all([
     ownerReference.parent.get(),
