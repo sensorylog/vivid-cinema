@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.vividcinema.app.data.auth.VividAuthRepository
 import com.vividcinema.app.data.catalog.TmdbRepository
 import com.vividcinema.app.data.library.LibraryStore
+import com.vividcinema.app.data.news.NewsRepository
+import com.vividcinema.app.domain.model.NewsStory
 import com.vividcinema.app.domain.model.MediaTitle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,13 +20,14 @@ data class VividUiState(
     val trending: List<MediaTitle> = emptyList(), val movies: List<MediaTitle> = emptyList(),
     val series: List<MediaTitle> = emptyList(), val results: List<MediaTitle> = emptyList(),
     val saved: List<MediaTitle> = emptyList(), val selected: MediaTitle? = null,
-    val recommendations: List<MediaTitle> = emptyList(), val accountEmail: String? = null,
+    val recommendations: List<MediaTitle> = emptyList(), val news: List<NewsStory> = emptyList(), val accountEmail: String? = null,
     val busy: Boolean = false, val message: String? = null
 )
 
 class VividViewModel(app: Application) : AndroidViewModel(app) {
     private val catalog = TmdbRepository()
     private val library = LibraryStore(app)
+    private val newsRepository = NewsRepository()
     private val auth = VividAuthRepository(app)
     private val mutable = MutableStateFlow(VividUiState(saved = library.all(), accountEmail = auth.currentUser?.email))
     val state: StateFlow<VividUiState> = mutable
@@ -32,6 +35,10 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
     fun loadHome() = load {
         val data = withContext(Dispatchers.IO) { listOf(catalog.trending(), catalog.popularMovies(), catalog.popularTv()) }
         mutable.value = mutable.value.copy(loading = false, trending = data[0], movies = data[1], series = data[2], saved = library.all(), error = null)
+    }
+    fun loadNews() = load {
+        val stories = withContext(Dispatchers.IO) { newsRepository.latest() }
+        mutable.value = mutable.value.copy(loading = false, news = stories, error = null)
     }
     fun loadCategory(category: String) = load {
         val items = withContext(Dispatchers.IO) {
