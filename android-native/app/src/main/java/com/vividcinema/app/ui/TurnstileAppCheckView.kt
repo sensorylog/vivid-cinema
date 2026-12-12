@@ -3,6 +3,7 @@ package com.vividcinema.app.ui
 import android.graphics.Color as AndroidColor
 import android.os.Handler
 import android.os.Looper
+import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -49,6 +50,7 @@ fun TurnstileAppCheckView(
     AndroidView(
         factory = { viewContext ->
             WebView(viewContext).apply {
+                CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
                 settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
