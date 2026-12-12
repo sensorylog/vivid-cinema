@@ -1,0 +1,326 @@
+/*
+ * Vivid Cinema Android download engine.
+ * Adapted from Reikai (https://github.com/raman-codes-6368/Reikai), Copyright (C) Reikai contributors.
+ * Modified for Vivid Cinema on 12 December 2026.
+ * Distributed under GNU GPL v3.0; see android-native/THIRD_PARTY_LICENSES/GPL-3.0.txt.
+ */
+package com.vividcinema.app.download
+
+import android.content.Context
+import android.net.Uri
+import androidx.media3.common.C
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.StreamKey
+import androidx.media3.database.StandaloneDatabaseProvider
+import androidx.media3.datasource.cache.CacheDataSource
+import androidx.media3.datasource.cache.NoOpCacheEvictor
+import androidx.media3.datasource.cache.SimpleCache
+import androidx.media3.datasource.okhttp.OkHttpDataSource
+import androidx.media3.exoplayer.dash.manifest.DashManifestParser
+import androidx.media3.exoplayer.hls.playlist.HlsMultivariantPlaylist
+import androidx.media3.exoplayer.hls.playlist.HlsPlaylistParser
+import androidx.media3.exoplayer.offline.DefaultDownloadIndex
+import androidx.media3.exoplayer.offline.DefaultDownloaderFactory
+import androidx.media3.exoplayer.offline.Download
+import androidx.media3.exoplayer.offline.DownloadManager
+import androidx.media3.exoplayer.offline.DownloadRequest
+import androidx.media3.exoplayer.offline.DownloadService
+import androidx.media3.exoplayer.offline.Downloader
+import androidx.media3.exoplayer.offline.DownloaderFactory
+import com.vividcinema.app.domain.model.MediaTitle
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.ConnectionPool
+import okhttp3.Dispatcher
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Request
+import okhttp3.Response
+import org.json.JSONObject
+import java.io.File
+import java.io.IOException
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+
+/**
+ * Reikai DownloadStore port: persistent Media3 jobs for direct HTTP media, HLS and DASH.
+ * Jobs and media cache survive process death. Torrent transport is handled by a separate engine adapter.
+ */
+object VividDownloadStore {
+    data class Metadata(
+        val titleId: Int,
+        val mediaType: String,
+        val title: String,
+        val year: String,
+        val posterUrl: String?,
+        val quality: String,
+        val sourceName: String,
+        val episodeLabel: String,
+        val headers: Map<String, String>
+    )
+
+    data class Item(val download: Download, val metadata: Metadata) {
+        val id: String get() = download.request.id
+        val url: String get() = download.request.uri.toString()
+        val percent: Float get() = download.percentDownloaded.coerceIn(0f, 100f)
+        val bytesDownloaded: Long get() = download.bytesDownloaded
+        val totalBytes: Long get() = download.contentLength
+    }
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val httpClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .writeTimeout(20, TimeUnit.SECONDS)
+            .retryOnConnectionFailure(true)
+            .followRedirects(true)
+            .followSslRedirects(true)
+            .connectionPool(ConnectionPool(10, 5, TimeUnit.MINUTES))
+            .protocols(listOf(Protocol.HTTP_2, Protocol.HTTP_1_1))
+            .dispatcher(Dispatcher().apply { maxRequests = 64; maxRequestsPerHost = 16 })
+            .build()
+    }
+
+    @Volatile private var databaseProvider: StandaloneDatabaseProvider? = null
+    @Volatile private var mediaCache: SimpleCache? = null
+    @Volatile private var downloadManager: DownloadManager? = null
+
+    @Synchronized
+    private fun database(context: Context): StandaloneDatabaseProvider =
+        databaseProvider ?: StandaloneDatabaseProvider(context.applicationContext).also { databaseProvider = it }
+
+    @Synchronized
+    fun cache(context: Context): SimpleCache {
+        val app = context.applicationContext
+        return mediaCache ?: SimpleCache(
+            File(app.getExternalFilesDir(null) ?: app.filesDir, "vivid-offline-media"),
+            NoOpCacheEvictor(),
+            database(app)
+        ).also { mediaCache = it }
+    }
+
+    private fun dataSource(headers: Map<String, String>) =
+        OkHttpDataSource.Factory(httpClient)
+            .setUserAgent(headers.entries.firstOrNull { it.key.equals("User-Agent", true) }?.value ?: DEFAULT_USER_AGENT)
+            .setDefaultRequestProperties(headers)
+
+    @Synchronized
+    fun manager(context: Context): DownloadManager {
+        downloadManager?.let { return it }
+        val app = context.applicationContext
+        val executor = Executors.newFixedThreadPool(4)
+        val factory = object : DownloaderFactory {
+            override fun createDownloader(request: DownloadRequest): Downloader {
+                val headers = decode(request.data)?.headers.orEmpty()
+                val cached = CacheDataSource.Factory()
+                    .setCache(cache(app))
+                    .setUpstreamDataSourceFactory(dataSource(headers))
+                return DefaultDownloaderFactory(cached, executor).createDownloader(request)
+            }
+        }
+        return DownloadManager(app, DefaultDownloadIndex(database(app)), factory)
+            .apply { maxParallelDownloads = 2 }
+            .also { downloadManager = it }
+    }
+
+    /** Enqueue one verified HTTP media URL with the selected quality and Vivid title metadata. */
+    fun enqueue(
+        context: Context,
+        title: MediaTitle,
+        url: String,
+        quality: String,
+        sourceName: String,
+        episodeLabel: String = "",
+        headers: Map<String, String> = emptyMap()
+    ): String {
+        require(url.startsWith("https://", true) || url.startsWith("http://", true)) {
+            "The selected source is not a direct HTTP media link."
+        }
+        val uri = Uri.parse(url)
+        require(uri.host?.isNotBlank() == true && uri.host !in setOf("localhost", "127.0.0.1", "::1")) {
+            "Local or invalid media URLs cannot be downloaded."
+        }
+        val safeHeaders = headers.filterKeys { key ->
+            key.isNotBlank() && !key.equals("Host", true) &&
+                !key.equals("Content-Length", true) && !key.equals("Connection", true)
+        }
+        val metadata = Metadata(
+            title.id, title.mediaType, title.title, title.year, title.posterUrl,
+            quality.ifBlank { "Auto" }, sourceName, episodeLabel, safeHeaders
+        )
+        val identity = listOf(title.mediaType, title.id, episodeLabel, metadata.quality).joinToString("|")
+        val id = "vivid-" + identity.hashCode().toUInt().toString(16)
+        scope.launch {
+            runCatching {
+                val (mime, streamKeys) = withContext(Dispatchers.IO) { inspect(url, safeHeaders) }
+                val request = DownloadRequest.Builder(id, uri)
+                    .setMimeType(mime)
+                    .setStreamKeys(streamKeys)
+                    .setData(encode(metadata))
+                    .build()
+                manager(context)
+                DownloadService.sendAddDownload(
+                    context.applicationContext, VividDownloadService::class.java, request, false
+                )
+            }.onFailure { error ->
+                android.util.Log.e("VividDownloads", "Could not enqueue " + id, error)
+            }
+        }
+        return id
+    }
+
+    private fun execute(url: String, headers: Map<String, String>, range: String? = null): Response {
+        val request = Request.Builder().url(url).apply {
+            if (headers.keys.none { it.equals("User-Agent", true) }) header("User-Agent", DEFAULT_USER_AGENT)
+            headers.forEach { (key, value) -> header(key, value) }
+            if (range != null) header("Range", range)
+        }.build()
+        val response = httpClient.newCall(request).execute()
+        if (!response.isSuccessful) {
+            val code = response.code
+            response.close()
+            throw IOException("Source returned HTTP " + code)
+        }
+        return response
+    }
+
+    private fun inspect(url: String, headers: Map<String, String>): Pair<String?, List<StreamKey>> {
+        val (contentType, prefix) = execute(url, headers, "bytes=0-2047").use { response ->
+            response.header("Content-Type").orEmpty().lowercase() to
+                response.peekBody(2048).string().trimStart('\uFEFF', ' ', '\n', '\r')
+        }
+        return when {
+            prefix.startsWith("#EXTM3U") || "mpegurl" in contentType ->
+                MimeTypes.APPLICATION_M3U8 to hlsKeys(url, headers)
+            prefix.contains("<MPD", ignoreCase = true) || "dash+xml" in contentType ->
+                MimeTypes.APPLICATION_MPD to dashKeys(url, headers)
+            "text/html" in contentType || prefix.startsWith("<!doctype html", true) ->
+                throw IOException("This result is a webpage, not a downloadable media stream.")
+            else -> null to emptyList()
+        }
+    }
+
+    private fun hlsKeys(url: String, headers: Map<String, String>): List<StreamKey> =
+        execute(url, headers).use { response ->
+            val playlist = HlsPlaylistParser().parse(
+                Uri.parse(response.request.url.toString()), response.body.byteStream()
+            )
+            if (playlist !is HlsMultivariantPlaylist || playlist.variants.isEmpty()) return@use emptyList()
+            val variants = playlist.variants.indices
+            val capped = variants.filter { playlist.variants[it].format.height <= 1080 }.ifEmpty { variants.toList() }
+            val selected = capped.maxByOrNull {
+                playlist.variants[it].format.height * 100_000_000L + playlist.variants[it].format.bitrate
+            } ?: return@use emptyList()
+            val audioGroup = playlist.variants[selected].audioGroupId
+            listOf(StreamKey(0, selected)) + playlist.audios.indices
+                .filter { audioGroup != null && playlist.audios[it].groupId == audioGroup }
+                .map { StreamKey(1, it) }
+        }
+
+    private fun dashKeys(url: String, headers: Map<String, String>): List<StreamKey> =
+        execute(url, headers).use { response ->
+            val manifest = DashManifestParser().parse(
+                Uri.parse(response.request.url.toString()), response.body.byteStream()
+            )
+            buildList {
+                for (period in 0 until manifest.periodCount) {
+                    manifest.getPeriod(period).adaptationSets.forEachIndexed { adaptation, set ->
+                        val reps = set.representations
+                        if (reps.isEmpty()) return@forEachIndexed
+                        if (set.type == C.TRACK_TYPE_VIDEO || set.type == C.TRACK_TYPE_AUDIO) {
+                            val candidates = reps.indices.filter { reps[it].format.height <= 1080 }
+                                .ifEmpty { reps.indices.toList() }
+                            val best = candidates.maxByOrNull {
+                                reps[it].format.height * 100_000_000L + reps[it].format.bitrate
+                            } ?: return@forEachIndexed
+                            add(StreamKey(period, adaptation, best))
+                        }
+                    }
+                }
+            }
+        }
+
+    private fun encode(metadata: Metadata): ByteArray = JSONObject()
+        .put("titleId", metadata.titleId)
+        .put("mediaType", metadata.mediaType)
+        .put("title", metadata.title)
+        .put("year", metadata.year)
+        .put("posterUrl", metadata.posterUrl)
+        .put("quality", metadata.quality)
+        .put("sourceName", metadata.sourceName)
+        .put("episodeLabel", metadata.episodeLabel)
+        .put("headers", JSONObject().also { json ->
+            metadata.headers.forEach { (key, value) -> json.put(key, value) }
+        })
+        .toString().toByteArray(Charsets.UTF_8)
+
+    fun decode(data: ByteArray): Metadata? = runCatching {
+        val json = JSONObject(String(data, Charsets.UTF_8))
+        val headers = json.optJSONObject("headers") ?: JSONObject()
+        Metadata(
+            json.getInt("titleId"), json.getString("mediaType"), json.getString("title"),
+            json.optString("year"), json.optString("posterUrl").takeIf { it.isNotBlank() && it != "null" },
+            json.optString("quality", "Auto"), json.optString("sourceName"),
+            json.optString("episodeLabel"),
+            headers.keys().asSequence().associateWith { headers.getString(it) }
+        )
+    }.getOrNull()
+
+    suspend fun list(context: Context): List<Item> {
+        val downloadManager = manager(context)
+        val stored = withContext(Dispatchers.IO) {
+            runCatching {
+                buildList {
+                    downloadManager.downloadIndex.getDownloads().use { cursor ->
+                        while (cursor.moveToNext()) cursor.download?.let(::add)
+                    }
+                }
+            }.getOrDefault(emptyList())
+        }
+        val live = downloadManager.currentDownloads.associateBy { it.request.id }
+        return stored.map { live[it.request.id] ?: it }
+            .sortedByDescending { it.startTimeMs }
+            .mapNotNull { download -> decode(download.request.data)?.let { Item(download, it) } }
+    }
+
+    fun pause(context: Context, id: String) {
+        DownloadService.sendSetStopReason(
+            context.applicationContext, VividDownloadService::class.java, id, STOP_REASON_USER, false
+        )
+    }
+
+    fun resume(context: Context, item: Item) {
+        if (item.download.state == Download.STATE_FAILED) {
+            DownloadService.sendAddDownload(
+                context.applicationContext, VividDownloadService::class.java, item.download.request, false
+            )
+        } else {
+            DownloadService.sendSetStopReason(
+                context.applicationContext, VividDownloadService::class.java,
+                item.id, Download.STOP_REASON_NONE, false
+            )
+        }
+    }
+
+    fun remove(context: Context, id: String) {
+        DownloadService.sendRemoveDownload(
+            context.applicationContext, VividDownloadService::class.java, id, false
+        )
+    }
+
+    fun resumePending(context: Context) {
+        runCatching {
+            DownloadService.start(context.applicationContext, VividDownloadService::class.java)
+        }.onFailure { android.util.Log.w("VividDownloads", "Pending download service did not start", it) }
+    }
+
+    companion object {
+        private const val STOP_REASON_USER = 1
+        private const val DEFAULT_USER_AGENT =
+            "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/125.0 Mobile Safari/537.36"
+    }
+}
