@@ -49,7 +49,7 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
     fun loadProfiles() = load {
         val profiles = withContext(Dispatchers.IO) { profilesRepository.list() }
         val claimedProfileId = withContext(Dispatchers.IO) {
-            auth.currentUser?.getIdTokenResult(false)?.await()?.claims?.get("profileId") as? String
+            auth.currentUser?.getIdToken(false)?.await()?.claims?.get("profileId") as? String
         }
         val activeSessionValid = claimedProfileId != null &&
             profiles.any { it.id == claimedProfileId && !it.isKids } &&
