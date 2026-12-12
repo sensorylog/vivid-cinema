@@ -191,11 +191,7 @@ class WatchRoomsRepository(private val auth: FirebaseAuth) {
             allowGuestPlaybackControl = room.optBoolean("allowGuestPlaybackControl"),
             allowGuestPlayerSelection = room.optBoolean("allowGuestPlayerSelection"),
             selectedPlayerId = if (room.optString("selectedPlayerId") == "player2") "player2" else "player1",
-            selectedProviderId = if (room.optString("selectedPlayerId") == "player2") {
-                if (room.optString("selectedProviderId") == "cinesrc") "cinesrc" else "cinesrc"
-            } else {
-                if (room.optString("selectedProviderId") == "embedwave") "embedwave" else "bingeapi"
-            }
+            selectedProviderId = if (room.optString("selectedPlayerId") == "player2") "cinesrc" else "bingeapi"
         )
     }
 
