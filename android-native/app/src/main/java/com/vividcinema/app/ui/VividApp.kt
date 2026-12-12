@@ -475,8 +475,8 @@ private fun WatchRoomsScreen(
     email: String?,
     onAccount: () -> Unit
 ) {
-    var appCheckToken by remember(email) { mutableStateOf("") }
-    var appCheckExpiry by remember(email) { mutableStateOf(0L) }
+    var appCheckToken by remember(email) { mutableStateOf(vm.cachedAppCheckToken()?.first.orEmpty()) }
+    var appCheckExpiry by remember(email) { mutableStateOf(vm.cachedAppCheckToken()?.second ?: 0L) }
     var verificationStarted by remember(email) { mutableStateOf(false) }
     var verificationError by remember(email) { mutableStateOf<String?>(null) }
     var roomName by remember { mutableStateOf("") }
@@ -496,6 +496,7 @@ private fun WatchRoomsScreen(
             while (System.currentTimeMillis() < appCheckExpiry) {
                 delay(30_000)
                 if (System.currentTimeMillis() >= appCheckExpiry) {
+                    vm.clearCachedAppCheckToken()
                     appCheckToken = ""
                     appCheckExpiry = 0L
                     break
@@ -519,6 +520,7 @@ private fun WatchRoomsScreen(
             if (verificationStarted) {
                 TurnstileAppCheckView(
                     onToken = { token, expiry ->
+                        vm.cacheAppCheckToken(token, expiry)
                         appCheckToken = token
                         appCheckExpiry = expiry
                         verificationStarted = false
@@ -534,7 +536,7 @@ private fun WatchRoomsScreen(
             }
             verificationError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         } else if (state.watchRoomLobby == null) {
-            TextButton(onClick = { appCheckToken = ""; appCheckExpiry = 0L; verificationError = null }) { Text("Renew secure connection") }
+            TextButton(onClick = { vm.clearCachedAppCheckToken(); appCheckToken = ""; appCheckExpiry = 0L; verificationError = null }) { Text("Renew secure connection") }
             Text("Create a private screening", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             OutlinedTextField(roomName, { roomName = it.take(48) }, modifier = Modifier.fillMaxWidth(), label = { Text("Room name") }, singleLine = true)
             OutlinedTextField(filmTitle, { filmTitle = it.take(100) }, modifier = Modifier.fillMaxWidth(), label = { Text("Film or series (optional)") }, singleLine = true)
