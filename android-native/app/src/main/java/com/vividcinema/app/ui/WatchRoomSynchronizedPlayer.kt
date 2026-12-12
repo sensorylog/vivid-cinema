@@ -191,7 +191,8 @@ fun WatchRoomSynchronizedPlayerScreen(
                                 val host = request.url.host?.lowercase()
                                 return host !in setOf("vivid-cinema.pages.dev", "bingeapi.st")
                             }
-
+                        }
+                        webChromeClient = object : WebChromeClient() {
                             override fun onReceivedTitle(view: WebView?, title: String?) {
                                 if (title == "vivid-room-ready") {
                                     bridge.onReady()
@@ -203,7 +204,6 @@ fun WatchRoomSynchronizedPlayerScreen(
                                 }
                             }
                         }
-                        webChromeClient = WebChromeClient()
                     }
                     container.addView(webView, FrameLayout.LayoutParams(
                         FrameLayout.LayoutParams.MATCH_PARENT,
