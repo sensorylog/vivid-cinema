@@ -238,11 +238,23 @@ fun WatchRoomSynchronizedPlayerScreen(
             OutlinedButton(onClick = onBack) { Text("Room") }
         }
         Text(
-            if (canControl) "You're controlling the shared screening. Player 1 · BingeAPI."
-            else "Following the host's playback clock. Small timing differences are corrected automatically.",
+            if (canControl) "You're controlling the shared screening. $selectedPlayerLabel."
+            else "Following the host's playback clock. $selectedPlayerLabel · Small timing differences are corrected automatically.",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall
         )
+        if (isHost || lobby.allowGuestPlayerSelection) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    enabled = lobby.selectedPlayerId != "player1" || lobby.selectedProviderId != "bingeapi",
+                    onClick = { vm.selectWatchRoomPlayer("player1", "bingeapi", appCheckToken) }
+                ) { Text("Player 1 · BingeAPI") }
+                OutlinedButton(
+                    enabled = !isPlayerTwo,
+                    onClick = { vm.selectWatchRoomPlayer("player2", "cinesrc", appCheckToken) }
+                ) { Text("Player 2 · CineSRC") }
+            }
+        }
         }
         if (playerUrl == null) {
             Text("This screening has an invalid catalogue link.", color = MaterialTheme.colorScheme.error)
