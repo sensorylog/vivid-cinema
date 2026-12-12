@@ -36,9 +36,11 @@ fun VividApp(vm: VividViewModel = viewModel()) {
     val state by vm.state.collectAsState()
     var page by remember { mutableStateOf("home") }
     BackHandler(enabled = state.selected != null || page != "home") {
-        if (state.selected != null) { vm.clearSelection(); page = "browse" } else page = "home"
+        if (page == "watch") page = "detail"
+        else if (state.selected != null) { vm.clearSelection(); page = "browse" }
+        else page = "home"
     }
-    LaunchedEffect(page) {
+    LaunchedEffect(page, state.accountEmail) {
         when (page) {
             "home" -> vm.loadHome()
             "browse" -> vm.loadCategory("Trending")
