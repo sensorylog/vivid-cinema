@@ -511,6 +511,7 @@ private fun WatchRoomsScreen(
     var filmTitle by remember { mutableStateOf("") }
     var inviteCode by remember { mutableStateOf("") }
     var chatMessage by remember { mutableStateOf("") }
+    var queueSearchQuery by remember { mutableStateOf("") }
     val context = LocalContext.current
     val microphonePermission = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -663,9 +664,54 @@ private fun WatchRoomsScreen(
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Text("Screening queue", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            OutlinedTextField(
+                queueSearchQuery,
+                { queueSearchQuery = it.take(80) },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Find a film or series to add") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { vm.searchWatchRoomTitles(queueSearchQuery) })
+            )
+            OutlinedButton(
+                onClick = { vm.searchWatchRoomTitles(queueSearchQuery) },
+                enabled = queueSearchQuery.isNotBlank() && !state.watchRoomBusy
+            ) { Text("Search titles") }
+            state.watchRoomSearchResults.forEach { result ->
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(result.title, fontWeight = FontWeight.SemiBold)
+                        Text((if (result.mediaType == "tv") "TV series" else "Movie") + " · " + result.year,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+                    }
+                    TextButton(onClick = { vm.addWatchRoomQueueItem(result, appCheckToken) }, enabled = !state.watchRoomBusy) { Text("Add") }
+                }
+            }
             if (lobby.queue.isEmpty()) Text("The queue is empty.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             lobby.queue.forEachIndexed { index, item ->
-                Text((index + 1).toString() + ". " + item.title + "  ·  " + item.voteCount + " votes")
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text((index + 1).toString() + ". " + item.title, fontWeight = FontWeight.SemiBold)
+                        Text(item.voteCount.toString() + " votes · " + item.status, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+                    }
+                    if (state.watchRoomPlayback?.role == "host" && item.status == "queued") {
+                        TextButton(onClick = { vm.startWatchRoomScreening(item.id, appCheckToken) }, enabled = !state.watchRoomBusy) { Text("Start") }
+                    }
+                }
+            }
+            lobby.activeScreening?.let { screening ->
+                Surface(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f), shape = RoundedCornerShape(12.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("ACTIVE SCREENING", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                        Text(screening.title, fontWeight = FontWeight.Bold)
+                        Text("The room screening has been created. Native synchronized playback is still being wired to the shared provider clock.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Text("Room chat", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
