@@ -124,7 +124,8 @@ fun VividApp(vm: VividViewModel = viewModel()) {
                 page == "library" -> LibraryScreen(state.saved, onSelect = { vm.select(it); page = "detail" })
                 page == "more" -> MoreScreen(onNavigate = { page = it }, email = state.accountEmail)
                 page == "account" -> AccountScreen(state, onSignIn = vm::signIn, onSignUp = vm::signUp,
-                    onReset = vm::resetPassword, onSignOut = vm::signOut, onCreateProfile = vm::createProfile, onSelectProfile = vm::selectProfile)
+                    onReset = vm::resetPassword, onResendVerification = vm::resendVerification,
+                    onSignOut = vm::signOut, onCreateProfile = vm::createProfile, onSelectProfile = vm::selectProfile)
                 page == "anime" -> CatalogueScreen("Anime", state, onSelect = { vm.select(it); page = "detail" }, onRefresh = { vm.loadCategory("Anime") })
                 page == "live" -> LiveScreen()
                 page == "news" -> NewsScreen(state)
@@ -344,7 +345,7 @@ private fun MoreScreen(onNavigate: (String) -> Unit, email: String?) {
 }
 
 @Composable
-private fun AccountScreen(state: VividUiState, onSignIn: (String, String) -> Unit, onSignUp: (String, String) -> Unit, onReset: (String) -> Unit, onSignOut: () -> Unit, onCreateProfile: (String) -> Unit, onSelectProfile: (String, String?) -> Unit) {
+private fun AccountScreen(state: VividUiState, onSignIn: (String, String) -> Unit, onSignUp: (String, String) -> Unit, onReset: (String) -> Unit, onResendVerification: (String, String) -> Unit, onSignOut: () -> Unit, onCreateProfile: (String) -> Unit, onSelectProfile: (String, String?) -> Unit) {
     var newProfile by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -413,6 +414,10 @@ private fun AccountScreen(state: VividUiState, onSignIn: (String, String) -> Uni
             }
             TextButton(onClick = { register = !register }) { Text(if (register) "Already have an account? Sign in" else "New to Vivid? Create an account") }
             TextButton(onClick = { onReset(email) }, enabled = email.contains("@")) { Text("Forgot password?") }
+            TextButton(
+                onClick = { onResendVerification(email, password) },
+                enabled = !state.busy && email.contains("@") && password.length >= 6
+            ) { Text("Resend verification email") }
         }
         state.message?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
         state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
