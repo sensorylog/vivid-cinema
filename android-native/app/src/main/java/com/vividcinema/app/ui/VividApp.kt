@@ -112,6 +112,7 @@ fun VividApp(vm: VividViewModel = viewModel()) {
                 page == "watch-rooms" -> WatchRoomsScreen(state.accountEmail)
                 page == "watch" -> WatchScreen(state.selected, onBack = { page = "detail" })
                 page == "african-stories" -> FeatureInfoScreen("African Stories", "Discover stories from across the continent. The native catalogue and rights-aware playback connection are being completed in this migration.")
+                page == "downloads" -> FeatureInfoScreen("Downloads", "The download engine is deliberately postponed until after Phase 3. It will be integrated from the separate repository you provide. No movie or TV download engine is active in this native build.")
                 else -> MoreScreen(onNavigate = { page = it }, email = state.accountEmail)
             }
             if (state.loading) CircularProgressIndicator(Modifier.align(Alignment.TopCenter).padding(top = 12.dp), color = MaterialTheme.colorScheme.primary)
@@ -288,7 +289,7 @@ private fun MoreScreen(onNavigate: (String) -> Unit, email: String?) {
         }
         items(listOf(
             "account" to "Account & profiles", "anime" to "Anime", "live" to "Vivid Live",
-            "news" to "Cinema News", "watch-rooms" to "Watch Rooms", "african-stories" to "African Stories"
+            "news" to "Cinema News", "watch-rooms" to "Watch Rooms", "african-stories" to "African Stories", "downloads" to "Downloads · after Phase 3"
         )) { entry ->
             Surface(onClick = { onNavigate(entry.first) }, color = Color(0xFF151B25), shape = RoundedCornerShape(14.dp)) {
                 Row(Modifier.fillMaxWidth().padding(18.dp), horizontalArrangement = Arrangement.SpaceBetween) {
