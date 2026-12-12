@@ -9,7 +9,7 @@ import { resolveAndroidBackAction } from "../scripts/android-navigation.js";
 import { getCloudflareApiUrl } from "../scripts/cloudflare-api.js";
 import { applyPerformanceProfile, isLegacyPerformanceDevice } from "../scripts/performance-profile.js";
 
-const [builder, nativeCss, shellCss, capacitorConfig, nativeConfigurator, appShell, nativeNavigation, nativeWebChrome, nativeHybrid, mainActivity, downloadsScreen, nativeDownloadRepository, firebaseClient] = await Promise.all([
+const [builder, nativeCss, shellCss, capacitorConfig, nativeConfigurator, appShell, nativeNavigation, nativeWebChrome, nativeHybrid, mainActivity, downloadsScreen, nativeDownloadRepository, firebaseClient, turnstileAppCheck] = await Promise.all([
   readFile(new URL("../automation/build-static-dist.mjs", import.meta.url), "utf8"),
   readFile(new URL("../styles/vivid-native-app.css", import.meta.url), "utf8"),
   readFile(new URL("../styles/vivid-shell.css", import.meta.url), "utf8"),
@@ -22,7 +22,8 @@ const [builder, nativeCss, shellCss, capacitorConfig, nativeConfigurator, appShe
   readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/MainActivity.kt", import.meta.url), "utf8"),
   readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/ui/NativeDownloadsScreen.kt", import.meta.url), "utf8"),
   readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/data/download/NativeDownloadRepository.kt", import.meta.url), "utf8"),
-  readFile(new URL("../scripts/firebase.js", import.meta.url), "utf8")
+  readFile(new URL("../scripts/firebase.js", import.meta.url), "utf8"),
+  readFile(new URL("../scripts/turnstile-app-check.js", import.meta.url), "utf8")
 ]);
 
 test("native-only styling is injected into the generated bundle, not source HTML", () => {
@@ -89,6 +90,15 @@ test("custom Android WebView receives the authenticated Firebase token and activ
   assert.match(firebaseClient, /vivid:active-profile:v1:/);
   assert.match(firebaseClient, /vivid:profile-changed/);
   assert.match(nativeHybrid, /webSession\.update\(token, claimedProfile\)/);
+});
+
+test("Android WebView uses the native Firebase App Check provider for Firestore library sync", () => {
+  assert.match(nativeHybrid, /"appCheckToken" ->/);
+  assert.match(nativeHybrid, /FirebaseAppCheck\.getInstance\(\)\.getAppCheckToken\(false\)/);
+  assert.match(turnstileAppCheck, /getNativeAppCheckToken/);
+  assert.match(turnstileAppCheck, /window\.VividNative\?\.postMessage/);
+  assert.match(turnstileAppCheck, /type: "appCheckToken", requestId/);
+  assert.match(firebaseClient, /new CustomProvider\(\{ getToken: getTurnstileAppCheckToken \}\)/);
 });
 
 test("Android downloads use the Reikai Media3 engine behind Vivid profile authorization", async () => {
