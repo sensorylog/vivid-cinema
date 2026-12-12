@@ -1,6 +1,7 @@
 package com.vividcinema.app.data.auth
 
 import android.content.Context
+import android.content.MutableContextWrapper
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
@@ -93,7 +94,8 @@ class VividAuthRepository(context: Context) {
     suspend fun signInWithGoogle(context: Context) {
         val option = GetSignInWithGoogleOption.Builder(VividAppConfig.GOOGLE_WEB_CLIENT_ID).build()
         val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
-        val response = CredentialManager.create(context).getCredential(context, request)
+        val credentialContext = MutableContextWrapper(context)
+        val response = CredentialManager.create(context).getCredential(credentialContext, request)
         val credential = response.credential
         if (credential !is CustomCredential || credential.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
             throw IOException("Google did not return a supported sign-in credential.")
