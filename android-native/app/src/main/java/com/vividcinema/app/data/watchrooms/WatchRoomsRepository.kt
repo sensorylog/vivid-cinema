@@ -77,7 +77,8 @@ data class WatchRoomPlaybackState(
 data class WatchRoomPlaybackSnapshot(
     val role: String,
     val playback: WatchRoomPlaybackState?,
-    val serverTime: Long
+    val serverTime: Long,
+    val clockOffsetMs: Long = 0L
 )
 
 data class WatchRoomPlaybackPublishResult(
