@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -90,7 +91,10 @@ private class WatchRoomFullscreenClient(
 }
 private class WatchRoomPlayerBridge(private val onEvent: (String, Double) -> Unit) {
     fun onPlayerEvent(eventName: String, value: String) {
-        val safeEvent = eventName.take(32)
+        val safeEvent = when (eventName.take(32)) {
+            "timeupdate" -> "time"
+            else -> eventName.take(32)
+        }
         val safeValue = value.toDoubleOrNull()?.takeIf { it.isFinite() } ?: 0.0
         onEvent(safeEvent, safeValue)
     }
@@ -119,12 +123,17 @@ fun WatchRoomSynchronizedPlayerScreen(
 
     val isHost = playback?.role == "host"
     val canControl = isHost || lobby.allowGuestPlaybackControl
-    val playerUrl = remember(screening.sessionId) {
+    val isPlayerTwo = lobby.selectedPlayerId == "player2" && lobby.selectedProviderId == "cinesrc"
+    val selectedPlayerLabel = if (isPlayerTwo) "Player 2 · CineSRC" else "Player 1 · BingeAPI"
+    val providerOrigin = if (isPlayerTwo) "https://cinesrc.st" else "https://bingeapi.st"
+    val playerUrl = remember(screening.sessionId, lobby.selectedPlayerId, lobby.selectedProviderId) {
         PlaybackUrlBuilder.build(
             tmdbId = screening.contentId.toIntOrNull(),
             mediaType = screening.mediaType,
             season = screening.season ?: 1,
             episode = screening.episode ?: 1,
+            playerTwo = isPlayerTwo,
+            playerTwoServer = "cinesrc",
             playerOneSource = "bingeapi",
             autoplay = false
         )
@@ -238,6 +247,7 @@ fun WatchRoomSynchronizedPlayerScreen(
         if (playerUrl == null) {
             Text("This screening has an invalid catalogue link.", color = MaterialTheme.colorScheme.error)
         } else {
+            key(playerUrl) {
             AndroidView(
                 modifier = Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(if (isFullscreen) 0.dp else 14.dp)).background(Color.Black),
                 factory = { context ->
@@ -256,7 +266,7 @@ fun WatchRoomSynchronizedPlayerScreen(
                             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                                 if (request == null || !request.isForMainFrame) return false
                                 val host = request.url.host?.lowercase()
-                                return host !in setOf("vivid-cinema.pages.dev", "bingeapi.st")
+                                return host !in setOf("vivid-cinema.pages.dev", if (isPlayerTwo) "cinesrc.st" else "bingeapi.st")
                             }
                         }
                         webChromeClient = WatchRoomFullscreenClient(container, this, bridge) { isFullscreen = it }.also { fullscreenClientState.value = it }
@@ -273,17 +283,39 @@ fun WatchRoomSynchronizedPlayerScreen(
                         <script>
                         (function(){
                           const frame=document.getElementById("vivid-room-player");
-                          const providerOrigin="https://bingeapi.st";
+                          const providerOrigin="$providerOrigin";
+                          const playerTwo=$isPlayerTwo;
                           window.VividRoomPlayer={
-                            play:function(){frame.contentWindow.postMessage({source:"bingeapi_player_command",command:"play"},providerOrigin);},
-                            pause:function(){frame.contentWindow.postMessage({source:"bingeapi_player_command",command:"pause"},providerOrigin);},
-                            seek:function(value){frame.contentWindow.postMessage({source:"bingeapi_player_command",command:"seek",value:Math.max(0,Number(value)||0)},providerOrigin);}
+                            play:function(){
+                              const message=playerTwo?{type:"cinesrc:command",command:"play",args:[]}:{source:"bingeapi_player_command",command:"play"};
+                              frame.contentWindow.postMessage(message,providerOrigin);
+                            },
+                            pause:function(){
+                              const message=playerTwo?{type:"cinesrc:command",command:"pause",args:[]}:{source:"bingeapi_player_command",command:"pause"};
+                              frame.contentWindow.postMessage(message,providerOrigin);
+                            },
+                            seek:function(value){
+                              const position=Math.max(0,Number(value)||0);
+                              const message=playerTwo?{type:"cinesrc:command",command:"seek",args:[position]}:{source:"bingeapi_player_command",command:"seek",value:position};
+                              frame.contentWindow.postMessage(message,providerOrigin);
+                            }
                           };
                           window.addEventListener("message",function(event){
                             if(event.source!==frame.contentWindow||event.origin!==providerOrigin)return;
                             let payload=event.data;
                             if(typeof payload==="string"){try{payload=JSON.parse(payload);}catch(_){return;}}
-                            if(!payload||typeof payload!=="object"||payload.source!=="bingeapi_player")return;
+                            if(!payload||typeof payload!=="object")return;
+                            if(playerTwo){
+                              const type=String(payload.type||"");
+                              if(type==="cinesrc:ready"){document.title="vivid-room-ready";return;}
+                              const names={"cinesrc:play":"play","cinesrc:pause":"pause","cinesrc:timeupdate":"time","cinesrc:ended":"ended"};
+                              const name=names[type];
+                              if(!name)return;
+                              if(Number(payload.duration)>0)document.title="vivid-room-event|"+Date.now()+"|duration|"+String(payload.duration);
+                              document.title="vivid-room-event|"+Date.now()+"|"+name+"|"+String(payload.currentTime??0);
+                              return;
+                            }
+                            if(payload.source!=="bingeapi_player")return;
                             const name=String(payload.event||"").toLowerCase();
                             if(["play","pause","ended","time","duration","seek"].includes(name)){
                               document.title="vivid-room-event|"+Date.now()+"|"+name+"|"+String(payload.info??"");
@@ -298,6 +330,7 @@ fun WatchRoomSynchronizedPlayerScreen(
                 },
                 update = {}
             )
+            }
         }
         if (!isFullscreen) {
         Spacer(Modifier.height(2.dp))
