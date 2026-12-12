@@ -46,6 +46,7 @@ fun VividApp(vm: VividViewModel = viewModel()) {
             "anime" -> vm.loadCategory("Anime")
             "live" -> vm.loadCategory("Trending")
             "news" -> vm.loadNews()
+            "account" -> if (state.accountEmail != null) vm.loadProfiles()
         }
     }
     Scaffold(
@@ -93,7 +94,7 @@ fun VividApp(vm: VividViewModel = viewModel()) {
                 page == "library" -> LibraryScreen(state.saved, onSelect = { vm.select(it); page = "detail" })
                 page == "more" -> MoreScreen(onNavigate = { page = it }, email = state.accountEmail)
                 page == "account" -> AccountScreen(state, onSignIn = vm::signIn, onSignUp = vm::signUp,
-                    onReset = vm::resetPassword, onSignOut = vm::signOut)
+                    onReset = vm::resetPassword, onSignOut = vm::signOut, onCreateProfile = vm::createProfile)
                 page == "anime" -> CatalogueScreen("Anime", state, onSelect = { vm.select(it); page = "detail" }, onRefresh = { vm.loadCategory("Anime") })
                 page == "live" -> LiveScreen()
                 page == "news" -> NewsScreen(state)
@@ -289,7 +290,8 @@ private fun MoreScreen(onNavigate: (String) -> Unit, email: String?) {
 }
 
 @Composable
-private fun AccountScreen(state: VividUiState, onSignIn: (String, String) -> Unit, onSignUp: (String, String) -> Unit, onReset: (String) -> Unit, onSignOut: () -> Unit) {
+private fun AccountScreen(state: VividUiState, onSignIn: (String, String) -> Unit, onSignUp: (String, String) -> Unit, onReset: (String) -> Unit, onSignOut: () -> Unit, onCreateProfile: (String) -> Unit) {
+    var newProfile by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var register by remember { mutableStateOf(false) }
@@ -298,7 +300,18 @@ private fun AccountScreen(state: VividUiState, onSignIn: (String, String) -> Uni
         if (state.accountEmail != null) {
             Text("Signed in as", color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(state.accountEmail, style = MaterialTheme.typography.titleLarge)
-            Text("Your account is connected. Native profile management and cross-device library sync continue through the Vivid account services.")
+            Text("Your account is connected. Your Vivid household profiles are managed by the existing account service.")
+            Text("Profiles", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            state.profiles.forEach { profile ->
+                Surface(color = Color(0xFF151B25), shape = RoundedCornerShape(12.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(profile.name, fontWeight = FontWeight.SemiBold)
+                        Text(if (profile.isKids) "Kids" else "Standard", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            OutlinedTextField(newProfile, { newProfile = it }, modifier = Modifier.fillMaxWidth(), label = { Text("New profile name") }, singleLine = true)
+            OutlinedButton(onClick = { onCreateProfile(newProfile); newProfile = "" }, enabled = newProfile.trim().isNotEmpty() && !state.busy) { Text("Add profile") }
             Button(onClick = onSignOut) { Text("Sign out") }
         } else {
             Text("Sign in to keep your Vivid experience connected.", color = MaterialTheme.colorScheme.onSurfaceVariant)
