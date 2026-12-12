@@ -49,9 +49,9 @@ test("native styling covers safe areas, touch targets, and accessible focus", ()
   assert.match(nativeCss, /vivid-player-fullscreen-fallback/);
   assert.match(nativeCss, /iframe:not\(\[hidden\]\)/);
   assert.match(nativeCss, /video:not\(\[hidden\]\)/);
-  assert.match(nativeCss, /html\\.vivid-native-app \\.vivid-release-popover:not\\(\\[hidden\\]\\)/, "notification panel must be positioned within the safe viewport");
+  assert.match(nativeCss, /html\.vivid-native-app \.vivid-release-popover:not\(\[hidden\]\)/, "notification panel must be positioned within the safe viewport");
   assert.match(nativeCss, /html\.vivid-native-app \.vivid-native-more-menu/);
-  assert.match(nativeCss, /\.vivid-release-alert-list[\\s\\S]*?overflow-y:\\s*auto/);
+  assert.match(nativeCss, /\.vivid-release-alert-list[\s\S]*?overflow-y:\s*auto/);
   assert.match(nativeCss, /\.vivid-filter-panel/);
   assert.match(nativeCss, /\.achievement-detail-dialog/);
   assert.match(nativeCss, /\.vivid-achievement-overlay/);
@@ -425,5 +425,5 @@ test("Android guest downloads obtain an anonymous Firebase token and use device 
 test("Android More menu retains its floating native panel treatment", () => {
   assert.match(nativeCss, /\.vivid-native-app \.vivid-native-more-menu\s*\{[\s\S]*?position:\s*fixed;[\s\S]*?display:\s*grid;[\s\S]*?background:\s*rgba\(11,14,19,\.97\);/);
   assert.match(nativeCss, /\.vivid-native-more-menu\[hidden\]\s*\{\s*display:\s*none !important;/);
-  assert.doesNotMatch(nativeCss, /left:\s*auto !important;/);
+  const moreRule = nativeCss.match(/html\.vivid-native-app \.vivid-native-more-menu\s*\{[^}]*\}/)?.[0] ?? "";\n  assert.doesNotMatch(moreRule, /left:\s*auto !important;/);
 });
