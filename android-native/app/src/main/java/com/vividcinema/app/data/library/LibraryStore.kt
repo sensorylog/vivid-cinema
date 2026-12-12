@@ -35,6 +35,17 @@ class LibraryStore(context: Context) {
     }
 
     @Synchronized
+    fun replace(items: List<MediaTitle>, ownerId: String, profileId: String) {
+        val array = JSONArray()
+        items.distinctBy { it.mediaType + ":" + it.id }.take(MAX_SAVED_ITEMS).forEach { saved ->
+            array.put(JSONObject().put("id", saved.id).put("type", saved.mediaType).put("title", saved.title)
+                .put("overview", saved.overview).put("poster", saved.posterPath ?: "").put("backdrop", saved.backdropPath ?: "")
+                .put("date", saved.releaseDate).put("rating", saved.voteAverage).put("genres", JSONArray(saved.genreIds)).put("language", saved.originalLanguage))
+        }
+        prefs.edit().putString(libraryKey(ownerId, profileId), array.toString()).apply()
+    }
+
+    @Synchronized
     fun contains(item: MediaTitle, ownerId: String = GUEST_OWNER_ID, profileId: String = activeProfileId(ownerId)) =
         all(ownerId, profileId).any { it.id == item.id && it.mediaType == item.mediaType }
 
