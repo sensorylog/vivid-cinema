@@ -160,6 +160,42 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun resetProfilePin(profileId: String) {
+        val accountUid = auth.currentUser?.uid
+        if (accountUid.isNullOrBlank()) {
+            mutable.value = mutable.value.copy(error = "Sign in again before resetting a profile PIN.")
+            return
+        }
+        viewModelScope.launch {
+            mutable.value = mutable.value.copy(busy = true, error = null, message = null)
+            try {
+                withContext(Dispatchers.IO) { profilesRepository.resetPin(profileId) }
+                val customToken = withContext(Dispatchers.IO) { profilesRepository.selectProfile(profileId) }
+                val credential = auth.firebaseAuth.signInWithCustomToken(customToken).await()
+                if (credential.user?.uid != accountUid) {
+                    throw IllegalStateException("The reset profile session did not match this Vivid account.")
+                }
+                val profiles = withContext(Dispatchers.IO) { profilesRepository.list() }
+                library.setActiveProfileId(profileId, libraryOwner)
+                val savedItems = syncCloudLibrary(profileId)
+                mutable.value = mutable.value.copy(
+                    busy = false,
+                    profiles = profiles,
+                    activeProfileId = profileId,
+                    saved = savedItems,
+                    accountEmail = auth.currentUser?.email,
+                    message = "PIN reset. You can set a new PIN in profile settings.",
+                    error = null
+                )
+            } catch (e: Exception) {
+                mutable.value = mutable.value.copy(
+                    busy = false,
+                    error = e.message ?: "Vivid could not reset this profile PIN. Sign out and sign in again, then retry."
+                )
+            }
+        }
+    }
+
     fun removeProfilePin(profileId: String, currentPin: String) {
         viewModelScope.launch {
             mutable.value = mutable.value.copy(busy = true, error = null, message = null)
