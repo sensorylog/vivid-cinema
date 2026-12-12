@@ -42,6 +42,26 @@ class TmdbRepository {
     fun topRated() = list("movie/top_rated", type = "movie")
     fun anime() = list("discover/tv", mapOf("with_genres" to "16", "with_original_language" to "ja", "sort_by" to "popularity.desc"), "tv")
     fun search(query: String) = if (query.isBlank()) emptyList() else list("search/multi", mapOf("query" to query, "include_adult" to "false"))
+    fun details(title: MediaTitle): com.vividcinema.app.domain.model.MediaDetails {
+        val root = request(title.mediaType + "/" + title.id, mapOf("append_to_response" to "videos,credits,watch/providers"))
+        val genresJson = root.optJSONArray("genres")
+        val genres = if (genresJson == null) emptyList() else (0 until genresJson.length()).mapNotNull { genresJson.optJSONObject(it)?.optString("name") }
+        val credits = root.optJSONObject("credits")?.optJSONArray("cast")
+        val cast = if (credits == null) emptyList() else (0 until minOf(6, credits.length())).mapNotNull { credits.optJSONObject(it)?.optString("name") }
+        val videos = root.optJSONObject("videos")?.optJSONArray("results")
+        val trailer = if (videos == null) null else (0 until videos.length()).mapNotNull { videos.optJSONObject(it) }
+            .firstOrNull { it.optString("site") == "YouTube" && it.optString("type") == "Trailer" }
+            ?.optString("key")?.takeIf { it.isNotBlank() }?.let { "https://www.youtube.com/watch?v=" + it }
+        val providersRoot = root.optJSONObject("watch/providers")?.optJSONObject("results")
+        val region = providersRoot?.optJSONObject("GH") ?: providersRoot?.optJSONObject("US")
+        val providerArray = region?.optJSONArray("flatrate") ?: region?.optJSONArray("rent")
+        val providers = if (providerArray == null) emptyList() else (0 until providerArray.length()).mapNotNull { providerArray.optJSONObject(it)?.optString("provider_name") }
+        return com.vividcinema.app.domain.model.MediaDetails(
+            tagline = root.optString("tagline"), genres = genres,
+            runtimeMinutes = root.optInt("runtime").takeIf { it > 0 },
+            cast = cast, trailerUrl = trailer, streamingProviders = providers.distinct()
+        )
+    }
     fun similar(title: MediaTitle) = list(title.mediaType + "/" + title.id + "/recommendations", type = title.mediaType)
     fun forYou(saved: List<MediaTitle>): List<MediaTitle> {
         val genres = saved.flatMap { it.genreIds }.groupingBy { it }.eachCount()
