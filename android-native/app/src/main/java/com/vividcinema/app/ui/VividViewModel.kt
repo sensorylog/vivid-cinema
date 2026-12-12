@@ -241,6 +241,30 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
         return snapshot.copy(clockOffsetMs = snapshot.serverTime - midpoint)
     }
 
+    fun selectWatchRoomPlayer(playerId: String, providerId: String, appCheckToken: String) {
+        val roomId = mutable.value.watchRoomLobby?.roomId ?: return
+        viewModelScope.launch {
+            mutable.value = mutable.value.copy(watchRoomBusy = true, watchRoomError = null, watchRoomMessage = null)
+            try {
+                withContext(Dispatchers.IO) {
+                    watchRoomsRepository.setPlayerSelection(roomId, playerId, providerId, appCheckToken)
+                }
+                val lobby = withContext(Dispatchers.IO) { watchRoomsRepository.lobby(roomId, appCheckToken) }
+                mutable.value = mutable.value.copy(
+                    watchRoomBusy = false,
+                    watchRoomLobby = lobby,
+                    watchRoomMessage = "Shared player changed to " + playerId.uppercase() + " · " + providerId + ".",
+                    watchRoomError = null
+                )
+            } catch (e: Exception) {
+                mutable.value = mutable.value.copy(
+                    watchRoomBusy = false,
+                    watchRoomError = e.message ?: "The shared player could not be changed."
+                )
+            }
+        }
+    }
+
     fun publishWatchRoomPlayback(
         eventType: String,
         status: String,
@@ -255,7 +279,7 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 var result = withContext(Dispatchers.IO) {
                     watchRoomsRepository.publishPlayback(
-                        lobby.roomId, screening, "bingeapi", eventType, status,
+                        lobby.roomId, screening, lobby.selectedProviderId, eventType, status,
                         position, duration, currentRevision, appCheckToken
                     )
                 }
@@ -263,7 +287,7 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
                     val fresh = fetchWatchRoomPlaybackSnapshot(lobby.roomId, appCheckToken)
                     result = withContext(Dispatchers.IO) {
                         watchRoomsRepository.publishPlayback(
-                            lobby.roomId, screening, "bingeapi", eventType, status,
+                            lobby.roomId, screening, lobby.selectedProviderId, eventType, status,
                             position, duration, fresh.playback?.revision ?: 0L, appCheckToken
                         )
                     }
