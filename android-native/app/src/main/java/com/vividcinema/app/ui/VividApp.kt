@@ -193,6 +193,7 @@ private fun MediaGrid(items: List<MediaTitle>, onSelect: (MediaTitle) -> Unit) {
 
 @Composable
 private fun DetailScreen(item: MediaTitle, details: com.vividcinema.app.domain.model.MediaDetails?, recommendations: List<MediaTitle>, onBack: () -> Unit, onSave: () -> Unit, isSaved: Boolean, onSelect: (MediaTitle) -> Unit, onWatch: () -> Unit) {
+    val uriHandler = LocalUriHandler.current
     LazyColumn(contentPadding = PaddingValues(bottom = 30.dp)) {
         item {
             Box {
@@ -213,7 +214,7 @@ private fun DetailScreen(item: MediaTitle, details: com.vividcinema.app.domain.m
                     info.runtimeMinutes?.let { Text(it.toString() + " min", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall) }
                     if (info.cast.isNotEmpty()) Text("Starring  ·  " + info.cast.joinToString(", "), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                     if (info.streamingProviders.isNotEmpty()) Text("Available on  ·  " + info.streamingProviders.joinToString(", "), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                    info.trailerUrl?.let { url -> TextButton(onClick = { runCatching { LocalUriHandler.current.openUri(url) } }) { Text("Watch trailer ↗") } }
+                    info.trailerUrl?.let { url -> TextButton(onClick = { runCatching { uriHandler.openUri(url) } }) { Text("Watch trailer ↗") } }
                 }
                 Spacer(Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
