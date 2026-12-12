@@ -28,6 +28,8 @@ import android.webkit.WebViewClient
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
+import android.widget.FrameLayout
+import android.view.ViewGroup
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.vividcinema.app.domain.model.MediaTitle
@@ -464,6 +466,11 @@ private fun WatchScreen(item: MediaTitle?, onBack: () -> Unit) {
     var playerTwoServer by remember(item?.id) { mutableStateOf("moviesapi") }
     var season by remember(item?.id) { mutableStateOf("1") }
     var episode by remember(item?.id) { mutableStateOf("1") }
+    var isFullscreen by remember { mutableStateOf(false) }
+    var customView by remember { mutableStateOf<android.view.View?>(null) }
+    var customViewCallback by remember { mutableStateOf<WebChromeClient.CustomViewCallback?>(null) }
+    var exitFullscreen by remember { mutableStateOf<(() -> Unit)?>(null) }
+
     val numericId = item?.id?.takeIf { it > 0 }?.toString().orEmpty()
     val type = item?.mediaType ?: "movie"
     val isAnime = item?.let { it.genreIds.contains(16) && it.originalLanguage == "ja" } == true
@@ -479,63 +486,124 @@ private fun WatchScreen(item: MediaTitle?, onBack: () -> Unit) {
         playerOneSource = source,
         playerTwoServer = playerTwoServer
     ).orEmpty()
-    val webView = remember {
-        WebView(context).apply {
-            settings.javaScriptEnabled = true
-            settings.domStorageEnabled = true
-            settings.mediaPlaybackRequiresUserGesture = false
-            settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-            settings.allowFileAccess = false
-            settings.allowContentAccess = false
-            settings.javaScriptCanOpenWindowsAutomatically = false
-            settings.setSupportMultipleWindows(false)
-            webChromeClient = WebChromeClient()
-            webViewClient = object : WebViewClient() {
-                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                    return request.url.scheme != "https"
+
+    val container = remember(context) { FrameLayout(context) }
+    val webView = remember(context) { WebView(context) }
+    DisposableEffect(webView, container) {
+        val params = FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT
+        )
+        if (webView.parent == null) container.addView(webView, params)
+        webView.settings.javaScriptEnabled = true
+        webView.settings.domStorageEnabled = true
+        webView.settings.mediaPlaybackRequiresUserGesture = false
+        webView.settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+        webView.settings.allowFileAccess = false
+        webView.settings.allowContentAccess = false
+        webView.settings.javaScriptCanOpenWindowsAutomatically = false
+        webView.settings.setSupportMultipleWindows(false)
+
+        val chrome = object : WebChromeClient() {
+            override fun onShowCustomView(view: android.view.View, callback: CustomViewCallback) {
+                if (customView != null) {
+                    callback.onCustomViewHidden()
+                    return
+                }
+                customView = view
+                customViewCallback = callback
+                container.removeView(webView)
+                container.addView(view, params)
+                isFullscreen = true
+            }
+
+            override fun onHideCustomView() {
+                val activeView = customView ?: return
+                container.removeView(activeView)
+                customView = null
+                customViewCallback?.onCustomViewHidden()
+                customViewCallback = null
+                if (webView.parent == null) container.addView(webView, params)
+                isFullscreen = false
+            }
+        }
+        webView.webChromeClient = chrome
+        exitFullscreen = { chrome.onHideCustomView() }
+        webView.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                return request.url.scheme != "https"
+            }
+        }
+        onDispose {
+            customView?.let { container.removeView(it) }
+            customView = null
+            customViewCallback?.onCustomViewHidden()
+            customViewCallback = null
+            exitFullscreen = null
+            webView.stopLoading()
+            webView.destroy()
+            container.removeAllViews()
+        }
+    }
+    BackHandler(enabled = isFullscreen) { exitFullscreen?.invoke() }
+
+    Column(
+        Modifier.fillMaxSize().padding(if (isFullscreen) 0.dp else 14.dp),
+        verticalArrangement = Arrangement.spacedBy(if (isFullscreen) 0.dp else 10.dp)
+    ) {
+        if (!isFullscreen) {
+            TextButton(onClick = onBack) { Text("← Title details") }
+            Text(item?.title ?: "Vivid Player", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
+            if (type == "tv") {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(season, { season = it.filter(Char::isDigit).take(3) }, modifier = Modifier.weight(1f), label = { Text("Season") }, singleLine = true)
+                    OutlinedTextField(episode, { episode = it.filter(Char::isDigit).take(5) }, modifier = Modifier.weight(1f), label = { Text("Episode") }, singleLine = true)
+                }
+            }
+            if (isAnime) {
+                Text("ANIME PLAYER  ·  VIDAPI", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = !playerTwo, onClick = { playerTwo = false }, label = { Text("PLAYER 1") })
+                    FilterChip(selected = playerTwo, onClick = { playerTwo = true }, label = { Text("PLAYER 2") })
+                }
+            }
+            if (isAnime) {
+                Text("Anime playback stays on Vivid's dedicated anime provider route.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+            } else if (!playerTwo) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = source == "bingeapi", onClick = { source = "bingeapi" }, label = { Text("BingeAPI · Primary") })
+                    FilterChip(selected = source == "embedwave", onClick = { source = "embedwave" }, label = { Text("EmbedWave · Alternate") })
+                }
+            } else {
+                val servers = com.vividcinema.app.core.playback.PlaybackUrlBuilder.playerTwoServers(item?.id)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(servers) { server ->
+                        FilterChip(selected = playerTwoServer == server.first, onClick = { playerTwoServer = server.first }, label = { Text(server.second) })
+                    }
                 }
             }
         }
-    }
-    androidx.compose.runtime.DisposableEffect(webView) {
-        onDispose { webView.stopLoading(); webView.destroy() }
-    }
-    Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        TextButton(onClick = onBack) { Text("← Title details") }
-        Text(item?.title ?: "Vivid Player", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
-        if (type == "tv") {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(season, { season = it.filter(Char::isDigit).take(3) }, modifier = Modifier.weight(1f), label = { Text("Season") }, singleLine = true)
-                OutlinedTextField(episode, { episode = it.filter(Char::isDigit).take(5) }, modifier = Modifier.weight(1f), label = { Text("Episode") }, singleLine = true)
-            }
-        }
-        if (isAnime) {
-            Text("ANIME PLAYER  ·  VIDAPI", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-        } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = !playerTwo, onClick = { playerTwo = false }, label = { Text("PLAYER 1") })
-                FilterChip(selected = playerTwo, onClick = { playerTwo = true }, label = { Text("PLAYER 2") })
-            }
-        }
-        if (isAnime) {
-            Text("Anime playback stays on Vivid's dedicated anime provider route.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
-        } else if (!playerTwo) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = source == "bingeapi", onClick = { source = "bingeapi" }, label = { Text("BingeAPI · Primary") })
-                FilterChip(selected = source == "embedwave", onClick = { source = "embedwave" }, label = { Text("EmbedWave · Alternate") })
-            }
-        } else {
-            val servers = com.vividcinema.app.core.playback.PlaybackUrlBuilder.playerTwoServers(item?.id)
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(servers) { server ->
-                    FilterChip(selected = playerTwoServer == server.first, onClick = { playerTwoServer = server.first }, label = { Text(server.second) })
+        AndroidView(
+            factory = { container },
+            update = { root ->
+                if (!isFullscreen && webView.parent == null) {
+                    root.addView(webView, FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT
+                    ))
                 }
-            }
+                if (!isFullscreen && webView.url != playerUrl && numericId.isNotBlank()) webView.loadUrl(playerUrl)
+            },
+            modifier = Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(if (isFullscreen) 0.dp else 14.dp)).background(Color.Black)
+        )
+        if (!isFullscreen) {
+            Text(
+                "Vivid's native screens host the selected provider inside a dedicated player surface. Full-screen playback is handled by Android WebView; provider stream quality and availability remain provider-managed.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall
+            )
         }
-        AndroidView(factory = { webView }, update = { view ->
-            if (view.url != playerUrl && numericId.isNotBlank()) view.loadUrl(playerUrl)
-        }, modifier = Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(14.dp)).background(Color.Black))
-        Text("Vivid's native screens host the verified Player 1 provider inside a dedicated player surface. Provider stream quality, server availability and internal controls remain provider-managed.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
     }
 }
 
