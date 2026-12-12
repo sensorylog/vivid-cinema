@@ -8,6 +8,7 @@ import com.vividcinema.app.data.catalog.TmdbRepository
 import com.vividcinema.app.data.library.LibraryStore
 import com.vividcinema.app.data.news.NewsRepository
 import com.vividcinema.app.domain.model.NewsStory
+import com.vividcinema.app.domain.model.MediaDetails
 import com.vividcinema.app.domain.model.MediaTitle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,7 +21,7 @@ data class VividUiState(
     val trending: List<MediaTitle> = emptyList(), val movies: List<MediaTitle> = emptyList(),
     val series: List<MediaTitle> = emptyList(), val results: List<MediaTitle> = emptyList(),
     val saved: List<MediaTitle> = emptyList(), val selected: MediaTitle? = null,
-    val recommendations: List<MediaTitle> = emptyList(), val news: List<NewsStory> = emptyList(), val accountEmail: String? = null,
+    val recommendations: List<MediaTitle> = emptyList(), val details: MediaDetails? = null, val news: List<NewsStory> = emptyList(), val accountEmail: String? = null,
     val busy: Boolean = false, val message: String? = null
 )
 
@@ -61,11 +62,11 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
         load { val items = withContext(Dispatchers.IO) { catalog.search(query) }; mutable.value = mutable.value.copy(loading = false, results = items, error = null) }
     }
     fun select(item: MediaTitle) {
-        mutable.value = mutable.value.copy(selected = item, recommendations = emptyList(), error = null)
+        mutable.value = mutable.value.copy(selected = item, recommendations = emptyList(), details = null, error = null)
         viewModelScope.launch {
-            val recs = runCatching { withContext(Dispatchers.IO) { catalog.similar(item) } }.getOrDefault(emptyList())
+            val pair = withContext(Dispatchers.IO) { kotlinx.coroutines.coroutineScope { val recs = kotlinx.coroutines.async { catalog.similar(item) }; val detail = kotlinx.coroutines.async { catalog.details(item) }; recs.await() to detail.await() } }
             if (mutable.value.selected?.id == item.id && mutable.value.selected?.mediaType == item.mediaType) {
-                mutable.value = mutable.value.copy(recommendations = recs)
+                mutable.value = mutable.value.copy(recommendations = pair.first, details = pair.second)
             }
         }
     }
