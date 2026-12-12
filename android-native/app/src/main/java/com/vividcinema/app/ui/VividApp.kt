@@ -1,70 +1,361 @@
 package com.vividcinema.app.ui
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.navigation.NavDestination.Companion.hierarchy
-import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.AsyncImage
+import com.vividcinema.app.domain.model.MediaTitle
 
-private data class PrimaryDestination(val route: String, val label: String)
-
-private val destinations = listOf(
-    PrimaryDestination("home", "Home"),
-    PrimaryDestination("browse", "Browse"),
-    PrimaryDestination("for-you", "For You"),
-    PrimaryDestination("library", "Library"),
-    PrimaryDestination("more", "More")
+private data class NavItem(val route: String, val label: String, val glyph: String)
+private val primaryNav = listOf(
+    NavItem("home", "Home", "⌂"), NavItem("browse", "Browse", "⌕"),
+    NavItem("for-you", "For You", "✦"), NavItem("library", "Library", "▣"),
+    NavItem("more", "More", "•••")
 )
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun VividApp() {
-    val navController = rememberNavController()
+fun VividApp(vm: VividViewModel = viewModel()) {
+    val state by vm.state.collectAsState()
+    var page by remember { mutableStateOf("home") }
+    BackHandler(enabled = state.selected != null || page != "home") {
+        if (state.selected != null) vm.clearSelection() else page = "home"
+    }
+    LaunchedEffect(page) {
+        when (page) {
+            "home" -> vm.loadHome()
+            "browse" -> vm.loadCategory("Trending")
+            "for-you" -> vm.loadCategory("Trending")
+            "anime" -> vm.loadCategory("Anime")
+            "live", "news" -> vm.loadCategory("Trending")
+        }
+    }
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            TopAppBar(
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("VIVID", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Black)
+                        Spacer(Modifier.width(5.dp))
+                        Text("CINEMA", fontWeight = FontWeight.Bold)
+                    }
+                },
+                actions = {
+                    TextButton(onClick = { page = "browse" }) { Text("SEARCH") }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF090B10))
+            )
+        },
         bottomBar = {
-            val entry by navController.currentBackStackEntryAsState()
-            val currentDestination = entry?.destination
-            NavigationBar {
-                destinations.forEach { destination ->
+            NavigationBar(containerColor = Color(0xFF10141C)) {
+                primaryNav.forEach { item ->
                     NavigationBarItem(
-                        selected = currentDestination?.hierarchy?.any { it.route == destination.route } == true,
-                        onClick = {
-                            navController.navigate(destination.route) {
-                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                        icon = {},
-                        label = { Text(destination.label) }
+                        selected = page == item.route,
+                        onClick = { vm.clearSelection(); page = item.route },
+                        icon = { Text(item.glyph, style = MaterialTheme.typography.titleLarge) },
+                        label = { Text(item.label) },
+                        alwaysShowLabel = true
                     )
                 }
             }
         }
-    ) { contentPadding ->
-        NavHost(
-            navController = navController,
-            startDestination = "home",
-            modifier = Modifier.padding(contentPadding)
-        ) {
-            destinations.forEach { destination ->
-                composable(destination.route) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("Vivid Cinema · " + destination.label)
-                    }
+    ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding)) {
+            when {
+                state.selected != null && page == "detail" -> DetailScreen(state.selected!!, state.recommendations,
+                    onBack = { vm.clearSelection(); page = "browse" },
+                    onSave = { vm.toggleSaved(state.selected!!) },
+                    isSaved = state.saved.any { it.id == state.selected!!.id && it.mediaType == state.selected!!.mediaType },
+                    onSelect = { vm.select(it) }, onWatch = { page = "watch" })
+                page == "home" -> HomeScreen(state, onSelect = { vm.select(it); page = "detail" }, onBrowse = { page = "browse" })
+                page == "browse" -> BrowseScreen(state, onSearch = vm::search, onCategory = vm::loadCategory,
+                    onSelect = { vm.select(it); page = "detail" })
+                page == "for-you" -> ForYouScreen(state, onSelect = { vm.select(it); page = "detail" }, onRefresh = { vm.loadCategory("Trending") })
+                page == "library" -> LibraryScreen(state.saved, onSelect = { vm.select(it); page = "detail" })
+                page == "more" -> MoreScreen(onNavigate = { page = it }, email = state.accountEmail)
+                page == "account" -> AccountScreen(state, onSignIn = vm::signIn, onSignUp = vm::signUp,
+                    onReset = vm::resetPassword, onSignOut = vm::signOut)
+                page == "anime" -> CatalogueScreen("Anime", state, onSelect = { vm.select(it); page = "detail" }, onRefresh = { vm.loadCategory("Anime") })
+                page == "live" -> LiveScreen()
+                page == "news" -> NewsScreen(state, onSelect = { vm.select(it); page = "detail" })
+                page == "watch-rooms" -> WatchRoomsScreen(state.accountEmail)
+                page == "watch" -> WatchScreen(state.selected, onBack = { page = "detail" })
+                page == "african-stories" -> FeatureInfoScreen("African Stories", "Discover stories from across the continent. The native catalogue and rights-aware playback connection are being completed in this migration.")
+                else -> MoreScreen(onNavigate = { page = it }, email = state.accountEmail)
+            }
+            if (state.loading) CircularProgressIndicator(Modifier.align(Alignment.TopCenter).padding(top = 12.dp), color = MaterialTheme.colorScheme.primary)
+            state.error?.let { ErrorBanner(it, Modifier.align(Alignment.BottomCenter)) }
+        }
+    }
+}
+
+@Composable
+private fun HomeScreen(state: VividUiState, onSelect: (MediaTitle) -> Unit, onBrowse: () -> Unit) {
+    LazyColumn(contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        item {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp)) {
+                Text("YOUR NEXT GREAT WATCH", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                Text("Stories worth\nstaying in for.", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
+                Spacer(Modifier.height(8.dp))
+                Text("Discover films, series and worlds picked for your screen.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(14.dp))
+                Button(onClick = onBrowse, shape = RoundedCornerShape(12.dp)) { Text("Explore Vivid") }
+            }
+        }
+        item { MediaShelf("Trending today", state.trending, onSelect) }
+        item { MediaShelf("Popular movies", state.movies, onSelect) }
+        item { MediaShelf("Series to explore", state.series, onSelect) }
+        if (state.error != null) item { Text("Pull down or revisit Home to try loading again.", Modifier.padding(horizontal = 18.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
+}
+
+@Composable
+private fun MediaShelf(title: String, items: List<MediaTitle>, onSelect: (MediaTitle) -> Unit) {
+    if (items.isEmpty()) return
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(title, Modifier.padding(horizontal = 18.dp), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        LazyRow(contentPadding = PaddingValues(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            items(items, key = { it.mediaType + it.id }) { item -> PosterCard(item, onClick = { onSelect(item) }) }
+        }
+    }
+}
+
+@Composable
+private fun PosterCard(item: MediaTitle, onClick: () -> Unit) {
+    Column(Modifier.width(132.dp).clickable(onClick = onClick)) {
+        AsyncImage(model = item.posterUrl, contentDescription = item.title,
+            modifier = Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFF202633)))
+        Spacer(Modifier.height(7.dp))
+        Text(item.title, maxLines = 2, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+        Text(item.year + "  ·  ★ " + String.format("%.1f", item.voteAverage),
+            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun BrowseScreen(state: VividUiState, onSearch: (String) -> Unit, onCategory: (String) -> Unit, onSelect: (MediaTitle) -> Unit) {
+    var query by remember { mutableStateOf("") }
+    val categories = listOf("Trending", "Movies", "TV Series", "Top Rated", "Anime")
+    Column(Modifier.fillMaxSize()) {
+        OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+            placeholder = { Text("Search movies, series and people") }, singleLine = true,
+            trailingIcon = { TextButton(onClick = { onSearch(query) }) { Text("Search") } })
+        LazyRow(contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(categories) { category -> AssistChip(onClick = { onCategory(category) }, label = { Text(category) }) }
+        }
+        if (state.results.isEmpty() && query.isBlank()) {
+            Column(Modifier.weight(1f).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Text("Find your next favourite.", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("Search by title or explore a collection.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        } else MediaGrid(state.results, onSelect)
+    }
+}
+
+@Composable
+private fun MediaGrid(items: List<MediaTitle>, onSelect: (MediaTitle) -> Unit) {
+    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        items(items, key = { it.mediaType + it.id }) { item ->
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFF141A24)).clickable { onSelect(item) }.padding(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                AsyncImage(model = item.posterUrl, contentDescription = item.title,
+                    modifier = Modifier.width(76.dp).height(108.dp).clip(RoundedCornerShape(9.dp)).background(Color.DarkGray))
+                Column(Modifier.weight(1f)) {
+                    Text(item.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text((if (item.mediaType == "tv") "TV Series" else "Movie") + " · " + item.year + " · ★ " + String.format("%.1f", item.voteAverage),
+                        color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+                    Spacer(Modifier.height(5.dp))
+                    Text(item.overview.ifBlank { "Explore this title on Vivid Cinema." }, maxLines = 3, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun DetailScreen(item: MediaTitle, recommendations: List<MediaTitle>, onBack: () -> Unit, onSave: () -> Unit, isSaved: Boolean, onSelect: (MediaTitle) -> Unit, onWatch: () -> Unit) {
+    LazyColumn(contentPadding = PaddingValues(bottom = 30.dp)) {
+        item {
+            Box {
+                AsyncImage(model = item.backdropUrl ?: item.posterUrl, contentDescription = null,
+                    modifier = Modifier.fillMaxWidth().height(240.dp).background(Color(0xFF202633)))
+                Box(Modifier.fillMaxWidth().height(240.dp).background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xFF090B10)))))
+                TextButton(onClick = onBack, modifier = Modifier.align(Alignment.TopStart).padding(8.dp)) { Text("← Back") }
+            }
+            Column(Modifier.padding(horizontal = 18.dp)) {
+                Text(item.title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
+                Text((if (item.mediaType == "tv") "TV SERIES" else "MOVIE") + "  ·  " + item.year + "  ·  ★ " + String.format("%.1f", item.voteAverage),
+                    color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+                Spacer(Modifier.height(12.dp))
+                Text(item.overview.ifBlank { "No synopsis is available yet." }, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(16.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(onClick = onWatch, modifier = Modifier.weight(1f)) { Text("▶  Watch") }
+                    OutlinedButton(onClick = onSave) { Text(if (isSaved) "✓ Saved" else "+ My List") }
+                }
+            }
+        }
+        if (recommendations.isNotEmpty()) item { Spacer(Modifier.height(22.dp)); MediaShelf("More like this", recommendations, onSelect) }
+    }
+}
+
+@Composable
+private fun ForYouScreen(state: VividUiState, onSelect: (MediaTitle) -> Unit, onRefresh: () -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        Column(Modifier.padding(18.dp)) {
+            Text("MADE FOR YOUR NEXT MOVIE NIGHT", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+            Text("For You", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
+            Text("A discovery mix from Vivid's current trending catalogue. Personal taste signals and account sync are being expanded.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TextButton(onClick = onRefresh) { Text("Refresh picks ↻") }
+        }
+        MediaGrid(state.results, onSelect)
+    }
+}
+
+@Composable
+private fun LibraryScreen(saved: List<MediaTitle>, onSelect: (MediaTitle) -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        Text("My Library", Modifier.padding(start = 18.dp, top = 18.dp, bottom = 8.dp), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
+        if (saved.isEmpty()) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Your list starts here.", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text("Save a movie or series to keep it close.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        } else MediaGrid(saved, onSelect)
+    }
+}
+
+@Composable
+private fun CatalogueScreen(title: String, state: VividUiState, onSelect: (MediaTitle) -> Unit, onRefresh: () -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().padding(18.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(title, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
+            TextButton(onClick = onRefresh) { Text("Refresh") }
+        }
+        MediaGrid(state.results, onSelect)
+    }
+}
+
+@Composable
+private fun MoreScreen(onNavigate: (String) -> Unit, email: String?) {
+    LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item {
+            Text("More from Vivid", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
+            Text(email ?: "Sign in to sync your Vivid account", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(12.dp))
+        }
+        items(listOf(
+            "account" to "Account & profiles", "anime" to "Anime", "live" to "Vivid Live",
+            "news" to "Cinema News", "watch-rooms" to "Watch Rooms", "african-stories" to "African Stories"
+        )) { entry ->
+            Surface(onClick = { onNavigate(entry.first) }, color = Color(0xFF151B25), shape = RoundedCornerShape(14.dp)) {
+                Row(Modifier.fillMaxWidth().padding(18.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(entry.second, fontWeight = FontWeight.SemiBold)
+                    Text("→", color = MaterialTheme.colorScheme.primary)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AccountScreen(state: VividUiState, onSignIn: (String, String) -> Unit, onSignUp: (String, String) -> Unit, onReset: (String) -> Unit, onSignOut: () -> Unit) {
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var register by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Your Vivid account", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
+        if (state.accountEmail != null) {
+            Text("Signed in as", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(state.accountEmail, style = MaterialTheme.typography.titleLarge)
+            Text("Your account is connected. Native profile management and cross-device library sync continue through the Vivid account services.")
+            Button(onClick = onSignOut) { Text("Sign out") }
+        } else {
+            Text("Sign in to keep your Vivid experience connected.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            OutlinedTextField(email, { email = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Email address") }, singleLine = true)
+            OutlinedTextField(password, { password = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Password") }, visualTransformation = PasswordVisualTransformation(), singleLine = true)
+            Button(onClick = { if (register) onSignUp(email, password) else onSignIn(email, password) }, enabled = !state.busy && email.contains("@") && password.length >= 6, modifier = Modifier.fillMaxWidth()) {
+                Text(if (state.busy) "Please wait…" else if (register) "Create account" else "Sign in")
+            }
+            TextButton(onClick = { register = !register }) { Text(if (register) "Already have an account? Sign in" else "New to Vivid? Create an account") }
+            TextButton(onClick = { onReset(email) }, enabled = email.contains("@")) { Text("Forgot password?") }
+        }
+        state.message?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
+        state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    }
+}
+
+@Composable
+private fun LiveScreen() {
+    Column(Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Vivid Live", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
+        Text("Live television", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+        Text("The current Vivid live-channel catalogue is empty. Channels will appear here when the existing live-channel feed is populated and verified for native playback.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun NewsScreen(state: VividUiState, onSelect: (MediaTitle) -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        Text("Cinema News", Modifier.padding(18.dp), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
+        Text("Explore trending films and series while the native editorial feed integration is completed.", Modifier.padding(horizontal = 18.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        MediaGrid(state.trending, onSelect)
+    }
+}
+
+@Composable
+private fun WatchRoomsScreen(email: String?) {
+    Column(Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Watch Rooms", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
+        Text("Watch together, share an invite and keep the room in sync.")
+        if (email == null) Text("Sign in to your Vivid account to use Watch Rooms.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        else Text("Your Vivid account is signed in. The Watch Rooms API requires the native App Check / Play Integrity registration to be enabled before room creation and invitations can be safely connected.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun WatchScreen(item: MediaTitle?, onBack: () -> Unit) {
+    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        TextButton(onClick = onBack) { Text("← Title details") }
+        Text(item?.title ?: "Vivid Player", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
+        Box(Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(18.dp)).background(Color.Black), contentAlignment = Alignment.Center) {
+            Text("VIVID PLAYER", color = Color.White, fontWeight = FontWeight.Black)
+        }
+        Text("Native playback integration", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text("The existing website uses third-party embedded streaming providers. This native build does not load website pages or WebViews. Native provider playback and the existing Embed Wave source require a verified native-compatible playback contract; that work remains part of the completion pass.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun FeatureInfoScreen(title: String, description: String) {
+    Column(Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(title, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
+        Text(description, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun ErrorBanner(message: String, modifier: Modifier = Modifier) {
+    Surface(modifier.padding(12.dp), color = Color(0xFF49252B), shape = RoundedCornerShape(12.dp)) {
+        Text(message, Modifier.padding(14.dp), color = Color.White, style = MaterialTheme.typography.bodySmall)
     }
 }
