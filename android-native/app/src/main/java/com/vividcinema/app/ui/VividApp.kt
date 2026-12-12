@@ -42,7 +42,7 @@ fun VividApp(vm: VividViewModel = viewModel()) {
         when (page) {
             "home" -> vm.loadHome()
             "browse" -> vm.loadCategory("Trending")
-            "for-you" -> vm.loadCategory("Trending")
+            "for-you" -> vm.loadForYou()
             "anime" -> vm.loadCategory("Anime")
             "live" -> vm.loadCategory("Trending")
             "news" -> vm.loadNews()
@@ -89,7 +89,7 @@ fun VividApp(vm: VividViewModel = viewModel()) {
                 page == "home" -> HomeScreen(state, onSelect = { vm.select(it); page = "detail" }, onBrowse = { page = "browse" })
                 page == "browse" -> BrowseScreen(state, onSearch = vm::search, onCategory = vm::loadCategory,
                     onSelect = { vm.select(it); page = "detail" })
-                page == "for-you" -> ForYouScreen(state, onSelect = { vm.select(it); page = "detail" }, onRefresh = { vm.loadCategory("Trending") })
+                page == "for-you" -> ForYouScreen(state, onSelect = { vm.select(it); page = "detail" }, onRefresh = { vm.loadForYou() })
                 page == "library" -> LibraryScreen(state.saved, onSelect = { vm.select(it); page = "detail" })
                 page == "more" -> MoreScreen(onNavigate = { page = it }, email = state.accountEmail)
                 page == "account" -> AccountScreen(state, onSignIn = vm::signIn, onSignUp = vm::signUp,
