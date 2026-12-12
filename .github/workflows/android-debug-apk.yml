@@ -59,7 +59,16 @@ jobs:
           cp "$RUNNER_TEMP/vivid-android-key/Vivid-Cinema-Debug.keystore" "$HOME/.android/debug.keystore"
 
       - name: Run native JVM unit tests
-        run: gradle --no-daemon -p android-native :app:testDebugUnitTest
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            gradle --no-daemon -p android-native :app:testDebugUnitTest && exit 0
+            if [ "$attempt" -lt 3 ]; then
+              echo "Retrying after transient dependency resolution failure ($attempt/3)."
+              sleep 20
+            fi
+          done
+          exit 1
 
       - name: Build installable QA APK
         run: gradle --no-daemon -p android-native :app:assembleQa
@@ -80,6 +89,7 @@ jobs:
           package_info="$("$aapt_path" dump badging "$apk" | head -n 1)"
           printf '%s\\n' "$package_info"
           printf '%s' "$package_info" | grep -F "package: name='com.vividcinema.app'"
+          "$aapt_path" dump badging "$apk" | grep -F "application-icon"
 
           unzip -l "$apk" | grep -F "assets/home.html"
           unzip -l "$apk" | grep -F "assets/scripts/app-shell.js"
