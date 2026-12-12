@@ -46,7 +46,7 @@ android {
         getByName("main") {
             // Website files are copied into a generated asset directory by
             // syncWebsiteAssets below; this avoids shipping repository tooling.
-            assets.srcDir(layout.buildDirectory.dir("generated/websiteAssets"))
+            assets.srcDir(layout.buildDirectory.dir("generated/websiteAssets").get().asFile)
         }
     }
 
