@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "com.vividcinema.app"
-    compileSdk = 37
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.vividcinema.app"
