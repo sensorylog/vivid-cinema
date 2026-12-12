@@ -1,0 +1,78 @@
+package com.vividcinema.app.ui
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.vividcinema.app.data.auth.VividAuthRepository
+import com.vividcinema.app.data.catalog.TmdbRepository
+import com.vividcinema.app.data.library.LibraryStore
+import com.vividcinema.app.domain.model.MediaTitle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+data class VividUiState(
+    val loading: Boolean = false, val error: String? = null,
+    val trending: List<MediaTitle> = emptyList(), val movies: List<MediaTitle> = emptyList(),
+    val series: List<MediaTitle> = emptyList(), val results: List<MediaTitle> = emptyList(),
+    val saved: List<MediaTitle> = emptyList(), val selected: MediaTitle? = null,
+    val recommendations: List<MediaTitle> = emptyList(), val accountEmail: String? = null,
+    val busy: Boolean = false, val message: String? = null
+)
+
+class VividViewModel(app: Application) : AndroidViewModel(app) {
+    private val catalog = TmdbRepository()
+    private val library = LibraryStore(app)
+    private val auth = VividAuthRepository(app)
+    private val mutable = MutableStateFlow(VividUiState(saved = library.all(), accountEmail = auth.currentUser?.email))
+    val state: StateFlow<VividUiState> = mutable
+
+    fun loadHome() = load {
+        val data = withContext(Dispatchers.IO) { listOf(catalog.trending(), catalog.popularMovies(), catalog.popularTv()) }
+        mutable.value = mutable.value.copy(loading = false, trending = data[0], movies = data[1], series = data[2], saved = library.all(), error = null)
+    }
+    fun loadCategory(category: String) = load {
+        val items = withContext(Dispatchers.IO) {
+            when (category) {
+                "Movies" -> catalog.popularMovies()
+                "TV Series" -> catalog.popularTv()
+                "Anime" -> catalog.anime()
+                "Top Rated" -> catalog.topRated()
+                else -> catalog.trending()
+            }
+        }
+        mutable.value = mutable.value.copy(loading = false, results = items, error = null)
+    }
+    fun search(query: String) {
+        if (query.isBlank()) { mutable.value = mutable.value.copy(results = emptyList(), error = null); return }
+        load { val items = withContext(Dispatchers.IO) { catalog.search(query) }; mutable.value = mutable.value.copy(loading = false, results = items, error = null) }
+    }
+    fun select(item: MediaTitle) = load {
+        val recs = withContext(Dispatchers.IO) { catalog.similar(item) }
+        mutable.value = mutable.value.copy(loading = false, selected = item, recommendations = recs, error = null)
+    }
+    fun clearSelection() { mutable.value = mutable.value.copy(selected = null, recommendations = emptyList()) }
+    fun toggleSaved(item: MediaTitle) {
+        library.toggle(item)
+        mutable.value = mutable.value.copy(saved = library.all(), message = if (library.contains(item)) "Added to your library" else "Removed from your library")
+    }
+    fun signIn(email: String, password: String) = authAction { auth.signIn(email, password); "Signed in successfully" }
+    fun signUp(email: String, password: String) = authAction { auth.signUp(email, password); "Your Vivid account has been created" }
+    fun resetPassword(email: String) = authAction { auth.resetPassword(email); "Password reset email sent" }
+    fun signOut() { auth.signOut(); mutable.value = mutable.value.copy(accountEmail = null, message = "Signed out") }
+    private fun authAction(action: suspend () -> String) {
+        viewModelScope.launch {
+            mutable.value = mutable.value.copy(busy = true, error = null, message = null)
+            try { val result = action(); mutable.value = mutable.value.copy(busy = false, accountEmail = auth.currentUser?.email, message = result) }
+            catch (e: Exception) { mutable.value = mutable.value.copy(busy = false, error = e.message ?: "Account request failed.") }
+        }
+    }
+    private fun load(block: suspend () -> Unit) {
+        viewModelScope.launch {
+            mutable.value = mutable.value.copy(loading = true, error = null)
+            try { block() } catch (e: Exception) { mutable.value = mutable.value.copy(loading = false, error = e.message ?: "Vivid could not load this section.") }
+        }
+    }
+}
