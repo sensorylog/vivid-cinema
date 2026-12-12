@@ -125,7 +125,9 @@ fun VividApp(vm: VividViewModel = viewModel()) {
                 page == "more" -> MoreScreen(onNavigate = { page = it }, email = state.accountEmail)
                 page == "account" -> AccountScreen(state, onSignIn = vm::signIn, onSignUp = vm::signUp,
                     onReset = vm::resetPassword, onResendVerification = vm::resendVerification,
-                    onSignOut = vm::signOut, onCreateProfile = vm::createProfile, onSelectProfile = vm::selectProfile)
+                    onSignOut = vm::signOut, onCreateProfile = vm::createProfile, onSelectProfile = vm::selectProfile,
+                    onUpdateProfile = vm::updateProfile, onDeleteProfile = vm::deleteProfile,
+                    onSetProfilePin = vm::setProfilePin, onRemoveProfilePin = vm::removeProfilePin)
                 page == "anime" -> CatalogueScreen("Anime", state, onSelect = { vm.select(it); page = "detail" }, onRefresh = { vm.loadCategory("Anime") })
                 page == "live" -> LiveScreen()
                 page == "news" -> NewsScreen(state)
@@ -345,62 +347,131 @@ private fun MoreScreen(onNavigate: (String) -> Unit, email: String?) {
 }
 
 @Composable
-private fun AccountScreen(state: VividUiState, onSignIn: (String, String) -> Unit, onSignUp: (String, String) -> Unit, onReset: (String) -> Unit, onResendVerification: (String, String) -> Unit, onSignOut: () -> Unit, onCreateProfile: (String) -> Unit, onSelectProfile: (String, String?) -> Unit) {
+private fun AccountScreen(
+    state: VividUiState,
+    onSignIn: (String, String) -> Unit,
+    onSignUp: (String, String) -> Unit,
+    onReset: (String) -> Unit,
+    onResendVerification: (String, String) -> Unit,
+    onSignOut: () -> Unit,
+    onCreateProfile: (String) -> Unit,
+    onSelectProfile: (String, String?) -> Unit,
+    onUpdateProfile: (String, String, String) -> Unit,
+    onDeleteProfile: (String) -> Unit,
+    onSetProfilePin: (String, String, String) -> Unit,
+    onRemoveProfilePin: (String, String) -> Unit
+) {
     var newProfile by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var register by remember { mutableStateOf(false) }
     var pinTarget by remember { mutableStateOf<VividProfile?>(null) }
     var profilePin by remember { mutableStateOf("") }
-    Column(Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    var editTarget by remember { mutableStateOf<VividProfile?>(null) }
+    var editName by remember { mutableStateOf("") }
+    var editAvatar by remember { mutableStateOf("aurora") }
+    var avatarMenuExpanded by remember { mutableStateOf(false) }
+    var deleteTarget by remember { mutableStateOf<VividProfile?>(null) }
+    var managePinTarget by remember { mutableStateOf<VividProfile?>(null) }
+    var managePinMode by remember { mutableStateOf("set") }
+    var newProfilePin by remember { mutableStateOf("") }
+    var currentProfilePin by remember { mutableStateOf("") }
+    val avatarIds = listOf("aurora", "ember", "nebula", "eclipse", "nova", "prism", "orbit", "titan", "ripple", "halo", "flux", "onyx", "solstice", "comet", "vortex", "lumen")
+    val canManageProfiles = state.activeProfileId != "default" && state.profiles.any { it.id == state.activeProfileId && !it.isKids }
+
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
         Text("Your Vivid account", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
         if (state.accountEmail != null) {
             Text("Signed in as", color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(state.accountEmail, style = MaterialTheme.typography.titleLarge)
-            Text("Your account is connected. Your Vivid household profiles are managed by the existing account service.")
+            Text("Your account is connected. Manage your household profiles and their security here.")
             Text("Profiles", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text("Choose the active profile. Each profile keeps its own saved library on this device.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             state.profiles.forEach { profile ->
                 val active = profile.id == state.activeProfileId
-                Surface(
-                    onClick = {
-                        if (!active) {
-                            when {
-                                profile.isKids -> onSelectProfile(profile.id, null)
-                                profile.hasPin -> { pinTarget = profile; profilePin = "" }
-                                else -> onSelectProfile(profile.id, null)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Surface(
+                        onClick = {
+                            if (!active) {
+                                when {
+                                    profile.isKids -> onSelectProfile(profile.id, null)
+                                    profile.hasPin -> { pinTarget = profile; profilePin = "" }
+                                    else -> onSelectProfile(profile.id, null)
+                                }
                             }
-                        }
-                    },
-                    color = if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else Color(0xFF151B25),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Column {
-                            Text(profile.name, fontWeight = FontWeight.SemiBold)
+                        },
+                        color = if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else Color(0xFF151B25),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Column {
+                                Text(profile.name, fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    when {
+                                        profile.isKids -> "Kids Mode is currently paused"
+                                        profile.hasPin -> "PIN protected · enter PIN to switch"
+                                        else -> "Standard profile"
+                                    },
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MaterialTheme.typography.labelSmall
+                                )
+                            }
                             Text(
                                 when {
-                                    profile.isKids -> "Kids Mode is currently paused"
-                                    profile.hasPin -> "PIN protected · enter PIN to switch"
-                                    else -> "Standard profile"
+                                    active -> "ACTIVE"
+                                    profile.isKids -> "UNAVAILABLE"
+                                    profile.hasPin -> "PIN REQUIRED"
+                                    else -> "SWITCH"
                                 },
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.labelSmall
+                                color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold
                             )
                         }
-                        Text(
-                            when {
-                                active -> "ACTIVE"
-                                profile.isKids -> "UNAVAILABLE"
-                                profile.hasPin -> "PIN REQUIRED"
-                                else -> "SWITCH"
-                            },
-                            color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold
-                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        TextButton(
+                            enabled = canManageProfiles && !profile.isKids && !state.busy,
+                            onClick = {
+                                editTarget = profile
+                                editName = profile.name
+                                editAvatar = profile.avatarId
+                            }
+                        ) { Text("Edit") }
+                        TextButton(
+                            enabled = canManageProfiles && !profile.isKids && !state.busy && (profile.id != "owner" || state.activeProfileId == "owner"),
+                            onClick = {
+                                managePinTarget = profile
+                                managePinMode = if (profile.hasPin) "change" else "set"
+                                newProfilePin = ""
+                                currentProfilePin = ""
+                            }
+                        ) { Text(if (profile.hasPin) "Change PIN" else "Set PIN") }
+                        if (profile.hasPin) {
+                            TextButton(
+                                enabled = canManageProfiles && !profile.isKids && !state.busy && (profile.id != "owner" || state.activeProfileId == "owner"),
+                                onClick = {
+                                    managePinTarget = profile
+                                    managePinMode = "remove"
+                                    newProfilePin = ""
+                                    currentProfilePin = ""
+                                }
+                            ) { Text("Remove PIN") }
+                        }
+                        if (profile.id != "owner") {
+                            TextButton(
+                                enabled = canManageProfiles && !profile.isKids && !active && !state.busy,
+                                onClick = { deleteTarget = profile }
+                            ) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                        }
                     }
                 }
+            }
+            if (!canManageProfiles) {
+                Text("Open an adult viewing profile before editing profiles or changing their security.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
             OutlinedTextField(newProfile, { newProfile = it }, modifier = Modifier.fillMaxWidth(), label = { Text("New profile name") }, singleLine = true)
             OutlinedButton(onClick = { onCreateProfile(newProfile); newProfile = "" }, enabled = newProfile.trim().isNotEmpty() && !state.busy) { Text("Add profile") }
@@ -422,6 +493,7 @@ private fun AccountScreen(state: VividUiState, onSignIn: (String, String) -> Uni
         state.message?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
         state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     }
+
     pinTarget?.let { target ->
         AlertDialog(
             onDismissRequest = { pinTarget = null; profilePin = "" },
@@ -453,8 +525,112 @@ private fun AccountScreen(state: VividUiState, onSignIn: (String, String) -> Uni
             }
         )
     }
-}
 
+    editTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { editTarget = null; avatarMenuExpanded = false },
+            title = { Text("Edit " + target.name) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = editName,
+                        onValueChange = { editName = it.take(48) },
+                        label = { Text("Profile name") },
+                        singleLine = true
+                    )
+                    Box {
+                        OutlinedButton(onClick = { avatarMenuExpanded = true }) { Text("Avatar · " + editAvatar.uppercase()) }
+                        DropdownMenu(expanded = avatarMenuExpanded, onDismissRequest = { avatarMenuExpanded = false }) {
+                            avatarIds.forEach { avatar ->
+                                DropdownMenuItem(
+                                    text = { Text(avatar.replaceFirstChar { it.uppercase() }) },
+                                    onClick = { editAvatar = avatar; avatarMenuExpanded = false }
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = editName.trim().isNotEmpty() && !state.busy,
+                    onClick = {
+                        onUpdateProfile(target.id, editName.trim(), editAvatar)
+                        editTarget = null
+                    }
+                ) { Text(if (state.busy) "Saving…" else "Save changes") }
+            },
+            dismissButton = { TextButton(onClick = { editTarget = null }) { Text("Cancel") } }
+        )
+    }
+
+    deleteTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { deleteTarget = null },
+            title = { Text("Delete " + target.name + "?") },
+            text = { Text("This permanently removes this profile and its profile-specific saved data. The Main Profile cannot be deleted.") },
+            confirmButton = {
+                TextButton(
+                    enabled = !state.busy,
+                    onClick = { onDeleteProfile(target.id); deleteTarget = null }
+                ) { Text("Delete profile", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text("Cancel") } }
+        )
+    }
+
+    managePinTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = {
+                managePinTarget = null
+                newProfilePin = ""
+                currentProfilePin = ""
+            },
+            title = { Text(when (managePinMode) {
+                "remove" -> "Remove " + target.name + " PIN"
+                "change" -> "Change " + target.name + " PIN"
+                else -> "Set " + target.name + " PIN"
+            }) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (target.hasPin) {
+                        OutlinedTextField(
+                            value = currentProfilePin,
+                            onValueChange = { currentProfilePin = it.filter(Char::isDigit).take(4) },
+                            label = { Text("Current four-digit PIN") },
+                            visualTransformation = PasswordVisualTransformation(),
+                            singleLine = true
+                        )
+                    }
+                    if (managePinMode != "remove") {
+                        OutlinedTextField(
+                            value = newProfilePin,
+                            onValueChange = { newProfilePin = it.filter(Char::isDigit).take(4) },
+                            label = { Text("New four-digit PIN") },
+                            visualTransformation = PasswordVisualTransformation(),
+                            singleLine = true
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !state.busy && if (managePinMode == "remove") currentProfilePin.length == 4 else newProfilePin.length == 4 && (!target.hasPin || currentProfilePin.length == 4),
+                    onClick = {
+                        if (managePinMode == "remove") onRemoveProfilePin(target.id, currentProfilePin)
+                        else onSetProfilePin(target.id, newProfilePin, currentProfilePin)
+                        managePinTarget = null
+                        newProfilePin = ""
+                        currentProfilePin = ""
+                    }
+                ) { Text(if (state.busy) "Saving…" else if (managePinMode == "remove") "Remove PIN" else "Save PIN") }
+            },
+            dismissButton = {
+                TextButton(onClick = { managePinTarget = null; newProfilePin = ""; currentProfilePin = "" }) { Text("Cancel") }
+            }
+        )
+    }
+}
 @Composable
 private fun LiveScreen() {
     Column(
