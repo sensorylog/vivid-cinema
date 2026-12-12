@@ -43,6 +43,15 @@ jobs:
       - name: Verify Gradle project configuration
         run: gradle --no-daemon -p android-native help
       - name: Run JVM unit tests without assembling APKs
-        run: gradle --no-daemon -p android-native :app:testDebugUnitTest
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            gradle --no-daemon -p android-native :app:testDebugUnitTest && exit 0
+            if [ "$attempt" -lt 3 ]; then
+              echo "Gradle dependency resolution failed; retrying after a short delay ($attempt/3)."
+              sleep 20
+            fi
+          done
+          exit 1
       - name: Run Android WebView shell regression tests
         run: node --test tests/android-native-polish.test.mjs
