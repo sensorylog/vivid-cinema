@@ -194,7 +194,7 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
                         contentId = item.id.toString(),
                         mediaType = item.mediaType,
                         posterPath = item.posterPath.orEmpty(),
-                        releaseDate = item.year.takeIf { it.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) }.orEmpty(),
+                        releaseDate = item.releaseDate,
                         appCheckToken = appCheckToken
                     )
                 }
