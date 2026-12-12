@@ -7,6 +7,8 @@ import com.vividcinema.app.data.auth.VividAuthRepository
 import com.vividcinema.app.data.catalog.TmdbRepository
 import com.vividcinema.app.data.library.LibraryStore
 import com.vividcinema.app.data.news.NewsRepository
+import com.vividcinema.app.data.profile.ProfileRepository
+import com.vividcinema.app.domain.model.VividProfile
 import com.vividcinema.app.domain.model.NewsStory
 import com.vividcinema.app.domain.model.MediaDetails
 import com.vividcinema.app.domain.model.MediaTitle
@@ -21,7 +23,7 @@ data class VividUiState(
     val trending: List<MediaTitle> = emptyList(), val movies: List<MediaTitle> = emptyList(),
     val series: List<MediaTitle> = emptyList(), val results: List<MediaTitle> = emptyList(),
     val saved: List<MediaTitle> = emptyList(), val selected: MediaTitle? = null,
-    val recommendations: List<MediaTitle> = emptyList(), val details: MediaDetails? = null, val news: List<NewsStory> = emptyList(), val accountEmail: String? = null,
+    val recommendations: List<MediaTitle> = emptyList(), val details: MediaDetails? = null, val news: List<NewsStory> = emptyList(), val profiles: List<VividProfile> = emptyList(), val accountEmail: String? = null,
     val busy: Boolean = false, val message: String? = null
 )
 
@@ -30,12 +32,21 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
     private val library = LibraryStore(app)
     private val newsRepository = NewsRepository()
     private val auth = VividAuthRepository(app)
+    private val profilesRepository = ProfileRepository(auth.firebaseAuth)
     private val mutable = MutableStateFlow(VividUiState(saved = library.all(), accountEmail = auth.currentUser?.email))
     val state: StateFlow<VividUiState> = mutable
 
     fun loadHome() = load {
         val data = withContext(Dispatchers.IO) { listOf(catalog.trending(), catalog.popularMovies(), catalog.popularTv()) }
         mutable.value = mutable.value.copy(loading = false, trending = data[0], movies = data[1], series = data[2], saved = library.all(), error = null)
+    }
+    fun loadProfiles() = load {
+        val profiles = withContext(Dispatchers.IO) { profilesRepository.list() }
+        mutable.value = mutable.value.copy(loading = false, profiles = profiles, error = null)
+    }
+    fun createProfile(name: String) = load {
+        val profiles = withContext(Dispatchers.IO) { profilesRepository.create(name) }
+        mutable.value = mutable.value.copy(loading = false, profiles = profiles, message = "Profile created", error = null)
     }
     fun loadNews() = load {
         val stories = withContext(Dispatchers.IO) { newsRepository.latest() }
@@ -78,7 +89,7 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
     fun signIn(email: String, password: String) = authAction { auth.signIn(email, password); "Signed in successfully" }
     fun signUp(email: String, password: String) = authAction { auth.signUp(email, password); "Your Vivid account has been created" }
     fun resetPassword(email: String) = authAction { auth.resetPassword(email); "Password reset email sent" }
-    fun signOut() { auth.signOut(); mutable.value = mutable.value.copy(accountEmail = null, message = "Signed out") }
+    fun signOut() { auth.signOut(); mutable.value = mutable.value.copy(accountEmail = null, profiles = emptyList(), message = "Signed out") }
     private fun authAction(action: suspend () -> String) {
         viewModelScope.launch {
             mutable.value = mutable.value.copy(busy = true, error = null, message = null)
