@@ -16,6 +16,9 @@ import com.vividcinema.app.domain.model.NewsStory
 import com.vividcinema.app.domain.model.MediaDetails
 import com.vividcinema.app.domain.model.MediaTitle
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -52,7 +55,14 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
     val state: StateFlow<VividUiState> = mutable
 
     fun loadHome() = load {
-        val data = withContext(Dispatchers.IO) { listOf(catalog.trending(), catalog.popularMovies(), catalog.popularTv()) }
+        val data = withContext(Dispatchers.IO) {
+            coroutineScope {
+                val trending = async { catalog.trending() }
+                val movies = async { catalog.popularMovies() }
+                val series = async { catalog.popularTv() }
+                listOf(trending.await(), movies.await(), series.await())
+            }
+        }
         mutable.value = mutable.value.copy(loading = false, trending = data[0], movies = data[1], series = data[2], saved = library.all(libraryOwner, mutable.value.activeProfileId), error = null)
     }
     fun loadProfiles() = load {
@@ -196,9 +206,11 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
         mutable.value = mutable.value.copy(selected = item, recommendations = emptyList(), details = null, error = null)
         viewModelScope.launch {
             val pair = withContext(Dispatchers.IO) {
-                val recommendations = runCatching { catalog.similar(item) }.getOrDefault(emptyList())
-                val details = runCatching { catalog.details(item) }.getOrNull()
-                recommendations to details
+                coroutineScope {
+                    val recommendations = async { runCatching { catalog.similar(item) }.getOrDefault(emptyList()) }
+                    val details = async { runCatching { catalog.details(item) }.getOrNull() }
+                    recommendations.await() to details.await()
+                }
             }
             if (mutable.value.selected?.id == item.id && mutable.value.selected?.mediaType == item.mediaType) {
                 mutable.value = mutable.value.copy(recommendations = pair.first, details = pair.second)
