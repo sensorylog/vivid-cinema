@@ -9,6 +9,7 @@ import com.vividcinema.app.data.library.LibraryStore
 import com.vividcinema.app.data.news.NewsRepository
 import com.vividcinema.app.data.profile.ProfileRepository
 import com.vividcinema.app.data.watchrooms.WatchRoomsRepository
+import com.vividcinema.app.data.watchrooms.WatchRoomVoiceSession
 import com.vividcinema.app.data.watchrooms.WatchRoomSummary
 import com.vividcinema.app.data.watchrooms.WatchRoomLobby
 import com.vividcinema.app.domain.model.VividProfile
@@ -34,7 +35,9 @@ data class VividUiState(
     val busy: Boolean = false, val message: String? = null, val activeProfileId: String = "default",
     val watchRooms: List<WatchRoomSummary> = emptyList(), val watchRoomLobby: WatchRoomLobby? = null,
     val watchRoomInviteCode: String? = null, val watchRoomBusy: Boolean = false,
-    val watchRoomError: String? = null, val watchRoomMessage: String? = null
+    val watchRoomError: String? = null, val watchRoomMessage: String? = null,
+    val watchRoomVoiceConnected: Boolean = false, val watchRoomVoiceMuted: Boolean = false,
+    val watchRoomVoiceStatus: String? = null
 )
 
 class VividViewModel(app: Application) : AndroidViewModel(app) {
@@ -44,6 +47,7 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
     private val auth = VividAuthRepository(app)
     private val profilesRepository = ProfileRepository(auth.firebaseAuth)
     private val watchRoomsRepository = WatchRoomsRepository(auth.firebaseAuth)
+    private val watchRoomVoiceSession = WatchRoomVoiceSession(app)
     private val libraryOwner: String get() = auth.currentUser?.uid ?: "guest"
     private var cachedAppCheckToken: String? = null
     private var cachedAppCheckExpiry: Long = 0L
@@ -191,14 +195,66 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             mutable.value = mutable.value.copy(watchRoomBusy = true, watchRoomError = null)
             try {
+                watchRoomVoiceSession.leave()
                 withContext(Dispatchers.IO) { watchRoomsRepository.leaveRoom(roomId, appCheckToken) }
                 val rooms = withContext(Dispatchers.IO) { watchRoomsRepository.dashboard(appCheckToken) }
-                mutable.value = mutable.value.copy(watchRoomBusy = false, watchRooms = rooms, watchRoomLobby = null, watchRoomInviteCode = null, watchRoomMessage = "You left the room.")
+                mutable.value = mutable.value.copy(watchRoomBusy = false, watchRooms = rooms, watchRoomLobby = null, watchRoomInviteCode = null, watchRoomMessage = "You left the room.", watchRoomVoiceConnected = false, watchRoomVoiceMuted = false, watchRoomVoiceStatus = null)
             } catch (e: Exception) {
                 mutable.value = mutable.value.copy(watchRoomBusy = false, watchRoomError = e.message ?: "You could not leave this room.")
             }
         }
     }
+    fun joinWatchRoomVoice(appCheckToken: String) {
+        val roomId = mutable.value.watchRoomLobby?.roomId ?: return
+        if (mutable.value.watchRoomVoiceConnected) return
+        viewModelScope.launch {
+            mutable.value = mutable.value.copy(watchRoomVoiceStatus = "Connecting to room voice…")
+            try {
+                val credentials = withContext(Dispatchers.IO) {
+                    watchRoomsRepository.voiceCredentials(roomId, appCheckToken)
+                }
+                watchRoomVoiceSession.join(credentials.url, credentials.token)
+                mutable.value = mutable.value.copy(
+                    watchRoomVoiceConnected = true,
+                    watchRoomVoiceMuted = false,
+                    watchRoomVoiceStatus = "Voice connected. Movie playback is independent."
+                )
+            } catch (e: Exception) {
+                mutable.value = mutable.value.copy(
+                    watchRoomVoiceConnected = false,
+                    watchRoomVoiceMuted = false,
+                    watchRoomVoiceStatus = e.message ?: "Voice calling is unavailable right now."
+                )
+            }
+        }
+    }
+
+    fun setWatchRoomVoiceMuted(muted: Boolean) {
+        if (!mutable.value.watchRoomVoiceConnected) return
+        viewModelScope.launch {
+            try {
+                watchRoomVoiceSession.setMuted(muted)
+                mutable.value = mutable.value.copy(
+                    watchRoomVoiceMuted = muted,
+                    watchRoomVoiceStatus = if (muted) "Your microphone is muted." else "Your microphone is on."
+                )
+            } catch (e: Exception) {
+                mutable.value = mutable.value.copy(watchRoomVoiceStatus = e.message ?: "Microphone setting could not be changed.")
+            }
+        }
+    }
+
+    fun leaveWatchRoomVoice() {
+        viewModelScope.launch {
+            runCatching { watchRoomVoiceSession.leave() }
+            mutable.value = mutable.value.copy(
+                watchRoomVoiceConnected = false,
+                watchRoomVoiceMuted = false,
+                watchRoomVoiceStatus = "You left the voice call."
+            )
+        }
+    }
+
     fun closeWatchRoomView() {
         mutable.value = mutable.value.copy(watchRoomLobby = null, watchRoomInviteCode = null, watchRoomError = null, watchRoomMessage = null)
     }
@@ -283,15 +339,22 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
     fun resetPassword(email: String) = authAction { auth.resetPassword(email); "Password reset email sent" }
     fun signOut() {
         clearCachedAppCheckToken()
+        viewModelScope.launch { runCatching { watchRoomVoiceSession.leave() } }
         auth.signOut()
         library.setActiveProfileId("default", "guest")
         mutable.value = mutable.value.copy(
             accountEmail = null, profiles = emptyList(), activeProfileId = "default",
             saved = library.all("guest", "default"), message = "Signed out",
             watchRooms = emptyList(), watchRoomLobby = null, watchRoomInviteCode = null,
-            watchRoomBusy = false, watchRoomError = null, watchRoomMessage = null
+            watchRoomBusy = false, watchRoomError = null, watchRoomMessage = null,
+            watchRoomVoiceConnected = false, watchRoomVoiceMuted = false, watchRoomVoiceStatus = null
         )
     }
+    override fun onCleared() {
+        watchRoomVoiceSession.release()
+        super.onCleared()
+    }
+
     private fun authAction(action: suspend () -> String) {
         viewModelScope.launch {
             mutable.value = mutable.value.copy(busy = true, error = null, message = null)
