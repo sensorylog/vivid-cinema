@@ -40,6 +40,10 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
         val stories = withContext(Dispatchers.IO) { newsRepository.latest() }
         mutable.value = mutable.value.copy(loading = false, news = stories, error = null)
     }
+    fun loadForYou() = load {
+        val picks = withContext(Dispatchers.IO) { catalog.forYou(library.all()) }
+        mutable.value = mutable.value.copy(loading = false, results = picks, error = null)
+    }
     fun loadCategory(category: String) = load {
         val items = withContext(Dispatchers.IO) {
             when (category) {
