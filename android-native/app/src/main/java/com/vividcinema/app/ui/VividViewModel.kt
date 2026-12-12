@@ -24,7 +24,7 @@ data class VividUiState(
     val series: List<MediaTitle> = emptyList(), val results: List<MediaTitle> = emptyList(),
     val saved: List<MediaTitle> = emptyList(), val selected: MediaTitle? = null,
     val recommendations: List<MediaTitle> = emptyList(), val details: MediaDetails? = null, val news: List<NewsStory> = emptyList(), val profiles: List<VividProfile> = emptyList(), val accountEmail: String? = null,
-    val busy: Boolean = false, val message: String? = null
+    val busy: Boolean = false, val message: String? = null, val activeProfileId: String = "default"
 )
 
 class VividViewModel(app: Application) : AndroidViewModel(app) {
@@ -33,7 +33,7 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
     private val newsRepository = NewsRepository()
     private val auth = VividAuthRepository(app)
     private val profilesRepository = ProfileRepository(auth.firebaseAuth)
-    private val mutable = MutableStateFlow(VividUiState(saved = library.all(), accountEmail = auth.currentUser?.email))
+    private val mutable = MutableStateFlow(VividUiState(saved = library.all(), accountEmail = auth.currentUser?.email, activeProfileId = library.activeProfileId()))
     val state: StateFlow<VividUiState> = mutable
 
     fun loadHome() = load {
@@ -42,7 +42,11 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
     }
     fun loadProfiles() = load {
         val profiles = withContext(Dispatchers.IO) { profilesRepository.list() }
-        mutable.value = mutable.value.copy(loading = false, profiles = profiles, error = null)
+        val activeId = library.activeProfileId().takeIf { id -> profiles.any { it.id == id } }
+            ?: profiles.firstOrNull()?.id
+            ?: "default"
+        library.setActiveProfileId(activeId)
+        mutable.value = mutable.value.copy(loading = false, profiles = profiles, activeProfileId = activeId, saved = library.all(activeId), error = null)
     }
     fun createProfile(name: String) = load {
         val profiles = withContext(Dispatchers.IO) { profilesRepository.create(name) }
@@ -53,7 +57,7 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
         mutable.value = mutable.value.copy(loading = false, news = stories, error = null)
     }
     fun loadForYou() = load {
-        val picks = withContext(Dispatchers.IO) { catalog.forYou(library.all()) }
+        val picks = withContext(Dispatchers.IO) { catalog.forYou(library.all(mutable.value.activeProfileId)) }
         mutable.value = mutable.value.copy(loading = false, results = picks, error = null)
     }
     fun loadCategory(category: String) = load {
@@ -86,14 +90,34 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
     fun clearSelection() { mutable.value = mutable.value.copy(selected = null, recommendations = emptyList(), details = null) }
+    fun selectProfile(profileId: String) {
+        if (mutable.value.profiles.none { it.id == profileId }) return
+        library.setActiveProfileId(profileId)
+        mutable.value = mutable.value.copy(
+            activeProfileId = profileId,
+            saved = library.all(profileId),
+            message = "Switched to " + (mutable.value.profiles.firstOrNull { it.id == profileId }?.name ?: "profile")
+        )
+    }
     fun toggleSaved(item: MediaTitle) {
-        library.toggle(item)
-        mutable.value = mutable.value.copy(saved = library.all(), message = if (library.contains(item)) "Added to your library" else "Removed from your library")
+        val profileId = mutable.value.activeProfileId
+        val added = library.toggle(item, profileId)
+        mutable.value = mutable.value.copy(
+            saved = library.all(profileId),
+            message = if (added) "Added to this profile's library" else "Removed from this profile's library"
+        )
     }
     fun signIn(email: String, password: String) = authAction { auth.signIn(email, password); "Signed in successfully" }
     fun signUp(email: String, password: String) = authAction { auth.signUp(email, password); "Your Vivid account has been created" }
     fun resetPassword(email: String) = authAction { auth.resetPassword(email); "Password reset email sent" }
-    fun signOut() { auth.signOut(); mutable.value = mutable.value.copy(accountEmail = null, profiles = emptyList(), message = "Signed out") }
+    fun signOut() {
+        auth.signOut()
+        library.setActiveProfileId("default")
+        mutable.value = mutable.value.copy(
+            accountEmail = null, profiles = emptyList(), activeProfileId = "default",
+            saved = library.all("default"), message = "Signed out"
+        )
+    }
     private fun authAction(action: suspend () -> String) {
         viewModelScope.launch {
             mutable.value = mutable.value.copy(busy = true, error = null, message = null)
