@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.vividcinema.app.data.auth.VividAuthRepository
 import com.vividcinema.app.data.catalog.TmdbRepository
 import com.vividcinema.app.data.library.LibraryStore
+import com.vividcinema.app.data.library.CloudLibraryRepository
 import com.vividcinema.app.data.news.NewsRepository
 import com.vividcinema.app.data.profile.ProfileRepository
 import com.vividcinema.app.data.watchrooms.WatchRoomsRepository
@@ -49,6 +50,7 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
     private val newsRepository = NewsRepository()
     private val auth = VividAuthRepository(app)
     private val profilesRepository = ProfileRepository(auth.firebaseAuth)
+    private val cloudLibrary = CloudLibraryRepository(auth.firebaseAuth)
     private val watchRoomsRepository = WatchRoomsRepository(auth.firebaseAuth)
     private val watchRoomVoiceSession = WatchRoomVoiceSession(app)
     private val libraryOwner: String get() = auth.currentUser?.uid ?: "guest"
@@ -107,7 +109,8 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
         // If the session expired, the user must explicitly select/unlock the profile again.
         val activeId = claimedProfileId.takeIf { activeSessionValid } ?: "default"
         library.setActiveProfileId(activeId, libraryOwner)
-        mutable.value = mutable.value.copy(loading = false, profiles = profiles, activeProfileId = activeId, saved = library.all(libraryOwner, activeId), error = null)
+        val savedItems = if (activeSessionValid) syncCloudLibrary(activeId) else library.all(libraryOwner, activeId)
+        mutable.value = mutable.value.copy(loading = false, profiles = profiles, activeProfileId = activeId, saved = savedItems, error = null)
     }
     fun createProfile(name: String) = load {
         val profiles = withContext(Dispatchers.IO) { profilesRepository.create(name) }
@@ -528,10 +531,11 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
                     throw IllegalStateException("The selected profile session did not match this Vivid account.")
                 }
                 library.setActiveProfileId(profileId, libraryOwner)
+                val syncedLibrary = syncCloudLibrary(profileId)
                 mutable.value = mutable.value.copy(
                     busy = false,
                     activeProfileId = profileId,
-                    saved = library.all(libraryOwner, profileId),
+                    saved = syncedLibrary,
                     accountEmail = auth.currentUser?.email,
                     message = "Switched to " + profile.name,
                     error = null
@@ -546,8 +550,35 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
         val added = library.toggle(item, libraryOwner, profileId)
         mutable.value = mutable.value.copy(
             saved = library.all(libraryOwner, profileId),
-            message = if (added) "Added to this profile's library" else "Removed from this profile's library"
+            message = if (added) "Added to this profile's library" else "Removed from this profile's library",
+            error = null
         )
+        if (profileId != "default" && auth.currentUser != null) {
+            viewModelScope.launch {
+                try {
+                    withContext(Dispatchers.IO) {
+                        if (added) cloudLibrary.save(profileId, item) else cloudLibrary.remove(profileId, item)
+                    }
+                    mutable.value = mutable.value.copy(message = "Library synced to your Vivid account.")
+                } catch (error: Exception) {
+                    mutable.value = mutable.value.copy(error = error.message ?: "This change is saved on this device, but cloud sync failed.")
+                }
+            }
+        }
+    }
+
+    private suspend fun syncCloudLibrary(profileId: String): List<MediaTitle> = withContext(Dispatchers.IO) {
+        val localItems = library.all(libraryOwner, profileId)
+        val cloudItems = cloudLibrary.load(profileId)
+        if (cloudItems.isEmpty()) {
+            // First sign-in migration: seed an empty cloud library from this profile's local saves.
+            localItems.forEach { cloudLibrary.save(profileId, it) }
+            localItems
+        } else {
+            // Once cloud data exists it is authoritative, so removals on another device stay removed.
+            library.replace(cloudItems, libraryOwner, profileId)
+            cloudItems
+        }
     }
     fun signIn(email: String, password: String) = authAction { auth.signIn(email, password); "Signed in successfully" }
     fun signInWithGoogle(context: Context) = authAction { auth.signInWithGoogle(context); "Signed in with Google" }
