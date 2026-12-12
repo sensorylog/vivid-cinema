@@ -1,16 +1,229 @@
 package com.vividcinema.app
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
+import android.view.View
+import android.webkit.CookieManager
+import android.webkit.PermissionRequest
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
-import com.vividcinema.app.ui.VividApp
-import com.vividcinema.app.ui.theme.VividTheme
+import androidx.activity.OnBackPressedCallback
+import androidx.core.content.ContextCompat
+import java.io.FileNotFoundException
+import java.util.Locale
 
+/**
+ * Runs the real Vivid Cinema website source bundled from the repository root.
+ *
+ * Requests for the website origin are served from app assets first. Missing
+ * files fall through to the live origin so Pages Functions and other server
+ * endpoints continue to work with the production website origin and Firebase
+ * authorized-domain configuration.
+ */
 class MainActivity : ComponentActivity() {
+    private lateinit var webView: WebView
+    private var pendingAudioPermission: PermissionRequest? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        setContent { VividTheme { VividApp() } }
+
+        webView = WebView(this).apply {
+            setBackgroundColor(android.graphics.Color.rgb(5, 6, 8))
+            setLayerType(View.LAYER_TYPE_HARDWARE, null)
+            settings.apply {
+                javaScriptEnabled = true
+                domStorageEnabled = true
+                databaseEnabled = true
+                loadsImagesAutomatically = true
+                javaScriptCanOpenWindowsAutomatically = true
+                setSupportMultipleWindows(false)
+                mediaPlaybackRequiresUserGesture = false
+                allowFileAccess = false
+                allowContentAccess = false
+                allowFileAccessFromFileURLs = false
+                allowUniversalAccessFromFileURLs = false
+                mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                cacheMode = WebSettings.LOAD_DEFAULT
+                safeBrowsingEnabled = true
+            }
+            CookieManager.getInstance().setAcceptCookie(true)
+            CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+            webViewClient = VividWebsiteClient()
+            webChromeClient = VividChromeClient()
+        }
+
+        setContentView(webView)
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (webView.canGoBack()) webView.goBack() else finish()
+            }
+        })
+
+        if (savedInstanceState != null) {
+            webView.restoreState(savedInstanceState)
+        } else {
+            // Match the installed Vivid web app's own manifest start_url.
+            webView.loadUrl("$SITE_ORIGIN/home.html")
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        webView.saveState(outState)
+        super.onSaveInstanceState(outState)
+    }
+
+    override fun onDestroy() {
+        pendingAudioPermission?.deny()
+        pendingAudioPermission = null
+        webView.stopLoading()
+        webView.loadUrl("about:blank")
+        webView.removeAllViews()
+        webView.destroy()
+        super.onDestroy()
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != AUDIO_PERMISSION_REQUEST) return
+        val request = pendingAudioPermission ?: return
+        pendingAudioPermission = null
+        val granted = grantResults.isNotEmpty() &&
+            grantResults[0] == PackageManager.PERMISSION_GRANTED
+        if (granted && request.resources.all { it == PermissionRequest.RESOURCE_AUDIO_CAPTURE }) {
+            request.grant(request.resources)
+        } else {
+            request.deny()
+        }
+    }
+
+    private inner class VividChromeClient : WebChromeClient() {
+        override fun onPermissionRequest(request: PermissionRequest) {
+            runOnUiThread {
+                val audioOnly = request.resources.isNotEmpty() &&
+                    request.resources.all { it == PermissionRequest.RESOURCE_AUDIO_CAPTURE }
+                if (!audioOnly) {
+                    request.deny()
+                    return@runOnUiThread
+                }
+                if (ContextCompat.checkSelfPermission(
+                        this@MainActivity,
+                        Manifest.permission.RECORD_AUDIO
+                    ) == PackageManager.PERMISSION_GRANTED
+                ) {
+                    request.grant(request.resources)
+                } else {
+                    pendingAudioPermission?.deny()
+                    pendingAudioPermission = request
+                    requestPermissions(
+                        arrayOf(Manifest.permission.RECORD_AUDIO),
+                        AUDIO_PERMISSION_REQUEST
+                    )
+                }
+            }
+        }
+
+        override fun onPermissionRequestCanceled(request: PermissionRequest) {
+            if (pendingAudioPermission == request) pendingAudioPermission = null
+        }
+    }
+
+    private inner class VividWebsiteClient : WebViewClient() {
+        override fun shouldInterceptRequest(
+            view: WebView?,
+            request: WebResourceRequest
+        ): WebResourceResponse? {
+            val uri = request.url
+            if (request.method != "GET" || !uri.isWebsiteOrigin()) return null
+
+            val relativePath = uri.path.orEmpty().trimStart('/').ifBlank { "index.html" }
+            if (relativePath.split('/').any { it == "." || it == ".." }) return null
+
+            return try {
+                val stream = assets.open(relativePath)
+                WebResourceResponse(
+                    mimeTypeFor(relativePath),
+                    if (mimeTypeFor(relativePath).startsWith("text/") ||
+                        relativePath.endsWith(".json") ||
+                        relativePath.endsWith(".svg")
+                    ) "UTF-8" else null,
+                    stream
+                )
+            } catch (_: FileNotFoundException) {
+                // Dynamic APIs and server-rendered routes remain served by Pages.
+                null
+            } catch (_: IllegalArgumentException) {
+                null
+            }
+        }
+
+        override fun shouldOverrideUrlLoading(
+            view: WebView,
+            request: WebResourceRequest
+        ): Boolean {
+            if (!request.isForMainFrame) return false
+            val uri = request.url
+            if (uri.scheme == "https" && (
+                    uri.isWebsiteOrigin() ||
+                    uri.host == "vivid-cinema.firebaseapp.com" ||
+                    uri.host == "accounts.google.com" ||
+                    uri.host == "www.google.com"
+                )
+            ) return false
+
+            return try {
+                startActivity(Intent(Intent.ACTION_VIEW, uri))
+                true
+            } catch (_: Exception) {
+                true
+            }
+        }
+    }
+
+    private fun Uri.isWebsiteOrigin(): Boolean =
+        scheme == "https" && host?.lowercase(Locale.ROOT) in WEBSITE_HOSTS
+
+    private fun mimeTypeFor(path: String): String = when (
+        path.substringAfterLast('.', "").lowercase(Locale.ROOT)
+    ) {
+        "html", "htm" -> "text/html"
+        "js", "mjs" -> "text/javascript"
+        "css" -> "text/css"
+        "json", "webmanifest" -> "application/json"
+        "svg" -> "image/svg+xml"
+        "png" -> "image/png"
+        "jpg", "jpeg" -> "image/jpeg"
+        "webp" -> "image/webp"
+        "gif" -> "image/gif"
+        "avif" -> "image/avif"
+        "ico" -> "image/x-icon"
+        "woff" -> "font/woff"
+        "woff2" -> "font/woff2"
+        "ttf" -> "font/ttf"
+        "mp4", "m4v" -> "video/mp4"
+        "webm" -> "video/webm"
+        "mp3" -> "audio/mpeg"
+        "m4a" -> "audio/mp4"
+        "vtt" -> "text/vtt"
+        "xml" -> "application/xml"
+        "txt" -> "text/plain"
+        else -> "application/octet-stream"
+    }
+
+    companion object {
+        private const val SITE_ORIGIN = "https://vivid-cinema.pages.dev"
+        private const val AUDIO_PERMISSION_REQUEST = 4102
+        private val WEBSITE_HOSTS = setOf("vivid-cinema.pages.dev", "www.vivid-cinema.pages.dev")
     }
 }
