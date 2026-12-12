@@ -45,6 +45,29 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
     private val profilesRepository = ProfileRepository(auth.firebaseAuth)
     private val watchRoomsRepository = WatchRoomsRepository(auth.firebaseAuth)
     private val libraryOwner: String get() = auth.currentUser?.uid ?: "guest"
+    private var cachedAppCheckToken: String? = null
+    private var cachedAppCheckExpiry: Long = 0L
+
+    fun cacheAppCheckToken(token: String, expiresAt: Long) {
+        if (token.isNotBlank() && expiresAt > System.currentTimeMillis()) {
+            cachedAppCheckToken = token
+            cachedAppCheckExpiry = expiresAt
+        }
+    }
+    fun cachedAppCheckToken(): Pair<String, Long>? {
+        val token = cachedAppCheckToken
+        return if (!token.isNullOrBlank() && cachedAppCheckExpiry > System.currentTimeMillis() + 30_000) {
+            token to cachedAppCheckExpiry
+        } else {
+            clearCachedAppCheckToken()
+            null
+        }
+    }
+    fun clearCachedAppCheckToken() {
+        cachedAppCheckToken = null
+        cachedAppCheckExpiry = 0L
+    }
+
     // Signed-in profile context is untrusted until the server validates its session.
     private val initialProfileId = if (auth.currentUser == null) library.activeProfileId("guest") else "default"
     private val mutable = MutableStateFlow(VividUiState(
@@ -259,6 +282,7 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
     fun signUp(email: String, password: String) = authAction { auth.signUp(email, password); "Your Vivid account has been created" }
     fun resetPassword(email: String) = authAction { auth.resetPassword(email); "Password reset email sent" }
     fun signOut() {
+        clearCachedAppCheckToken()
         auth.signOut()
         library.setActiveProfileId("default", "guest")
         mutable.value = mutable.value.copy(
