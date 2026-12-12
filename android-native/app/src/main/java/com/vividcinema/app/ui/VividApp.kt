@@ -544,7 +544,7 @@ private fun WatchRoomsScreen(
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Create Watch Room") }
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            HorizontalHorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Text("Join with an invitation", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             OutlinedTextField(inviteCode, { inviteCode = it.uppercase().filter { ch -> ch.isLetterOrDigit() }.take(10) },
                 modifier = Modifier.fillMaxWidth(), label = { Text("10-character invite code") }, singleLine = true)
@@ -554,7 +554,7 @@ private fun WatchRoomsScreen(
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Join room") }
 
-            Divider(color = MaterialTheme.colorScheme.outlineVariant)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("Your rooms", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 TextButton(onClick = { vm.loadWatchRooms(appCheckToken) }, enabled = !state.watchRoomBusy) { Text("Refresh") }
@@ -577,7 +577,7 @@ private fun WatchRoomsScreen(
                 }
             }
         } else {
-            val lobby = state.watchRoomLobby!!
+            val lobby = state.watchRoomLobby
             TextButton(onClick = { appCheckToken = ""; appCheckExpiry = 0L; verificationError = null }) { Text("Renew secure connection") }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = { vm.closeWatchRoomView(); vm.loadWatchRooms(appCheckToken) }) { Text("← All rooms") }
@@ -599,13 +599,13 @@ private fun WatchRoomsScreen(
                 Text((if (member.isOnline) "● " else "○ ") + member.displayName + " · " + member.role,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Divider(color = MaterialTheme.colorScheme.outlineVariant)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Text("Screening queue", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (lobby.queue.isEmpty()) Text("The queue is empty.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             lobby.queue.forEachIndexed { index, item ->
                 Text((index + 1).toString() + ". " + item.title + "  ·  " + item.voteCount + " votes")
             }
-            Divider(color = MaterialTheme.colorScheme.outlineVariant)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Text("Room chat", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (lobby.chat.isEmpty()) Text("Start the conversation.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             lobby.chat.takeLast(40).forEach { message ->
