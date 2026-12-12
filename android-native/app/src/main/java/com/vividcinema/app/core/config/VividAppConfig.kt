@@ -10,7 +10,7 @@ object VividAppConfig {
     const val TMDB_API_KEY = "6a46c44a2b36f3b6c206e5f19cafa558"
     const val FIREBASE_PROJECT_ID = "vivid-cinema"
     const val FIREBASE_STORAGE_BUCKET = "vivid-cinema.firebasestorage.app"
-    const val GOOGLE_WEB_CLIENT_ID = "1016345599146-82jseke8f9ainab0nnu8jtifr8gderfo.apps.googleusercontent.com"
+    val GOOGLE_WEB_CLIENT_ID: String = BuildConfig.GOOGLE_WEB_CLIENT_ID
     val FIREBASE_API_KEY: String = BuildConfig.FIREBASE_API_KEY
     val FIREBASE_APP_ID: String = BuildConfig.FIREBASE_APP_ID
 }
