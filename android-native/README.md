@@ -14,7 +14,7 @@ The movie/TV download engine is deliberately excluded from Phases 1–3. It will
 
 - Kotlin and Jetpack Compose; native Android Activity and Navigation Compose.
 - Android Gradle Plugin 9.5.0, Gradle 9.6.0, JDK 21 in CI.
-- `compileSdk` 37, `targetSdk` 36 (Android 16), `minSdk` 26.
+- `compileSdk` 36, `targetSdk` 36 (Android 16), `minSdk` 26.
 - Package identity reserved as `com.vividcinema.app`.
 - Feature code will be separated by `core`, `data`, `domain`, and `feature` package boundaries.
 - OkHttp is the shared HTTP transport. Feature-specific Retrofit interfaces and service adapters belong in Phase 2 after existing backend contracts are mapped.
@@ -22,7 +22,7 @@ The movie/TV download engine is deliberately excluded from Phases 1–3. It will
 
 ## Local build
 
-Install JDK 21, Android SDK Platform 37 and Build Tools, and Gradle 9.6.0. From the repository root:
+Install JDK 21, Android SDK Platform 36 and Build Tools, and Gradle 9.6.0. From the repository root:
 
 ```sh
 gradle -p android-native wrapper --gradle-version 9.6.0
