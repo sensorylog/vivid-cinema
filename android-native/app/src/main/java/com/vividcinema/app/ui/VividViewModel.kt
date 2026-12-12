@@ -204,6 +204,10 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
     }
+    fun setWatchRoomVoiceStatus(message: String) {
+        mutable.value = mutable.value.copy(watchRoomVoiceStatus = message)
+    }
+
     fun joinWatchRoomVoice(appCheckToken: String) {
         val roomId = mutable.value.watchRoomLobby?.roomId ?: return
         if (mutable.value.watchRoomVoiceConnected) return
