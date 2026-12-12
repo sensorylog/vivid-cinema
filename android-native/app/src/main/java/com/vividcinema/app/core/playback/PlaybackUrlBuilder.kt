@@ -13,7 +13,8 @@ object PlaybackUrlBuilder {
         isAnime: Boolean = false,
         playerTwo: Boolean = false,
         playerOneSource: String = "bingeapi",
-        playerTwoServer: String = "moviesapi"
+        playerTwoServer: String = "moviesapi",
+        autoplay: Boolean = true
     ): String? {
         val id = tmdbId?.takeIf { it > 0 }?.toString() ?: return null
         val type = if (mediaType == "tv") "tv" else "movie"
@@ -33,7 +34,7 @@ object PlaybackUrlBuilder {
             return if (playerOneSource == "embedwave") {
                 "https://embedwave.cc$path?autoplay=true"
             } else {
-                "https://bingeapi.st$path?theme=dark&color=e50914&title=0&episodes=0&next=0&autonext=0&autoplay=1&right_click=0"
+                "https://bingeapi.st$path?theme=dark&color=e50914&title=0&episodes=0&next=0&autonext=0&autoplay=${if (autoplay) 1 else 0}&right_click=0"
             }
         }
 
