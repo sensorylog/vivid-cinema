@@ -580,7 +580,7 @@ private fun WatchRoomsScreen(
             }
         } else {
             val lobby = state.watchRoomLobby
-            TextButton(onClick = { appCheckToken = ""; appCheckExpiry = 0L; verificationError = null }) { Text("Renew secure connection") }
+            TextButton(onClick = { vm.clearCachedAppCheckToken(); appCheckToken = ""; appCheckExpiry = 0L; verificationError = null }) { Text("Renew secure connection") }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = { vm.closeWatchRoomView(); vm.loadWatchRooms(appCheckToken) }) { Text("← All rooms") }
                 TextButton(onClick = { vm.refreshWatchRoom(appCheckToken) }, enabled = !state.watchRoomBusy) { Text("Refresh") }
