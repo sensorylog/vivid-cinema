@@ -19,6 +19,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalContext
@@ -176,16 +179,30 @@ private fun BrowseScreen(state: VividUiState, onSearch: (String) -> Unit, onCate
     var query by remember { mutableStateOf("") }
     val categories = listOf("Trending", "Movies", "TV Series", "Top Rated", "Anime")
     Column(Modifier.fillMaxSize()) {
-        OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-            placeholder = { Text("Search movies, series and people") }, singleLine = true,
-            trailingIcon = { TextButton(onClick = { onSearch(query) }) { Text("Search") } })
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+            placeholder = { Text("Search movies, series and people") },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { onSearch(query) }),
+            trailingIcon = { TextButton(onClick = { onSearch(query) }, enabled = query.isNotBlank()) { Text("Search") } }
+        )
         LazyRow(contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(categories) { category -> AssistChip(onClick = { onCategory(category) }, label = { Text(category) }) }
         }
-        if (state.results.isEmpty() && query.isBlank()) {
+        if (state.results.isEmpty()) {
             Column(Modifier.weight(1f).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Text("Find your next favourite.", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text("Search by title or explore a collection.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    if (query.isBlank()) "Find your next favourite." else if (state.loading) "Searching Vivid…" else "No matches found.",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    if (query.isBlank()) "Search by title or explore a collection." else "Try another title or check the spelling.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         } else MediaGrid(state.results, onSelect)
     }
