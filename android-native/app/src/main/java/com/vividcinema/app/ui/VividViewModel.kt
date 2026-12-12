@@ -134,7 +134,8 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
                 val created = withContext(Dispatchers.IO) { watchRoomsRepository.createRoom(name, filmTitle, appCheckToken) }
                 val rooms = withContext(Dispatchers.IO) { watchRoomsRepository.dashboard(appCheckToken) }
                 val lobby = withContext(Dispatchers.IO) { watchRoomsRepository.lobby(created.roomId, appCheckToken) }
-                mutable.value = mutable.value.copy(watchRoomBusy = false, watchRooms = rooms, watchRoomLobby = lobby, watchRoomInviteCode = created.inviteCode, watchRoomMessage = "Your Watch Room is ready.")
+                val playback = withContext(Dispatchers.IO) { watchRoomsRepository.playbackSnapshot(created.roomId, appCheckToken) }
+                mutable.value = mutable.value.copy(watchRoomBusy = false, watchRooms = rooms, watchRoomLobby = lobby, watchRoomPlayback = playback, watchRoomInviteCode = created.inviteCode, watchRoomMessage = "Your Watch Room is ready.")
             } catch (e: Exception) {
                 mutable.value = mutable.value.copy(watchRoomBusy = false, watchRoomError = e.message ?: "The Watch Room could not be created.")
             }
@@ -146,7 +147,8 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 val roomId = withContext(Dispatchers.IO) { watchRoomsRepository.redeemInvitation(inviteCode, appCheckToken) }
                 val lobby = withContext(Dispatchers.IO) { watchRoomsRepository.lobby(roomId, appCheckToken) }
-                mutable.value = mutable.value.copy(watchRoomBusy = false, watchRoomLobby = lobby, watchRoomError = null, watchRoomMessage = "Joined " + lobby.name)
+                val playback = withContext(Dispatchers.IO) { watchRoomsRepository.playbackSnapshot(roomId, appCheckToken) }
+                mutable.value = mutable.value.copy(watchRoomBusy = false, watchRoomLobby = lobby, watchRoomPlayback = playback, watchRoomError = null, watchRoomMessage = "Joined " + lobby.name)
             } catch (e: Exception) {
                 mutable.value = mutable.value.copy(watchRoomBusy = false, watchRoomError = e.message ?: "That invitation could not be used.")
             }
@@ -157,7 +159,8 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
             mutable.value = mutable.value.copy(watchRoomBusy = true, watchRoomError = null)
             try {
                 val lobby = withContext(Dispatchers.IO) { watchRoomsRepository.lobby(roomId, appCheckToken) }
-                mutable.value = mutable.value.copy(watchRoomBusy = false, watchRoomLobby = lobby, watchRoomError = null)
+                val playback = withContext(Dispatchers.IO) { watchRoomsRepository.playbackSnapshot(roomId, appCheckToken) }
+                mutable.value = mutable.value.copy(watchRoomBusy = false, watchRoomLobby = lobby, watchRoomPlayback = playback, watchRoomError = null)
             } catch (e: Exception) {
                 mutable.value = mutable.value.copy(watchRoomBusy = false, watchRoomError = e.message ?: "This Watch Room could not be opened.")
             }
@@ -279,7 +282,7 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
                 watchRoomVoiceSession.leave()
                 withContext(Dispatchers.IO) { watchRoomsRepository.leaveRoom(roomId, appCheckToken) }
                 val rooms = withContext(Dispatchers.IO) { watchRoomsRepository.dashboard(appCheckToken) }
-                mutable.value = mutable.value.copy(watchRoomBusy = false, watchRooms = rooms, watchRoomLobby = null, watchRoomInviteCode = null, watchRoomMessage = "You left the room.", watchRoomVoiceConnected = false, watchRoomVoiceMuted = false, watchRoomVoiceStatus = null)
+                mutable.value = mutable.value.copy(watchRoomBusy = false, watchRooms = rooms, watchRoomLobby = null, watchRoomPlayback = null, watchRoomInviteCode = null, watchRoomMessage = "You left the room.", watchRoomVoiceConnected = false, watchRoomVoiceMuted = false, watchRoomVoiceStatus = null)
             } catch (e: Exception) {
                 mutable.value = mutable.value.copy(watchRoomBusy = false, watchRoomError = e.message ?: "You could not leave this room.")
             }
