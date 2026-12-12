@@ -4,3 +4,6 @@ local.properties
 .idea/
 *.iml
 .DS_Store
+
+# Firebase client config stays out of the public repository.
+**/google-services.json
