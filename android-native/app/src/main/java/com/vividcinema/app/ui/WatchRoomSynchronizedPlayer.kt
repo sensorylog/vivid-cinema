@@ -115,7 +115,7 @@ fun WatchRoomSynchronizedPlayerScreen(
             val shouldPublish = event in setOf("play", "pause", "seek", "ended") || heartbeatDue
             if (shouldPublish) {
                 lastPublishedAt = now
-                val eventType = if (event == "seek") "seeked" else event
+                val eventType = when (event) { "seek" -> "seeked"; "time" -> "timeupdate"; else -> event }
                 vm.publishWatchRoomPlayback(
                     eventType = eventType,
                     status = status,
