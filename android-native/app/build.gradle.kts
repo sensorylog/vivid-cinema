@@ -136,6 +136,13 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.livekit.android)
 
+    // Reikai GPL-3.0 download engine foundation (Media3 direct, HLS and DASH).
+    implementation(libs.media3.exoplayer)
+    implementation(libs.media3.exoplayer.hls)
+    implementation(libs.media3.exoplayer.dash)
+    implementation(libs.media3.datasource.okhttp)
+    implementation(libs.media3.database)
+
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.espresso.core)
