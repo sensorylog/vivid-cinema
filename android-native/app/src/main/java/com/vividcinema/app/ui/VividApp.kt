@@ -6,6 +6,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -119,7 +121,7 @@ fun VividApp(vm: VividViewModel = viewModel()) {
                 page == "anime" -> CatalogueScreen("Anime", state, onSelect = { vm.select(it); page = "detail" }, onRefresh = { vm.loadCategory("Anime") })
                 page == "live" -> LiveScreen()
                 page == "news" -> NewsScreen(state)
-                page == "watch-rooms" -> WatchRoomsScreen(state.accountEmail)
+                page == "watch-rooms" -> WatchRoomsScreen(state, vm, state.accountEmail, onAccount = { page = "account" })
                 page == "watch" -> WatchScreen(state.selected, onBack = { page = "detail" })
                 page == "african-stories" -> FeatureInfoScreen("African Stories", "Discover stories from across the continent. The native catalogue and rights-aware playback connection are being completed in this migration.")
                 page == "downloads" -> FeatureInfoScreen("Downloads", "The download engine is deliberately postponed until after Phase 3. It will be integrated from the separate repository you provide. No movie or TV download engine is active in this native build.")
@@ -466,12 +468,145 @@ private fun NewsScreen(state: VividUiState) {
 }
 
 @Composable
-private fun WatchRoomsScreen(email: String?) {
-    Column(Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+private fun WatchRoomsScreen(
+    state: VividUiState,
+    vm: VividViewModel,
+    email: String?,
+    onAccount: () -> Unit
+) {
+    var appCheckToken by remember(email) { mutableStateOf("") }
+    var appCheckExpiry by remember(email) { mutableStateOf(0L) }
+    var verificationStarted by remember(email) { mutableStateOf(false) }
+    var verificationError by remember(email) { mutableStateOf<String?>(null) }
+    var roomName by remember { mutableStateOf("") }
+    var filmTitle by remember { mutableStateOf("") }
+    var inviteCode by remember { mutableStateOf("") }
+    var chatMessage by remember { mutableStateOf("") }
+
+    LaunchedEffect(appCheckToken, appCheckExpiry) {
+        if (appCheckToken.isNotBlank() && appCheckExpiry > System.currentTimeMillis()) {
+            if (state.watchRoomLobby == null) vm.loadWatchRooms(appCheckToken)
+            else vm.refreshWatchRoom(appCheckToken)
+        }
+    }
+
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
         Text("Watch Rooms", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
         Text("Watch together, share an invite and keep the room in sync.")
-        if (email == null) Text("Sign in to your Vivid account to use Watch Rooms.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        else Text("Your Vivid account is signed in. The existing Watch Rooms API requires both the Firebase sign-in token and a Cloudflare Turnstile-backed Firebase App Check token. The native Turnstile-to-App-Check bridge is not connected yet, so room creation and invitations remain safely unavailable.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (email == null) {
+            Text("Sign in to your Vivid account to use Watch Rooms.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Button(onClick = onAccount) { Text("Sign in to Vivid") }
+        } else if (appCheckToken.isBlank() || appCheckExpiry <= System.currentTimeMillis()) {
+            Text("Vivid uses Cloudflare Turnstile to obtain a short-lived Firebase App Check token before connecting to the Watch Rooms service.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (verificationStarted) {
+                TurnstileAppCheckView(
+                    onToken = { token, expiry ->
+                        appCheckToken = token
+                        appCheckExpiry = expiry
+                        verificationStarted = false
+                        verificationError = null
+                    },
+                    onError = { message ->
+                        verificationError = message
+                        verificationStarted = false
+                    }
+                )
+            } else {
+                Button(onClick = { verificationStarted = true; verificationError = null }) { Text("Connect securely") }
+            }
+            verificationError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        } else if (state.watchRoomLobby == null) {
+            Text("Create a private screening", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            OutlinedTextField(roomName, { roomName = it.take(48) }, modifier = Modifier.fillMaxWidth(), label = { Text("Room name") }, singleLine = true)
+            OutlinedTextField(filmTitle, { filmTitle = it.take(100) }, modifier = Modifier.fillMaxWidth(), label = { Text("Film or series (optional)") }, singleLine = true)
+            Button(
+                onClick = { vm.createWatchRoom(roomName, filmTitle, appCheckToken); roomName = ""; filmTitle = "" },
+                enabled = roomName.isNotBlank() && !state.watchRoomBusy,
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Create Watch Room") }
+
+            Divider(color = MaterialTheme.colorScheme.outlineVariant)
+            Text("Join with an invitation", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            OutlinedTextField(inviteCode, { inviteCode = it.uppercase().filter { ch -> ch.isLetterOrDigit() }.take(10) },
+                modifier = Modifier.fillMaxWidth(), label = { Text("10-character invite code") }, singleLine = true)
+            OutlinedButton(
+                onClick = { vm.joinWatchRoom(inviteCode, appCheckToken); inviteCode = "" },
+                enabled = inviteCode.length == 10 && !state.watchRoomBusy,
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Join room") }
+
+            Divider(color = MaterialTheme.colorScheme.outlineVariant)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("Your rooms", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                TextButton(onClick = { vm.loadWatchRooms(appCheckToken) }, enabled = !state.watchRoomBusy) { Text("Refresh") }
+            }
+            if (state.watchRooms.isEmpty()) {
+                Text("No active rooms yet. Create one or join with an invitation.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            state.watchRooms.forEach { room ->
+                Surface(
+                    onClick = { vm.openWatchRoom(room.roomId, appCheckToken) },
+                    color = Color(0xFF151B25),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(room.name, fontWeight = FontWeight.Bold)
+                        if (room.filmTitle.isNotBlank()) Text(room.filmTitle, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(room.role.uppercase() + "  ·  " + room.memberCount + " members  ·  " + room.status,
+                            color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+        } else {
+            val lobby = state.watchRoomLobby!!
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { vm.closeWatchRoomView(); vm.loadWatchRooms(appCheckToken) }) { Text("← All rooms") }
+                TextButton(onClick = { vm.refreshWatchRoom(appCheckToken) }, enabled = !state.watchRoomBusy) { Text("Refresh") }
+            }
+            Text(lobby.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
+            Text(lobby.status.uppercase() + "  ·  " + lobby.members.size + " members", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedButton(onClick = { vm.createWatchRoomInvite(appCheckToken) }, enabled = !state.watchRoomBusy) { Text("Create invite") }
+                OutlinedButton(onClick = { vm.leaveWatchRoom(appCheckToken) }, enabled = !state.watchRoomBusy) { Text("Leave room") }
+            }
+            state.watchRoomInviteCode?.let { code ->
+                Surface(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), shape = RoundedCornerShape(10.dp)) {
+                    Text("Invite code:  $code", Modifier.padding(12.dp), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                }
+            }
+            Text("People here", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            lobby.members.forEach { member ->
+                Text((if (member.isOnline) "● " else "○ ") + member.displayName + " · " + member.role,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Divider(color = MaterialTheme.colorScheme.outlineVariant)
+            Text("Screening queue", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            if (lobby.queue.isEmpty()) Text("The queue is empty.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            lobby.queue.forEachIndexed { index, item ->
+                Text((index + 1).toString() + ". " + item.title + "  ·  " + item.voteCount + " votes")
+            }
+            Divider(color = MaterialTheme.colorScheme.outlineVariant)
+            Text("Room chat", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            if (lobby.chat.isEmpty()) Text("Start the conversation.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            lobby.chat.takeLast(40).forEach { message ->
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(message.displayName, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                    Text(message.text)
+                }
+            }
+            OutlinedTextField(chatMessage, { chatMessage = it.take(500) }, modifier = Modifier.fillMaxWidth(), label = { Text("Write a message") }, singleLine = true)
+            Button(
+                onClick = { vm.sendWatchRoomMessage(chatMessage, appCheckToken); chatMessage = "" },
+                enabled = chatMessage.isNotBlank() && !state.watchRoomBusy,
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Send message") }
+        }
+        if (state.watchRoomBusy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        state.watchRoomMessage?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
+        state.watchRoomError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     }
 }
 
