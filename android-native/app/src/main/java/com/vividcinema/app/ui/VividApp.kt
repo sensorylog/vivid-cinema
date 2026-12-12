@@ -35,7 +35,7 @@ fun VividApp(vm: VividViewModel = viewModel()) {
     val state by vm.state.collectAsState()
     var page by remember { mutableStateOf("home") }
     BackHandler(enabled = state.selected != null || page != "home") {
-        if (state.selected != null) vm.clearSelection() else page = "home"
+        if (state.selected != null) { vm.clearSelection(); page = "browse" } else page = "home"
     }
     LaunchedEffect(page) {
         when (page) {
