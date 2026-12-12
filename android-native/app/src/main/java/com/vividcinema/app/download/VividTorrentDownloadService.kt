@@ -26,7 +26,7 @@ class VividTorrentDownloadService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        VividTorrentDownloadEngine.resumePending(applicationContext)
+        VividTorrentDownloadEngine.runPending(applicationContext)
         return START_STICKY
     }
 
