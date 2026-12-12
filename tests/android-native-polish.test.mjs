@@ -49,8 +49,10 @@ test("native styling covers safe areas, touch targets, and accessible focus", ()
   assert.match(nativeCss, /vivid-player-fullscreen-fallback/);
   assert.match(nativeCss, /iframe:not\(\[hidden\]\)/);
   assert.match(nativeCss, /video:not\(\[hidden\]\)/);
-  assert.doesNotMatch(nativeCss, /html\.vivid-native-app \.vivid-release-popover:not\(\[hidden\]\)/);
+  assert.match(nativeCss, /html\\.vivid-native-app \\.vivid-release-popover:not\\(\\[hidden\\]\\)/, "notification panel must be positioned within the safe viewport");
   assert.match(nativeCss, /html\.vivid-native-app \.vivid-native-more-menu/);
+  assert.match(nativeCss, /\.vivid-release-alert-list[\\s\\S]*?overflow-y:\\s*auto/);
+  assert.match(nativeCss, /\.vivid-filter-panel/);
   assert.match(nativeCss, /\.achievement-detail-dialog/);
   assert.match(nativeCss, /\.vivid-achievement-overlay/);
   assert.match(nativeCss, /\.vivid-player-overlay\.vivid-player-inline/, "inline player overlays must keep their dedicated native layout");
