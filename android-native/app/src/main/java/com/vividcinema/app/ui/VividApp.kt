@@ -128,7 +128,16 @@ fun VividApp(vm: VividViewModel = viewModel()) {
                 page == "anime" -> CatalogueScreen("Anime", state, onSelect = { vm.select(it); page = "detail" }, onRefresh = { vm.loadCategory("Anime") })
                 page == "live" -> LiveScreen()
                 page == "news" -> NewsScreen(state)
-                page == "watch-rooms" -> WatchRoomsScreen(state, vm, state.accountEmail, onAccount = { page = "account" })
+                page == "watch-rooms" -> WatchRoomsScreen(state, vm, state.accountEmail, onAccount = { page = "account" }, onOpenScreening = { page = "watch-room-player" })
+                page == "watch-room-player" -> state.watchRoomLobby?.let { lobby ->
+                    WatchRoomSynchronizedPlayerScreen(
+                        lobby = lobby,
+                        playback = state.watchRoomPlayback,
+                        vm = vm,
+                        appCheckToken = vm.cachedAppCheckToken()?.first.orEmpty(),
+                        onBack = { page = "watch-rooms" }
+                    )
+                } ?: WatchRoomsScreen(state, vm, state.accountEmail, onAccount = { page = "account" }, onOpenScreening = { page = "watch-room-player" })
                 page == "watch" -> WatchScreen(state.selected, onBack = { page = "detail" })
                 page == "african-stories" -> AfricanStoriesDevelopmentScreen(onBack = { page = "home" })
                 page == "downloads" -> FeatureInfoScreen("Downloads", "The download engine is deliberately postponed until after Phase 3. It will be integrated from the separate repository you provide. No movie or TV download engine is active in this native build.")
@@ -501,7 +510,8 @@ private fun WatchRoomsScreen(
     state: VividUiState,
     vm: VividViewModel,
     email: String?,
-    onAccount: () -> Unit
+    onAccount: () -> Unit,
+    onOpenScreening: () -> Unit
 ) {
     var appCheckToken by remember(email) { mutableStateOf(vm.cachedAppCheckToken()?.first.orEmpty()) }
     var appCheckExpiry by remember(email) { mutableStateOf(vm.cachedAppCheckToken()?.second ?: 0L) }
@@ -708,8 +718,9 @@ private fun WatchRoomsScreen(
                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("ACTIVE SCREENING", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                         Text(screening.title, fontWeight = FontWeight.Bold)
-                        Text("The room screening has been created. Native synchronized playback is still being wired to the shared provider clock.",
+                        Text("Player 1 · BingeAPI. Guests follow the host's shared playback clock.",
                             color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                        Button(onClick = onOpenScreening) { Text("Open synchronized screening") }
                     }
                 }
             }
