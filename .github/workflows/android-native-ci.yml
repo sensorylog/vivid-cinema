@@ -23,6 +23,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Set up JDK
         uses: actions/setup-java@v4
         with:
@@ -40,3 +44,5 @@ jobs:
         run: gradle --no-daemon -p android-native help
       - name: Run JVM unit tests without assembling APKs
         run: gradle --no-daemon -p android-native :app:testDebugUnitTest
+      - name: Run Android WebView shell regression tests
+        run: node --test tests/android-native-polish.test.mjs
