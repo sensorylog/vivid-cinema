@@ -43,7 +43,7 @@ The debug build uses the distinct application ID `com.vividcinema.app.native` so
 
 ## CI
 
-The `Android Native Checks` workflow performs Gradle project configuration checks only on pushes to `android-native` and pull requests targeting `main`. It does not compile, assemble, package, upload, or publish an APK. APK generation is intentionally disabled during Phase 3.
+The `Android Native Checks` workflow validates Gradle configuration and runs JVM unit tests on pushes to `android-native` and pull requests targeting `main`. It does not invoke APK assembly, package, upload, or publish an APK. APK generation is intentionally disabled during Phase 3.
 
 
 ## Phase 3 development guardrail
@@ -51,4 +51,6 @@ The `Android Native Checks` workflow performs Gradle project configuration check
 - Do not run `assembleDebug`, `assembleRelease`, bundle, signing, or APK upload tasks during Phase 3.
 - Keep CI to source/configuration checks that do not generate APKs.
 - Provider URL construction lives in `core/playback/PlaybackUrlBuilder.kt` and is covered by JVM unit tests. Preserve the existing Player 1, Player 2 and dedicated anime routing contracts.
+- Household profile selection uses the existing Firebase custom-token and Cloudflare profile-PIN APIs. Profile PINs are PBKDF2-derived on-device; stale server sessions must be validated before treating a profile as active. Kids Mode remains unavailable while the existing product switch is paused.
+- Local saved libraries are isolated by Firebase account and profile ID; guest data is never exposed to a different signed-in account.
 - Do not introduce a download engine in this phase.
