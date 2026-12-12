@@ -62,7 +62,7 @@ class CloudLibraryRepository(private val auth: FirebaseAuth) {
             "year" to item.year.take(10),
             "poster_path" to (item.posterPath ?: ""),
             "backdrop_path" to (item.backdropPath ?: ""),
-            "genre_ids" to item.genreIds.take(20),
+            "genre_ids" to item.genreIds.filter { it in ALLOWED_GENRE_IDS }.take(20),
             "updatedAt" to System.currentTimeMillis()
         )
         favorites(profileId).document(item.mediaType + ":" + id).set(data, SetOptions.merge()).await()
@@ -71,5 +71,12 @@ class CloudLibraryRepository(private val auth: FirebaseAuth) {
     suspend fun remove(profileId: String, item: MediaTitle) {
         requireActiveProfile(profileId)
         favorites(profileId).document(item.mediaType + ":" + item.id).delete().await()
+    }
+    private companion object {
+        val ALLOWED_GENRE_IDS = setOf(
+            12, 14, 16, 18, 27, 28, 35, 36, 37, 53, 80, 99, 878, 9648,
+            10402, 10749, 10751, 10752, 10770, 10759, 10762, 10763, 10764,
+            10765, 10766, 10767, 10768
+        )
     }
 }
