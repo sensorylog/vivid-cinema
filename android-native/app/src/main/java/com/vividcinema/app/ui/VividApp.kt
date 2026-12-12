@@ -124,7 +124,7 @@ fun VividApp(vm: VividViewModel = viewModel()) {
                 page == "news" -> NewsScreen(state)
                 page == "watch-rooms" -> WatchRoomsScreen(state, vm, state.accountEmail, onAccount = { page = "account" })
                 page == "watch" -> WatchScreen(state.selected, onBack = { page = "detail" })
-                page == "african-stories" -> FeatureInfoScreen("African Stories", "Discover stories from across the continent. The native catalogue and rights-aware playback connection are being completed in this migration.")
+                page == "african-stories" -> AfricanStoriesDevelopmentScreen(onBack = { page = "home" })
                 page == "downloads" -> FeatureInfoScreen("Downloads", "The download engine is deliberately postponed until after Phase 3. It will be integrated from the separate repository you provide. No movie or TV download engine is active in this native build.")
                 else -> MoreScreen(onNavigate = { page = it }, email = state.accountEmail)
             }
@@ -437,10 +437,32 @@ private fun AccountScreen(state: VividUiState, onSignIn: (String, String) -> Uni
 
 @Composable
 private fun LiveScreen() {
-    Column(Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Vivid Live", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
-        Text("Live television", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-        Text("The current Vivid live-channel catalogue is empty. Channels will appear here when the existing live-channel feed is populated and verified for native playback.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text("VIVID LIVE", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+        Text("Live television.\nMade for Vivid.", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
+        Text(
+            "Explore public live-stream listings and play compatible channels inside Vivid. Availability varies by region, provider and stream permissions.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Text("CHANNEL GUIDE", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+        Text("What's on live", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Surface(color = Color(0xFF151B25), shape = RoundedCornerShape(16.dp)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("No channels are listed yet.", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(
+                    "The website's live-channel feed is currently empty. Verified channels will appear here when that feed is populated. Vivid won't invent channel listings or stream links.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        Text("Vivid-native guide", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text("Channels will play inside Vivid when a compatible, authorized stream is available.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Multiple live sources", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text("Public listings may include more than one provider. Playback availability can vary by region and source.", color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -775,6 +797,39 @@ private fun WatchScreen(item: MediaTitle?, onBack: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall
             )
         }
+    }
+}
+
+@Composable
+private fun AfricanStoriesDevelopmentScreen(onBack: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Surface(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f), shape = RoundedCornerShape(50)) {
+            Text(
+                "IN DEVELOPMENT",
+                Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        Text("VIVID CINEMA ORIGINAL", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+        Text("African Stories.", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
+        Text(
+            "A new home for African cinema, documentaries, filmmakers and the stories behind the screen.",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 4.dp))
+        Text(
+            "We're building this experience with careful research, editorial review and rights-cleared viewing pathways. The full destination isn't open yet.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        OutlinedButton(onClick = onBack) { Text("←  Back to Vivid Cinema") }
+        Spacer(Modifier.height(8.dp))
+        Text("A more complete African screen library is on its way.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
     }
 }
 
