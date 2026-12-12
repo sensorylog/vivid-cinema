@@ -60,7 +60,7 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
                 val trending = async { catalog.trending() }
                 val movies = async { catalog.popularMovies() }
                 val series = async { catalog.popularTv() }
-                listOf(trending.await(), movies.await(), series.await())
+                listOf(trending, movies, series).awaitAll()
             }
         }
         mutable.value = mutable.value.copy(loading = false, trending = data[0], movies = data[1], series = data[2], saved = library.all(libraryOwner, mutable.value.activeProfileId), error = null)
