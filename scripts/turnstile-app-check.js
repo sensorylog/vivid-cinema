@@ -206,7 +206,54 @@ async function exchangeTurnstileProof() {
 // Firebase App Check caches the returned token until it needs renewal. Share
 // only the in-flight exchange so one single-use Turnstile token is never
 // redeemed twice by concurrent Firebase service requests.
+function getNativeAppCheckToken() {
+  const bridge = window.VividNative;
+  if (!bridge || typeof bridge.postMessage !== "function" || typeof bridge.addEventListener !== "function") {
+    return null;
+  }
+  return new Promise((resolve, reject) => {
+    const requestId = "appcheck-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
+    let settled = false;
+    const finish = (error, value) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timeout);
+      bridge.removeEventListener?.("message", onMessage);
+      if (error) reject(error);
+      else resolve(value);
+    };
+    const onMessage = event => {
+      let payload;
+      try { payload = typeof event.data === "string" ? JSON.parse(event.data) : event.data; } catch { return; }
+      if (payload?.type !== "appCheckToken" || payload.requestId !== requestId) return;
+      if (payload.ok !== true || typeof payload.token !== "string" || !Number.isFinite(payload.expireTimeMillis)) {
+        finish(new Error(payload?.message || "Android security verification could not be completed."));
+        return;
+      }
+      finish(null, { token: payload.token, expireTimeMillis: payload.expireTimeMillis });
+    };
+    const timeout = window.setTimeout(
+      () => finish(new Error("Android security verification timed out. Please retry.")),
+      15_000
+    );
+    bridge.addEventListener("message", onMessage);
+    try {
+      bridge.postMessage(JSON.stringify({ type: "appCheckToken", requestId }));
+    } catch (error) {
+      finish(error instanceof Error ? error : new Error("Android security verification could not start."));
+    }
+  });
+}
+
 export function getTurnstileAppCheckToken() {
+  if (window.VividNative?.postMessage) {
+    if (!tokenExchangePromise) {
+      tokenExchangePromise = getNativeAppCheckToken().finally(() => {
+        tokenExchangePromise = null;
+      });
+    }
+    return tokenExchangePromise;
+  }
   if (!tokenExchangePromise) {
     tokenExchangePromise = exchangeTurnstileProof().finally(() => {
       tokenExchangePromise = null;
