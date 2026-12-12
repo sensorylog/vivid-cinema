@@ -33,7 +33,7 @@ class TmdbRepository {
                 item.optString("backdrop_path").takeIf { it.startsWith("/") },
                 item.optString(if (mediaType == "tv") "first_air_date" else "release_date"),
                 item.optDouble("vote_average", 0.0),
-                if (genres == null) emptyList() else (0 until genres.length()).map { genres.optInt(it) })
+                if (genres == null) emptyList() else (0 until genres.length()).map { genres.optInt(it) }, item.optString("original_language"))
         }
     }
     fun trending() = list("trending/all/day")
