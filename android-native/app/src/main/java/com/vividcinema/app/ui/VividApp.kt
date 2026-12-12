@@ -37,6 +37,7 @@ import android.widget.FrameLayout
 import android.view.ViewGroup
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
+import kotlinx.coroutines.delay
 import com.vividcinema.app.domain.model.MediaTitle
 import com.vividcinema.app.domain.model.VividProfile
 
@@ -487,6 +488,20 @@ private fun WatchRoomsScreen(
         if (appCheckToken.isNotBlank() && appCheckExpiry > System.currentTimeMillis()) {
             if (state.watchRoomLobby == null) vm.loadWatchRooms(appCheckToken)
             else vm.refreshWatchRoom(appCheckToken)
+        }
+    }
+    LaunchedEffect(appCheckToken, appCheckExpiry, state.watchRoomLobby?.roomId) {
+        val roomId = state.watchRoomLobby?.roomId
+        if (roomId != null && appCheckToken.isNotBlank()) {
+            while (System.currentTimeMillis() < appCheckExpiry) {
+                delay(30_000)
+                if (System.currentTimeMillis() >= appCheckExpiry) {
+                    appCheckToken = ""
+                    appCheckExpiry = 0L
+                    break
+                }
+                vm.refreshWatchRoom(appCheckToken)
+            }
         }
     }
 
