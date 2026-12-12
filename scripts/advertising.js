@@ -378,6 +378,8 @@ async function isKidsProfileSession() {
 }
 
 async function initVividAdvertising() {
+  // Vivid's native Android app is ad-free; ordinary website browsers keep the configured placements.
+  if (/VividCinemaAndroid/i.test(navigator.userAgent)) return;
   const page = currentPage();
   if (EXCLUDED_PAGES.has(page) || hasAdvertisingPrivacyOptOut()) return;
   // Never initialize an ad provider while the active profile mode is unknown.
