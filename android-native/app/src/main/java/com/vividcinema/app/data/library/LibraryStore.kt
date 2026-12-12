@@ -14,7 +14,7 @@ class LibraryStore(context: Context) {
                 val o = array.getJSONObject(i)
                 MediaTitle(o.getInt("id"), o.getString("type"), o.getString("title"), o.optString("overview"),
                     o.optString("poster").takeIf { it.isNotBlank() }, o.optString("backdrop").takeIf { it.isNotBlank() },
-                    o.optString("date"), o.optDouble("rating"), runCatching { o.getJSONArray("genres").let { a -> (0 until a.length()).map { a.optInt(it) } } }.getOrDefault(emptyList()))
+                    o.optString("date"), o.optDouble("rating"), runCatching { o.getJSONArray("genres").let { a -> (0 until a.length()).map { a.optInt(it) } } }.getOrDefault(emptyList()), o.optString("language"))
             }.getOrNull()
         }
     }
@@ -27,7 +27,7 @@ class LibraryStore(context: Context) {
         current.take(250).forEach { saved ->
             array.put(JSONObject().put("id", saved.id).put("type", saved.mediaType).put("title", saved.title)
                 .put("overview", saved.overview).put("poster", saved.posterPath ?: "").put("backdrop", saved.backdropPath ?: "")
-                .put("date", saved.releaseDate).put("rating", saved.voteAverage).put("genres", org.json.JSONArray(saved.genreIds)))
+                .put("date", saved.releaseDate).put("rating", saved.voteAverage).put("genres", org.json.JSONArray(saved.genreIds)).put("language", saved.originalLanguage))
         }
         prefs.edit().putString("saved", array.toString()).apply()
         return !existed
