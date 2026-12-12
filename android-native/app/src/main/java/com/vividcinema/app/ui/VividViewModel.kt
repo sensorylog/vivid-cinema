@@ -48,7 +48,12 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
     }
     fun loadProfiles() = load {
         val profiles = withContext(Dispatchers.IO) { profilesRepository.list() }
-        val activeId = library.activeProfileId(libraryOwner).takeIf { id ->
+        val claimedProfileId = withContext(Dispatchers.IO) {
+            auth.currentUser?.getIdTokenResult(false)?.await()?.claims?.get("profileId") as? String
+        }
+        val activeId = claimedProfileId?.takeIf { id ->
+            profiles.any { it.id == id && !it.isKids }
+        } ?: library.activeProfileId(libraryOwner).takeIf { id ->
             profiles.any { it.id == id && !it.isKids && !it.hasPin }
         } ?: profiles.firstOrNull { !it.isKids && !it.hasPin }?.id ?: "default"
         library.setActiveProfileId(activeId, libraryOwner)
