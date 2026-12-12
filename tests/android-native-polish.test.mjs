@@ -9,7 +9,7 @@ import { resolveAndroidBackAction } from "../scripts/android-navigation.js";
 import { getCloudflareApiUrl } from "../scripts/cloudflare-api.js";
 import { applyPerformanceProfile, isLegacyPerformanceDevice } from "../scripts/performance-profile.js";
 
-const [builder, nativeCss, shellCss, capacitorConfig, nativeConfigurator, appShell, nativeNavigation, nativeWebChrome, nativeHybrid, mainActivity, downloadsScreen, nativeDownloadRepository] = await Promise.all([
+const [builder, nativeCss, shellCss, capacitorConfig, nativeConfigurator, appShell, nativeNavigation, nativeWebChrome, nativeHybrid, mainActivity, downloadsScreen, nativeDownloadRepository, firebaseClient] = await Promise.all([
   readFile(new URL("../automation/build-static-dist.mjs", import.meta.url), "utf8"),
   readFile(new URL("../styles/vivid-native-app.css", import.meta.url), "utf8"),
   readFile(new URL("../styles/vivid-shell.css", import.meta.url), "utf8"),
@@ -21,7 +21,8 @@ const [builder, nativeCss, shellCss, capacitorConfig, nativeConfigurator, appShe
   readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/ui/HybridVividApp.kt", import.meta.url), "utf8"),
   readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/MainActivity.kt", import.meta.url), "utf8"),
   readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/ui/NativeDownloadsScreen.kt", import.meta.url), "utf8"),
-  readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/data/download/NativeDownloadRepository.kt", import.meta.url), "utf8")
+  readFile(new URL("../android-native/app/src/main/kotlin/com/vividcinema/app/data/download/NativeDownloadRepository.kt", import.meta.url), "utf8"),
+  readFile(new URL("../scripts/firebase.js", import.meta.url), "utf8")
 ]);
 
 test("native-only styling is injected into the generated bundle, not source HTML", () => {
@@ -78,6 +79,16 @@ test("Android WebView preserves website-owned temporary window geometry", () => 
     "More menu must retain the website's own responsive geometry");
   assert.doesNotMatch(nativeHybrid, /\.vivid-release-popover\{box-sizing/,
     "notification/release popovers must retain website sizing rules");
+});
+
+
+test("custom Android WebView receives the authenticated Firebase token and active profile for downloads", () => {
+  assert.match(firebaseClient, /onIdTokenChanged\(auth, user => publishNativeDownloadSession\(user\)\)/);
+  assert.match(firebaseClient, /window\.VividNative/);
+  assert.match(firebaseClient, /type: "session", idToken, profileId/);
+  assert.match(firebaseClient, /vivid:active-profile:v1:/);
+  assert.match(firebaseClient, /vivid:profile-changed/);
+  assert.match(nativeHybrid, /webSession\.update\(token, claimedProfile\)/);
 });
 
 test("Android downloads use the Reikai Media3 engine behind Vivid profile authorization", async () => {
