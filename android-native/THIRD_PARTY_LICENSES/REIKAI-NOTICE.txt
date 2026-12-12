@@ -8,6 +8,8 @@ Upstream license: GNU General Public License v3.0 (GPL-3.0)
 Upstream source files used as the implementation basis:
 - app/src/main/java/com/raman/coverflix/ui/DownloadStore.kt
 - app/src/main/java/com/raman/coverflix/ui/FlixDownloadService.kt
+- app/src/main/java/com/raman/coverflix/cs/TorrentStreamer.kt
+- app/src/main/java/com/raman/coverflix/cs/TorrentFileSelection.kt
 
 Vivid Cinema modifications:
 - Adapted metadata to Vivid Cinema MediaTitle records.
