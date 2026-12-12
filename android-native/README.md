@@ -52,7 +52,7 @@ The `Android Native Checks` workflow validates Gradle configuration and runs JVM
 - Keep CI to source/configuration checks and JVM unit tests that do not assemble or upload APKs.
 - Provider URL construction lives in `core/playback/PlaybackUrlBuilder.kt` and is covered by JVM unit tests. Preserve the existing Player 1, Player 2 and dedicated anime routing contracts.
 - Household profile selection uses the existing Firebase custom-token and Cloudflare profile-PIN APIs. Profile PINs are PBKDF2-derived on-device; stale server sessions must be validated before treating a profile as active. Kids Mode remains unavailable while the existing product switch is paused.
-- Watch Rooms uses the existing Cloudflare Turnstile → Firebase App Check exchange and Watch Rooms API. Native flows include room creation, invitation redemption, dashboard, lobby, member presence, queue display, and chat. Voice and synchronized screening controls still require further device-level acceptance.
+- Watch Rooms uses the existing Cloudflare Turnstile → Firebase App Check exchange and Watch Rooms API. Native flows include room creation, invitation redemption, dashboard, lobby, member presence, queue display, and chat. Voice and synchronized playback controls are not yet implemented in the native client; device-level acceptance is also still outstanding.
 - Provider playback supports the WebChromeClient full-screen custom-view lifecycle. The main app shell remains native Compose.
 - Local saved libraries are isolated by Firebase account and profile ID; guest data is never exposed to a different signed-in account.
 - Do not introduce a download engine in this phase.
