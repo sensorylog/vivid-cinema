@@ -92,9 +92,10 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             mutable.value = mutable.value.copy(watchRoomBusy = true, watchRoomError = null, watchRoomInviteCode = null)
             try {
-                val invite = withContext(Dispatchers.IO) { watchRoomsRepository.createRoom(name, filmTitle, appCheckToken) }
+                val created = withContext(Dispatchers.IO) { watchRoomsRepository.createRoom(name, filmTitle, appCheckToken) }
                 val rooms = withContext(Dispatchers.IO) { watchRoomsRepository.dashboard(appCheckToken) }
-                mutable.value = mutable.value.copy(watchRoomBusy = false, watchRooms = rooms, watchRoomInviteCode = invite, watchRoomMessage = "Your Watch Room is ready.")
+                val lobby = withContext(Dispatchers.IO) { watchRoomsRepository.lobby(created.roomId, appCheckToken) }
+                mutable.value = mutable.value.copy(watchRoomBusy = false, watchRooms = rooms, watchRoomLobby = lobby, watchRoomInviteCode = created.inviteCode, watchRoomMessage = "Your Watch Room is ready.")
             } catch (e: Exception) {
                 mutable.value = mutable.value.copy(watchRoomBusy = false, watchRoomError = e.message ?: "The Watch Room could not be created.")
             }
@@ -164,6 +165,9 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
                 mutable.value = mutable.value.copy(watchRoomBusy = false, watchRoomError = e.message ?: "You could not leave this room.")
             }
         }
+    }
+    fun closeWatchRoomView() {
+        mutable.value = mutable.value.copy(watchRoomLobby = null, watchRoomInviteCode = null, watchRoomError = null, watchRoomMessage = null)
     }
     fun clearWatchRoomMessages() {
         mutable.value = mutable.value.copy(watchRoomError = null, watchRoomMessage = null, watchRoomInviteCode = null)
