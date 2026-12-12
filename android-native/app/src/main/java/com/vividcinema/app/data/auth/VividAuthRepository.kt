@@ -30,7 +30,7 @@ class VividAuthRepository(context: Context) {
                 .setApplicationId(VividAppConfig.FIREBASE_APP_ID)
                 .setApiKey(VividAppConfig.FIREBASE_API_KEY)
                 .setProjectId(VividAppConfig.FIREBASE_PROJECT_ID)
-                .setStorageBucket("vivid-cinema.firebasestorage.app").build(), "VividCinemaNative")
+                .setStorageBucket(VividAppConfig.FIREBASE_STORAGE_BUCKET).build(), "VividCinemaNative")
         auth = FirebaseAuth.getInstance(app)
     }
     val firebaseAuth get() = auth
