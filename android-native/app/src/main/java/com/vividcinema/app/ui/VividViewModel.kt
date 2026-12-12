@@ -112,6 +112,62 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
         val profiles = withContext(Dispatchers.IO) { profilesRepository.create(name) }
         mutable.value = mutable.value.copy(loading = false, profiles = profiles, message = "Profile created", error = null)
     }
+
+    fun updateProfile(profileId: String, name: String, avatarId: String) {
+        viewModelScope.launch {
+            mutable.value = mutable.value.copy(busy = true, error = null, message = null)
+            try {
+                val profiles = withContext(Dispatchers.IO) { profilesRepository.update(profileId, name, avatarId) }
+                mutable.value = mutable.value.copy(busy = false, profiles = profiles, message = "Profile updated.", error = null)
+            } catch (e: Exception) {
+                mutable.value = mutable.value.copy(busy = false, error = e.message ?: "Vivid could not update this profile.")
+            }
+        }
+    }
+
+    fun deleteProfile(profileId: String) {
+        if (profileId == mutable.value.activeProfileId) {
+            mutable.value = mutable.value.copy(error = "Switch to another profile before deleting this one.")
+            return
+        }
+        viewModelScope.launch {
+            mutable.value = mutable.value.copy(busy = true, error = null, message = null)
+            try {
+                val profiles = withContext(Dispatchers.IO) { profilesRepository.delete(profileId) }
+                mutable.value = mutable.value.copy(busy = false, profiles = profiles, message = "Profile deleted.", error = null)
+            } catch (e: Exception) {
+                mutable.value = mutable.value.copy(busy = false, error = e.message ?: "Vivid could not delete this profile.")
+            }
+        }
+    }
+
+    fun setProfilePin(profileId: String, newPin: String, currentPin: String) {
+        viewModelScope.launch {
+            mutable.value = mutable.value.copy(busy = true, error = null, message = null)
+            try {
+                withContext(Dispatchers.IO) {
+                    profilesRepository.setPin(profileId, newPin, currentPin, profileId == mutable.value.activeProfileId)
+                }
+                val profiles = withContext(Dispatchers.IO) { profilesRepository.list() }
+                mutable.value = mutable.value.copy(busy = false, profiles = profiles, message = "Profile PIN saved.", error = null)
+            } catch (e: Exception) {
+                mutable.value = mutable.value.copy(busy = false, error = e.message ?: "Vivid could not save this profile PIN.")
+            }
+        }
+    }
+
+    fun removeProfilePin(profileId: String, currentPin: String) {
+        viewModelScope.launch {
+            mutable.value = mutable.value.copy(busy = true, error = null, message = null)
+            try {
+                withContext(Dispatchers.IO) { profilesRepository.removePin(profileId, currentPin) }
+                val profiles = withContext(Dispatchers.IO) { profilesRepository.list() }
+                mutable.value = mutable.value.copy(busy = false, profiles = profiles, message = "Profile PIN removed.", error = null)
+            } catch (e: Exception) {
+                mutable.value = mutable.value.copy(busy = false, error = e.message ?: "Vivid could not remove this profile PIN.")
+            }
+        }
+    }
     fun loadNews() = load {
         val stories = withContext(Dispatchers.IO) { newsRepository.latest() }
         mutable.value = mutable.value.copy(loading = false, news = stories, error = null)
