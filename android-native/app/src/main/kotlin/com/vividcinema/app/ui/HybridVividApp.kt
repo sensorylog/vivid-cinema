@@ -46,6 +46,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import com.google.firebase.appcheck.FirebaseAppCheck
+import kotlinx.coroutines.tasks.await
 import com.vividcinema.app.data.auth.FirebaseAuthRepository
 import com.vividcinema.app.data.auth.GoogleSignInRepository
 import com.vividcinema.app.data.catalog.NativeCatalogRepository
@@ -264,6 +266,25 @@ fun HybridVividApp(
                                             .onFailure { Log.w("VividWebView", "Skipped a reply because its WebView document is no longer active", it) }
                                     }
                                     when (payload.optString("type")) {
+                                        "appCheckToken" -> {
+                                            val requestId = payload.optString("requestId")
+                                            scope.launch {
+                                                val response = runCatching {
+                                                    val token = FirebaseAppCheck.getInstance().getAppCheckToken(false).await()
+                                                    JSONObject().put("type", "appCheckToken")
+                                                        .put("requestId", requestId)
+                                                        .put("ok", true)
+                                                        .put("token", token.token)
+                                                        .put("expireTimeMillis", token.expireTimeMillis)
+                                                }.getOrElse { error ->
+                                                    JSONObject().put("type", "appCheckToken")
+                                                        .put("requestId", requestId)
+                                                        .put("ok", false)
+                                                        .put("message", error.message ?: "Android security verification is unavailable.")
+                                                }
+                                                replySafely(response.toString())
+                                            }
+                                        }
                                         "session" -> {
                                             val token = payload.optString("idToken").takeIf { it.isNotBlank() }
                                             val claimedProfile = payload.optString("profileId").takeIf { it.isNotBlank() }
