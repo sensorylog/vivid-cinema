@@ -44,36 +44,9 @@ android {
 
     sourceSets {
         getByName("main") {
-            // Bundle the real website from the repository root. This keeps one
-            // source of truth instead of maintaining a second Android UI copy.
-            assets {
-                srcDir(rootProject.file(".."))
-                exclude(
-                ".git/**",
-                ".github/**",
-                "android-native/**",
-                "node_modules/**",
-                "tests/**",
-                "functions/**",
-                "cloudflare/**",
-                "desktop/**",
-                "automation/**",
-                "docs/**",
-                "services/**",
-                "api/**",
-                "*.md",
-                "*.mdx",
-                "*.lock",
-                "package.json",
-                "package-lock.json",
-                "firebase.json",
-                "wrangler.toml",
-                "firestore.rules",
-                "firestore.indexes.json",
-                ".gitignore",
-                ".gitattributes"
-                )
-            }
+            // Website files are copied into a generated asset directory by
+            // syncWebsiteAssets below; this avoids shipping repository tooling.
+            assets.srcDir(layout.buildDirectory.dir("generated/websiteAssets"))
         }
     }
 
@@ -92,6 +65,41 @@ android {
     }
 
     testOptions { unitTests.isIncludeAndroidResources = true }
+}
+
+
+val syncWebsiteAssets = tasks.register<org.gradle.api.tasks.Sync>("syncWebsiteAssets") {
+    from(rootProject.file(".."))
+    into(layout.buildDirectory.dir("generated/websiteAssets"))
+    exclude(
+        ".git/**",
+        ".github/**",
+        "android-native/**",
+        "node_modules/**",
+        "tests/**",
+        "functions/**",
+        "cloudflare/**",
+        "desktop/**",
+        "automation/**",
+        "docs/**",
+        "services/**",
+        "api/**",
+        "*.md",
+        "*.mdx",
+        "*.lock",
+        "package.json",
+        "package-lock.json",
+        "firebase.json",
+        "wrangler.toml",
+        "firestore.rules",
+        "firestore.indexes.json",
+        ".gitignore",
+        ".gitattributes"
+    )
+}
+
+tasks.named("preBuild").configure {
+    dependsOn(syncWebsiteAssets)
 }
 
 kotlin {
