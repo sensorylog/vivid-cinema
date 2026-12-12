@@ -61,6 +61,36 @@ class VividDownloadBridge(
     }
 
     @JavascriptInterface
+    fun startTorrentDownload(payload: String): String {
+        if (!trustedPage()) return JSONObject().put("ok", false).put("error", "Untrusted page").toString()
+        return runCatching {
+            val json = JSONObject(payload)
+            val titleJson = json.optJSONObject("title") ?: json
+            val poster = titleJson.optString("posterUrl").takeIf { it.startsWith("https://") }
+            val jobId = VividTorrentDownloadEngine.enqueue(
+                context = context,
+                magnet = json.getString("magnet"),
+                fileIndex = json.optInt("fileIdx", -1).takeIf { it >= 0 },
+                title = titleJson.getString("title"),
+                titleId = titleJson.getInt("id"),
+                mediaType = titleJson.optString("mediaType", "movie"),
+                year = titleJson.optString("year"),
+                posterUrl = poster,
+                quality = json.optString("quality", "Unspecified"),
+                sourceName = json.optString("sourceName", json.optString("provider", "Torrent source")),
+                episodeLabel = json.optString("episodeLabel"),
+                webSeeds = json.optJSONArray("webSeeds")?.let { array ->
+                    (0 until array.length()).mapNotNull { array.optString(it).takeIf { value -> value.isNotBlank() } }
+                }.orEmpty()
+            )
+            JSONObject().put("ok", true).put("id", jobId).toString()
+        }.getOrElse {
+            Log.e("VividDownloadBridge", "Invalid torrent request", it)
+            JSONObject().put("ok", false).put("error", it.message ?: "Invalid torrent request").toString()
+        }
+    }
+
+    @JavascriptInterface
     fun getDownloads(): String {
         if (!trustedPage()) return "[]"
         return runCatching {
@@ -85,6 +115,28 @@ class VividDownloadBridge(
                         .put("totalBytes", item.totalBytes)
                         .put("failureReason", download.failureReason))
                 }
+                VividTorrentDownloadEngine.list(context).forEach { job ->
+                    put(JSONObject()
+                        .put("id", job.id)
+                        .put("title", job.title)
+                        .put("titleId", job.titleId)
+                        .put("mediaType", job.mediaType)
+                        .put("year", job.year)
+                        .put("posterUrl", job.posterUrl)
+                        .put("quality", job.quality)
+                        .put("sourceName", job.sourceName)
+                        .put("episodeLabel", job.episodeLabel)
+                        .put("url", "")
+                        .put("transport", "torrent")
+                        .put("state", job.status)
+                        .put("percent", job.progress * 100.0)
+                        .put("bytesDownloaded", 0)
+                        .put("totalBytes", 0)
+                        .put("peers", job.peers)
+                        .put("speedBps", job.speedBps)
+                        .put("localFile", job.filePath ?: "")
+                        .put("failureReason", job.error ?: ""))
+                }
             }.toString()
         }.getOrElse {
             Log.e("VividDownloadBridge", "Could not read download list", it)
@@ -94,29 +146,31 @@ class VividDownloadBridge(
 
     @JavascriptInterface
     fun pauseDownload(id: String) {
-        if (trustedPage()) VividDownloadStore.pause(context, id)
+        if (trustedPage()) { VividDownloadStore.pause(context, id); VividTorrentDownloadEngine.pause(context, id) }
     }
 
     @JavascriptInterface
     fun resumeDownload(id: String) {
-        if (trustedPage()) VividDownloadStore.resumeById(context, id)
+        if (trustedPage()) { VividDownloadStore.resumeById(context, id); VividTorrentDownloadEngine.resume(context, id) }
     }
 
     @JavascriptInterface
     fun removeDownload(id: String) {
-        if (trustedPage()) VividDownloadStore.remove(context, id)
+        if (trustedPage()) { VividDownloadStore.remove(context, id); VividTorrentDownloadEngine.remove(context, id) }
     }
 
     @JavascriptInterface
     fun playOffline(id: String): Boolean {
         if (!trustedPage()) return false
-        val request = VividDownloadStore.request(context, id) ?: return false
+        val torrentFile = VividTorrentDownloadEngine.file(context, id)
+        val request = VividDownloadStore.request(context, id)
+        if (torrentFile == null && request == null) return false
         return runCatching {
-            context.startActivity(
-                Intent(context, VividOfflinePlayerActivity::class.java)
-                    .putExtra(VividOfflinePlayerActivity.EXTRA_DOWNLOAD_ID, id)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            )
+            val intent = Intent(context, VividOfflinePlayerActivity::class.java)
+                .putExtra(VividOfflinePlayerActivity.EXTRA_DOWNLOAD_ID, id)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (torrentFile != null) intent.putExtra(VividOfflinePlayerActivity.EXTRA_LOCAL_FILE, torrentFile.absolutePath)
+            context.startActivity(intent)
             true
         }.getOrDefault(false)
     }
