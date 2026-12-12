@@ -7,7 +7,6 @@ on:
       - main
       - feat/windows-desktop-electron
       - android-capacitor-foundation
-      - android/reikai-download-engine-integration
   release:
     types: [published]
   # The Android app bundles almost the entire static web application. A change to
