@@ -10,6 +10,8 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import java.io.IOException
+import java.security.SecureRandom
+import java.util.Base64
 
 class ProfileRepository(private val auth: FirebaseAuth) {
     private class ProfileRequestException(val statusCode: Int, message: String) : IOException(message)
@@ -43,6 +45,76 @@ class ProfileRepository(private val auth: FirebaseAuth) {
             }
         }
         return list()
+    }
+
+    suspend fun update(profileId: String, name: String, avatarId: String): List<VividProfile> {
+        val token = auth.currentUser?.getIdToken(false)?.await()?.token
+            ?: throw IOException("Sign in to edit profiles.")
+        val body = JSONObject().put("profileId", profileId).put("name", name.trim())
+            .put("avatarId", avatarId).put("avatarSource", "collection")
+            .toString().toRequestBody("application/json; charset=utf-8".toMediaType())
+        val request = Request.Builder().url("$endpoint/update")
+            .header("Authorization", "Bearer " + token)
+            .header("Origin", "https://vivid-cinema.pages.dev")
+            .patch(body).build()
+        executeProfileMutation(request, "Vivid could not update this profile.")
+        return list()
+    }
+
+    suspend fun delete(profileId: String): List<VividProfile> {
+        if (profileId == "owner") throw IOException("The Main Profile cannot be deleted.")
+        val token = auth.currentUser?.getIdToken(false)?.await()?.token
+            ?: throw IOException("Sign in to delete profiles.")
+        val body = JSONObject().put("profileId", profileId)
+            .toString().toRequestBody("application/json; charset=utf-8".toMediaType())
+        val request = Request.Builder().url("$endpoint/delete")
+            .header("Authorization", "Bearer " + token)
+            .header("Origin", "https://vivid-cinema.pages.dev")
+            .method("DELETE", body).build()
+        executeProfileMutation(request, "Vivid could not delete this profile.")
+        return list()
+    }
+
+    suspend fun setPin(profileId: String, newPin: String, currentPin: String = "", openSession: Boolean = false) {
+        if (!Regex("^\\\\d{4}$").matches(newPin)) throw IOException("Enter a four-digit profile PIN.")
+        val token = auth.currentUser?.getIdToken(false)?.await()?.token
+            ?: throw IOException("Sign in to secure this profile.")
+        var currentPinHash = ""
+        if (currentPin.isNotBlank()) {
+            val challenge = profilePinRequest(token, JSONObject().put("action", "challenge").put("profileId", profileId))
+            currentPinHash = ProfilePinHasher.derive(
+                currentPin, ProfilePinHasher.decodeSalt(challenge.getString("pinSalt")), challenge.getInt("iterations")
+            )
+        }
+        val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+        val saltEncoded = Base64.getUrlEncoder().withoutPadding().encodeToString(salt)
+        val payload = JSONObject().put("action", "set").put("profileId", profileId)
+            .put("pinSalt", saltEncoded)
+            .put("pinHash", ProfilePinHasher.derive(newPin, salt, 600000))
+            .put("iterations", 600000)
+            .put("openSession", openSession)
+        if (currentPinHash.isNotBlank()) payload.put("currentPinHash", currentPinHash)
+        profilePinRequest(token, payload)
+    }
+
+    suspend fun removePin(profileId: String, currentPin: String) {
+        if (!Regex("^\\\\d{4}$").matches(currentPin)) throw IOException("Enter the current four-digit profile PIN.")
+        val token = auth.currentUser?.getIdToken(false)?.await()?.token
+            ?: throw IOException("Sign in to manage profile security.")
+        val challenge = profilePinRequest(token, JSONObject().put("action", "challenge").put("profileId", profileId))
+        val currentPinHash = ProfilePinHasher.derive(
+            currentPin, ProfilePinHasher.decodeSalt(challenge.getString("pinSalt")), challenge.getInt("iterations")
+        )
+        profilePinRequest(token, JSONObject().put("action", "remove").put("profileId", profileId).put("currentPinHash", currentPinHash))
+    }
+
+    private fun executeProfileMutation(request: Request, fallback: String) {
+        VividHttpClient.client.newCall(request).execute().use { response ->
+            val result = runCatching { JSONObject(response.body?.string() ?: "{}") }.getOrDefault(JSONObject())
+            if (!response.isSuccessful || !result.optBoolean("ok")) {
+                throw IOException(result.optString("message").takeIf { it.isNotBlank() } ?: fallback)
+            }
+        }
     }
 
     /**
