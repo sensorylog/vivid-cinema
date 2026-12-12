@@ -494,3 +494,43 @@ html.vivid-native-app :is(
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
+
+
+/* Native WebView overlays must escape transformed navigation/header ancestors.
+   Anchor the More sheet to the visible viewport and keep its full contents scrollable. */
+@media (max-width: 768px) {
+  html.vivid-native-app .vivid-native-more-menu:not([hidden]) {
+    position: fixed !important;
+    z-index: 2147482500 !important;
+    inset: auto 12px calc(76px + var(--vivid-native-safe-bottom, 0px)) auto !important;
+    box-sizing: border-box !important;
+    width: min(300px, calc(100vw - 24px)) !important;
+    max-width: calc(100vw - 24px) !important;
+    max-height: calc(
+      var(--vivid-native-viewport-height, 100dvh) -
+      var(--vivid-native-safe-top, 0px) -
+      var(--vivid-native-safe-bottom, 0px) - 112px
+    ) !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+    -webkit-overflow-scrolling: touch;
+    transform: none !important;
+    contain: layout paint;
+  }
+
+  html.vivid-native-app .vivid-release-popover:not([hidden]) {
+    position: fixed !important;
+    z-index: 2147482400 !important;
+    box-sizing: border-box !important;
+    max-width: calc(100vw - 24px) !important;
+    overflow: hidden !important;
+  }
+
+  html.vivid-native-app .vivid-release-alert-list {
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+    -webkit-overflow-scrolling: touch;
+  }
+}
