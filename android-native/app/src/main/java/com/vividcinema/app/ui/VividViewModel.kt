@@ -64,7 +64,7 @@ class VividViewModel(app: Application) : AndroidViewModel(app) {
     fun select(item: MediaTitle) {
         mutable.value = mutable.value.copy(selected = item, recommendations = emptyList(), details = null, error = null)
         viewModelScope.launch {
-            val pair = withContext(Dispatchers.IO) { kotlinx.coroutines.coroutineScope { val recs = kotlinx.coroutines.async { catalog.similar(item) }; val detail = kotlinx.coroutines.async { catalog.details(item) }; recs.await() to detail.await() } }
+            val pair = withContext(Dispatchers.IO) { catalog.similar(item) to catalog.details(item) }
             if (mutable.value.selected?.id == item.id && mutable.value.selected?.mediaType == item.mediaType) {
                 mutable.value = mutable.value.copy(recommendations = pair.first, details = pair.second)
             }
