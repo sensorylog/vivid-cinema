@@ -551,7 +551,7 @@ test("Windows shows its local splash while server and asset setup complete", asy
   assert.match(create, /return \{ loadInitialAppPage \}/);
   assert.ok(startup.indexOf("const initialWindow = createWindow()") < startup.indexOf("await Promise.all("));
   assert.ok(startup.indexOf("initialWindow.loadInitialAppPage()") > startup.indexOf("configureOfflineMediaProtocol()"));
-  assert.ok(startup.indexOf("appServicesReady = true") < startup.indexOf("initialWindow.loadInitialAppPage()"));
+  assert.ok(startup.indexOf("desktopServicesReady = true") < startup.indexOf("initialWindow.loadInitialAppPage()"));
 });
 
 test("Windows startup runs independent cache refresh and local-server setup concurrently", async () => {
