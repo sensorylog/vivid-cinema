@@ -121,7 +121,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p "$RUNNER_TEMP/vivid-previous"
-          gh release download android-v2.0.6 --repo "$GITHUB_REPOSITORY" --pattern "Vivid-Cinema-Android.apk" --dir "$RUNNER_TEMP/vivid-previous"
+          gh release download android-v2.0.7 --repo "$GITHUB_REPOSITORY" --pattern "Vivid-Cinema-Android.apk" --dir "$RUNNER_TEMP/vivid-previous"
           test -s "$RUNNER_TEMP/vivid-previous/Vivid-Cinema-Android.apk"
 
       - name: Install and upgrade the production-identity APK on an Android emulator
