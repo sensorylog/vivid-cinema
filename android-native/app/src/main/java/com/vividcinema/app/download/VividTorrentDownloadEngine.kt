@@ -55,7 +55,6 @@ object VividTorrentDownloadEngine {
     @Volatile private var session: SessionManager? = null
     private val handles = mutableMapOf<String, TorrentHandle>()
     private val cancelledJobs = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
-    @Volatile private var appContext: Context? = null
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences("vivid_torrent_downloads", Context.MODE_PRIVATE)
@@ -108,7 +107,6 @@ object VividTorrentDownloadEngine {
 
     @Synchronized
     private fun session(context: Context): SessionManager {
-        appContext = context.applicationContext
         return session ?: SessionManager().also {
             it.start()
             session = it
