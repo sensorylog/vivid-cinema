@@ -39,6 +39,32 @@ let watchRoomScreeningValidated = false;
 let roomOpenPlayerWindow = null;
 let roomPlayerLayout = null;
 let watchRoomRuntimePromise = null;
+let watchRecommendationsObserver = null;
+let watchRecommendationsRequest = 0;
+
+function scheduleWatchRecommendations(params) {
+  watchRecommendationsObserver?.disconnect();
+  watchRecommendationsObserver = null;
+  const requestId = ++watchRecommendationsRequest;
+  const rail = $("watch-recommendations");
+  if (!rail || !params?.id) return;
+  const load = () => {
+    if (requestId !== watchRecommendationsRequest || !rail.isConnected) return;
+    watchRecommendationsObserver?.disconnect();
+    watchRecommendationsObserver = null;
+    void loadWatchRecommendations(params);
+  };
+  if (typeof IntersectionObserver === "function") {
+    watchRecommendationsObserver = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) load();
+    }, { rootMargin: "700px 0px" });
+    watchRecommendationsObserver.observe(rail);
+  } else if ("requestIdleCallback" in window) {
+    window.requestIdleCallback(load, { timeout: 5000 });
+  } else {
+    window.setTimeout(load, 2500);
+  }
+}
 
 function loadWatchRoomRuntime() {
   if (!watchRoomRuntimePromise) {
@@ -1833,7 +1859,7 @@ async function load() {
     // Re-mount Player 2 after TMDB metadata arrives so its season and episode
     // selectors use the actual series seasons, not the early loading shell.
     if (!isAnimePlayback()) mountSecondaryPlayer(currentParams, details.episode?.name || media.title || media.name, details);
-    void loadWatchRecommendations(currentParams);
+    scheduleWatchRecommendations(currentParams);
     // Metadata arrived after shell — re-arm
     // the primary timer if the player is still waiting.
     updateSourceLabel();
@@ -1855,6 +1881,9 @@ document.addEventListener("visibilitychange", () => {
 });
 
 window.addEventListener("pagehide", () => {
+  watchRecommendationsRequest += 1;
+  watchRecommendationsObserver?.disconnect();
+  watchRecommendationsObserver = null;
   if (!currentParams?.id) return;
   persistDirectProgress?.();
   void flushPlaybackProgress(progressKey());
