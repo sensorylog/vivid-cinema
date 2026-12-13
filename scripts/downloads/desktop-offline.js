@@ -580,8 +580,8 @@ function configureNativePlayerControls(active){
     settings.querySelectorAll(nativeUnsupported.join(",")).forEach(control=>{control.hidden=active;});
   }
   byId("offline-pip").hidden=active;
-  byId("offline-frame-back").disabled=active;
-  byId("offline-frame-forward").disabled=active;
+  byId("offline-frame-back").disabled=false;
+  byId("offline-frame-forward").disabled=false;
   byId("offline-chapter-controls").hidden=active;
   byId("offline-audio-track").parentElement.hidden=active;
   byId("offline-subtitle-track").parentElement.hidden=active;
@@ -857,7 +857,10 @@ byId("offline-play-toggle").addEventListener("click",()=>{if(nativePlayerActive)
 byId("offline-skip-back").addEventListener("click",()=>seekBy(-10));
 byId("offline-skip-forward").addEventListener("click",()=>seekBy(10));
 function stepFrame(direction){
-  if(nativePlayerActive){setMessage("Frame stepping is not available in the embedded MPV controls yet.");return;}
+  if(nativePlayerActive){
+    void runNativePlayerCommand(direction<0?"frame-back-step":"frame-step");
+    return;
+  }
   const frameRate=Number(player.dataset.frameRate);
   const duration=playbackDuration();
   if(!duration||!Number.isFinite(frameRate)||frameRate<=0){
