@@ -1,60 +1,135 @@
-body.vivid-native-downloads-enabled .offline-library{width:min(calc(100% - 32px),980px);margin:clamp(22px,5vw,54px) auto 110px}
-body.vivid-native-downloads-enabled .offline-notice{margin:18px 0 26px}
-.vivid-native-downloads{padding:8px 0 32px;color:var(--offline-text,#f5f7fc)}
+body.vivid-native-downloads-enabled .offline-library{width:min(calc(100% - 32px),1120px);margin:clamp(18px,4vw,48px) auto 120px}
+body.vivid-native-downloads-enabled .offline-notice{margin:14px 0 24px}
+.vivid-native-downloads{--vnd-ink:#f6f7fb;--vnd-muted:#9eabc0;--vnd-line:rgba(179,194,222,.14);color:var(--vnd-ink);padding:8px 0 34px}
 .vivid-native-downloads [hidden]{display:none!important}
-.vivid-native-downloads-head{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:12px 0 20px}
-.vivid-native-downloads-kicker{margin:0 0 7px;color:#b9a8ff;font-size:10px;font-weight:850;letter-spacing:.2em}
-.vivid-native-downloads-head h2{margin:0;font-size:clamp(27px,5vw,40px);font-weight:850;letter-spacing:-.055em;line-height:1.05}
-.vivid-native-downloads-head span{display:block;margin-top:8px;color:#aab7cb;font-size:13px;line-height:1.5}
-.vivid-native-downloads-head>button{flex:none;width:46px;height:46px;border:1px solid #ffffff24;border-radius:50%;background:#171e2d;color:#fff;font-size:25px;cursor:pointer}
-.vivid-native-downloads-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:20px 0 24px}
-.vivid-native-downloads-stats article{display:grid;gap:5px;min-width:0;padding:13px 12px;border:1px solid rgba(174,190,224,.14);border-radius:15px;background:linear-gradient(145deg,#151d2b,#0d131e)}
-.vivid-native-downloads-stats strong{font-size:clamp(17px,3.8vw,25px);font-weight:850;letter-spacing:-.04em;overflow-wrap:anywhere}
-.vivid-native-downloads-stats span{color:#9baac0;font-size:10px;line-height:1.3}
-.vivid-native-downloads-toolbar{display:grid;gap:13px;margin:0 0 18px;padding:15px;border:1px solid rgba(174,190,224,.13);border-radius:18px;background:rgba(14,21,33,.8)}
-.vivid-native-search{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 13px;border:1px solid rgba(174,190,224,.17);border-radius:12px;background:#080e18;color:#aeb9ce}
+.vivid-native-downloads-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin:10px 0 22px}
+.vivid-native-downloads-kicker{margin:0 0 9px;color:#c1b5ff;font-size:10px;font-weight:850;letter-spacing:.2em}
+.vivid-native-downloads-kicker span{color:#64718a}
+.vivid-native-downloads-head h2{margin:0;font-size:clamp(30px,6vw,48px);font-weight:850;letter-spacing:-.06em;line-height:1.02}
+.vivid-native-downloads-subtitle{max-width:560px;margin:10px 0 0;color:var(--vnd-muted);font-size:13px;line-height:1.55}
+.vivid-native-downloads-head>button{flex:none;width:46px;height:46px;border:1px solid var(--vnd-line);border-radius:50%;background:linear-gradient(145deg,#222c40,#111a28);color:#fff;font-size:25px;cursor:pointer}
+.vivid-native-downloads-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:22px 0 20px}
+.vivid-native-downloads-stats article{display:grid;gap:6px;min-width:0;padding:15px 14px;border:1px solid var(--vnd-line);border-radius:17px;background:linear-gradient(145deg,rgba(26,37,55,.92),rgba(12,18,29,.96));box-shadow:0 12px 28px rgba(0,0,0,.12)}
+.vivid-native-downloads-stats strong{font-size:clamp(19px,4vw,27px);font-weight:850;letter-spacing:-.05em;overflow-wrap:anywhere}
+.vivid-native-downloads-stats span{color:var(--vnd-muted);font-size:10px;line-height:1.35}
+.vivid-native-spotlight{position:relative;display:flex;align-items:center;gap:20px;min-height:160px;overflow:hidden;margin:0 0 22px;padding:19px;border:1px solid rgba(190,174,255,.2);border-radius:22px;background:radial-gradient(ellipse at 85% 10%,rgba(125,103,219,.2),transparent 42%),linear-gradient(120deg,#1b2638,#0b111c 76%)}
+.vivid-native-spotlight-art{width:88px;height:124px;flex:none;overflow:hidden;border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.vivid-native-spotlight-art img{display:block;width:100%;height:100%;object-fit:cover}
+.vivid-native-spotlight-copy{min-width:0}
+.vivid-native-spotlight-copy>span{color:#c5b8ff;font-size:9px;font-weight:850;letter-spacing:.17em}
+.vivid-native-spotlight-copy h3{margin:6px 0 4px;font-size:clamp(18px,4vw,25px);font-weight:850;letter-spacing:-.04em}
+.vivid-native-spotlight-copy p{margin:0 0 12px;color:#b0bdd1;font-size:12px;line-height:1.45}
+.vivid-native-spotlight-copy button{min-height:39px;padding:0 15px;border:0;border-radius:999px;background:#f2efff;color:#171326;font-size:11px;font-weight:850;cursor:pointer}
+.vivid-native-spotlight-copy button span{margin-left:8px}
+.vivid-native-downloads-toolbar{display:grid;gap:13px;margin:0 0 22px;padding:14px;border:1px solid var(--vnd-line);border-radius:18px;background:rgba(12,19,30,.82)}
+.vivid-native-search{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 14px;border:1px solid rgba(174,190,224,.17);border-radius:13px;background:#080e18;color:#aeb9ce}
 .vivid-native-search>span{font-size:22px}
 .vivid-native-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#fff;font:500 13px system-ui,sans-serif}
-.vivid-native-filter-row{display:flex;gap:7px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.vivid-native-search input::placeholder{color:#74839a}
+.vivid-native-filter-row{display:flex;gap:7px;overflow-x:auto;padding:1px 0 3px;scrollbar-width:none}
 .vivid-native-filter-row::-webkit-scrollbar{display:none}
-.vivid-native-filter-row button,.vivid-native-library-actions button,.vivid-native-sort select{min-height:36px;padding:0 12px;border:1px solid rgba(174,190,224,.16);border-radius:999px;background:#151e2c;color:#cbd5e5;font:700 10px system-ui,sans-serif;white-space:nowrap}
-.vivid-native-filter-row button[aria-pressed=true]{border-color:rgba(169,151,255,.55);background:rgba(129,108,230,.22);color:#eeeaff}
+.vivid-native-filter-row button,.vivid-native-library-actions button,.vivid-native-sort select{min-height:36px;padding:0 13px;border:1px solid rgba(174,190,224,.16);border-radius:999px;background:#151e2c;color:#cbd5e5;font:750 10px system-ui,sans-serif;white-space:nowrap;cursor:pointer}
+.vivid-native-filter-row button[aria-pressed=true]{border-color:rgba(169,151,255,.62);background:linear-gradient(135deg,rgba(129,108,230,.28),rgba(85,70,160,.2));color:#f0ecff}
 .vivid-native-library-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-.vivid-native-sort{display:flex;align-items:center;gap:7px;margin-right:auto;color:#9eacc2;font-size:10px}
-.vivid-native-sort select{border-radius:9px}
-.vivid-native-library-actions button:disabled{opacity:.38}
+.vivid-native-sort{display:flex;align-items:center;gap:8px;margin-right:auto;color:var(--vnd-muted);font-size:10px}
+.vivid-native-sort select{border-radius:10px}
+.vivid-native-library-actions button:disabled{opacity:.38;cursor:not-allowed}
 .vivid-native-library-actions [data-delete-completed]{border-color:rgba(255,170,158,.22);color:#ffc1b8}
-.vivid-native-downloads-status{margin:0 0 12px;color:#9eacc2;font-size:11px}
-.vivid-native-downloads-list{display:grid;gap:12px}
-.vivid-native-download-card{display:grid;grid-template-columns:24px 76px minmax(0,1fr);align-items:start;gap:12px;padding:13px;border:1px solid rgba(174,190,224,.14);border-radius:18px;background:linear-gradient(145deg,rgba(23,31,46,.98),rgba(10,15,24,.98));box-shadow:0 12px 34px rgba(0,0,0,.13)}
-.vivid-native-select{display:grid;place-items:center;width:24px;height:35px;cursor:pointer}
+.vivid-native-library-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:26px 0 10px}
+.vivid-native-library-heading span,.vivid-native-collection-heading span{color:#a99bdf;font-size:9px;font-weight:850;letter-spacing:.18em}
+.vivid-native-library-heading h3{margin:5px 0 0;font-size:21px;font-weight:850;letter-spacing:-.04em}
+.vivid-native-library-heading p{margin:0;color:var(--vnd-muted);font-size:11px}
+.vivid-native-downloads-status{margin:0 0 12px;color:var(--vnd-muted);font-size:11px}
+.vivid-native-downloads-list{display:grid;gap:22px}
+.vivid-native-collection{display:grid;gap:10px}
+.vivid-native-collection-heading{display:flex;align-items:center;gap:9px}
+.vivid-native-collection-heading strong{display:grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border:1px solid var(--vnd-line);border-radius:999px;color:#c6d0e1;font-size:10px}
+.vivid-native-movie-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.vivid-native-movie-card{display:grid;grid-template-columns:24px 76px minmax(0,1fr);align-items:start;gap:11px;min-width:0;padding:13px;border:1px solid var(--vnd-line);border-radius:18px;background:linear-gradient(145deg,rgba(24,34,51,.98),rgba(10,15,24,.98));box-shadow:0 12px 30px rgba(0,0,0,.12)}
+.vivid-native-select{display:grid;place-items:center;width:24px;height:34px;cursor:pointer}
 .vivid-native-select input{position:absolute;width:1px;height:1px;opacity:0}
 .vivid-native-select span{width:18px;height:18px;border:1px solid #65738c;border-radius:5px;background:#0b111c}
-.vivid-native-select input:checked+span{border-color:#aa98ff;background:#9478ee;box-shadow:inset 0 0 0 4px #151c2a}
-.vivid-native-select input:focus-visible+span{outline:2px solid #b7a8ff;outline-offset:3px}
-.vivid-native-download-art{width:76px;height:108px;overflow:hidden;border-radius:11px;background:#242b3a}
-.vivid-native-download-art img{display:block;width:100%;height:100%;object-fit:cover}
-.vivid-native-download-placeholder{display:grid;place-items:center;width:100%;height:100%;color:#d7caff;font-size:30px;font-weight:900}
-.vivid-native-download-info{min-width:0}
-.vivid-native-download-title-row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
-.vivid-native-download-info h3{min-width:0;margin:0;color:#f6f7fc;font-size:14px;font-weight:820;line-height:1.35;overflow-wrap:anywhere}
-.vivid-native-state-badge{flex:none;padding:5px 7px;border:1px solid rgba(174,190,224,.15);border-radius:999px;background:rgba(255,255,255,.045);color:#b9c4d6;font-size:8px;font-weight:800;line-height:1.2}
-.vivid-native-download-card[data-state=completed] .vivid-native-state-badge{border-color:rgba(99,218,171,.25);background:rgba(53,170,126,.1);color:#8de5bd}
-.vivid-native-download-card[data-state=failed] .vivid-native-state-badge{border-color:rgba(255,150,150,.25);color:#ffaaa9}
-.vivid-native-download-meta{margin:6px 0 10px;color:#9eacc2;font-size:10px;line-height:1.45;overflow-wrap:anywhere}
-.vivid-native-download-track{height:5px;overflow:hidden;border-radius:999px;background:#ffffff18}
-.vivid-native-download-track span{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#7d69e8,#8dd9e9);transition:width .25s ease}
-.vivid-native-complete-line{display:flex;align-items:center;gap:6px;color:#8de5bd;font-size:10px;font-weight:750}
-.vivid-native-download-details{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;color:#9aa8bd;font-size:9px}
-.vivid-native-download-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px}
-.vivid-native-download-actions button{min-height:36px;padding:0 12px;border:1px solid rgba(174,190,224,.17);border-radius:9px;background:#1a2537;color:#e9eef8;font:750 10px system-ui,sans-serif;cursor:pointer}
-.vivid-native-download-actions button.vivid-native-primary{border-color:transparent;background:linear-gradient(110deg,#7868e8,#438bbd);color:#fff}
-.vivid-native-download-error{margin:9px 0 0;color:#ffaaa9;font-size:10px;line-height:1.45;overflow-wrap:anywhere}
-.vivid-native-empty{display:grid;justify-items:center;gap:10px;padding:45px 22px;border:1px dashed rgba(174,190,224,.22);border-radius:20px;background:rgba(15,22,34,.55);text-align:center}
-.vivid-native-empty>span{display:grid;place-items:center;width:56px;height:56px;border:1px solid rgba(169,151,255,.22);border-radius:18px;background:rgba(129,108,230,.13);color:#c7bcff;font-size:30px}
-.vivid-native-empty h3{margin:0;font-size:18px;font-weight:800}
-.vivid-native-empty p{max-width:340px;margin:0;color:#9eacc2;font-size:12px;line-height:1.6}
-.vivid-native-empty a{display:inline-flex;align-items:center;justify-content:center;min-height:40px;margin-top:5px;padding:0 16px;border-radius:10px;background:linear-gradient(110deg,#7868e8,#438bbd);color:#fff;font-size:11px;font-weight:800;text-decoration:none}
-.vivid-native-empty--compact{padding:28px 18px}
-@media(max-width:520px){body.vivid-native-downloads-enabled .offline-library{width:calc(100% - 26px)}.vivid-native-downloads-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.vivid-native-download-card{grid-template-columns:20px 64px minmax(0,1fr);gap:9px;padding:10px}.vivid-native-download-art{width:64px;height:92px}.vivid-native-download-title-row{display:grid;gap:6px}.vivid-native-state-badge{justify-self:start}.vivid-native-library-actions{gap:6px}.vivid-native-library-actions button,.vivid-native-sort select{min-height:34px;padding:0 9px}.vivid-native-sort{width:100%}.vivid-native-download-info h3{font-size:13px}}
-@media(prefers-reduced-motion:reduce){.vivid-native-download-track span{transition:none}}
+.vivid-native-select input:checked+span{border-color:#b9a8ff;background:#9b83f0;box-shadow:inset 0 0 0 4px #151c2a}
+.vivid-native-select input:focus-visible+span{outline:2px solid #c2b6ff;outline-offset:3px}
+.vivid-native-movie-poster{width:76px;height:112px;overflow:hidden;border-radius:11px;background:#242b3a}
+.vivid-native-movie-poster img,.vivid-native-series-poster img{display:block;width:100%;height:100%;object-fit:cover}
+.vivid-native-poster-fallback{display:grid;place-items:center;width:100%;height:100%;background:linear-gradient(145deg,#353052,#121a29);color:#e4dcff;font-size:30px;font-weight:900}
+.vivid-native-movie-copy,.vivid-native-episode-copy{min-width:0}
+.vivid-native-title-line{display:flex;align-items:flex-start;justify-content:space-between;gap:7px}
+.vivid-native-title-line h4,.vivid-native-title-line h5{min-width:0;margin:0;color:#f6f7fc;font-size:13px;font-weight:850;line-height:1.35;overflow-wrap:anywhere}
+.vivid-native-title-line h5{font-size:11px}
+.vivid-native-state{flex:none;padding:5px 7px;border:1px solid rgba(174,190,224,.15);border-radius:999px;background:rgba(255,255,255,.045);color:#b9c4d6;font-size:8px;font-weight:850;line-height:1.2}
+.vivid-native-state[data-state=completed]{border-color:rgba(99,218,171,.25);background:rgba(53,170,126,.1);color:#8de5bd}
+.vivid-native-state[data-state=failed]{border-color:rgba(255,150,150,.25);color:#ffaaa9}
+.vivid-native-meta{margin:6px 0 10px;color:var(--vnd-muted);font-size:9px;line-height:1.45;overflow-wrap:anywhere}
+.vivid-native-progress{display:grid;gap:5px}
+.vivid-native-progress-track{height:5px;overflow:hidden;border-radius:999px;background:#ffffff18}
+.vivid-native-progress-track span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#8171d9,#c4b5ff);transition:width .3s ease}
+.vivid-native-progress-meta{display:flex;justify-content:space-between;gap:8px;color:#98a7bd;font-size:8px}
+.vivid-native-complete-line{display:flex;align-items:center;gap:6px;color:#83ddb5;font-size:9px;font-weight:800}
+.vivid-native-transfer-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;color:#8494ac;font-size:8px}
+.vivid-native-item-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:10px}
+.vivid-native-item-actions button{min-height:34px;padding:0 12px;border:1px solid var(--vnd-line);border-radius:999px;background:#1a2537;color:#e8eaf3;font-size:9px;font-weight:850;cursor:pointer}
+.vivid-native-item-actions .vivid-native-primary{border-color:transparent;background:linear-gradient(135deg,#eeeaff,#b7a8ff);color:#171326}
+.vivid-native-item-actions .vivid-native-remove{background:transparent;color:#aeb8ca}
+.vivid-native-error{margin:8px 0 0;color:#ffaaa9;font-size:9px;line-height:1.45}
+.vivid-native-series-list{display:grid;gap:12px}
+.vivid-native-series-card{overflow:hidden;border:1px solid var(--vnd-line);border-radius:20px;background:linear-gradient(145deg,rgba(24,34,51,.98),rgba(10,15,24,.98));box-shadow:0 12px 30px rgba(0,0,0,.12)}
+.vivid-native-series-summary{display:grid;grid-template-columns:68px minmax(0,1fr) 20px;align-items:center;gap:13px;padding:14px;cursor:pointer;list-style:none}
+.vivid-native-series-summary::-webkit-details-marker{display:none}
+.vivid-native-series-poster{width:68px;height:96px;overflow:hidden;border-radius:10px;background:#242b3a}
+.vivid-native-series-copy{min-width:0}
+.vivid-native-series-kicker{color:#a99bdf;font-size:8px;font-weight:900;letter-spacing:.18em}
+.vivid-native-series-copy h4{margin:5px 0 3px;font-size:15px;font-weight:850;letter-spacing:-.03em}
+.vivid-native-series-copy p{margin:0 0 8px;color:var(--vnd-muted);font-size:10px}
+.vivid-native-series-progress{height:4px;overflow:hidden;border-radius:999px;background:#ffffff19}
+.vivid-native-series-progress span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#8171d9,#c4b5ff)}
+.vivid-native-series-copy small{display:block;margin-top:6px;color:#98a7bd;font-size:8px}
+.vivid-native-series-chevron{color:#bcb0ed;font-size:20px;transition:transform .2s ease}
+.vivid-native-series-card[open] .vivid-native-series-chevron{transform:rotate(180deg)}
+.vivid-native-series-episodes{display:grid;gap:14px;padding:0 14px 14px}
+.vivid-native-season h5{margin:4px 0 8px;color:#bdb1ef;font-size:10px;font-weight:850;letter-spacing:.08em}
+.vivid-native-episode{display:grid;grid-template-columns:24px 46px minmax(0,1fr);align-items:start;gap:10px;padding:11px 0;border-top:1px solid rgba(174,190,224,.1)}
+.vivid-native-episode-number{display:grid;place-items:center;gap:1px;min-height:39px;border:1px solid rgba(174,190,224,.13);border-radius:10px;background:#111a29;color:#a99bdf;font-size:8px;font-weight:850}
+.vivid-native-episode-number b{font-size:11px;color:#f3efff}
+.vivid-native-empty{display:grid;justify-items:center;gap:9px;padding:48px 22px;border:1px dashed rgba(174,190,224,.2);border-radius:22px;background:rgba(15,22,34,.65);text-align:center}
+.vivid-native-empty-icon{display:grid;place-items:center;width:54px;height:54px;border:1px solid rgba(179,164,255,.3);border-radius:17px;background:rgba(139,117,235,.12);color:#d3c8ff;font-size:25px}
+.vivid-native-empty>span{color:#a99bdf;font-size:9px;font-weight:850;letter-spacing:.18em}
+.vivid-native-empty h3{margin:0;font-size:21px;font-weight:850;letter-spacing:-.04em}
+.vivid-native-empty p{max-width:420px;margin:0;color:var(--vnd-muted);font-size:12px;line-height:1.6}
+.vivid-native-empty a{display:inline-flex;align-items:center;justify-content:center;min-height:42px;margin-top:7px;padding:0 16px;border-radius:999px;background:#f0edff;color:#19142a;font-size:11px;font-weight:850;text-decoration:none}
+.vivid-native-empty--compact{padding:34px 20px}
+.vivid-native-empty--compact h3{font-size:17px}
+.vivid-native-empty--compact p{font-size:11px}
+.vivid-native-downloads button:focus-visible,.vivid-native-downloads a:focus-visible,.vivid-native-downloads summary:focus-visible,.vivid-native-downloads input:focus-visible,.vivid-native-downloads select:focus-visible{outline:2px solid #c4b5ff;outline-offset:3px}
+@media(max-width:860px){.vivid-native-movie-grid{grid-template-columns:1fr}}
+@media(max-width:620px){
+ body.vivid-native-downloads-enabled .offline-library{width:min(calc(100% - 24px),600px);margin:16px auto 110px}
+ .vivid-native-downloads-head{align-items:flex-start}
+ .vivid-native-downloads-head h2{font-size:clamp(28px,8vw,38px)}
+ .vivid-native-downloads-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .vivid-native-downloads-stats article{padding:12px}
+ .vivid-native-spotlight{gap:13px;min-height:135px;padding:13px;border-radius:18px}
+ .vivid-native-spotlight-art{width:68px;height:96px}
+ .vivid-native-spotlight-copy h3{font-size:17px}
+ .vivid-native-spotlight-copy p{font-size:10px}
+ .vivid-native-spotlight-copy button{min-height:36px;font-size:10px}
+ .vivid-native-downloads-toolbar{padding:11px}
+ .vivid-native-library-actions{gap:6px}
+ .vivid-native-library-actions button{font-size:9px;padding:0 10px}
+ .vivid-native-movie-grid{grid-template-columns:1fr}
+ .vivid-native-movie-card{grid-template-columns:20px 65px minmax(0,1fr);gap:8px;padding:10px;border-radius:15px}
+ .vivid-native-select{width:20px}
+ .vivid-native-movie-poster{width:65px;height:96px}
+ .vivid-native-title-line{display:grid;gap:5px}
+ .vivid-native-state{justify-self:start}
+ .vivid-native-series-summary{grid-template-columns:56px minmax(0,1fr) 16px;gap:10px;padding:11px}
+ .vivid-native-series-poster{width:56px;height:80px}
+ .vivid-native-series-copy h4{font-size:13px}
+ .vivid-native-series-episodes{padding:0 11px 11px}
+ .vivid-native-episode{grid-template-columns:20px 39px minmax(0,1fr);gap:7px}
+ .vivid-native-episode-number{min-height:36px}
+ .vivid-native-item-actions button{min-height:32px;padding:0 10px}
+ .vivid-native-library-heading h3{font-size:18px}
+}
+@media(prefers-reduced-motion:reduce){.vivid-native-downloads *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}

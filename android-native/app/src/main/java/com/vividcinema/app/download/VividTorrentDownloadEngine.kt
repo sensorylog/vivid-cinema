@@ -220,7 +220,7 @@ object VividTorrentDownloadEngine {
 
     private suspend fun runOne(context: Context, original: Job) {
         if (!shouldContinue(context, original.id)) return
-        val directory = File(original.directory).apply { mkdirs() }
+        val directory = File(original.directory).apply { if (!exists() && !mkdirs()) throw IllegalStateException("Vivid couldn't prepare storage for this download.") }
         update(context, original.id) { current ->
             if (current.status == "queued") current.copy(status = "finding", error = null) else current
         }
@@ -279,6 +279,10 @@ object VividTorrentDownloadEngine {
             }
             val fileSize = files.fileSize(selected)
             require(fileSize > 0L) { "The selected torrent video is empty." }
+            val reserveBytes = 128L * 1024L * 1024L
+            if (fileSize > directory.usableSpace - reserveBytes) {
+                throw IllegalStateException("There isn't enough free space for this file. Remove completed downloads or free up storage, then try again.")
+            }
             output.parentFile?.mkdirs()
 
             // A pause/removal may arrive while metadata is being fetched. Do not

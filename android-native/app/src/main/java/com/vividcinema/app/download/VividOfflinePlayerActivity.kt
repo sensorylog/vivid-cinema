@@ -3,6 +3,7 @@
  */
 package com.vividcinema.app.download
 
+import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.graphics.Typeface
 import android.content.res.ColorStateList
@@ -43,6 +44,7 @@ import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.DecoderMode
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.NextRenderersFactory
 import java.io.File
 import java.util.Locale
+import kotlinx.coroutines.runBlocking
 
 @UnstableApi
 class VividOfflinePlayerActivity : ComponentActivity() {
@@ -58,6 +60,10 @@ class VividOfflinePlayerActivity : ComponentActivity() {
     private lateinit var playButton: TextView
     private lateinit var lockButton: TextView
     private lateinit var titleLabel: TextView
+    private lateinit var nextEpisodeButton: TextView
+    private var nextEpisode: NextEpisode? = null
+    private data class NextEpisode(val id: String, val label: String, val localFile: String?)
+    private data class CurrentEpisode(val titleId: Int, val mediaType: String, val episodeLabel: String)
     private var isSeeking = false
     private var locked = false
     private var lastPersistedPositionMs = 0L
@@ -266,6 +272,10 @@ class VividOfflinePlayerActivity : ComponentActivity() {
                         scheduleHideControls()
                     } else if (playbackState == Player.STATE_ENDED) {
                         resumePreferences.edit().remove(resumeKey()).apply()
+                        if (nextEpisode != null && ::nextEpisodeButton.isInitialized) {
+                            nextEpisodeButton.visibility = View.VISIBLE
+                            showControls()
+                        }
                     }
                 }
 
@@ -297,6 +307,7 @@ class VividOfflinePlayerActivity : ComponentActivity() {
         updatePlayButton()
         updateProgress()
         scheduleHideControls()
+        resolveNextEpisode()
     }
 
     private fun buildToolsBar(): FrameLayout {
@@ -403,6 +414,8 @@ class VividOfflinePlayerActivity : ComponentActivity() {
             it.text = if (zoomed) "Fill" else "Fit"
         }
         addPlayerAction(actions, "Rotate") { toggleFullscreen() }
+        nextEpisodeButton = controlButton("Next episode", 11f) { playNextEpisode() }.apply { visibility = View.GONE }
+        actions.addView(nextEpisodeButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36)).apply { marginEnd = dp(7) })
         lockButton = controlButton("Lock", 11f) {
             locked = !locked
             lockButton.text = if (locked) "Unlock" else "Lock"
@@ -445,9 +458,68 @@ class VividOfflinePlayerActivity : ComponentActivity() {
     }
 
     private fun displayTitle(): String {
-        val request = VividDownloadStore.request(this, mediaId) ?: return "Now Playing"
-        val metadata = VividDownloadStore.decode(request.data) ?: return "Now Playing"
-        return if (metadata.episodeLabel.isBlank()) metadata.title else metadata.title + " · " + metadata.episodeLabel
+        val request = VividDownloadStore.request(this, mediaId)
+        val metadata = request?.let { VividDownloadStore.decode(it.data) }
+        if (metadata != null) return if (metadata.episodeLabel.isBlank()) metadata.title else metadata.title + " · " + metadata.episodeLabel
+        val torrent = VividTorrentDownloadEngine.list(this).firstOrNull { it.id == mediaId } ?: return "Now Playing"
+        return if (torrent.episodeLabel.isBlank()) torrent.title else torrent.title + " · " + torrent.episodeLabel
+    }
+
+    private fun currentEpisode(): CurrentEpisode? {
+        val request = VividDownloadStore.request(this, mediaId)
+        val metadata = request?.let { VividDownloadStore.decode(it.data) }
+        if (metadata != null) return CurrentEpisode(metadata.titleId, metadata.mediaType, metadata.episodeLabel)
+        val torrent = VividTorrentDownloadEngine.list(this).firstOrNull { it.id == mediaId } ?: return null
+        return CurrentEpisode(torrent.titleId, torrent.mediaType, torrent.episodeLabel)
+    }
+
+    private fun resolveNextEpisode() {
+        val current = currentEpisode()
+        val currentOrder = current?.takeIf { it.mediaType == "tv" }?.let { OfflineEpisodeOrder.parse(it.episodeLabel) }
+        if (current == null || current.titleId <= 0 || currentOrder == null) return
+        Thread {
+            val direct = runCatching {
+                runBlocking { VividDownloadStore.list(this@VividOfflinePlayerActivity) }
+            }.getOrDefault(emptyList()).mapNotNull { item ->
+                if (item.metadata.titleId != current.titleId || item.metadata.mediaType != "tv" ||
+                    item.download.state != androidx.media3.exoplayer.offline.Download.STATE_COMPLETED
+                ) return@mapNotNull null
+                val order = OfflineEpisodeOrder.parse(item.metadata.episodeLabel) ?: return@mapNotNull null
+                if (order <= currentOrder) return@mapNotNull null
+                order to NextEpisode(item.id, item.metadata.episodeLabel, null)
+            }
+
+            val torrents = VividTorrentDownloadEngine.list(this@VividOfflinePlayerActivity).mapNotNull { job ->
+                if (job.titleId != current.titleId || job.mediaType != "tv" || job.status != "completed") return@mapNotNull null
+                val file = job.filePath?.let(::File)?.takeIf { it.isFile && it.canRead() } ?: return@mapNotNull null
+                val order = OfflineEpisodeOrder.parse(job.episodeLabel) ?: return@mapNotNull null
+                if (order <= currentOrder) return@mapNotNull null
+                order to NextEpisode(job.id, job.episodeLabel, file.absolutePath)
+            }
+
+            val candidate = (direct + torrents).distinctBy { it.second.id }.minByOrNull { it.first }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                nextEpisode = candidate?.second
+                if (::nextEpisodeButton.isInitialized && nextEpisode != null) {
+                    val order = OfflineEpisodeOrder.parse(nextEpisode!!.label)
+                    nextEpisodeButton.text = if (order != null) {
+                        "Next · S" + order.season.toString().padStart(2, '0') + " E" + order.episode.toString().padStart(2, '0')
+                    } else "Next episode"
+                    updateProgress()
+                }
+            }
+        }.start()
+    }
+
+    private fun playNextEpisode() {
+        val next = nextEpisode ?: return
+        persistPosition(true)
+        val intent = Intent(this, VividOfflinePlayerActivity::class.java)
+            .putExtra(EXTRA_DOWNLOAD_ID, next.id)
+        next.localFile?.let { intent.putExtra(EXTRA_LOCAL_FILE, it) }
+        startActivity(intent)
+        finish()
     }
 
     private fun showControls() {
@@ -486,6 +558,12 @@ class VividOfflinePlayerActivity : ComponentActivity() {
         }
         durationLabel.text = formatTime(duration)
         persistPosition(false)
+        if (::nextEpisodeButton.isInitialized && nextEpisode != null) {
+            val remaining = duration - position
+            val shouldOfferNext = exo.playbackState == Player.STATE_ENDED || (duration > 0L && remaining in 0L..30_000L)
+            nextEpisodeButton.visibility = if (shouldOfferNext) View.VISIBLE else View.GONE
+            if (shouldOfferNext && toolsBar.visibility != View.VISIBLE) showControls()
+        }
     }
 
     private fun formatTime(valueMs: Long): String {

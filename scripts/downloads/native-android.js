@@ -1,197 +1,41 @@
-const bridge = window.VividNativeDownloads;
-const root = document.querySelector(".offline-library");
-const notice = document.getElementById("offline-notice-copy");
-const heading = document.querySelector(".offline-heading");
-const formatBytes = value => {
-  const bytes = Number(value) || 0;
-  if (bytes <= 0) return "Size calculating";
-  const units = ["B", "KB", "MB", "GB", "TB"];
-  const power = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
-  return (bytes / (1024 ** power)).toFixed(power ? 1 : 0) + " " + units[power];
-};
-const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const stateName = value => typeof value === "string" ? value.toLowerCase() :
-  ({0:"queued",1:"paused",2:"downloading",3:"completed",4:"failed",5:"removing",7:"queued"})[Number(value)] || "queued";
-if (!bridge || !root) throw new Error("Vivid's native download service is unavailable.");
-const section = document.createElement("section");
-section.className = "vivid-native-downloads";
-section.setAttribute("aria-label", "Vivid offline library");
-section.innerHTML = [
-  '<header class="vivid-native-downloads-head"><div><p class="vivid-native-downloads-kicker">VIVID CINEMA · OFFLINE</p><h2>My Downloads</h2><span>Your movies and episodes, ready whenever you are.</span></div><button type="button" data-refresh aria-label="Refresh downloads">↻</button></header>',
-  '<div class="vivid-native-downloads-stats" aria-label="Download summary"><article><strong data-total>0</strong><span>All titles</span></article><article><strong data-complete>0</strong><span>Saved offline</span></article><article><strong data-active>0</strong><span>In progress</span></article><article><strong data-storage>0 B</strong><span>Stored on device</span></article></div>',
-  '<div class="vivid-native-downloads-toolbar">',
-    '<label class="vivid-native-search"><span aria-hidden="true">⌕</span><input type="search" data-search placeholder="Search your downloads…" autocomplete="off" aria-label="Search downloads"></label>',
-    '<div class="vivid-native-filter-row" role="group" aria-label="Filter downloads"><button type="button" data-filter="all" aria-pressed="true">All</button><button type="button" data-filter="active" aria-pressed="false">Downloading</button><button type="button" data-filter="completed" aria-pressed="false">Downloaded</button><button type="button" data-filter="attention" aria-pressed="false">Needs attention</button></div>',
-    '<div class="vivid-native-library-actions"><label class="vivid-native-sort">Sort <select data-sort aria-label="Sort downloads"><option value="recent">Recently updated</option><option value="title">Title A–Z</option><option value="largest">Largest first</option></select></label><button type="button" data-select-all>Select all</button><button type="button" data-delete-selected disabled>Delete selected</button><button type="button" data-delete-completed>Clear completed</button></div>',
-  '</div>',
-  '<p class="vivid-native-downloads-status" role="status" aria-live="polite" data-status>Loading your downloads…</p><div class="vivid-native-downloads-list" data-list></div>'
+import {filterNativeDownloads,normalizeNativeDownloadState,parseEpisodeCoordinate} from "./native-downloads-model.js";
+const bridge=window.VividNativeDownloads,root=document.querySelector(".offline-library"),notice=document.getElementById("offline-notice-copy"),heading=document.querySelector(".offline-heading");
+const escapeHtml=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const formatBytes=value=>{const bytes=Number(value)||0;if(bytes<=0)return "Calculating size";const units=["B","KB","MB","GB","TB"],power=Math.min(units.length-1,Math.floor(Math.log(bytes)/Math.log(1024)));return (bytes/(1024**power)).toFixed(power?1:0)+" "+units[power];};
+if(!bridge||!root)throw new Error("Vivid's native download service is unavailable.");
+const section=document.createElement("section");section.className="vivid-native-downloads";section.setAttribute("aria-label","Vivid offline library");
+section.innerHTML=[
+'<header class="vivid-native-downloads-head"><div><p class="vivid-native-downloads-kicker">VIVID CINEMA <span>·</span> OFFLINE</p><h2>Your cinema, anywhere.</h2><p class="vivid-native-downloads-subtitle">Movies and episodes saved on this device. No connection required.</p></div><button type="button" data-refresh aria-label="Refresh downloads">↻</button></header>',
+'<section class="vivid-native-downloads-stats" aria-label="Offline library summary"><article><strong data-total>0</strong><span>Saved titles</span></article><article><strong data-complete>0</strong><span>Ready to watch</span></article><article><strong data-active>0</strong><span>In progress</span></article><article><strong data-storage>0 B</strong><span>Device storage used</span></article></section>',
+'<section class="vivid-native-spotlight" data-spotlight hidden aria-label="Featured offline title"></section>',
+'<section class="vivid-native-downloads-toolbar"><label class="vivid-native-search"><span aria-hidden="true">⌕</span><input type="search" data-search placeholder="Find a movie, series or episode" autocomplete="off" aria-label="Search offline library"></label>',
+'<div class="vivid-native-filter-row" role="group" aria-label="Filter offline library"><button type="button" data-filter="all" aria-pressed="true">All</button><button type="button" data-filter="movies" aria-pressed="false">Movies</button><button type="button" data-filter="series" aria-pressed="false">Series</button><button type="button" data-filter="active" aria-pressed="false">Downloading</button><button type="button" data-filter="completed" aria-pressed="false">Downloaded</button><button type="button" data-filter="attention" aria-pressed="false">Needs attention</button></div>',
+'<div class="vivid-native-library-actions"><label class="vivid-native-sort"><span>Sort</span><select data-sort aria-label="Sort downloads"><option value="recent">Recently added</option><option value="title">Title A–Z</option><option value="largest">Largest first</option></select></label><button type="button" data-select-all>Select all</button><button type="button" data-delete-selected disabled>Remove selected</button><button type="button" data-delete-completed>Remove completed</button></div></section>',
+'<div class="vivid-native-library-heading"><div><span>YOUR COLLECTION</span><h3>Saved for offline</h3></div><p data-count>0 items</p></div><p class="vivid-native-downloads-status" role="status" aria-live="polite" data-status>Loading your offline library…</p><div class="vivid-native-downloads-list" data-list></div>'
 ].join("");
 root.appendChild(section);
-if (heading) heading.querySelector(".offline-intro")?.replaceChildren(document.createTextNode("Your personal offline movie and series library."));
-if (notice) notice.textContent = "Downloads are saved on this device. Open a completed title to continue watching offline.";
-for (const selector of ["#desktop-download-search",".offline-summary","#offline-continue-section","#offline-library-tools",".offline-list-section","#offline-player-section","#offline-title-dialog","#offline-open-local-file","#offline-footnote"]) {
-  const node = document.querySelector(selector);
-  if (node) node.hidden = true;
-}
+if(heading)heading.querySelector(".offline-intro")?.replaceChildren(document.createTextNode("Your personal offline movie and series library."));
+if(notice)notice.textContent="Everything here is stored on this device. Completed titles open in Vivid's full-screen offline player.";
+for(const selector of ["#desktop-download-search",".offline-summary","#offline-continue-section","#offline-library-tools",".offline-list-section","#offline-player-section","#offline-title-dialog","#offline-open-local-file","#offline-footnote"]){const node=document.querySelector(selector);if(node)node.hidden=true;}
 document.body.classList.add("vivid-native-downloads-enabled");
-const listNode = section.querySelector("[data-list]");
-const statusNode = section.querySelector("[data-status]");
-const searchNode = section.querySelector("[data-search]");
-const sortNode = section.querySelector("[data-sort]");
-const selected = new Set();
-const previousBytes = new Map();
-let busy = false;
-let filter = "all";
-let currentItems = [];
-const isComplete = item => stateName(item.state) === "completed";
-const isPaused = item => ["paused","stopped","failed"].includes(stateName(item.state));
-function stateLabel(item) {
-  const state = stateName(item.state);
-  return ({completed:"Ready to watch",failed:"Download failed",paused:"Paused",stopped:"Paused",queued:"Waiting in queue",finding:"Finding sources",checking:"Checking files",downloading:"Downloading",removing:"Removing"})[state] || state.charAt(0).toUpperCase() + state.slice(1);
-}
-function itemSpeed(item) {
-  const bytes = Number(item.bytesDownloaded) || 0;
-  const now = Date.now();
-  const prior = previousBytes.get(item.id);
-  previousBytes.set(item.id, {bytes, now});
-  if (Number(item.speedBps) > 0) return Number(item.speedBps);
-  if (!prior || now <= prior.now || bytes <= prior.bytes) return 0;
-  return (bytes - prior.bytes) * 1000 / (now - prior.now);
-}
-function visibleItems(items) {
-  const query = searchNode.value.trim().toLowerCase();
-  let result = items.filter(item => {
-    const state = stateName(item.state);
-    const matchesFilter = filter === "all" ||
-      (filter === "completed" && state === "completed") ||
-      (filter === "active" && !["completed","failed","paused","stopped","removing"].includes(state)) ||
-      (filter === "attention" && ["failed","paused","stopped"].includes(state));
-    const text = [item.title,item.year,item.episodeLabel,item.quality,item.sourceName].join(" ").toLowerCase();
-    return matchesFilter && (!query || text.includes(query));
-  });
-  if (sortNode.value === "title") result.sort((a,b) => String(a.title).localeCompare(String(b.title)));
-  if (sortNode.value === "largest") result.sort((a,b) => (Number(b.totalBytes)||Number(b.bytesDownloaded)||0) - (Number(a.totalBytes)||Number(a.bytesDownloaded)||0));
-  return result;
-}
-function render(items) {
-  const complete = items.filter(isComplete);
-  const active = items.filter(item => !isComplete(item) && !isPaused(item));
-  const storedBytes = complete.reduce((sum,item) => sum + Math.max(Number(item.totalBytes)||0,Number(item.bytesDownloaded)||0),0);
-  section.querySelector("[data-total]").textContent = String(items.length);
-  section.querySelector("[data-complete]").textContent = String(complete.length);
-  section.querySelector("[data-active]").textContent = String(active.length);
-  section.querySelector("[data-storage]").textContent = formatBytes(storedBytes);
-  const shown = visibleItems(items);
-  const visibleIds = new Set(shown.map(item => item.id));
-  for (const id of [...selected]) if (!visibleIds.has(id)) selected.delete(id);
-  section.querySelector("[data-delete-selected]").disabled = selected.size === 0;
-  section.querySelector("[data-select-all]").textContent = shown.length && shown.every(item => selected.has(item.id)) ? "Deselect all" : "Select all";
-  if (!items.length) {
-    listNode.innerHTML = '<div class="vivid-native-empty"><span aria-hidden="true">↓</span><h3>Your offline library is waiting</h3><p>Find a movie or episode, choose a release, and download it. Your completed titles will appear here.</p><a href="discover.html">Explore Vivid Cinema</a></div>';
-    return;
-  }
-  if (!shown.length) {
-    listNode.innerHTML = '<div class="vivid-native-empty vivid-native-empty--compact"><h3>No matching downloads</h3><p>Try another search or change the filter.</p></div>';
-    return;
-  }
-  listNode.innerHTML = shown.map(item => {
-    const state = stateName(item.state);
-    const complete = state === "completed";
-    const paused = isPaused(item);
-    const percent = Math.max(0,Math.min(100,Number(item.percent)||0));
-    const poster = item.posterUrl ? '<img src="' + escapeHtml(item.posterUrl) + '" alt="" loading="lazy" decoding="async">' : '<div class="vivid-native-download-placeholder">V</div>';
-    const meta = [item.year,item.episodeLabel,item.quality,item.sourceName].filter(Boolean).join(" · ");
-    const bytes = Number(item.bytesDownloaded)||0;
-    const total = Number(item.totalBytes)||0;
-    const size = total > 0 ? formatBytes(bytes) + " / " + formatBytes(total) : formatBytes(bytes);
-    const speed = itemSpeed(item);
-    const progress = complete ? "" : '<div class="vivid-native-download-track" role="progressbar" aria-label="Download progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(percent) + '"><span style="width:' + percent + '%"></span></div>';
-    const actions = complete
-      ? '<button type="button" class="vivid-native-primary" data-play>Watch offline</button>'
-      : paused
-        ? '<button type="button" class="vivid-native-primary" data-resume>' + (state === "failed" ? "Retry download" : "Resume") + '</button>'
-        : '<button type="button" class="vivid-native-primary" data-pause>Pause</button>';
-    return '<article class="vivid-native-download-card" data-id="' + escapeHtml(item.id) + '" data-state="' + escapeHtml(state) + '">' +
-      '<label class="vivid-native-select" aria-label="Select ' + escapeHtml(item.title) + '"><input type="checkbox" data-select ' + (selected.has(item.id) ? "checked" : "") + '><span></span></label>' +
-      '<div class="vivid-native-download-art">' + poster + '</div>' +
-      '<div class="vivid-native-download-info"><div class="vivid-native-download-title-row"><h3>' + escapeHtml(item.title) + '</h3><span class="vivid-native-state-badge">' + escapeHtml(stateLabel(item)) + '</span></div>' +
-      '<p class="vivid-native-download-meta">' + escapeHtml(meta || "Vivid Cinema") + '</p>' +
-      (complete ? '<div class="vivid-native-complete-line"><span aria-hidden="true">✓</span> Available offline</div>' : progress) +
-      '<div class="vivid-native-download-details"><span>' + escapeHtml(size) + '</span>' +
-      (speed > 0 && !complete ? '<span>' + escapeHtml(formatBytes(speed)) + '/s</span>' : '') +
-      (Number(item.peers)>0 ? '<span>' + Number(item.peers) + ' peers</span>' : '') + '</div>' +
-      '<div class="vivid-native-download-actions">' + actions + '<button type="button" data-remove>Remove</button></div>' +
-      (item.failureReason ? '<p class="vivid-native-download-error">' + escapeHtml(item.failureReason) + '</p>' : '') +
-      '</div></article>';
-  }).join("");
-}
-async function refresh() {
-  if (busy || document.hidden) return;
-  busy = true;
-  try {
-    currentItems = JSON.parse(bridge.getDownloads() || "[]");
-    if (!Array.isArray(currentItems)) currentItems = [];
-    render(currentItems);
-    statusNode.textContent = currentItems.length ? currentItems.length + " title" + (currentItems.length === 1 ? "" : "s") + " in your offline library" : "No downloads yet.";
-  } catch (error) {
-    statusNode.textContent = error?.message || "Your downloads couldn't be loaded. Try refreshing.";
-  } finally { busy = false; }
-}
-section.addEventListener("click", event => {
-  const filterButton = event.target.closest("[data-filter]");
-  if (filterButton) {
-    filter = filterButton.dataset.filter;
-    section.querySelectorAll("[data-filter]").forEach(button => button.setAttribute("aria-pressed", String(button === filterButton)));
-    render(currentItems);
-    return;
-  }
-  if (event.target.closest("[data-refresh]")) { void refresh(); return; }
-  if (event.target.closest("[data-select-all]")) {
-    const shown = visibleItems(currentItems);
-    const allSelected = shown.length > 0 && shown.every(item => selected.has(item.id));
-    shown.forEach(item => allSelected ? selected.delete(item.id) : selected.add(item.id));
-    render(currentItems);
-    return;
-  }
-  if (event.target.closest("[data-delete-selected]")) {
-    if (!selected.size || !window.confirm("Remove " + selected.size + " selected download(s) from this device?")) return;
-    [...selected].forEach(id => bridge.removeDownload(id));
-    selected.clear();
-    window.setTimeout(() => void refresh(), 350);
-    return;
-  }
-  if (event.target.closest("[data-delete-completed]")) {
-    const completed = currentItems.filter(isComplete);
-    if (!completed.length || !window.confirm("Remove all " + completed.length + " completed downloads from this device?")) return;
-    completed.forEach(item => bridge.removeDownload(item.id));
-    window.setTimeout(() => void refresh(), 350);
-    return;
-  }
-  const card = event.target.closest("[data-id]");
-  if (!card) return;
-  const item = currentItems.find(value => value.id === card.dataset.id);
-  if (!item) return;
-  if (event.target.closest("[data-pause]")) bridge.pauseDownload(item.id);
-  else if (event.target.closest("[data-resume]")) bridge.resumeDownload(item.id);
-  else if (event.target.closest("[data-remove]")) {
-    if (!window.confirm("Remove " + item.title + " from your downloads?")) return;
-    bridge.removeDownload(item.id);
-    selected.delete(item.id);
-  } else if (event.target.closest("[data-play]")) bridge.playOffline(item.id);
-  window.setTimeout(() => void refresh(), 300);
-});
-section.addEventListener("change", event => {
-  if (event.target.matches("[data-select]")) {
-    const card = event.target.closest("[data-id]");
-    if (!card) return;
-    if (event.target.checked) selected.add(card.dataset.id);
-    else selected.delete(card.dataset.id);
-    section.querySelector("[data-delete-selected]").disabled = selected.size === 0;
-  }
-});
-searchNode.addEventListener("input", () => render(currentItems));
-sortNode.addEventListener("change", () => render(currentItems));
-document.addEventListener("visibilitychange", () => { if (!document.hidden) void refresh(); });
-void refresh();
-const refreshHandle = window.setInterval(() => void refresh(), 2500);
-window.addEventListener("pagehide", () => window.clearInterval(refreshHandle), { once: true });
+const listNode=section.querySelector("[data-list]"),statusNode=section.querySelector("[data-status]"),searchNode=section.querySelector("[data-search]"),sortNode=section.querySelector("[data-sort]"),spotlightNode=section.querySelector("[data-spotlight]");
+const selected=new Set(),previousBytes=new Map();let busy=false,filter="all",currentItems=[];
+const stateName=item=>normalizeNativeDownloadState(item.state),isComplete=item=>stateName(item)==="completed",isPaused=item=>["paused","stopped","failed"].includes(stateName(item));
+function stateLabel(item){const state=stateName(item);return ({completed:"Ready offline",failed:"Download failed",paused:"Paused",stopped:"Paused",queued:"Queued",finding:"Finding sources",checking:"Verifying file",downloading:"Downloading",removing:"Removing"})[state]||state;}
+function itemSpeed(item){const bytes=Number(item.bytesDownloaded)||0,now=Date.now(),prior=previousBytes.get(item.id);previousBytes.set(item.id,{bytes,now});if(Number(item.speedBps)>0)return Number(item.speedBps);if(!prior||now<=prior.now||bytes<=prior.bytes)return 0;return (bytes-prior.bytes)*1000/(now-prior.now);}
+function itemSize(item){const bytes=Number(item.bytesDownloaded)||0,total=Number(item.totalBytes)||0;return total>0?formatBytes(bytes)+" / "+formatBytes(total):formatBytes(bytes);}
+function poster(item){return item.posterUrl?'<img src="'+escapeHtml(item.posterUrl)+'" alt="" loading="lazy" decoding="async">':'<div class="vivid-native-poster-fallback">V</div>';}
+function progress(item){const state=stateName(item);if(state==="completed")return '<div class="vivid-native-complete-line"><span aria-hidden="true">✓</span> Saved on this device</div>';const percent=Math.max(0,Math.min(100,Number(item.percent)||0));return '<div class="vivid-native-progress"><div class="vivid-native-progress-track" role="progressbar" aria-label="Download progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(percent)+'"><span style="width:'+percent+'%"></span></div><div class="vivid-native-progress-meta"><span>'+Math.round(percent)+'%</span><span>'+escapeHtml(itemSize(item))+'</span></div></div>';}
+function actions(item){const state=stateName(item),action=state==="completed"?'<button type="button" class="vivid-native-primary" data-play>Watch offline</button>':isPaused(item)?'<button type="button" class="vivid-native-primary" data-resume>'+(state==="failed"?"Try again":"Resume")+'</button>':'<button type="button" class="vivid-native-primary" data-pause'+(state==="removing"?" disabled":"")+'>Pause</button>';return '<div class="vivid-native-item-actions">'+action+'<button type="button" class="vivid-native-remove" data-remove>Remove</button></div>';}
+function transfer(item){const state=stateName(item),speed=itemSpeed(item);return '<div class="vivid-native-transfer-meta"><span>'+escapeHtml(state==="completed"?itemSize(item):(speed>0?formatBytes(speed)+"/s":itemSize(item)))+'</span>'+(Number(item.peers)>0?'<span>'+Number(item.peers)+' peers</span>':'')+'</div>';}
+function renderMovie(item){const state=stateName(item),meta=[item.year,item.quality,item.sourceName].filter(Boolean).join(" · ");return '<article class="vivid-native-movie-card" data-id="'+escapeHtml(item.id)+'" data-state="'+escapeHtml(state)+'"><label class="vivid-native-select" aria-label="Select '+escapeHtml(item.title)+'"><input type="checkbox" data-select '+(selected.has(item.id)?"checked":"")+'><span></span></label><div class="vivid-native-movie-poster">'+poster(item)+'</div><div class="vivid-native-movie-copy"><div class="vivid-native-title-line"><h4>'+escapeHtml(item.title||"Untitled movie")+'</h4><span class="vivid-native-state" data-state="'+escapeHtml(state)+'">'+escapeHtml(stateLabel(item))+'</span></div><p class="vivid-native-meta">'+escapeHtml(meta||"Movie")+'</p>'+progress(item)+transfer(item)+(item.failureReason?'<p class="vivid-native-error">'+escapeHtml(item.failureReason)+'</p>':'')+actions(item)+'</div></article>';}
+function renderEpisode(item){const state=stateName(item),coordinate=parseEpisodeCoordinate(item.episodeLabel),label=item.episodeLabel||"Episode";return '<article class="vivid-native-episode" data-id="'+escapeHtml(item.id)+'" data-state="'+escapeHtml(state)+'"><label class="vivid-native-select" aria-label="Select '+escapeHtml(item.title+" "+label)+'"><input type="checkbox" data-select '+(selected.has(item.id)?"checked":"")+'><span></span></label><div class="vivid-native-episode-number">'+(coordinate?"S"+String(coordinate.season).padStart(2,"0")+"<b>E"+String(coordinate.episode).padStart(2,"0")+"</b>":"EP")+'</div><div class="vivid-native-episode-copy"><div class="vivid-native-title-line"><h5>'+escapeHtml(label)+'</h5><span class="vivid-native-state" data-state="'+escapeHtml(state)+'">'+escapeHtml(stateLabel(item))+'</span></div><p class="vivid-native-meta">'+escapeHtml([item.quality,item.sourceName].filter(Boolean).join(" · ")||"Series episode")+'</p>'+progress(item)+transfer(item)+(item.failureReason?'<p class="vivid-native-error">'+escapeHtml(item.failureReason)+'</p>':'')+actions(item)+'</div></article>';}
+function renderSeries(group){const episodes=group.episodes,complete=episodes.filter(isComplete).length,active=episodes.filter(item=>!isComplete(item)&&!isPaused(item)).length,seasons=new Map();episodes.forEach(item=>{const coordinate=parseEpisodeCoordinate(item.episodeLabel),key=coordinate?coordinate.season:"specials";if(!seasons.has(key))seasons.set(key,[]);seasons.get(key).push(item);});const sorted=[...seasons.entries()].sort((a,b)=>a[0]==="specials"?1:b[0]==="specials"?-1:Number(a[0])-Number(b[0]));return '<details class="vivid-native-series-card"'+(active?" open":"")+'><summary class="vivid-native-series-summary"><div class="vivid-native-series-poster">'+poster({posterUrl:group.posterUrl})+'</div><div class="vivid-native-series-copy"><span class="vivid-native-series-kicker">TV SERIES</span><h4>'+escapeHtml(group.title)+'</h4><p>'+escapeHtml([group.year,episodes.length+(episodes.length===1?" episode":" episodes")].filter(Boolean).join(" · "))+'</p><div class="vivid-native-series-progress"><span style="width:'+(episodes.length?Math.round(complete/episodes.length*100):0)+'%"></span></div><small>'+complete+' of '+episodes.length+' ready offline'+(active?" · "+active+" downloading":"")+'</small></div><span class="vivid-native-series-chevron" aria-hidden="true">⌄</span></summary><div class="vivid-native-series-episodes">'+sorted.map(([season,rows])=>'<section class="vivid-native-season"><h5>'+(season==="specials"?"Specials & packs":"Season "+season)+'</h5>'+rows.map(renderEpisode).join("")+'</section>').join("")+'</div></details>';}
+function renderSpotlight(items){const ready=items.find(isComplete);if(!ready){spotlightNode.hidden=true;spotlightNode.innerHTML="";return;}spotlightNode.hidden=false;spotlightNode.innerHTML='<div class="vivid-native-spotlight-art">'+poster(ready)+'</div><div class="vivid-native-spotlight-copy"><span>READY WHEN YOU ARE</span><h3>Ready to watch offline.</h3><p>'+escapeHtml(ready.title)+(ready.episodeLabel?" · "+escapeHtml(ready.episodeLabel):"")+'</p><button type="button" data-spotlight-play="'+escapeHtml(ready.id)+'">Watch offline <span aria-hidden="true">→</span></button></div>';}
+function render(items){const complete=items.filter(isComplete),active=items.filter(item=>!isComplete(item)&&!isPaused(item)),stored=complete.reduce((sum,item)=>sum+Math.max(Number(item.totalBytes)||0,Number(item.bytesDownloaded)||0),0);section.querySelector("[data-total]").textContent=String(items.length);section.querySelector("[data-complete]").textContent=String(complete.length);section.querySelector("[data-active]").textContent=String(active.length);section.querySelector("[data-storage]").textContent=formatBytes(stored);section.querySelector("[data-count]").textContent=items.length+(items.length===1?" item":" items");renderSpotlight(items);const shown=filterNativeDownloads(items,{filter,query:searchNode.value,sort:sortNode.value}),visible=[...shown.movies,...shown.series.flatMap(group=>group.episodes)],ids=new Set(visible.map(item=>item.id));for(const id of [...selected])if(!ids.has(id))selected.delete(id);section.querySelector("[data-delete-selected]").disabled=!selected.size;section.querySelector("[data-select-all]").textContent=visible.length&&visible.every(item=>selected.has(item.id))?"Deselect all":"Select all";if(!items.length){listNode.innerHTML='<div class="vivid-native-empty"><div class="vivid-native-empty-icon">↓</div><span>YOUR OFFLINE LIBRARY</span><h3>Your next movie night starts here.</h3><p>Open any movie or series, choose a verified release, and save it to this device. Completed downloads will live here.</p><a href="discover.html">Explore movies and series</a></div>';return;}if(!visible.length){listNode.innerHTML='<div class="vivid-native-empty vivid-native-empty--compact"><h3>Nothing matches this view.</h3><p>Try another search or switch to a different collection.</p></div>';return;}const movies=shown.movies.length?'<section class="vivid-native-collection"><div class="vivid-native-collection-heading"><span>MOVIES</span><strong>'+shown.movies.length+'</strong></div><div class="vivid-native-movie-grid">'+shown.movies.map(renderMovie).join("")+'</div></section>':"",series=shown.series.length?'<section class="vivid-native-collection"><div class="vivid-native-collection-heading"><span>SERIES & EPISODES</span><strong>'+shown.series.length+'</strong></div><div class="vivid-native-series-list">'+shown.series.map(renderSeries).join("")+'</div></section>':"";listNode.innerHTML=movies+series;}
+function refreshStatus(){const count=currentItems.length,complete=currentItems.filter(isComplete).length,active=currentItems.filter(item=>!isComplete(item)&&!isPaused(item)).length;statusNode.textContent=count?complete+" ready offline · "+active+" active · Updated just now":"Your offline library is empty.";}
+async function refresh(){if(busy||document.hidden)return;busy=true;try{const parsed=JSON.parse(bridge.getDownloads()||"[]");if(!Array.isArray(parsed))throw new Error("The download service returned an invalid library.");currentItems=parsed;render(currentItems);refreshStatus();}catch(error){statusNode.textContent=error?.message||"Your offline library couldn't be loaded. Try refreshing.";}finally{busy=false;}}
+function runAction(action,item){try{const result=bridge[action](item.id);if(action==="playOffline"&&result===false)statusNode.textContent="This file is not ready yet. Try again when the download is complete.";else statusNode.textContent=action==="playOffline"?"Opening the offline player…":"Updating your downloads…";}catch(error){statusNode.textContent=error?.message||"That action couldn't be completed. Try again.";}window.setTimeout(()=>void refresh(),350);}
+section.addEventListener("click",event=>{const filterButton=event.target.closest("[data-filter]");if(filterButton){filter=filterButton.dataset.filter;section.querySelectorAll("[data-filter]").forEach(button=>button.setAttribute("aria-pressed",String(button===filterButton)));render(currentItems);return;}if(event.target.closest("[data-refresh]")){void refresh();return;}if(event.target.closest("[data-select-all]")){const shown=filterNativeDownloads(currentItems,{filter,query:searchNode.value,sort:sortNode.value}),visible=[...shown.movies,...shown.series.flatMap(group=>group.episodes)],all=visible.length&&visible.every(item=>selected.has(item.id));visible.forEach(item=>all?selected.delete(item.id):selected.add(item.id));render(currentItems);return;}if(event.target.closest("[data-delete-selected]")){if(!selected.size||!window.confirm("Remove "+selected.size+" selected download(s) from this device?"))return;[...selected].forEach(id=>bridge.removeDownload(id));selected.clear();window.setTimeout(()=>void refresh(),350);return;}if(event.target.closest("[data-delete-completed]")){const done=currentItems.filter(isComplete);if(!done.length||!window.confirm("Remove all "+done.length+" completed downloads from this device?"))return;done.forEach(item=>bridge.removeDownload(item.id));window.setTimeout(()=>void refresh(),350);return;}const spotlight=event.target.closest("[data-spotlight-play]");if(spotlight){const item=currentItems.find(value=>value.id===spotlight.dataset.spotlightPlay);if(item)runAction("playOffline",item);return;}const card=event.target.closest("[data-id]");if(!card)return;const item=currentItems.find(value=>value.id===card.dataset.id);if(!item)return;if(event.target.closest("[data-pause]"))runAction("pauseDownload",item);else if(event.target.closest("[data-resume]"))runAction("resumeDownload",item);else if(event.target.closest("[data-remove]")){if(!window.confirm("Remove "+(item.episodeLabel||item.title)+" from your offline library?"))return;runAction("removeDownload",item);selected.delete(item.id);}else if(event.target.closest("[data-play]"))runAction("playOffline",item);});
+section.addEventListener("change",event=>{if(event.target.matches("[data-select]")){const card=event.target.closest("[data-id]");if(!card)return;if(event.target.checked)selected.add(card.dataset.id);else selected.delete(card.dataset.id);section.querySelector("[data-delete-selected]").disabled=!selected.size;}});
+searchNode.addEventListener("input",()=>render(currentItems));sortNode.addEventListener("change",()=>render(currentItems));document.addEventListener("visibilitychange",()=>{if(!document.hidden)void refresh();});void refresh();const refreshHandle=window.setInterval(()=>void refresh(),3000);window.addEventListener("pagehide",()=>window.clearInterval(refreshHandle),{once:true});

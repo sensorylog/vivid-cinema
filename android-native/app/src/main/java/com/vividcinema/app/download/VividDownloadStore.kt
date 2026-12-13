@@ -149,6 +149,13 @@ object VividDownloadStore {
             !host.isNullOrBlank() &&
             host !in setOf("localhost", "127.0.0.1", "::1", "0.0.0.0")
         ) { "The selected source is not a valid public HTTP media link." }
+        val storageRoot = File(context.getExternalFilesDir(null) ?: context.filesDir, "vivid-offline-media")
+        if (!storageRoot.exists() && !storageRoot.mkdirs()) {
+            throw IOException("Vivid couldn't prepare storage for this download.")
+        }
+        if (storageRoot.usableSpace < MIN_FREE_SPACE_BYTES) {
+            throw IOException("Your device is low on storage. Free up at least 128 MB, then try again.")
+        }
 
         val safeHeaders = headers.filter { (key, value) ->
             key.isNotBlank() && value.isNotBlank() &&
@@ -380,6 +387,7 @@ object VividDownloadStore {
     }
 
     private const val STOP_REASON_USER = 1
+    private const val MIN_FREE_SPACE_BYTES = 128L * 1024L * 1024L
     private const val DEFAULT_USER_AGENT =
         "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/125.0 Mobile Safari/537.36"
 }

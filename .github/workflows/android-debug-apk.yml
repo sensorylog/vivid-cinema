@@ -99,12 +99,12 @@ jobs:
 
       # Reuse the established signing identity so existing installations can
       # update in place and retain their app data. The owner has explicitly
-      # approved continuing with this identity for the 3.0.0 release.
-      - name: Publish Android 3.0.2 using the established signing identity
+      # approved continuing with this identity for the 3.0.3 release.
+      - name: Publish Android 3.0.3 using the established signing identity
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          ANDROID_RELEASE_TAG: android-v3.0.2
-          ANDROID_RELEASE_NAME: Vivid Cinema Android 3.0.2
+          ANDROID_RELEASE_TAG: android-v3.0.3
+          ANDROID_RELEASE_NAME: Vivid Cinema Android 3.0.3
         shell: bash
         run: |
           set -euo pipefail
@@ -114,11 +114,12 @@ jobs:
           test -s "$checksum"
           notes="$RUNNER_TEMP/vivid-android-release-notes.md"
           cat > "$notes" <<'NOTES'
-          Vivid Cinema Android 3.0.2
+          Vivid Cinema Android 3.0.3
 
-          - Redesigned offline player controls and playback settings.
-          - Improved downloads dashboard, search, filters and management.
-          - Restored in-app advertising while blocking click-triggered popunder redirects.
+          - Premium offline library with separate Movies and TV Series collections.
+          - TV episodes grouped by show and season, with per-episode progress and controls.
+          - Offline player supports resume, audio and subtitle tracks, speed controls and next-episode navigation.
+          - Storage preflight and clearer download failure recovery.
           - Preserves the established Android signing identity for in-place upgrades.
           NOTES
           if gh release view "$ANDROID_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
