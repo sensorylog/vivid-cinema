@@ -205,13 +205,26 @@ object VividTorrentDownloadEngine {
     }
 
     fun resumePending(context: Context) {
-        val jobs = readAll(context)
-        if (jobs.any { it.status == "queued" || it.status == "downloading" || it.status == "finding" }) {
-            ContextCompat.startForegroundService(
-                context.applicationContext,
-                Intent(context.applicationContext, VividTorrentDownloadService::class.java)
-            )
-            runPending(context)
+        val app = context.applicationContext
+        val jobs = synchronized(this) {
+            val saved = readAll(app)
+            val recovered = saved.map { job ->
+                if (job.status == "downloading" || job.status == "finding") {
+                    job.copy(status = "queued", speedBps = 0L)
+                } else job
+            }
+            if (recovered != saved) saveAll(app, recovered)
+            recovered
+        }
+        if (jobs.any { it.status == "queued" }) {
+            runCatching {
+                ContextCompat.startForegroundService(
+                    app, Intent(app, VividTorrentDownloadService::class.java)
+                )
+            }.onFailure { error ->
+                Log.e("VividTorrent", "Could not restart pending torrent downloads", error)
+            }
+            runPending(app)
         }
     }
 
