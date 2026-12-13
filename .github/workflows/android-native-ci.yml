@@ -53,5 +53,5 @@ jobs:
             fi
           done
           exit 1
-      - name: Run Android WebView shell regression tests
-        run: node --test tests/android-native-polish.test.mjs
+      - name: Run Android and download discovery regression tests
+        run: node --test tests/android-native-polish.test.mjs tests/title-download-discovery.test.mjs tests/title-download-flow.test.mjs tests/downloads-search-api.test.mjs
