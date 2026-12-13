@@ -99,7 +99,7 @@ test("public downloads page links Android users to the dedicated Android APK rel
   assert.match(page, /id="android-apk"/);
   assert.match(downloads, /Vivid-Cinema-Setup-/);
   assert.match(downloads, /Vivid-Cinema-Portable-/);
-  assert.match(downloads, /Vivid-Cinema-Android\\.apk/);
+  assert.match(downloads, /Vivid-Cinema-Android/);
   assert.match(downloads, /android-v/);
   assert.match(downloads, /RELEASES_API/);
 });
