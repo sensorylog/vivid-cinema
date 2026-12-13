@@ -51,6 +51,14 @@ test("MeGusta EZTV releases are prioritized without excluding other groups or qu
   assert.match(duplicate.ranked[0].title, /MeGusta/i, "deduplication preserves the preferred release identity");
 
 });
+test("a live source outranks a preferred release group with no reported activity", () => {
+  const ranked = rankTitleDownloadResults([
+    { id: "inactive-megusta", title: "Example Series S01E02 1080p MeGusta[EZTVx.to]", seeds: 0, peers: 0 },
+    { id: "active-other", title: "Example Series S01E02 720p WEB-DL", seeds: 3, peers: 1 }
+  ]);
+  assert.equal(ranked.shortlist[0].id, "active-other");
+});
+
 test("reported swarm activity outranks a higher-quality release with no reported seeders or leechers", () => {
   const ranked = rankTitleDownloadResults([
     { id: "dead-4k", title: "Example Film 2160p UHD", seeds: 0, peers: 0, sizeBytes: 8_000_000_000 },
