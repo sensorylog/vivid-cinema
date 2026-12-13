@@ -1,0 +1,35 @@
+name: Correct Android 3.0.4 release notes
+
+on:
+  push:
+    branches:
+      - android-native
+    paths:
+      - ".github/workflows/android-release-notes.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  update-release-notes:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Update the published Android release description
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          notes="$RUNNER_TEMP/vivid-android-release-notes.md"
+          cat > "$notes" <<'NOTES'
+          Vivid Cinema Android 3.0.4
+
+          - Premium offline library with separate Movies and TV Series collections.
+          - TV episodes grouped by show and season, with per-episode progress and controls.
+          - Offline player supports resume, audio and subtitle tracks, speed controls and next-episode navigation.
+          - Storage preflight and clearer download failure recovery.
+          - Faster app startup: third-party icons load after first paint, inactive artwork timers pause, and Watch Room layout loads only in room sessions.
+          - Preserves the established Android signing identity for in-place upgrades.
+          NOTES
+          gh release edit android-v3.0.4 --repo "$GITHUB_REPOSITORY" --title "Vivid Cinema Android 3.0.4" --notes-file "$notes"
+          gh release view android-v3.0.4 --repo "$GITHUB_REPOSITORY" --json name,body --jq '.name + "\n" + .body' | grep -F "Vivid Cinema Android 3.0.4"
