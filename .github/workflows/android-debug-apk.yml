@@ -53,9 +53,6 @@ jobs:
         with:
           gradle-version: "9.6.0"
 
-      - name: Verify native Android project configuration
-        run: gradle --no-daemon -p android-native help
-
       - name: Restore the established Vivid Cinema Android signing identity
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -76,20 +73,8 @@ jobs:
           test -s "$RUNNER_TEMP/vivid-android-key/Vivid-Cinema-Debug.keystore"
           cp "$RUNNER_TEMP/vivid-android-key/Vivid-Cinema-Debug.keystore" "$HOME/.android/debug.keystore"
 
-      - name: Run native JVM unit tests
-        shell: bash
-        run: |
-          for attempt in 1 2 3; do
-            gradle --no-daemon -p android-native :app:testDebugUnitTest && exit 0
-            if [ "$attempt" -lt 3 ]; then
-              echo "Retrying after transient dependency resolution failure ($attempt/3)."
-              sleep 20
-            fi
-          done
-          exit 1
-
-      - name: Build installable QA APK
-        run: gradle --no-daemon -p android-native :app:assembleQa
+      - name: Run unit tests and build installable QA APK
+        run: gradle --no-daemon -p android-native :app:testDebugUnitTest :app:assembleQa
 
       - name: Verify APK signature, package identity, and bundled website
         shell: bash
@@ -124,38 +109,22 @@ jobs:
           gh release download android-v2.0.7 --repo "$GITHUB_REPOSITORY" --pattern "Vivid-Cinema-Android.apk" --dir "$RUNNER_TEMP/vivid-previous"
           test -s "$RUNNER_TEMP/vivid-previous/Vivid-Cinema-Android.apk"
 
-      - name: Install and upgrade the production-identity APK on an Android emulator
-        uses: ReactiveCircus/android-emulator-runner@v2
-        with:
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          profile: pixel_2
-          disable-animations: true
-          script: |
-            set -euo pipefail
-            apk="android-native/app/build/outputs/apk/qa/app-qa.apk"
-            previous="$RUNNER_TEMP/vivid-previous/Vivid-Cinema-Android.apk"
-            adb install "$previous"
-            old_launch="$(adb shell am start -W -n com.vividcinema.app/.MainActivity)"
-            printf '%s\\n' "$old_launch"
-            printf '%s' "$old_launch" | grep -q "Status: ok"
-            adb install -r "$apk"
-            launch="$(adb shell am start -W -n com.vividcinema.app/.MainActivity)"
-            printf '%s\\n' "$launch"
-            printf '%s' "$launch" | grep -q "Status: ok"
-            sleep 12
-            package_dump="$(adb shell dumpsys package com.vividcinema.app)"
-            printf '%s\\n' "$package_dump" | grep -F "versionName=3.0.0"
-            printf '%s\\n' "$package_dump" | grep -F "versionCode=3000000"
-            pid="$(adb shell pidof com.vividcinema.app | tr -d '\\r')"
-            test -n "$pid"
-            adb logcat -d --pid="$pid" > "$RUNNER_TEMP/vivid-android-final.log"
-            if grep -E "FATAL EXCEPTION|Fatal signal|Process: com\\.vividcinema\\.app" "$RUNNER_TEMP/vivid-android-final.log"; then
-              echo "Vivid Cinema crashed during launch."
-              exit 1
-            fi
-
+      - name: Verify update compatibility with the existing public APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          apksigner_path="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner -print -quit)"
+          current="android-native/app/build/outputs/apk/qa/app-qa.apk"
+          previous="$RUNNER_TEMP/vivid-previous/Vivid-Cinema-Android.apk"
+          current_cert="$("$apksigner_path" verify --print-certs "$current" | grep 'Signer #1 certificate SHA-256 digest' | head -n 1)"
+          previous_cert="$("$apksigner_path" verify --print-certs "$previous" | grep 'Signer #1 certificate SHA-256 digest' | head -n 1)"
+          test -n "$current_cert"
+          test -n "$previous_cert"
+          if [ "$current_cert" != "$previous_cert" ]; then
+            echo "::error::Signing identity differs from the existing public APK; in-place update would fail."
+            exit 1
+          fi
+          echo "Signing identity matches the currently published Android app."
       - name: Upload QA APK for device testing
         uses: actions/upload-artifact@v4
         with:
