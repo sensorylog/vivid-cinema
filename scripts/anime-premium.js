@@ -3,14 +3,14 @@ const accountStatus = document.getElementById("vap-account-status");
 
 function updateAccount(user) {
   if (accountLink) {
-    accountLink.href = user ? "account.html" : "auth.html?returnTo=anime.html";
-    accountLink.textContent = user ? "My account" : "Sign in";
+    accountLink.href = user ? "account.html" : "anime-premium-library.html";
+    accountLink.textContent = user ? "My account" : "My List";
     accountLink.removeAttribute("aria-disabled");
   }
   if (accountStatus) {
     accountStatus.textContent = user
       ? "Your Vivid account keeps your anime watchlist and viewing progress in sync."
-      : "Explore the full Anime catalogue for free. Sign in to sync your personal anime library.";
+      : "Anime is free to watch without an account. Sign in is optional for syncing your personal list and progress.";
   }
 }
 if (accountLink) accountLink.setAttribute("aria-disabled", "true");
