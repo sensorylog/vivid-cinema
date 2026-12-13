@@ -11,8 +11,8 @@ android {
         applicationId = "com.vividcinema.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2000000
-        versionName = "2.0.0-native"
+        versionCode = 2000001
+        versionName = "2.0.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
         buildConfigField("String", "FIREBASE_APP_ID", "\"1:1016345599146:android:5fd243fec8816701ba44d3\"")
@@ -31,7 +31,7 @@ android {
         create("qa") {
             initWith(getByName("debug"))
             applicationIdSuffix = ""
-            versionNameSuffix = "-qa"
+            versionNameSuffix = ""
             matchingFallbacks += listOf("debug")
             buildConfigField("String", "FIREBASE_APP_ID", "\"1:1016345599146:android:5fd243fec8816701ba44d3\"")
         }
