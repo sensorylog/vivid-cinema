@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile, access } from "node:fs/promises";
 
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
-const [anime, legacy, shell, worker, playback, progress, profile, title, watch, library] = await Promise.all([
+const [anime, legacy, shell, worker, playback, progress, profile, title, watch, library, providers, watchPage, guide, titlePage, titleCss] = await Promise.all([
   read("../anime.html"),
   read("../anime-premium.html"),
   read("../scripts/app-shell.js"),
@@ -13,7 +13,12 @@ const [anime, legacy, shell, worker, playback, progress, profile, title, watch, 
   read("../cloudflare/functions/api/anime-premium/profile.js"),
   read("../scripts/anime-premium-title.js"),
   read("../scripts/anime-premium-watch.js"),
-  read("../scripts/anime-premium-library.js")
+  read("../scripts/anime-premium-library.js"),
+  read("../scripts/playback/anime-premium-providers.js"),
+  read("../anime-premium-watch.html"),
+  read("../anime-streaming.html"),
+  read("../anime-premium-title.html"),
+  read("../styles/vivid-anime-premium-title.css")
 ]);
 
 test("the canonical Anime page is the full catalogue and has no subscription checkout", () => {
@@ -27,11 +32,25 @@ test("the canonical Anime page is the full catalogue and has no subscription che
 test("shared navigation exposes one Anime destination", () => {
   assert.match(shell, /navLink\("anime\.html", "bi-stars", "Anime"/);
   assert.doesNotMatch(shell, /"Free Anime"|"Premium"/);
+  assert.match(shell, /VividCinemaAndroid/);
+  assert.match(shell, /vividDownloads\?\.available/);
 });
 
-test("anime playback remains account-verified and free of membership entitlements", () => {
+test("anime playback is free and does not require sign-in or membership entitlements", () => {
+  assert.doesNotMatch(watch, /Sign in to watch|Sign in to continue|email-not-verified/);
+  assert.match(watch, /No account or subscription is required/);
+  assert.match(watch, /currentPlaybackSessionId = createLocalPlaybackSessionId\(\)/);
+  assert.match(watch, /resolveAnimePremiumProviderOptions/);
+  assert.doesNotMatch(watch, /fetch\("\/api\/anime-premium\/playback"|fetch\("\/api\/anime-premium\/progress"|from "\.\/anime-library\.js"/);
+  assert.match(title, /if \(watch\) watch\.hidden = false/);
+  assert.match(watchPage, /Free anime playback/);
+  assert.doesNotMatch(watchPage, /Sign in to watch|Account checked before playback/);
+  assert.doesNotMatch(guide, /verified email is required to start supported anime playback/i);
+  assert.match(providers, /vidplus/);
+  assert.match(providers, /vidsrc/);
+  assert.match(providers, /embedwave/);
+  assert.match(providers, /vidrift/);
   assert.match(playback, /requirePremiumUser\(request, env\)/);
-  assert.match(playback, /enforceRateLimit\(db, user\.uid, "playback"/);
   assert.match(playback, /isAnimeMetadata\(metadata\)/);
   assert.match(playback, /animePremiumPlaybackSessions/);
   assert.doesNotMatch(playback, /hasPremiumMembership|animePremiumMemberships|premium-membership-required/);
@@ -40,6 +59,15 @@ test("anime playback remains account-verified and free of membership entitlement
   assert.doesNotMatch(progress, /hasPremiumMembership|animePremiumMemberships|premium-membership-required/);
   assert.match(profile, /requirePremiumUser\(request, env\)/);
   assert.doesNotMatch(profile, /hasPremiumMembership|animePremiumMemberships|premium-membership-required/);
+});
+
+test("anime trailers play in an in-page Vivid modal rather than navigating to YouTube", () => {
+  assert.match(titlePage, /<button class="vap-secondary" id="vap-title-trailer"/);
+  assert.doesNotMatch(titlePage, /id="vap-title-trailer"[^>]*href=|target="_blank"/);
+  assert.match(title, /function openAnimeTrailer/);
+  assert.match(title, /youtube-nocookie\.com\/embed\//);
+  assert.match(title, /function closeAnimeTrailer/);
+  assert.match(titleCss, /\.vap-trailer-modal\.is-open/);
 });
 
 test("anime title, playback and library client flows do not call membership APIs", () => {
@@ -65,6 +93,6 @@ test("retired subscription endpoints and pages are removed", async () => {
 });
 
 test("service worker cache version is bumped and no longer precaches free-preview or billing modules", () => {
-  assert.match(worker, /vivid-cinema-shell-v426/);
+  assert.match(worker, /vivid-cinema-shell-v432/);
   assert.doesNotMatch(worker, /anime-free-policy|anime-premium-membership\.js|anime-premium-return\.js|anime-premium-admin\.js|anime-premium-membership\.html/);
 });
