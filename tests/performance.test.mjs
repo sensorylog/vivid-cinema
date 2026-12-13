@@ -529,6 +529,11 @@ test("Windows bundled assets are cached between page navigations and invalidated
   assert.ok(main.includes("session.defaultSession.clearCache()"));
 });
 
+test("Watch title poster is prioritized as the page's primary artwork", async () => {
+  const source = await read("scripts/watch.js");
+  assert.match(source, /poster" loading="eager" fetchpriority="high" decoding="async"/);
+});
+
 test("Watch page preconnects to the configured primary BingeAPI player", async () => {
   const page = await read("watch.html");
   const urls = await read("scripts/playback/playback-urls.js");
