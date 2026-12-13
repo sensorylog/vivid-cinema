@@ -528,6 +528,13 @@ test("Windows bundled assets are cached between page navigations and invalidated
   assert.ok(main.includes("session.defaultSession.clearCache()"));
 });
 
+test("Watch page preconnects to the configured primary BingeAPI player", async () => {
+  const page = await read("watch.html");
+  const urls = await read("scripts/playback/playback-urls.js");
+  assert.match(urls, /return "https:\/\/bingeapi\.st"/);
+  assert.match(page, /<link rel="preconnect" href="https:\/\/bingeapi\.st" crossorigin/);
+});
+
 test("ordinary Watch visits do not schedule the optional Watch Room runtime", async () => {
   const source = await read("scripts/watch.js");
   assert.match(source, /if \(hasWatchRoomSession\) await loadWatchRoomRuntime\(\)/);
