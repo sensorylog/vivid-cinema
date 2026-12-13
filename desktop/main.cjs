@@ -1051,7 +1051,7 @@ app.whenReady().then(async () => {
     markStartup("local-server-ready");
     configureDownloadEngine();
     configureOfflineMediaProtocol();
-    appServicesReady = true;
+    desktopServicesReady = true;
     initialWindow.loadInitialAppPage();
     scheduleUpdateChecks();
   } catch (error) {
