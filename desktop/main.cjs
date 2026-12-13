@@ -1013,8 +1013,7 @@ function createWindow() {
     win.setFullScreen(true);
     win.show();
     windowShown = true;
-    if (localOrigin) initialLoadStarted = true;
-    fallbackToLocal(error?.message || "loading splash failed");
+    loadInitialAppPage();
   });
   return { loadInitialAppPage };
 }
