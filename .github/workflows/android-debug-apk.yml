@@ -53,28 +53,41 @@ jobs:
         with:
           gradle-version: "9.6.0"
 
-      - name: Restore the established Vivid Cinema Android signing identity
+      - name: Restore the exact signing identity used by the public Android app
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
-          key_location="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] as $r | $r.assets[]? | select(.name == "Vivid-Cinema-Debug.keystore" or .name == "debug.keystore" or .label == "Vivid-Cinema-Debug.keystore") | [$r.tag_name,.name] | join("|")' | head -n 1 || true)"
-          if [ -z "$key_location" ]; then
-            echo "::error::The established Vivid Cinema Android signing key was not found. Refusing to generate a different key that could block in-place updates."
+          apksigner_path="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner -print -quit)"
+          baseline="$RUNNER_TEMP/vivid-previous/Vivid-Cinema-Android.apk"
+          expected="$("$apksigner_path" verify --print-certs "$baseline" | awk '/Signer #1 certificate SHA-256 digest:/ {print tolower($NF); exit}' | tr -d ':')"
+          test -n "$expected"
+          echo "Existing public app signing fingerprint: $expected"
+          mkdir -p "$RUNNER_TEMP/vivid-android-keys" "$HOME/.android"
+          matched=""
+          while IFS='|' read -r key_tag key_asset; do
+            [ -n "$key_tag" ] || continue
+            candidate_dir="$RUNNER_TEMP/vivid-android-keys/$key_tag"
+            mkdir -p "$candidate_dir"
+            if ! gh release download "$key_tag" --repo "$GITHUB_REPOSITORY" --pattern "$key_asset" --dir "$candidate_dir" >/dev/null 2>&1; then
+              continue
+            fi
+            candidate="$candidate_dir/$key_asset"
+            [ -s "$candidate" ] || continue
+            fingerprint="$(keytool -list -v -keystore "$candidate" -storepass android -alias androiddebugkey 2>/dev/null | awk '/SHA256:/ {gsub(/:/,"",$2); print tolower($2); exit}' || true)"
+            if [ -n "$fingerprint" ] && [ "$fingerprint" = "$expected" ]; then
+              matched="$candidate"
+              echo "Matched existing app signing key from release $key_tag"
+              break
+            fi
+          done < <(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] as $r | $r.assets[]? | select(.name == "Vivid-Cinema-Debug.keystore" or .name == "debug.keystore") | [$r.tag_name,.name] | join("|")')
+          if [ -z "$matched" ]; then
+            echo "::error::No archived Vivid keystore matches the existing public APK. Refusing to publish an incompatible update."
             exit 1
           fi
-          IFS='|' read -r key_tag key_asset <<< "$key_location"
-          echo "Restoring signing asset: $key_tag/$key_asset"
-          mkdir -p "$RUNNER_TEMP/vivid-android-key" "$HOME/.android"
-          gh release download "$key_tag" --repo "$GITHUB_REPOSITORY" --pattern "$key_asset" --dir "$RUNNER_TEMP/vivid-android-key"
-          if [ "$key_asset" != "Vivid-Cinema-Debug.keystore" ]; then
-            mv "$RUNNER_TEMP/vivid-android-key/$key_asset" "$RUNNER_TEMP/vivid-android-key/Vivid-Cinema-Debug.keystore"
-          fi
-          test -s "$RUNNER_TEMP/vivid-android-key/Vivid-Cinema-Debug.keystore"
-          cp "$RUNNER_TEMP/vivid-android-key/Vivid-Cinema-Debug.keystore" "$HOME/.android/debug.keystore"
-          sha256sum "$HOME/.android/debug.keystore"
-          keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android | grep -E "Alias name:|SHA256:"
+          cp "$matched" "$HOME/.android/debug.keystore"
+          keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | grep 'SHA256:'
 
       - name: Run unit tests and build installable QA APK
         run: gradle --no-daemon -p android-native :app:testDebugUnitTest :app:assembleQa
@@ -125,10 +138,6 @@ jobs:
           test -n "$previous_cert"
           echo "New APK signer: $current_cert"
           echo "Published 2.0.7 APK signer: $previous_cert"
-          echo "Current APK signer: $current_cert"
-          echo "Published 2.0.7 APK signer: $previous_cert"
-          echo "Restored debug keystore fingerprint:"
-          keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey 2>&1 | grep -E 'SHA256:|SHA-256:' | head -n 1 || true
           if [ "$current_cert" != "$previous_cert" ]; then
             echo "::error::Signing identity differs from the existing public APK; in-place update would fail."
             exit 1
