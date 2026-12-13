@@ -42,6 +42,17 @@ import com.vividcinema.app.download.VividTorrentDownloadEngine
 class MainActivity : ComponentActivity() {
     private lateinit var webView: WebView
     private var pendingAudioPermission: PermissionRequest? = null
+    // Updated only from WebView's UI-thread navigation callbacks. The JavaScript
+    // bridge reads this snapshot and never touches WebView from JavaBridge.
+    @Volatile private var trustedVividPage = false
+
+    private fun updateTrustedPage(url: String?) {
+        val uri = runCatching { Uri.parse(url) }.getOrNull()
+        trustedVividPage = uri?.let {
+            it.scheme.equals("https", true) &&
+                it.host?.lowercase(Locale.ROOT) in WEBSITE_HOSTS
+        } == true
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -86,7 +97,7 @@ class MainActivity : ComponentActivity() {
             CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
             webViewClient = VividWebsiteClient()
             webChromeClient = VividChromeClient()
-            addJavascriptInterface(VividDownloadBridge(this@MainActivity, this), "VividNativeDownloads")
+            addJavascriptInterface(VividDownloadBridge(this@MainActivity) { trustedVividPage }, "VividNativeDownloads")
         }
 
         val content = FrameLayout(this).apply {
@@ -120,6 +131,7 @@ class MainActivity : ComponentActivity() {
 
         if (savedInstanceState != null) {
             webView.restoreState(savedInstanceState)
+            updateTrustedPage(webView.url)
         } else {
             // Match the installed Vivid web app's own manifest start_url.
             webView.loadUrl("$SITE_ORIGIN/home.html")
@@ -132,6 +144,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        trustedVividPage = false
         pendingAudioPermission?.deny()
         pendingAudioPermission = null
         webView.stopLoading()
@@ -198,6 +211,17 @@ class MainActivity : ComponentActivity() {
     }
 
     private inner class VividWebsiteClient : WebViewClient() {
+        override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
+            // WebViewClient navigation callbacks run on the UI thread.
+            updateTrustedPage(url)
+            super.onPageStarted(view, url, favicon)
+        }
+
+        override fun onPageCommitVisible(view: WebView, url: String) {
+            updateTrustedPage(url)
+            super.onPageCommitVisible(view, url)
+        }
+
         override fun shouldInterceptRequest(
             view: WebView?,
             request: WebResourceRequest
