@@ -91,7 +91,17 @@ export function parseReleaseQuality(value) {
   return QUALITY_PATTERNS.find(([, pattern]) => pattern.test(title))?.[0] || "Unspecified";
 }
 
+export function parseReleaseCodec(value) {
+  const title = String(value || "");
+  if (/\b(?:x264|h\.?264|h264|avc)\b/i.test(title)) return "H.264 / AVC";
+  if (/\b(?:x265|h\.?265|h265|hevc|10[- ]?bit)\b/i.test(title)) return "HEVC / H.265";
+  if (/\bav1\b/i.test(title)) return "AV1";
+  if (/\bvp9\b/i.test(title)) return "VP9";
+  return "Unknown";
+}
+
 const RESULT_QUALITY_RANK = Object.freeze({ "4K": 6, "1440p": 5, "1080p": 4, "720p": 3, "480p": 2, "360p": 1, "Unspecified": 0 });
+const RESULT_CODEC_RANK = Object.freeze({ "H.264 / AVC": 4, "HEVC / H.265": 3, "VP9": 2, "AV1": 1, "Unknown": 0 });
 const LARGE_RELEASE_BYTES = 15 * 1024 ** 3;
 const RESULT_SHORTLIST_LIMIT = 5;
 
@@ -128,7 +138,7 @@ export function rankTitleDownloadResults(results) {
     const sizeBytes = Number(source.sizeBytes) > 0 ? Number(source.sizeBytes) : parseReleaseSizeBytes(source.size);
     const infoHash = String(source.infoHash || source.info_hash || "").toLowerCase();
     const identity = infoHash ? "hash:" + infoHash : "release:" + title.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() + "|" + sizeBytes;
-    const candidate = { ...source, sizeBytes, quality: parseReleaseQuality(title), sizeLabel: formatReleaseSize(sizeBytes) };
+    const candidate = { ...source, sizeBytes, quality: parseReleaseQuality(title), codec: source.codec || parseReleaseCodec(title), sizeLabel: formatReleaseSize(sizeBytes) };
     const current = unique.get(identity);
     if (!current) unique.set(identity, candidate);
     else {
@@ -146,6 +156,7 @@ export function rankTitleDownloadResults(results) {
     Number((Number(b.seeds) || 0) + (Number(b.peers) || 0) > 0) -
       Number((Number(a.seeds) || 0) + (Number(a.peers) || 0) > 0) ||
     (RESULT_QUALITY_RANK[b.quality] || 0) - (RESULT_QUALITY_RANK[a.quality] || 0) ||
+    (RESULT_CODEC_RANK[b.codec] || 0) - (RESULT_CODEC_RANK[a.codec] || 0) ||
     (Number(b.seeds) || 0) - (Number(a.seeds) || 0) ||
     (Number(b.peers) || 0) - (Number(a.peers) || 0) ||
     (a.sizeBytes || Number.MAX_SAFE_INTEGER) - (b.sizeBytes || Number.MAX_SAFE_INTEGER)
@@ -216,6 +227,7 @@ export async function searchTitleDownloadReleases(provider, request) {
       size: String(source.size || "").slice(0, 40),
       sizeBytes: Math.max(0, Number(source.sizeBytes) || 0),
       quality: parseReleaseQuality(source.title),
+      codec: parseReleaseCodec(source.title),
       transport: source.transport,
       fileIdx: source.fileIdx !== null && source.fileIdx !== undefined && source.fileIdx !== "" && Number.isInteger(Number(source.fileIdx)) ? Number(source.fileIdx) : null,
       infoHash: String(source.infoHash || "").slice(0, 64),
