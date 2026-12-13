@@ -26,6 +26,6 @@
         </activity>
         <service android:name=".download.VividDownloadService" android:exported="false" android:foregroundServiceType="dataSync" />
         <service android:name=".download.VividTorrentDownloadService" android:exported="false" android:foregroundServiceType="dataSync" />
-        <activity android:name=".download.VividOfflinePlayerActivity" android:exported="false" />
+        <activity android:name=".download.VividOfflinePlayerActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden" />
     </application>
 </manifest>
