@@ -61,9 +61,9 @@ async function loadLatestAndroidRelease() {
   const release = (Array.isArray(releases) ? releases : [])
     .filter(item => !item.draft && !item.prerelease && /^android-v\d+\.\d+\.\d+$/i.test(item.tag_name || ""))
     .sort(compareAndroidTags)[0];
-  const apk = release?.assets?.find(asset => asset.name === "Vivid-Cinema-Android.apk" || asset.label === "Vivid-Cinema-Android.apk");
+  const apk = release?.assets?.find(asset => asset.name === "vivid-cinema.apk" || asset.name === "Vivid-Cinema-Android.apk" || asset.label === "Vivid-Cinema-Android.apk");
   if (!apk?.browser_download_url) throw new Error("No published Android APK release asset was found");
-  setDownload("android-apk", apk.browser_download_url, apk.name || "Vivid-Cinema-Android.apk");
+  setDownload("android-apk", apk.browser_download_url, apk.name || "vivid-cinema.apk");
   const small = byId("android-apk")?.querySelector("small");
   if (small) small.textContent = "Android " + String(release.tag_name).replace(/^android-v/i, "") + " · " + (humanSize(apk.size) || "APK");
   return release;
