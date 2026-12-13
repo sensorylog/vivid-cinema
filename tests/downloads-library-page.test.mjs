@@ -163,11 +163,11 @@ test("Windows player runtime and stylesheet have cache-busting URLs", async () =
   const page = await readFile(new URL("../my-downloads.html", import.meta.url), "utf8");
   const script = await readFile(new URL("../scripts/my-downloads.js", import.meta.url), "utf8");
   const worker = await readFile(new URL("../service-worker.js", import.meta.url), "utf8");
-  assert.match(page, /my-downloads\.css\?v=offline-cinema-mpv-controls-2/);
+  assert.match(page, /my-downloads\.css\?v=cinema-final-1/);
   assert.match(script, /desktop-offline\.js\?windows-mpv-embedded-v2/);
   assert.match(worker, /vivid-cinema-shell-v\d+/);
   assert.match(worker, /desktop-offline\.js\?windows-mpv-embedded-v2/);
-  assert.match(worker, /my-downloads\.css\?v=offline-cinema-mpv-controls-2/);
+  assert.match(worker, /my-downloads\.css\?v=cinema-final-1/);
 });
 
 test("offline library filters movies, sorts saved media, and reports on-device storage", async () => {
@@ -209,9 +209,9 @@ test("offline redesign provides title details, season grouping and continue watc
 test("offline redesign cache is versioned and precaches the active stylesheet", async () => {
   const page = await readFile(new URL("../my-downloads.html", import.meta.url), "utf8");
   const worker = await readFile(new URL("../service-worker.js", import.meta.url), "utf8");
-  assert.match(page, /my-downloads\.css\?v=offline-cinema-mpv-controls-2/);
+  assert.match(page, /my-downloads\.css\?v=cinema-final-1/);
   assert.match(worker, /vivid-cinema-shell-v\d+/);
-  assert.match(worker, /my-downloads\.css\?v=offline-cinema-mpv-controls-2/);
+  assert.match(worker, /my-downloads\.css\?v=cinema-final-1/);
 });
 
 test("My Downloads uses a clear discover, playback and offline-library hierarchy", async () => {
