@@ -85,7 +85,7 @@ function renderResults(results, request, status, container) {
     return;
   }
   status.dataset.state = "ready";
-  status.textContent = ranked.length + " matching release" + (ranked.length === 1 ? "" : "s") + " found. Showing the best " + shortlist.length + " first.";
+  status.textContent = ranked.length + " matching release" + (ranked.length === 1 ? "" : "s") + " found. Stronger available sources appear first.";
   container._vividResults = ranked;
   container._vividRequest = request;
   container._vividExpanded = false;
@@ -112,7 +112,7 @@ function renderResults(results, request, status, container) {
           '</div>' + codecWarning + '</div><button class="vivid-download-release-action" type="button" data-release-index="' + ranked.indexOf(item) + '" aria-label="Download ' + escapeHtml(item.quality) + ' release"><i class="bi bi-download" aria-hidden="true"></i></button></article>';
       }).join("") +
       (hiddenCount ? '<button class="vivid-download-show-more" type="button" data-show-all>' + (container._vividExpanded ? "Show fewer releases" : "Show all " + ranked.length + " releases") + '</button>' : '') +
-      (!container._vividExpanded && largeCount ? '<p class="vivid-download-large-note">' + largeCount + ' large file option' + (largeCount === 1 ? '' : 's') + ' kept out of the first shortlist.</p>' : '');
+      (!container._vividExpanded && largeCount ? '<p class="vivid-download-large-note">' + largeCount + ' large file option' + (largeCount === 1 ? '' : 's') + ' included. Check the size before downloading.</p>' : '');
   };
   container._vividPaint = paint;
   paint();
