@@ -618,3 +618,14 @@ test("Native MPV frame stepping is available through the existing offline contro
   assert.match(offline, /byId\("offline-frame-back"\)\.disabled=false/);
   assert.match(offline, /byId\("offline-frame-forward"\)\.disabled=false/);
 });
+
+test("Native MPV exposes its available audio and subtitle tracks in Offline controls", async () => {
+  const offline = await read("scripts/downloads/desktop-offline.js");
+  assert.match(offline, /function refreshNativePlayerTracks\(\)/);
+  assert.match(offline, /tracks\.filter\(track=>track\?\.type==="audio"\)/);
+  assert.match(offline, /tracks\.filter\(track=>track\?\.type==="sub"\)/);
+  assert.match(offline, /runNativePlayerCommand\("audio-track",Number\(event\.target\.value\)\)/);
+  assert.match(offline, /runNativePlayerCommand\("subtitle-track",Number\(event\.target\.value\)<0\?null:Number\(event\.target\.value\)\)/);
+  assert.match(offline, /refreshNativePlayerTracks\(\);\}\s*if\(nativePlayerActive\)syncPlayerControls\(\)/);
+  assert.match(offline, /subtitleSelect\.value=selectedSubtitle\?String\(selectedSubtitle\.id\):"-1"/);
+});
