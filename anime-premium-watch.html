@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#08070d">
-<meta name="description" content="Watch supported anime episodes with your Vivid account on Vivid Cinema.">
+<meta name="description" content="Watch anime episodes and films for free on Vivid Cinema. No account required.">
 <meta name="robots" content="noindex,nofollow">
 <title>Watch Anime · VIVID ANIME</title>
 <link rel="icon" href="icons/vivid-icon.svg" type="image/svg+xml">
@@ -22,42 +22,42 @@
 <div class="vap-shell">
 <header class="vap-header">
   <a class="vap-brand" href="anime.html" aria-label="Vivid Anime home"><span>VIVID</span><b>ANIME</b></a>
-  <nav aria-label="Anime navigation"><a href="anime.html">Discover</a><a href="anime-premium-library.html">My Anime</a><a href="home.html">Cinema</a><a class="vap-account-link" href="auth.html?returnTo=anime.html" data-vap-account>Sign in</a></nav>
+  <nav aria-label="Anime navigation"><a href="anime.html">Discover</a><a href="anime-premium-library.html">My Anime</a><a href="home.html">Cinema</a><a class="vap-account-link" href="anime-premium-library.html" data-vap-account>My List</a></nav>
 </header>
 <main id="vap-watch-content">
   <a class="vap-watch-back" href="anime.html"><i class="bi bi-arrow-left" aria-hidden="true"></i> Back to Anime</a>
   <section class="vap-watch-heading"><div><span class="vap-eyebrow">VIVID ANIME</span><h1 id="vap-watch-title">Your next episode.</h1><p id="vap-watch-subtitle">Loading your selected anime…</p></div><a id="vap-watch-title-link" href="anime.html">Title details <span aria-hidden="true">→</span></a></section>
   <section class="vap-player-shell" aria-label="Anime player">
-    <div class="vap-player-topline"><span><i class="bi bi-stars" aria-hidden="true"></i> VIVID ANIME PLAYER</span><span><i class="bi bi-shield-check" aria-hidden="true"></i> Account checked before playback</span></div>
+    <div class="vap-player-topline"><span><i class="bi bi-stars" aria-hidden="true"></i> VIVID ANIME PLAYER</span><span><i class="bi bi-shield-check" aria-hidden="true"></i> Free anime playback</span></div>
     <div class="vap-player-stage" id="vap-player-stage">
       <iframe id="vap-player-frame" title="VIVID ANIME player" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen referrerpolicy="origin" loading="eager" hidden></iframe>
       <div class="vap-player-gate" id="vap-player-gate" role="status" aria-live="polite">
-        <span class="vap-player-lock"><i class="bi bi-shield-lock" aria-hidden="true"></i></span>
-        <strong id="vap-player-gate-title">Sign in to watch</strong>
-        <p id="vap-player-gate-copy">Vivid verifies your Vivid account before opening one of its supported third-party anime players.</p>
-        <a class="vap-primary" id="vap-player-signin" href="auth.html?returnTo=anime.html">Sign in to Vivid <span aria-hidden="true">→</span></a>
+        <span class="vap-player-lock"><i class="bi bi-play-circle" aria-hidden="true"></i></span>
+        <strong id="vap-player-gate-title">Choose an episode to watch</strong>
+        <p id="vap-player-gate-copy">Anime is free to watch. Choose an episode and a streaming server to begin.</p>
+        <a class="vap-primary" id="vap-player-signin" href="anime.html" hidden>Back to Anime <span aria-hidden="true">→</span></a>
         <button class="vap-player-retry" id="vap-player-retry" type="button" hidden>Try again</button>
       </div>
     </div>
     <div class="vap-server-panel">
-      <div class="vap-server-panel-heading"><div><span class="vap-eyebrow">MULTI-SERVER PLAYBACK</span><strong>Choose your streaming server</strong><small>Switch servers if playback stalls or a source is unavailable.</small></div><span id="vap-server-count">Waiting for access</span></div>
+      <div class="vap-server-panel-heading"><div><span class="vap-eyebrow">MULTI-SERVER PLAYBACK</span><strong>Choose your streaming server</strong><small>Switch servers if playback stalls or a source is unavailable.</small></div><span id="vap-server-count">Servers ready</span></div>
       <div class="vap-audio-track" id="vap-audio-track" aria-label="Audio language"><button type="button" data-vap-track="sub" aria-pressed="true">Sub</button><button type="button" data-vap-track="dub" aria-pressed="false">Dub</button></div>
       <div class="vap-server-list" id="vap-server-list"><p class="vap-watch-loading">Servers will appear when you select an episode.</p></div>
       <button class="vap-player-next-server" id="vap-server-next" type="button" hidden>Try next server <span aria-hidden="true">→</span></button>
     </div>
     <div class="vap-player-controls"><div><span class="vap-eyebrow">NOW PLAYING</span><strong id="vap-current-episode">Choose an episode</strong></div><div class="vap-episode-stepper"><button type="button" id="vap-previous-episode" disabled aria-label="Previous episode"><i class="bi bi-skip-backward-fill"></i></button><button type="button" id="vap-next-episode" disabled aria-label="Next episode"><i class="bi bi-skip-forward-fill"></i></button></div></div>
-    <p class="vap-player-status" id="vap-player-status" role="status" aria-live="polite"><i class="bi bi-info-circle" aria-hidden="true"></i> Select an episode to start free anime playback.</p>
+    <p class="vap-player-status" id="vap-player-status" role="status" aria-live="polite"><i class="bi bi-info-circle" aria-hidden="true"></i> Free anime playback · Select an episode to begin.</p>
   </section>
   <section class="vap-episode-browser">
     <div class="vap-episode-heading"><div><span class="vap-eyebrow">CONTINUE YOUR STORY</span><h2>Episodes</h2></div><label id="vap-season-picker-wrap"><span>Season</span><select id="vap-season-picker" aria-label="Select season"></select></label></div>
     <div class="vap-episode-grid" id="vap-episode-grid"><p class="vap-watch-loading">Loading episodes…</p></div>
   </section>
-  <section class="vap-watch-notice"><i class="bi bi-shield-check" aria-hidden="true"></i><p>Vivid checks your Vivid account before opening its anime streaming servers. Choose another server if one is unavailable. Some providers report playback progress and errors to Vivid; others are controlled inside their own player.</p></section>
+  <section class="vap-watch-notice"><i class="bi bi-shield-check" aria-hidden="true"></i><p>Anime playback is free and does not require an account. Choose another server if one is unavailable. Signing in is optional and only syncs your personal watchlist and progress.</p></section>
 </main>
 <footer class="vap-footer"><span>© 2026 Vivid Cinema</span><span><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a><a href="help.html">Help</a></span></footer>
 </div>
 <script type="module" src="scripts/app-shell.js?v=sidebar-shell-1"></script>
 <script type="module" src="scripts/anime-premium.js"></script>
-<script type="module" src="scripts/anime-premium-watch.js?v=profile-switch-1"></script>
+<script type="module" src="scripts/anime-premium-watch.js?v=free-anime-watch-v6"></script>
 </body>
 </html>
