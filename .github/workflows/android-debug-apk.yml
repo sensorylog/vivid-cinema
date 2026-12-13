@@ -171,5 +171,8 @@ jobs:
       # The private release-signing path is enabled after the owner configures a
       # non-public keystore and accepts the one-time signing migration.
       - name: Hold public Android 3.0.0 release pending private signing
+        env:
+          ANDROID_RELEASE_TAG: android-v3.0.0
+          ANDROID_RELEASE_NAME: Vivid Cinema Android 3.0.0
         if: ${{ false }}
         run: echo "Public publishing is intentionally held until a private Android release keystore is configured."
