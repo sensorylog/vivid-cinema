@@ -81,10 +81,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          source_apk="android-native/app/build/outputs/apk/qa/Vivid-Cinema-Android.apk"
           apk="android-native/app/build/outputs/apk/qa/vivid-cinema.apk"
-          test -s "$apk"
-          cp "$apk" "android-native/app/build/outputs/apk/qa/vivid-cinema.apk"
-          apk="android-native/app/build/outputs/apk/qa/vivid-cinema.apk"
+          test -s "$source_apk"
+          cp "$source_apk" "$apk"
 
           apksigner_path="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner -print -quit)"
           aapt_path="$(find "$ANDROID_HOME/build-tools" -type f -name aapt -print -quit)"
@@ -109,8 +109,8 @@ jobs:
         with:
           name: vivid-cinema-android-qa-apk
           path: |
-            android-native/app/build/outputs/apk/qa/Vivid-Cinema-Android.apk
-            android-native/app/build/outputs/apk/qa/Vivid-Cinema-Android-QA-SHA256.txt
+            android-native/app/build/outputs/apk/qa/vivid-cinema.apk
+            android-native/app/build/outputs/apk/qa/vivid-cinema-SHA256.txt
           if-no-files-found: error
           retention-days: 14
 
@@ -125,8 +125,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          apk="android-native/app/build/outputs/apk/qa/Vivid-Cinema-Android.apk"
-          checksum="android-native/app/build/outputs/apk/qa/Vivid-Cinema-Android-QA-SHA256.txt"
+          apk="android-native/app/build/outputs/apk/qa/vivid-cinema.apk"
+          checksum="android-native/app/build/outputs/apk/qa/vivid-cinema-SHA256.txt"
           test -s "$apk"
           test -s "$checksum"
           notes="$RUNNER_TEMP/vivid-android-release-notes.md"
@@ -139,8 +139,8 @@ jobs:
           - Preserves the established Android signing identity for in-place upgrades.
           NOTES
           if gh release view "$ANDROID_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$ANDROID_RELEASE_TAG" "$apk#Vivid-Cinema-Android.apk" "$checksum#vivid-cinema-SHA256.txt" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release upload "$ANDROID_RELEASE_TAG" "$apk#vivid-cinema.apk" "$checksum#vivid-cinema-SHA256.txt" --repo "$GITHUB_REPOSITORY" --clobber
             gh release edit "$ANDROID_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --title "$ANDROID_RELEASE_NAME" --notes-file "$notes" --latest=false
           else
-            gh release create "$ANDROID_RELEASE_TAG" "$apk#Vivid-Cinema-Android.apk" "$checksum#Vivid-Cinema-Android-SHA256.txt" --repo "$GITHUB_REPOSITORY" --title "$ANDROID_RELEASE_NAME" --notes-file "$notes" --latest=false
+            gh release create "$ANDROID_RELEASE_TAG" "$apk#vivid-cinema.apk" "$checksum#vivid-cinema-SHA256.txt" --repo "$GITHUB_REPOSITORY" --title "$ANDROID_RELEASE_NAME" --notes-file "$notes" --latest=false
           fi
