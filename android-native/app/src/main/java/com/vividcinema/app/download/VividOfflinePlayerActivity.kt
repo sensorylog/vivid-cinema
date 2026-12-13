@@ -139,9 +139,9 @@ class VividOfflinePlayerActivity : ComponentActivity() {
         root.addView(toolsBar, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP
         ).apply { leftMargin = dp(8); rightMargin = dp(8); topMargin = dp(8) })
-        playerView.setControllerVisibilityListener { visibility ->
+        playerView.setControllerVisibilityListener(androidx.media3.ui.PlayerView.ControllerVisibilityListener { visibility ->
             if (!immersive && errorPanel.visibility != View.VISIBLE) toolsBar.visibility = visibility
-        }
+        })
         setContentView(root)
 
         val selector = DefaultTrackSelector(this)
