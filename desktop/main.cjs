@@ -1040,17 +1040,17 @@ app.whenReady().then(async () => {
     canGrantPermission(webContents, permission, requestingOrigin)
   );
   try {
-    // Create the lightweight splash before waiting for cache and server setup.
-    // The actual app page is gated until both setup tasks and IPC services are ready.
+    // Register every renderer-facing IPC and media protocol before opening
+    // any renderer window. The splash can then appear while cache/server setup runs.
+    configureDownloadEngine();
+    configureOfflineMediaProtocol();
+    desktopServicesReady = true;
     const initialWindow = createWindow();
     await Promise.all([
       refreshDesktopAssetCacheForVersion().then(() => markStartup("asset-cache-ready")),
       startLocalServer()
     ]);
     markStartup("local-server-ready");
-    configureDownloadEngine();
-    configureOfflineMediaProtocol();
-    desktopServicesReady = true;
     initialWindow.loadInitialAppPage();
     scheduleUpdateChecks();
   } catch (error) {
