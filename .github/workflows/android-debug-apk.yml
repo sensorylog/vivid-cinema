@@ -81,7 +81,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          source_apk="android-native/app/build/outputs/apk/qa/Vivid-Cinema-Android.apk"
+          source_apk="android-native/app/build/outputs/apk/qa/app-qa.apk"
           apk="android-native/app/build/outputs/apk/qa/vivid-cinema.apk"
           test -s "$source_apk"
           cp "$source_apk" "$apk"
