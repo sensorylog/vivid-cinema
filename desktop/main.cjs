@@ -1033,8 +1033,10 @@ app.whenReady().then(async () => {
     canGrantPermission(webContents, permission, requestingOrigin)
   );
   try {
-    await refreshDesktopAssetCacheForVersion();
-    await startLocalServer();
+    await Promise.all([
+      refreshDesktopAssetCacheForVersion().then(() => markStartup("asset-cache-ready")),
+      startLocalServer()
+    ]);
     markStartup("local-server-ready");
     configureDownloadEngine();
     configureOfflineMediaProtocol();
