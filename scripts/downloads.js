@@ -61,7 +61,7 @@ async function loadLatestAndroidRelease() {
   const release = (Array.isArray(releases) ? releases : [])
     .filter(item => !item.draft && !item.prerelease && /^android-v\d+\.\d+\.\d+$/i.test(item.tag_name || ""))
     .sort(compareAndroidTags)[0];
-  const apk = release?.assets?.find(asset => asset.name === "vivid-cinema.apk" || asset.name === "Vivid-Cinema-Android.apk" || asset.label === "Vivid-Cinema-Android.apk");
+  const apk = release?.assets?.find(asset => asset.name === "vivid-cinema.apk");
   if (!apk?.browser_download_url) throw new Error("No published Android APK release asset was found");
   setDownload("android-apk", apk.browser_download_url, apk.name || "vivid-cinema.apk");
   const small = byId("android-apk")?.querySelector("small");
@@ -69,7 +69,7 @@ async function loadLatestAndroidRelease() {
   return release;
 }
 function compareWindowsTags(left, right) {
-  const parse = value => /^v(\\d+)\\.(\\d+)\\.(\\d+)$/i.exec(value || "");
+  const parse = value => /^v(\d+)\\.(\d+)\\.(\d+)$/i.exec(value || "");
   const a = parse(left.tag_name);
   const b = parse(right.tag_name);
   if (!a) return 1;
@@ -87,12 +87,12 @@ async function loadLatestReleases() {
   try {
     const releases = await fetchJson(RELEASES_API);
     const windowsRelease = (Array.isArray(releases) ? releases : [])
-      .filter(item => !item.draft && !item.prerelease && /^v\\d+\\.\\d+\\.\\d+$/i.test(item.tag_name || ""))
-      .filter(item => (item.assets || []).some(asset => /^Vivid-Cinema-Setup-\\d+(?:\\.\\d+){1,3}\\.exe$/i.test(asset.name || "")))
+      .filter(item => !item.draft && !item.prerelease && /^v\d+\\.\d+\\.\d+$/i.test(item.tag_name || ""))
+      .filter(item => (item.assets || []).some(asset => /^Vivid-Cinema-Setup-\d+(?:\\.\d+){1,3}\\.exe$/i.test(asset.name || "")))
       .sort(compareWindowsTags)[0];
     const assets = windowsRelease?.assets || [];
-    const installer = assets.find(asset => /^Vivid-Cinema-Setup-\\d+(?:\\.\\d+){1,3}\\.exe$/i.test(asset.name || ""));
-    const portable = assets.find(asset => /^Vivid-Cinema-Portable-\\d+(?:\\.\\d+){1,3}\\.exe$/i.test(asset.name || ""));
+    const installer = assets.find(asset => /^Vivid-Cinema-Setup-\d+(?:\\.\d+){1,3}\\.exe$/i.test(asset.name || ""));
+    const portable = assets.find(asset => /^Vivid-Cinema-Portable-\d+(?:\\.\d+){1,3}\\.exe$/i.test(asset.name || ""));
 
     if (installer?.browser_download_url) {
       setDownload("windows-installer", installer.browser_download_url, installer.name);
