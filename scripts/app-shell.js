@@ -1243,6 +1243,15 @@ function initAppShell() {
 
   requestAnimationFrame(() => {
     document.documentElement.dataset.vividReady = "true";
+    // Third-party icon glyphs are decorative: defer their stylesheet until
+    // the document has completed its first paint.
+    requestAnimationFrame(() => {
+      document.querySelectorAll('link[rel="preload"][as="style"][data-vivid-deferred-stylesheet]').forEach(link => {
+        link.rel = "stylesheet";
+        link.removeAttribute("as");
+        link.removeAttribute("fetchpriority");
+      });
+    });
     const scheduleIdle = (callback, timeout = 1800) => {
       if ("requestIdleCallback" in window) window.requestIdleCallback(callback, { timeout });
       else window.setTimeout(callback, Math.min(timeout, 900));

@@ -11,7 +11,6 @@ import { VIVID_CONFIG } from "./config.js";
 import { recordBehavior, startIntelligenceSync } from "./intelligence.js";
 import { playDirectStream, resolveDirectStream, stopDirectStream } from "./playback/player-engine.js";
 import { buildCustomEmbedUrl, getCustomPlaybackServer } from "./playback/playback-servers.js";
-import { mountWatchRoomPlayerLayout } from "./watch-room-player-layout.js";
 import { isTitleAllowed, filterAllowedTitles, renderParentalBlock, getParentalPlaybackPreferences } from "./parental-controls.js";
 import { buildVidapiEmbedUrl, buildVidsrcEmbedUrl, buildVidlinkEmbedUrl, buildVidplusEmbedUrl, buildVidkingEmbedUrl, buildEmbedWaveUrl, buildVidFastUrl, buildEzVidApiUrl, buildEmbedApiStreamUrl, buildMoviesApiUrl, buildBingeApiUrl } from "./playback/playback-urls.js";
 
@@ -39,6 +38,15 @@ let watchRoomScreeningValidated = false;
 let roomOpenPlayerWindow = null;
 let roomPlayerLayout = null;
 let watchRoomRuntimePromise = null;
+let mountWatchRoomPlayerLayout = null;
+const watchRoomPlayerLayoutModulePromise = isWatchRoomCinemaMode
+  ? import("./watch-room-player-layout.js").then(module => {
+      mountWatchRoomPlayerLayout = module.mountWatchRoomPlayerLayout;
+    }).catch(error => {
+      console.warn("Vivid Watch Room player layout unavailable:", error);
+      return null;
+    })
+  : Promise.resolve();
 
 function loadWatchRoomRuntime() {
   if (!watchRoomRuntimePromise) {
@@ -1061,7 +1069,7 @@ function renderShell(params) {
       watchContentForRoom?.replaceChildren();
       host.hidden = true;
       roomPlayerSlot = slot;
-      roomPlayerLayout = mountWatchRoomPlayerLayout({ slot, overlay: overlayForRoom });
+      if (typeof mountWatchRoomPlayerLayout === "function") roomPlayerLayout = mountWatchRoomPlayerLayout({ slot, overlay: overlayForRoom });
     }
   }
 
@@ -1767,6 +1775,7 @@ async function load() {
   // Room links need their synchronization listeners in place before the shell
   // announces that its player adapters are ready.
   if (hasWatchRoomSession) await loadWatchRoomRuntime();
+  if (isWatchRoomCinemaMode) await watchRoomPlayerLayoutModulePromise;
   renderShell(currentParams);
   try {
     details = currentParams.type === "tv" ? await tmdbApi.tvDetails(currentParams.id) : await tmdbApi.movieDetails(currentParams.id);
