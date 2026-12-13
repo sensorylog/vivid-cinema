@@ -2,7 +2,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { matchesSelectedRelease, classifyReleaseQuality } = require("../desktop/download-release-identity.cjs");
-const { DesktopDownloadEngine, dedupeSearchRows } = require("../desktop/download-engine.cjs");
+const { DesktopDownloadEngine, dedupeSearchRows, rankSearchEntries } = require("../desktop/download-engine.cjs");
 
 test("search result deduplication handles provider fallback identities without throwing", () => {
   const rows = dedupeSearchRows([
@@ -86,4 +86,15 @@ test("main-process start revalidates provider title and ignores renderer-supplie
     engine.start({ id: "trusted" }, { media_type: "movie", title: "An Odyssey of Space", year: "2026" }),
     /does not match the selected title/
   );
+});
+
+test("Windows release ranking puts the best advertised quality before smaller encodes", () => {
+  const ranked = rankSearchEntries([
+    { title: "The Odyssey 2026 480p", size: "500 MB", seeds: 80 },
+    { title: "The Odyssey 2026 1080p", size: "2 GB", seeds: 12 },
+    { title: "The Odyssey 2026 4K UHD", size: "18 GB", seeds: 3 },
+    { title: "The Odyssey 2026 1440p", size: "4 GB", seeds: 9 },
+    { title: "The Odyssey 2026 WEB-DL", size: "1 GB", seeds: 100 }
+  ]);
+  assert.deepEqual(ranked.map(item => classifyReleaseQuality(item.title)), ["2160p", "1440p", "1080p", "480p", "unknown"]);
 });
