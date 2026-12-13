@@ -646,3 +646,11 @@ test("Watch keeps fallback action visible and does not mistake server selection 
   assert.match(binge, /Waiting for playback confirmation/);
   assert.doesNotMatch(binge, /\["play", "time", "seek", "duration", "serverchange"\]\.includes/);
 });
+
+test("ordinary Watch routes do not load the Watch Room player layout module", async () => {
+  const watch = await read("scripts/watch.js");
+  assert.doesNotMatch(watch, /^import \{ mountWatchRoomPlayerLayout \} from/m);
+  assert.match(watch, /const watchRoomPlayerLayoutModulePromise = isWatchRoomCinemaMode\s*\? import\("\.\/watch-room-player-layout\.js"\)/);
+  assert.match(watch, /if \(isWatchRoomCinemaMode\) await watchRoomPlayerLayoutModulePromise/);
+  assert.match(watch, /if \(typeof mountWatchRoomPlayerLayout === "function"\) roomPlayerLayout = mountWatchRoomPlayerLayout/);
+});
