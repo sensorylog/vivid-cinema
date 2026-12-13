@@ -47,6 +47,7 @@ class VividOfflinePlayerActivity : ComponentActivity() {
     private var immersive = false
     private var zoomed = false
     private var resumeAfterStop = false
+    private var automaticIoRetries = 0
     private var savedPositionMs = C.TIME_UNSET
     private var mediaId: String = ""
 
@@ -172,16 +173,29 @@ class VividOfflinePlayerActivity : ComponentActivity() {
                         .mapNotNull { it.message }
                         .joinToString("\n")
                         .ifBlank { error.localizedMessage.orEmpty() }
+                    android.util.Log.e(TAG, "Offline playback failed for " + mediaId + " (" + error.errorCodeName + ")", error)
+                    if (error.errorCodeName.startsWith("ERROR_CODE_IO_") && automaticIoRetries < 2) {
+                        automaticIoRetries += 1
+                        errorPanel.visibility = View.GONE
+                        android.os.Handler(mainLooper).postDelayed({
+                            if (!isFinishing && player === exo) {
+                                exo.seekTo(exo.currentPosition.coerceAtLeast(0L))
+                                exo.prepare()
+                                exo.playWhenReady = true
+                            }
+                        }, 450L)
+                        return
+                    }
                     val guidance = OfflinePlaybackErrors.message(details)
                     errorMessage.text = guidance
                     errorPanel.visibility = View.VISIBLE
                     toolsBar.visibility = View.GONE
                     playerView.hideController()
-                    android.util.Log.e(TAG, "Offline playback failed for " + mediaId + " (" + error.errorCodeName + ")", error)
                 }
 
                 override fun onPlaybackStateChanged(playbackState: Int) {
                     if (playbackState == Player.STATE_READY) {
+                        automaticIoRetries = 0
                         errorPanel.visibility = View.GONE
                         playerView.showController()
                     }
