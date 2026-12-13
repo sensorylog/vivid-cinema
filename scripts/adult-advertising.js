@@ -28,8 +28,6 @@ function hasPrivacyOptOut() {
 }
 
 async function isAdultAdsAllowed() {
-  // Adult-sponsored creatives are disabled in the native Android app only.
-  if (/VividCinemaAndroid/i.test(navigator.userAgent)) return false;
   if (hasPrivacyOptOut()) return false;
   try {
     await waitForProfileGate();

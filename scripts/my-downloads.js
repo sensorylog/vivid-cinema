@@ -1,6 +1,6 @@
 // Native Android uses the Reikai-derived Media3/libtorrent engine through the WebView bridge.
 if (window.VividNativeDownloads && /VividCinemaAndroid/i.test(navigator.userAgent)) {
-  void import("./downloads/native-android.js?v=reikai-engine-1").catch(error => {
+  void import("./downloads/native-android.js?v=cinema-final-1").catch(error => {
     console.error("Vivid native offline library could not start:", error);
     const message = document.getElementById("offline-message");
     if (message) message.textContent = "Your downloads could not be loaded. " + (error?.message || "Please reopen Vivid Cinema.");

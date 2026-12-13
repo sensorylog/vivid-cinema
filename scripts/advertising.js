@@ -305,8 +305,10 @@ function loadSocialBar() {
 
 function loadPopunderAfterEligibleClick() {
   const page = currentPage();
+  // Native Android keeps normal in-app placements but never loads click-triggered popunders.
   if (!AD_CONFIG.enabled || !POPUNDER_CONFIG.enabled || EXCLUDED_PAGES.has(page) ||
-      !PAGE_PLACEMENTS[page] || hasAdvertisingPrivacyOptOut()) return;
+      !PAGE_PLACEMENTS[page] || hasAdvertisingPrivacyOptOut() ||
+      /VividCinemaAndroid/i.test(navigator.userAgent)) return;
   if (document.querySelector('script[data-vivid-popunder="true"]')) return;
 
   const onEligibleClick = event => {
@@ -378,8 +380,8 @@ async function isKidsProfileSession() {
 }
 
 async function initVividAdvertising() {
-  // Vivid's native Android app is ad-free; ordinary website browsers keep the configured placements.
-  if (/VividCinemaAndroid/i.test(navigator.userAgent)) return;
+  // Native Android receives the same approved, labelled in-app placements as the website.
+  // Click-triggered popunders stay disabled for native Android in their own loader.
   const page = currentPage();
   if (EXCLUDED_PAGES.has(page) || hasAdvertisingPrivacyOptOut()) return;
   // Never initialize an ad provider while the active profile mode is unknown.
