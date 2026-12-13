@@ -95,7 +95,13 @@ function renderResults(results, request, status, container) {
       (container._vividExpanded ? "All matching releases" : "Best matches · " + visible.length + " shown") + '</span></div>' +
       visible.map(item => {
         const large = item.sizeBytes > 15 * 1024 ** 3;
-        return '<article class="vivid-download-release"><div class="vivid-download-release-copy"><strong>' + escapeHtml(item.title) + '</strong><div class="vivid-download-release-meta"><span class="vivid-download-chip vivid-download-chip--quality">' + escapeHtml(item.quality) + '</span><span class="vivid-download-chip vivid-download-chip--size">' + escapeHtml(item.sizeLabel || item.size || "Size unknown") + '</span>' +
+        const seeds = Math.max(0, Number(item.seeds) || 0);
+        const peers = Math.max(0, Number(item.peers) || 0);
+        const swarmLabel = seeds || peers
+          ? seeds + " seeders · " + peers + " leechers reported"
+          : "No swarm activity reported";
+        const swarmClass = seeds || peers ? "vivid-download-chip--swarm" : "vivid-download-chip--swarm-empty";
+        return '<article class="vivid-download-release"><div class="vivid-download-release-copy"><strong>' + escapeHtml(item.title) + '</strong><div class="vivid-download-release-meta"><span class="vivid-download-chip vivid-download-chip--quality">' + escapeHtml(item.quality) + '</span><span class="vivid-download-chip vivid-download-chip--size">' + escapeHtml(item.sizeLabel || item.size || "Size unknown") + '</span><span class="vivid-download-chip ' + swarmClass + '">' + escapeHtml(swarmLabel) + '</span>' +
           (large ? '<span class="vivid-download-chip vivid-download-chip--large">Large file</span>' : '') +
           '</div></div><button class="vivid-download-release-action" type="button" data-release-index="' + ranked.indexOf(item) + '" aria-label="Download ' + escapeHtml(item.quality) + ' release"><i class="bi bi-download" aria-hidden="true"></i></button></article>';
       }).join("") +
