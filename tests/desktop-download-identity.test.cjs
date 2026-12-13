@@ -45,8 +45,11 @@ test("anime-style release group prefixes do not break exact episode matching", (
 });
 
 test("quality classifier normalizes common release tags without claiming inspected resolution", () => {
+  assert.equal(classifyReleaseQuality("Movie.4320p.WEB-DL"), "4320p");
+  assert.equal(classifyReleaseQuality("Movie.8K.UHD"), "4320p");
   assert.equal(classifyReleaseQuality("Movie.2160p.WEB-DL"), "2160p");
   assert.equal(classifyReleaseQuality("Movie.4K.UHD"), "2160p");
+  assert.equal(classifyReleaseQuality("Movie.1440p.WEB-DL"), "1440p");
   assert.equal(classifyReleaseQuality("Movie.1080p.BluRay"), "1080p");
   assert.equal(classifyReleaseQuality("Movie.720p"), "720p");
   assert.equal(classifyReleaseQuality("Movie.480p"), "480p");
