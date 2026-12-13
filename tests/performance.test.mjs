@@ -547,7 +547,7 @@ test("Windows shows its local splash while server and asset setup complete", asy
   const startupEnd = main.indexOf('app.on("window-all-closed"', startupStart);
   const startup = main.slice(startupStart, startupEnd);
   assert.match(create, /win\.once\("ready-to-show"[\s\S]*?win\.show\(\);[\s\S]*?windowShown = true;[\s\S]*?loadInitialAppPage\(\)/);
-  assert.match(create, /if \(initialLoadStarted \|\| !windowShown \|\| !appServicesReady \|\| win\.isDestroyed\(\) \|\| !localOrigin\) return/);
+  assert.match(create, /if \(initialLoadStarted \|\| !windowShown \|\| !desktopServicesReady \|\| win\.isDestroyed\(\) \|\| !localOrigin\) return/);
   assert.match(create, /return \{ loadInitialAppPage \}/);
   assert.ok(startup.indexOf("const initialWindow = createWindow()") < startup.indexOf("await Promise.all("));
   assert.ok(startup.indexOf("initialWindow.loadInitialAppPage()") > startup.indexOf("configureOfflineMediaProtocol()"));
