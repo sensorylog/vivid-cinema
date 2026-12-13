@@ -38,7 +38,7 @@ test("anime playback is free and does not require sign-in or membership entitlem
   assert.doesNotMatch(watch, /Sign in to watch|Sign in to continue|email-not-verified/);
   assert.match(watch, /No account or subscription is required/);
   assert.match(watch, /resolveAnimePremiumProviderOptions/);
-  assert.doesNotMatch(watch, /fetch\("\/api\/anime-premium\/playback"|fetch\("\/api\/anime-premium\/progress"/);
+  assert.doesNotMatch(watch, /fetch\("\/api\/anime-premium\/playback"|fetch\("\/api\/anime-premium\/progress"|from "\.\/anime-library\.js"/);
   assert.match(title, /if \(watch\) watch\.hidden = false/);
   assert.match(watchPage, /Free anime playback/);
   assert.doesNotMatch(watchPage, /Sign in to watch|Account checked before playback/);
@@ -81,6 +81,6 @@ test("retired subscription endpoints and pages are removed", async () => {
 });
 
 test("service worker cache version is bumped and no longer precaches free-preview or billing modules", () => {
-  assert.match(worker, /vivid-cinema-shell-v429/);
+  assert.match(worker, /vivid-cinema-shell-v430/);
   assert.doesNotMatch(worker, /anime-free-policy|anime-premium-membership\.js|anime-premium-return\.js|anime-premium-admin\.js|anime-premium-membership\.html/);
 });
