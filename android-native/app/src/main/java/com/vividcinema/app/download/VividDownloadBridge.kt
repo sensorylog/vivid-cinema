@@ -68,15 +68,17 @@ class VividDownloadBridge(
             )
             val headerJson = json.optJSONObject("headers") ?: JSONObject()
             val headers = headerJson.keys().asSequence().associateWith { headerJson.getString(it) }
-            val id = VividDownloadStore.enqueue(
-                context = context,
-                title = media,
-                url = json.getString("url"),
-                quality = json.optString("quality", "Auto"),
-                sourceName = json.optString("sourceName", "Vivid source"),
-                episodeLabel = json.optString("episodeLabel"),
-                headers = headers
-            )
+            val id = runBlocking {
+                VividDownloadStore.enqueue(
+                    context = context.applicationContext,
+                    title = media,
+                    url = json.getString("url"),
+                    quality = json.optString("quality", "Auto"),
+                    sourceName = json.optString("sourceName", "Vivid source"),
+                    episodeLabel = json.optString("episodeLabel"),
+                    headers = headers
+                )
+            }
             requestDownloadNotifications()
             JSONObject().put("ok", true).put("id", id)
         }.getOrElse {
@@ -191,10 +193,13 @@ class VividDownloadBridge(
         return runCatching {
             val intent = Intent(context, VividOfflinePlayerActivity::class.java)
                 .putExtra(VividOfflinePlayerActivity.EXTRA_DOWNLOAD_ID, id)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             if (torrentFile != null) intent.putExtra(VividOfflinePlayerActivity.EXTRA_LOCAL_FILE, torrentFile.absolutePath)
-            context.startActivity(intent)
-            true
+            val activity = context as? Activity ?: return false
+            runBlocking(kotlinx.coroutines.Dispatchers.Main.immediate) {
+                if (activity.isFinishing || activity.isDestroyed) return@runBlocking false
+                activity.startActivity(intent)
+                true
+            }
         }.getOrDefault(false)
     }
 
