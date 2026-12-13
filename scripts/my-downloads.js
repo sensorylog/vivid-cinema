@@ -1,5 +1,11 @@
-// The website offline library is not yet connected to the native Android and Windows download libraries.
-if (window.vividDownloads?.available) {
+// Native Android uses the Reikai-derived Media3/libtorrent engine through the WebView bridge.
+if (window.VividNativeDownloads && /VividCinemaAndroid/i.test(navigator.userAgent)) {
+  void import("./downloads/native-android.js?v=cinema-final-1").catch(error => {
+    console.error("Vivid native offline library could not start:", error);
+    const message = document.getElementById("offline-message");
+    if (message) message.textContent = "Your downloads could not be loaded. " + (error?.message || "Please reopen Vivid Cinema.");
+  });
+} else if (window.vividDownloads?.available) {
   void import("./downloads/desktop-offline.js?windows-mpv-embedded-v2").catch(error => {
     console.error("Vivid offline library could not start:", error);
     const message = document.getElementById("offline-message");
@@ -8,7 +14,7 @@ if (window.vividDownloads?.available) {
 } else {
   const notice = document.getElementById("offline-notice-copy");
   const message = document.getElementById("offline-message");
-  const unavailable = "Your offline downloads are available inside the Vivid Cinema Android or Windows app. Open the app on your device to manage and play saved titles.";
+  const unavailable = "Offline downloads are available in the Vivid Cinema Android and Windows apps. Open the app on your device to manage saved titles.";
   if (notice) notice.textContent = unavailable;
   if (message) message.textContent = unavailable;
   for (const selector of [
