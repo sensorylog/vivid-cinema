@@ -43,6 +43,7 @@ import okhttp3.Response
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
+import java.security.MessageDigest
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
@@ -128,8 +129,12 @@ object VividDownloadStore {
             .also { downloadManager = it }
     }
 
-    /** Enqueue one verified HTTP media URL with the selected quality and Vivid title metadata. */
-    fun enqueue(
+    /**
+     * Inspect the selected source before acknowledging it to the website.
+     * The caller runs on JavaBridge; network inspection is moved to IO and
+     * DownloadManager/service interaction is marshalled to the main thread.
+     */
+    suspend fun enqueue(
         context: Context,
         title: MediaTitle,
         url: String,
@@ -138,38 +143,47 @@ object VividDownloadStore {
         episodeLabel: String = "",
         headers: Map<String, String> = emptyMap()
     ): String {
-        require(url.startsWith("https://", true) || url.startsWith("http://", true)) {
-            "The selected source is not a direct HTTP media link."
-        }
         val uri = Uri.parse(url)
-        require(uri.host?.isNotBlank() == true && uri.host !in setOf("localhost", "127.0.0.1", "::1")) {
-            "Local or invalid media URLs cannot be downloaded."
-        }
-        val safeHeaders = headers.filterKeys { key ->
-            key.isNotBlank() && !key.equals("Host", true) &&
-                !key.equals("Content-Length", true) && !key.equals("Connection", true)
+        require((uri.scheme.equals("https", true) || uri.scheme.equals("http", true)) &&
+            !uri.host.isNullOrBlank() &&
+            uri.host?.lowercase() !in setOf("localhost", "127.0.0.1", "::1", "0.0.0.0")
+        ) { "The selected source is not a valid public HTTP media link." }
+
+        val safeHeaders = headers.filter { (key, value) ->
+            key.isNotBlank() && value.isNotBlank() &&
+                !key.equals("Host", true) &&
+                !key.equals("Content-Length", true) &&
+                !key.equals("Connection", true) &&
+                !key.equals("Transfer-Encoding", true)
         }
         val metadata = Metadata(
             title.id, title.mediaType, title.title, title.year, title.posterUrl,
             quality.ifBlank { "Auto" }, sourceName, episodeLabel, safeHeaders
         )
-        val identity = listOf(title.mediaType, title.id, episodeLabel, metadata.quality).joinToString("|")
-        val id = "vivid-" + identity.hashCode().toUInt().toString(16)
-        scope.launch {
-            runCatching {
-                val (mime, streamKeys) = withContext(Dispatchers.IO) { inspect(url, safeHeaders, metadata.quality) }
-                val request = DownloadRequest.Builder(id, uri)
-                    .setMimeType(mime)
-                    .setStreamKeys(streamKeys)
-                    .setData(encode(metadata))
-                    .build()
-                manager(context)
-                DownloadService.sendAddDownload(
-                    context.applicationContext, VividDownloadService::class.java, request, false
-                )
-            }.onFailure { error ->
-                android.util.Log.e("VividDownloads", "Could not enqueue " + id, error)
-            }
+        val idInput = listOf(
+            title.mediaType, title.id.toString(), episodeLabel,
+            metadata.quality, uri.toString()
+        ).joinToString("\u0000")
+        val id = "vivid-" + MessageDigest.getInstance("SHA-256")
+            .digest(idInput.toByteArray(Charsets.UTF_8))
+            .take(16).joinToString("") { "%02x".format(it) }
+
+        // Do not report success for a dead URL, HTML landing page, or malformed
+        // manifest. This is the same inspection flow used by Reikai's store.
+        val (mime, streamKeys) = withContext(Dispatchers.IO) {
+            inspect(uri.toString(), safeHeaders, metadata.quality)
+        }
+        val request = DownloadRequest.Builder(id, uri)
+            .setMimeType(mime)
+            .setStreamKeys(streamKeys)
+            .setData(encode(metadata))
+            .build()
+
+        withContext(Dispatchers.Main.immediate) {
+            manager(context.applicationContext)
+            DownloadService.sendAddDownload(
+                context.applicationContext, VividDownloadService::class.java, request, false
+            )
         }
         return id
     }
