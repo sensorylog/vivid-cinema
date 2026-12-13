@@ -11,6 +11,9 @@ on:
       - 'android-native/app/build.gradle.kts'
       - 'android-native/gradle/**'
       - 'android-native/*.gradle.kts'
+      - 'scripts/downloads/**'
+      - 'cloudflare/functions/api/downloads/**'
+      - 'tests/**'
 
 concurrency:
   group: vivid-android-qa-apk
