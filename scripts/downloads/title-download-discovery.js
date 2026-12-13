@@ -141,9 +141,14 @@ export function rankTitleDownloadResults(results) {
   }
   const ranked = [...unique.values()].sort((a, b) =>
     Number(isPreferredTitleDownloadRelease(b)) - Number(isPreferredTitleDownloadRelease(a)) ||
+    // Prefer a release with reported swarm activity before comparing quality.
+    // This prevents a dead, smaller/HD result from outranking a live swarm.
+    Number((Number(b.seeds) || 0) + (Number(b.peers) || 0) > 0) -
+      Number((Number(a.seeds) || 0) + (Number(a.peers) || 0) > 0) ||
     (RESULT_QUALITY_RANK[b.quality] || 0) - (RESULT_QUALITY_RANK[a.quality] || 0) ||
-    (a.sizeBytes || Number.MAX_SAFE_INTEGER) - (b.sizeBytes || Number.MAX_SAFE_INTEGER) ||
-    (Number(b.seeds) || 0) - (Number(a.seeds) || 0)
+    (Number(b.seeds) || 0) - (Number(a.seeds) || 0) ||
+    (Number(b.peers) || 0) - (Number(a.peers) || 0) ||
+    (a.sizeBytes || Number.MAX_SAFE_INTEGER) - (b.sizeBytes || Number.MAX_SAFE_INTEGER)
   );
   // Keep every quality and file size eligible for the first five; large files are labeled, not hidden.
   const shortlist = ranked.slice(0, RESULT_SHORTLIST_LIMIT);
