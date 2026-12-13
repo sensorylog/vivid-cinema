@@ -571,11 +571,11 @@ function configureNativePlayerControls(active){
     const summary=settings.querySelector("summary");
     if(summary)summary.textContent=active?"Playback speed":"Audio, subtitles & playback settings";
     const nativeUnsupported=[
-      ".offline-audio-boost-control",".offline-audio-delay-control",".offline-subtitle-track-control",
+      ".offline-audio-boost-control",".offline-audio-delay-control",
       ".offline-subtitle-control",".offline-subtitle-sync-control",".offline-subtitle-file-control",
       ".offline-audio-language-control",".offline-subtitle-language-control",".offline-subtitle-font-control",
       ".offline-subtitle-color-control",".offline-subtitle-position-control",".offline-subtitle-background-control",
-      ".offline-subtitle-outline-control",".offline-audio-track-control"
+      ".offline-subtitle-outline-control"
     ];
     settings.querySelectorAll(nativeUnsupported.join(",")).forEach(control=>{control.hidden=active;});
   }
@@ -583,8 +583,43 @@ function configureNativePlayerControls(active){
   byId("offline-frame-back").disabled=false;
   byId("offline-frame-forward").disabled=false;
   byId("offline-chapter-controls").hidden=active;
-  byId("offline-audio-track").parentElement.hidden=active;
-  byId("offline-subtitle-track").parentElement.hidden=active;
+  byId("offline-audio-track").parentElement.hidden=true;
+  byId("offline-subtitle-track").parentElement.hidden=true;
+  if(active)refreshNativePlayerTracks();
+}
+function refreshNativePlayerTracks(){
+  const tracks=Array.isArray(nativePlayerSnapshot.tracks)?nativePlayerSnapshot.tracks:[];
+  const audioSelect=byId("offline-audio-track");
+  const subtitleSelect=byId("offline-subtitle-track");
+  if(!nativePlayerActive)return;
+  const audio=tracks.filter(track=>track?.type==="audio"&&!track?.external);
+  const subtitles=tracks.filter(track=>track?.type==="sub"&&!track?.external);
+  audioSelect.replaceChildren();
+  for(const track of audio){
+    const option=document.createElement("option");
+    option.value=String(track.id);
+    const language=String(track.lang||"").toUpperCase();
+    option.textContent=[track.title,language,track.codec].filter(Boolean).join(" · ")||"Audio "+track.id;
+    option.selected=track.selected===true;
+    audioSelect.appendChild(option);
+  }
+  audioSelect.parentElement.hidden=audio.length===0;
+  subtitleSelect.replaceChildren();
+  const off=document.createElement("option");
+  off.value="-1";
+  off.textContent="Off";
+  subtitleSelect.appendChild(off);
+  for(const track of subtitles){
+    const option=document.createElement("option");
+    option.value=String(track.id);
+    const language=String(track.lang||"").toUpperCase();
+    option.textContent=[track.title,language,track.codec].filter(Boolean).join(" · ")||"Subtitle "+track.id;
+    option.selected=track.selected===true;
+    subtitleSelect.appendChild(option);
+  }
+  const selectedSubtitle=subtitles.find(track=>track.selected===true);
+  subtitleSelect.value=selectedSubtitle?String(selectedSubtitle.id):"-1";
+  subtitleSelect.parentElement.hidden=subtitles.length===0;
 }
 function runNativePlayerCommand(action,value){
   return engine.nativePlayerCommand(action,value).catch(error=>{
@@ -897,6 +932,7 @@ byId("offline-subtitle-size").addEventListener("change",event=>{
 });
 byId("offline-subtitle-offset").addEventListener("input",applySubtitleOffset);
 byId("offline-subtitle-track").addEventListener("change",event=>{
+  if(nativePlayerActive){void runNativePlayerCommand("subtitle-track",Number(event.target.value)<0?null:Number(event.target.value));return;}
   const selected=Number(event.target.value),tracks=player.textTracks;
   for(let index=0;index<tracks.length;index++)tracks[index].mode=selected>=0&&index===selected?"showing":"disabled";
   if(selected!==-2){activeExternalSubtitleCues=[];externalSubtitleLabel="";clearSubtitleOverlay(byId("offline-subtitle-overlay"));}
@@ -928,6 +964,7 @@ for(const id of ["offline-subtitle-size","offline-subtitle-font","offline-subtit
   });
 }
 byId("offline-audio-track").addEventListener("change",event=>{
+  if(nativePlayerActive){void runNativePlayerCommand("audio-track",Number(event.target.value));return;}
   const tracks=player.audioTracks,index=Number(event.target.value);
   if(!tracks||!Number.isInteger(index)||!tracks[index])return;
   for(let i=0;i<tracks.length;i++)tracks[i].enabled=i===index;
