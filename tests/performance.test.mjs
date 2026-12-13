@@ -528,6 +528,13 @@ test("Windows bundled assets are cached between page navigations and invalidated
   assert.ok(main.includes("session.defaultSession.clearCache()"));
 });
 
+test("ordinary Watch visits do not schedule the optional Watch Room runtime", async () => {
+  const source = await read("scripts/watch.js");
+  assert.match(source, /if \(hasWatchRoomSession\) await loadWatchRoomRuntime\(\)/);
+  assert.doesNotMatch(source, /scheduleWatchRoomRuntime/);
+  assert.doesNotMatch(source, /requestIdleCallback\(load, \{ timeout: 2200 \}\)/);
+});
+
 test("Windows download restoration avoids synchronous filesystem work on the main process", async () => {
   const source = await read("desktop/download-engine.cjs");
   const start = source.indexOf("async restore()");
