@@ -304,7 +304,7 @@ function renderTitle(details) {
   const watchParams = new URLSearchParams({ id: String(details.id), type: mediaType });
   if (mediaType === "tv") { watchParams.set("season", "1"); watchParams.set("episode", "1"); }
   $("vap-title-watch").href = "anime-premium-watch.html?" + watchParams.toString();
-  $("vap-title-watch").hidden = true;
+  $("vap-title-watch").hidden = false;
   void syncTitleAccess(activeVividUser);
   $("vap-title-meta").textContent = (mediaType === "movie" ? "ANIME FILM" : "ANIME SERIES") + " · " + releaseYear(details) + " · VIVID ANIME";
   $("vap-title-tagline").textContent = details.tagline || "";
