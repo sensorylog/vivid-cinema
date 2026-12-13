@@ -99,7 +99,7 @@ test("public downloads page links Android users to the dedicated Android APK rel
   assert.match(page, /id="android-apk"/);
   assert.match(downloads, /Vivid-Cinema-Setup-/);
   assert.match(downloads, /Vivid-Cinema-Portable-/);
-  assert.match(downloads, /Vivid-Cinema-Android/);
+  assert.match(downloads, /asset\.name === "vivid-cinema\.apk"/);
   assert.match(downloads, /android-v/);
   assert.match(downloads, /RELEASES_API/);
 });
@@ -203,7 +203,7 @@ test("fresh Android v1 workflow builds and publishes an independent APK release"
 test("Windows release resolver never labels Windows executables as Android APKs", () => {
   assert.ok(downloads.includes("Vivid-Cinema-Setup-"));
   assert.ok(downloads.includes("Vivid-Cinema-Portable-"));
-  assert.ok(downloads.includes("Windows version"));
+  assert.ok(downloads.includes('"Windows "'));
   assert.ok(!downloads.includes("ANDROID_RELEASES_API"));
   assert.ok(!downloads.includes("selectLatestAndroidRelease"));
 });
