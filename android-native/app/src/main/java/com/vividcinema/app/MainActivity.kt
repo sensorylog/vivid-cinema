@@ -112,6 +112,9 @@ class MainActivity : ComponentActivity() {
             )
         }
         setContentView(content)
+        // Media3's DownloadManager is created on the main thread before any
+        // JavaScript bridge call can read, pause, resume or remove a job.
+        VividDownloadStore.manager(applicationContext)
         VividDownloadStore.resumePending(this)
         VividTorrentDownloadEngine.resumePending(this)
         ViewCompat.setOnApplyWindowInsetsListener(content) { view, insets ->
