@@ -53,6 +53,14 @@ jobs:
         with:
           gradle-version: "9.6.0"
 
+      - name: Download the previous public APK for in-place upgrade verification
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/vivid-previous"
+          gh release download android-v2.0.7 --repo "$GITHUB_REPOSITORY" --pattern "Vivid-Cinema-Android.apk" --dir "$RUNNER_TEMP/vivid-previous"
+          test -s "$RUNNER_TEMP/vivid-previous/Vivid-Cinema-Android.apk"
+
       - name: Restore the exact signing identity used by the public Android app
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -116,14 +124,6 @@ jobs:
           unzip -l "$apk" | grep -F "assets/manifest.json"
 
           sha256sum "$apk" > android-native/app/build/outputs/apk/qa/Vivid-Cinema-Android-QA-SHA256.txt
-
-      - name: Download the previous public APK for in-place upgrade verification
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          mkdir -p "$RUNNER_TEMP/vivid-previous"
-          gh release download android-v2.0.7 --repo "$GITHUB_REPOSITORY" --pattern "Vivid-Cinema-Android.apk" --dir "$RUNNER_TEMP/vivid-previous"
-          test -s "$RUNNER_TEMP/vivid-previous/Vivid-Cinema-Android.apk"
 
       - name: Verify update compatibility with the existing public APK
         shell: bash
