@@ -11,7 +11,7 @@ test("Android keeps approved in-app ads but disables click-triggered popunders",
   assert.doesNotMatch(advertising, /native Android app is ad-free/);
   assert.doesNotMatch(main, /ADVERTISING_MODULES/);
   assert.doesNotMatch(main, /return emptyResponse\("text\/javascript"\)/);
-  assert.match(main, /if \(!request\.hasGesture\) return true/);
+  assert.match(main, /if \(!request\.hasGesture\(\)\) return true/);
   assert.match(main, /if \(uri\.isAdvertisingHost\(\)\) return true/);
 });
 

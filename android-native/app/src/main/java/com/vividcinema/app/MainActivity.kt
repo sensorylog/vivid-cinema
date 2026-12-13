@@ -300,7 +300,7 @@ class MainActivity : ComponentActivity() {
 
             // External navigation is allowed only after a deliberate user gesture.
             // Script-triggered redirects must never hijack the current page.
-            if (!request.hasGesture) return true
+            if (!request.hasGesture()) return true
             return try {
                 startActivity(Intent(Intent.ACTION_VIEW, uri))
                 true
