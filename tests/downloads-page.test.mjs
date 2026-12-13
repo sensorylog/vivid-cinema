@@ -54,7 +54,7 @@ test("Android APK and offline downloads are available on both native app platfor
   assert.match(html, /Download on Android/);
   assert.match(html, /Download on Windows/);
   assert.match(script, /android-v/);
-  assert.match(script, /vivid-cinema\\.apk/);
+  assert.match(script, /vivid-cinema\.apk/);
   assert.match(script, /asset\.name === "vivid-cinema\.apk"/);
   assert.match(script, /compareWindowsTags/);
   assert.match(script, /compareAndroidTags/);
