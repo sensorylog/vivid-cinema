@@ -11,6 +11,8 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.PopupMenu
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.core.view.WindowCompat
@@ -83,6 +85,7 @@ class VividOfflinePlayerActivity : ComponentActivity() {
             useController = true
             controllerAutoShow = true
             controllerHideOnTouch = true
+            controllerShowTimeoutMs = 5_000
             setShowBuffering(PlayerView.SHOW_BUFFERING_ALWAYS)
         }
         errorView = TextView(this).apply {
@@ -164,22 +167,22 @@ class VividOfflinePlayerActivity : ComponentActivity() {
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.END or Gravity.CENTER_VERTICAL
-            setPadding(8, 8, 8, 8)
-            setBackgroundColor(0x99060910.toInt())
+            setPadding(10, 10, 10, 10)
+            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xE9151822.toInt(), 0xA9090B11.toInt())).apply { cornerRadius = 20f; setStroke(1, 0x35FFFFFF) }
         }
-        addTool(bar, "Speed") { showSpeedMenu(it) }
-        addTool(bar, "Audio") { showTrackDialog(C.TRACK_TYPE_AUDIO, "Audio tracks") }
-        addTool(bar, "Subs") { showTrackDialog(C.TRACK_TYPE_TEXT, "Subtitles") }
-        addTool(bar, "Fit") {
+        addTool(bar, "1×  SPEED") { showSpeedMenu(it) }
+        addTool(bar, "♫  AUDIO") { showTrackDialog(C.TRACK_TYPE_AUDIO, "Audio tracks") }
+        addTool(bar, "CC  SUBTITLES") { showTrackDialog(C.TRACK_TYPE_TEXT, "Subtitles") }
+        addTool(bar, "FIT  ASPECT") {
             zoomed = !zoomed
             playerView.resizeMode = if (zoomed) {
                 AspectRatioFrameLayout.RESIZE_MODE_ZOOM
             } else {
                 AspectRatioFrameLayout.RESIZE_MODE_FIT
             }
-            it.text = if (zoomed) "Fit" else "Zoom"
+            it.text = if (zoomed) "FIT  ASPECT" else "ZOOM  ASPECT"
         }
-        addTool(bar, "Fullscreen") {
+        addTool(bar, "⛶  FULLSCREEN") {
             immersive = !immersive
             val controller = WindowInsetsControllerCompat(window, window.decorView)
             if (immersive) {
@@ -187,11 +190,11 @@ class VividOfflinePlayerActivity : ComponentActivity() {
                 controller.hide(WindowInsetsCompat.Type.systemBars())
                 controller.systemBarsBehavior =
                     WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                it.text = "Exit full"
+                it.text = "×  EXIT FULLSCREEN"
             } else {
                 controller.show(WindowInsetsCompat.Type.systemBars())
                 WindowCompat.setDecorFitsSystemWindows(window, true)
-                it.text = "Fullscreen"
+                it.text = "⛶  FULLSCREEN"
             }
         }
         return bar
@@ -200,13 +203,15 @@ class VividOfflinePlayerActivity : ComponentActivity() {
     private fun addTool(parent: LinearLayout, label: String, action: (TextView) -> Unit) {
         val control = TextView(this).apply {
             text = label
-            textSize = 12f
+            textSize = 10f
+            letterSpacing = .04f
             gravity = Gravity.CENTER
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             setTextColor(android.graphics.Color.WHITE)
-            setPadding(9, 12, 9, 12)
+            setPadding(13, 12, 13, 12)
+            background = GradientDrawable().apply { cornerRadius = 13f; setColor(0xD9252935.toInt()); setStroke(1, 0x45FFFFFF) }
             isClickable = true
             isFocusable = true
-            setBackgroundResource(android.R.drawable.list_selector_background)
             setOnClickListener { action(this) }
         }
         parent.addView(control, LinearLayout.LayoutParams(
