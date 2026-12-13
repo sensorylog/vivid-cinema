@@ -1,32 +1,34 @@
 /*
- * Vivid Cinema offline player backed by the Reikai-derived Media3 cache engine.
+ * Vivid Cinema offline player.
  */
 package com.vividcinema.app.download
 
+import android.content.pm.ActivityInfo
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Button
 import android.widget.FrameLayout
-import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.PopupMenu
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.ui.AspectRatioFrameLayout
@@ -38,47 +40,53 @@ import java.io.File
 class VividOfflinePlayerActivity : ComponentActivity() {
     private var player: ExoPlayer? = null
     private var trackSelector: DefaultTrackSelector? = null
-    private lateinit var errorView: TextView
     private lateinit var playerView: PlayerView
+    private lateinit var toolsBar: View
+    private lateinit var errorPanel: LinearLayout
+    private lateinit var errorMessage: TextView
     private var immersive = false
     private var zoomed = false
+    private var resumeAfterStop = false
+    private var savedPositionMs = C.TIME_UNSET
+    private var mediaId: String = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         WindowCompat.setDecorFitsSystemWindows(window, true)
         window.statusBarColor = android.graphics.Color.BLACK
         window.navigationBarColor = android.graphics.Color.BLACK
         WindowInsetsControllerCompat(window, window.decorView).show(WindowInsetsCompat.Type.systemBars())
 
-        val id = intent.getStringExtra(EXTRA_DOWNLOAD_ID)
-        if (id.isNullOrBlank()) {
+        mediaId = intent.getStringExtra(EXTRA_DOWNLOAD_ID).orEmpty()
+        if (mediaId.isBlank()) {
             showFatalError("This download could not be identified.")
             return
         }
 
         val localPath = intent.getStringExtra(EXTRA_LOCAL_FILE)
-        val request = if (localPath.isNullOrBlank()) VividDownloadStore.request(this, id) else null
+        val request = if (localPath.isNullOrBlank()) VividDownloadStore.request(this, mediaId) else null
         if (localPath.isNullOrBlank() && request == null) {
-            showFatalError("The downloaded media record could not be found.")
+            showFatalError("The downloaded media record could not be found. Remove it from Downloads and download it again.")
             return
         }
-
         if (request != null) {
             val stored = runCatching {
-                VividDownloadStore.manager(this).downloadIndex.getDownload(id)
+                VividDownloadStore.manager(this).downloadIndex.getDownload(mediaId)
             }.getOrNull()
             if (stored?.state != androidx.media3.exoplayer.offline.Download.STATE_COMPLETED) {
-                showFatalError("This download is not complete yet.")
+                showFatalError("This download is not complete yet. Wait for it to finish before playing offline.")
                 return
             }
         }
 
         val localFile = localPath?.let(::File)
-        if (localPath != null && (localFile?.isFile != true || localFile.length() <= 0L)) {
-            showFatalError("The downloaded video file is missing or empty.")
+        if (localPath != null && (localFile?.isFile != true || localFile.length() <= 0L || !localFile.canRead())) {
+            showFatalError("The downloaded file is missing, empty or cannot be read. Check storage access or download it again.")
             return
         }
 
+        savedPositionMs = savedInstanceState?.getLong(STATE_POSITION, C.TIME_UNSET) ?: C.TIME_UNSET
         val root = FrameLayout(this).apply {
             setBackgroundColor(android.graphics.Color.BLACK)
             keepScreenOn = true
@@ -92,30 +100,48 @@ class VividOfflinePlayerActivity : ComponentActivity() {
             controllerAutoShow = true
             controllerHideOnTouch = true
             controllerShowTimeoutMs = 5_000
-            setShowBuffering(PlayerView.SHOW_BUFFERING_ALWAYS)
+            setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
+            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
         }
-        errorView = TextView(this).apply {
+        errorPanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(20), dp(18), dp(20), dp(18))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(18).toFloat()
+                setColor(0xF0141720.toInt())
+                setStroke(dp(1), 0x55FFFFFF)
+            }
+            visibility = View.GONE
+        }
+        errorMessage = TextView(this).apply {
             setTextColor(android.graphics.Color.WHITE)
             textSize = 14f
             gravity = Gravity.CENTER
-            setPadding(24, 20, 24, 20)
-            background = GradientDrawable().apply { cornerRadius = 18f; setColor(0xE6101116.toInt()); setStroke(1, 0x55FFFFFF) }
-            visibility = View.GONE
+            setLineSpacing(dp(3).toFloat(), 1f)
         }
+        errorPanel.addView(errorMessage, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        val actions = LinearLayout(this).apply {
+            gravity = Gravity.CENTER
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(14), 0, 0)
+        }
+        actions.addView(actionButton("Retry") { retryPlayback() }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginEnd = dp(8) })
+        actions.addView(actionButton("Back to downloads") { finish() }, LinearLayout.LayoutParams(0, dp(44), 1f))
+        errorPanel.addView(actions)
         root.addView(playerView)
-        root.addView(
-            errorView,
-            FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.CENTER
-            ).apply { leftMargin = dp(18); rightMargin = dp(18) }
-        )
-        root.addView(buildToolsBar(), FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-            Gravity.TOP
+        root.addView(errorPanel, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER
+        ).apply { leftMargin = dp(18); rightMargin = dp(18) })
+        toolsBar = buildToolsBar()
+        root.addView(toolsBar, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP
         ).apply { leftMargin = dp(8); rightMargin = dp(8); topMargin = dp(8) })
+        playerView.setControllerVisibilityListener { visibility ->
+            if (!immersive && errorPanel.visibility != View.VISIBLE) toolsBar.visibility = visibility
+        }
         setContentView(root)
 
         val selector = DefaultTrackSelector(this)
@@ -124,36 +150,46 @@ class VividOfflinePlayerActivity : ComponentActivity() {
         val builder = ExoPlayer.Builder(this, renderersFactory).setTrackSelector(selector)
         if (request != null) {
             builder.setMediaSourceFactory(
-                DefaultMediaSourceFactory(
-                    VividDownloadStore.playbackDataSourceFactory(this, request)
-                )
+                DefaultMediaSourceFactory(VividDownloadStore.playbackDataSourceFactory(this, request))
             )
         }
 
         player = builder.build().also { exo ->
             exo.setSeekBackIncrementMs(10_000)
             exo.setSeekForwardIncrementMs(15_000)
+            exo.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(C.USAGE_MEDIA)
+                    .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+                    .build(),
+                true
+            )
+            exo.setHandleAudioBecomingNoisy(true)
             playerView.player = exo
             exo.addListener(object : Player.Listener {
                 override fun onPlayerError(error: PlaybackException) {
-                    val detail = generateSequence<Throwable>(error) { it.cause }
+                    val details = generateSequence<Throwable>(error) { it.cause }
                         .mapNotNull { it.message }
-                        .firstOrNull { it.contains("decoder", true) || it.contains("codec", true) }
-                        ?: error.localizedMessage
-                        ?: "The media format or downloaded data may be unsupported."
-                    val hevcFailure = detail.contains("hevc", true) || detail.contains("h265", true)
-                    errorView.text = if (hevcFailure) {
-                        "This video uses HEVC (H.265), which this device could not decode.\n\nTry another release marked H.264 / AVC, or a lower compatible quality.\n\n$detail"
-                    } else "Unable to play this download.\n\n$detail"
-                    errorView.visibility = View.VISIBLE
+                        .joinToString("\n")
+                        .ifBlank { error.localizedMessage.orEmpty() }
+                    val guidance = OfflinePlaybackErrors.message(details)
+                    errorMessage.text = guidance + "\n\nTechnical details: " +
+                        details.take(420).ifBlank { error.errorCodeName }
+                    errorPanel.visibility = View.VISIBLE
+                    toolsBar.visibility = View.GONE
                     playerView.hideController()
-                    android.util.Log.e(TAG, "Offline playback failed for $id", error)
+                    android.util.Log.e(TAG, "Offline playback failed for " + mediaId + " (" + error.errorCodeName + ")", error)
                 }
 
                 override fun onPlaybackStateChanged(playbackState: Int) {
-                    if (playbackState == Player.STATE_READY || playbackState == Player.STATE_BUFFERING) {
-                        errorView.visibility = View.GONE
+                    if (playbackState == Player.STATE_READY) {
+                        errorPanel.visibility = View.GONE
+                        playerView.showController()
                     }
+                }
+
+                override fun onIsPlayingChanged(isPlaying: Boolean) {
+                    if (isPlaying) errorPanel.visibility = View.GONE
                 }
             })
 
@@ -169,9 +205,9 @@ class VividOfflinePlayerActivity : ComponentActivity() {
                     .apply { mimeTypeFor(localFile)?.let(::setMimeType) }
                     .build()
             }
-
             exo.setMediaItem(mediaItem)
             exo.prepare()
+            if (savedPositionMs > 0L && savedPositionMs != C.TIME_UNSET) exo.seekTo(savedPositionMs)
             exo.playWhenReady = true
         }
     }
@@ -191,30 +227,16 @@ class VividOfflinePlayerActivity : ComponentActivity() {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(5), 0, 0)
         }
-        addTool(firstRow, "Speed 1×") { showSpeedMenu(it) }
+        addTool(firstRow, "Speed · 1×") { control -> showSpeedMenu(control) }
         addTool(firstRow, "Audio") { showTrackDialog(C.TRACK_TYPE_AUDIO, "Audio tracks") }
         addTool(firstRow, "Subtitles") { showTrackDialog(C.TRACK_TYPE_TEXT, "Subtitles") }
-        addTool(secondRow, "Aspect · Fit") {
+        addTool(secondRow, "Aspect · Fit") { control ->
             zoomed = !zoomed
             playerView.resizeMode = if (zoomed) AspectRatioFrameLayout.RESIZE_MODE_ZOOM
             else AspectRatioFrameLayout.RESIZE_MODE_FIT
-            it.text = if (zoomed) "Aspect · Fill" else "Aspect · Fit"
+            control.text = if (zoomed) "Aspect · Fill" else "Aspect · Fit"
         }
-        addTool(secondRow, "Fullscreen") {
-            immersive = !immersive
-            val controller = WindowInsetsControllerCompat(window, window.decorView)
-            if (immersive) {
-                WindowCompat.setDecorFitsSystemWindows(window, false)
-                controller.hide(WindowInsetsCompat.Type.systemBars())
-                controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                it.text = "Exit fullscreen"
-            } else {
-                WindowCompat.setDecorFitsSystemWindows(window, true)
-                controller.show(WindowInsetsCompat.Type.systemBars())
-                it.text = "Fullscreen"
-            }
-        }
-        secondRow.addView(View(this), LinearLayout.LayoutParams(0, dp(42), 1f))
+        addTool(secondRow, "Fullscreen") { control -> toggleFullscreen(control) }
         panel.addView(firstRow)
         panel.addView(secondRow)
         return panel
@@ -238,24 +260,44 @@ class VividOfflinePlayerActivity : ComponentActivity() {
             isFocusable = true
             setOnClickListener { action(this) }
         }
-        parent.addView(control, LinearLayout.LayoutParams(
-            0,
-            dp(42),
-            1f
-        ).apply { marginEnd = dp(5) })
+        parent.addView(control, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginEnd = dp(5) })
     }
 
-    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+    private fun actionButton(label: String, action: () -> Unit) = Button(this).apply {
+        text = label
+        isAllCaps = false
+        setOnClickListener { action() }
+    }
+
+    private fun toggleFullscreen(control: TextView) {
+        immersive = !immersive
+        val controller = WindowInsetsControllerCompat(window, window.decorView)
+        if (immersive) {
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            WindowCompat.setDecorFitsSystemWindows(window, false)
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+            controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            toolsBar.visibility = View.GONE
+            control.text = "Exit fullscreen"
+        } else {
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            WindowCompat.setDecorFitsSystemWindows(window, true)
+            controller.show(WindowInsetsCompat.Type.systemBars())
+            control.text = "Fullscreen"
+            playerView.showController()
+        }
+    }
 
     private fun showSpeedMenu(anchor: View) {
         val speeds = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
         PopupMenu(this, anchor).apply {
             speeds.forEachIndexed { index, speed ->
-                menu.add(0, index, index, if (speed == 1f) "Normal (1x)" else "${speed}x")
+                menu.add(0, index, index, if (speed == 1f) "Normal (1×)" else speed.toString() + "×")
             }
             setOnMenuItemClickListener { item ->
                 val speed = speeds.getOrNull(item.itemId) ?: 1f
                 player?.setPlaybackSpeed(speed)
+                (anchor as? TextView)?.text = "Speed · " + speed + "×"
                 true
             }
             show()
@@ -269,13 +311,20 @@ class VividOfflinePlayerActivity : ComponentActivity() {
                 .setAllowAdaptiveSelections(true)
                 .build()
                 .show()
-        }.onFailure {
-            android.util.Log.w(TAG, "Could not open $title selector", it)
-        }
+        }.onFailure { android.util.Log.w(TAG, "Could not open " + title + " selector", it) }
+    }
+
+    private fun retryPlayback() {
+        val exo = player ?: return
+        errorPanel.visibility = View.GONE
+        exo.seekTo(exo.currentPosition.coerceAtLeast(0L))
+        exo.prepare()
+        exo.playWhenReady = true
     }
 
     private fun mimeTypeFor(file: File): String? = when (file.extension.lowercase()) {
-        "mp4", "m4v", "m4a" -> MimeTypes.VIDEO_MP4
+        "mp4", "m4v" -> MimeTypes.VIDEO_MP4
+        "m4a", "m4b" -> MimeTypes.AUDIO_MP4
         "webm" -> MimeTypes.VIDEO_WEBM
         "mkv" -> MimeTypes.VIDEO_MATROSKA
         "mp3" -> MimeTypes.AUDIO_MPEG
@@ -285,27 +334,56 @@ class VividOfflinePlayerActivity : ComponentActivity() {
     }
 
     private fun showFatalError(message: String) {
-        val text = TextView(this).apply {
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(28), dp(28), dp(28), dp(28))
+            setBackgroundColor(android.graphics.Color.BLACK)
+        }
+        root.addView(TextView(this).apply {
             text = message
             setTextColor(android.graphics.Color.WHITE)
             textSize = 16f
             gravity = Gravity.CENTER
-            setPadding(32, 32, 32, 32)
-            setBackgroundColor(android.graphics.Color.BLACK)
+        })
+        root.addView(actionButton("Back to downloads") { finish() })
+        setContentView(root)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (resumeAfterStop) {
+            player?.playWhenReady = true
+            resumeAfterStop = false
         }
-        setContentView(text)
     }
 
     override fun onStop() {
+        player?.let { exo ->
+            resumeAfterStop = exo.playWhenReady && !exo.isPlayingAd
+            exo.pause()
+        }
+        super.onStop()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        player?.let { outState.putLong(STATE_POSITION, it.currentPosition) }
+        super.onSaveInstanceState(outState)
+    }
+
+    override fun onDestroy() {
         if (::playerView.isInitialized) playerView.player = null
         player?.release()
         player = null
         trackSelector = null
-        super.onStop()
+        super.onDestroy()
     }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     companion object {
         private const val TAG = "VividOfflinePlayer"
+        private const val STATE_POSITION = "vivid.offline.position"
         const val EXTRA_DOWNLOAD_ID = "com.vividcinema.app.download.ID"
         const val EXTRA_LOCAL_FILE = "com.vividcinema.app.download.LOCAL_FILE"
     }
