@@ -1033,9 +1033,14 @@ app.whenReady().then(async () => {
     canGrantPermission(webContents, permission, requestingOrigin)
   );
   try {
-    await refreshDesktopAssetCacheForVersion();
-    await startLocalServer();
-    markStartup("local-server-ready");
+    // Cache invalidation and the localhost server are independent startup tasks.
+    // Run them concurrently so a version change does not make startup wait for
+    // cache clearing and server binding sequentially.
+    const cacheRefresh = refreshDesktopAssetCacheForVersion()
+      .then(() => markStartup("asset-cache-ready"));
+    const localServerStart = startLocalServer()
+      .then(() => markStartup("local-server-ready"));
+    await Promise.all([cacheRefresh, localServerStart]);
     configureDownloadEngine();
     configureOfflineMediaProtocol();
     createWindow();
