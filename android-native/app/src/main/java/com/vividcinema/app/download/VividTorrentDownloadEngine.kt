@@ -126,8 +126,7 @@ object VividTorrentDownloadEngine {
         posterUrl: String?,
         quality: String,
         sourceName: String,
-        episodeLabel: String,
-        webSeeds: List<String> = emptyList()
+        episodeLabel: String
     ): String {
         require(magnet.startsWith("magnet:?", true)) { "This release does not contain a valid magnet link." }
         require(title.isNotBlank() && titleId > 0 && mediaType in setOf("movie", "tv")) {
@@ -140,7 +139,7 @@ object VividTorrentDownloadEngine {
         val app = context.applicationContext
         val directory = File(app.filesDir, "vivid-torrents/" + id)
         val job = Job(
-            id, addTrackers(magnet, webSeeds), fileIndex, title, titleId, mediaType, year, posterUrl,
+            id, magnet, fileIndex, title, titleId, mediaType, year, posterUrl,
             quality, sourceName, episodeLabel, directory.absolutePath, "queued", 0.0, 0, 0L, null, null
         )
         cancelledJobs.remove(id)
@@ -176,33 +175,6 @@ object VividTorrentDownloadEngine {
         return id
     }
 
-    private fun addTrackers(magnet: String, webSeeds: List<String>): String {
-        var value = magnet
-        val trackers = listOf(
-            "udp://tracker.opentrackr.org:1337/announce",
-            "udp://open.stealth.si:80/announce",
-            "udp://tracker.torrent.eu.org:451/announce"
-        )
-        webSeeds.take(8).forEach { seed ->
-            runCatching {
-                val parsed = java.net.URI(seed)
-                val host = parsed.host?.lowercase().orEmpty()
-                val privateHost = host == "localhost" || host.endsWith(".local") ||
-                    host.startsWith("127.") || host.startsWith("10.") ||
-                    host.startsWith("192.168.") || host.startsWith("169.254.") ||
-                    Regex("^172\\.(1[6-9]|2[0-9]|3[01])\\.").containsMatchIn(host)
-                if (parsed.scheme == "https" && host.isNotBlank() && !privateHost) {
-                    value += "&ws=" + java.net.URLEncoder.encode(seed, "UTF-8")
-                }
-            }
-        }
-        trackers.forEach { tracker ->
-            if (!value.contains(java.net.URLEncoder.encode(tracker, "UTF-8"), true)) {
-                value += "&tr=" + java.net.URLEncoder.encode(tracker, "UTF-8")
-            }
-        }
-        return value
-    }
 
     fun resumePending(context: Context) {
         val app = context.applicationContext
