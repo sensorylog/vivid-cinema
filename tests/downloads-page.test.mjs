@@ -53,6 +53,7 @@ test("Android APK is available while movie and TV downloads remain Windows-only"
   assert.match(html, /downloads-feature-status-pending/);
   assert.match(script, /android-v/);
   assert.match(script, /Vivid-Cinema-Android/);
+  assert.match(script, /asset\.label === "Vivid-Cinema-Android\.apk"/);
 });
 
 
