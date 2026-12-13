@@ -101,10 +101,15 @@ function renderResults(results, request, status, container) {
           ? seeds + " seeders · " + peers + " leechers reported"
           : "No swarm activity reported";
         const swarmClass = seeds || peers ? "vivid-download-chip--swarm" : "vivid-download-chip--swarm-empty";
-        const codecLabel = item.codec && item.codec !== "Unknown" ? '<span class="vivid-download-chip vivid-download-chip--codec">' + escapeHtml(item.codec) + '</span>' : '';
+        const codecLabel = item.codec && item.codec !== "Unknown"
+          ? '<span class="vivid-download-chip vivid-download-chip--codec">' + escapeHtml(item.codec) + (item.codec === "H.264 / AVC" ? ' · Recommended' : '') + '</span>'
+          : '<span class="vivid-download-chip vivid-download-chip--codec">Codec not confirmed</span>';
+        const codecWarning = item.codec === "HEVC / H.265" || item.codec === "AV1"
+          ? '<p class="vivid-download-codec-warning">May not play on every Android device. H.264 / AVC is the safer choice.</p>'
+          : '';
         return '<article class="vivid-download-release"><div class="vivid-download-release-copy"><strong>' + escapeHtml(item.title) + '</strong><div class="vivid-download-release-meta"><span class="vivid-download-chip vivid-download-chip--quality">' + escapeHtml(item.quality) + '</span>' + codecLabel + '<span class="vivid-download-chip vivid-download-chip--size">' + escapeHtml(item.sizeLabel || item.size || "Size unknown") + '</span><span class="vivid-download-chip ' + swarmClass + '">' + escapeHtml(swarmLabel) + '</span>' +
           (large ? '<span class="vivid-download-chip vivid-download-chip--large">Large file</span>' : '') +
-          '</div></div><button class="vivid-download-release-action" type="button" data-release-index="' + ranked.indexOf(item) + '" aria-label="Download ' + escapeHtml(item.quality) + ' release"><i class="bi bi-download" aria-hidden="true"></i></button></article>';
+          '</div>' + codecWarning + '</div><button class="vivid-download-release-action" type="button" data-release-index="' + ranked.indexOf(item) + '" aria-label="Download ' + escapeHtml(item.quality) + ' release"><i class="bi bi-download" aria-hidden="true"></i></button></article>';
       }).join("") +
       (hiddenCount ? '<button class="vivid-download-show-more" type="button" data-show-all>' + (container._vividExpanded ? "Show fewer releases" : "Show all " + ranked.length + " releases") + '</button>' : '') +
       (!container._vividExpanded && largeCount ? '<p class="vivid-download-large-note">' + largeCount + ' large file option' + (largeCount === 1 ? '' : 's') + ' kept out of the first shortlist.</p>' : '');
