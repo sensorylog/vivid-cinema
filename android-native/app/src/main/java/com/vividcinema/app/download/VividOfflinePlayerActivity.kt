@@ -177,62 +177,60 @@ class VividOfflinePlayerActivity : ComponentActivity() {
     }
 
     private fun buildToolsBar(): View {
-        val strip = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(6), dp(6), dp(6), dp(6))
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(7), dp(7), dp(7), dp(7))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(16).toFloat()
+                setColor(0xD9151822.toInt())
+                setStroke(dp(1), 0x45FFFFFF)
+            }
         }
-        addTool(strip, "Speed 1×") { showSpeedMenu(it) }
-        addTool(strip, "Audio") { showTrackDialog(C.TRACK_TYPE_AUDIO, "Audio tracks") }
-        addTool(strip, "Subtitles") { showTrackDialog(C.TRACK_TYPE_TEXT, "Subtitles") }
-        addTool(strip, "Aspect") {
+        val firstRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val secondRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(5), 0, 0)
+        }
+        addTool(firstRow, "Speed 1×") { showSpeedMenu(it) }
+        addTool(firstRow, "Audio") { showTrackDialog(C.TRACK_TYPE_AUDIO, "Audio tracks") }
+        addTool(firstRow, "Subtitles") { showTrackDialog(C.TRACK_TYPE_TEXT, "Subtitles") }
+        addTool(secondRow, "Aspect · Fit") {
             zoomed = !zoomed
             playerView.resizeMode = if (zoomed) AspectRatioFrameLayout.RESIZE_MODE_ZOOM
             else AspectRatioFrameLayout.RESIZE_MODE_FIT
-            it.text = if (zoomed) "Fit" else "Fill"
+            it.text = if (zoomed) "Aspect · Fill" else "Aspect · Fit"
         }
-        addTool(strip, "Fullscreen") {
+        addTool(secondRow, "Fullscreen") {
             immersive = !immersive
             val controller = WindowInsetsControllerCompat(window, window.decorView)
             if (immersive) {
                 WindowCompat.setDecorFitsSystemWindows(window, false)
                 controller.hide(WindowInsetsCompat.Type.systemBars())
                 controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                it.text = "Exit full"
+                it.text = "Exit fullscreen"
             } else {
                 WindowCompat.setDecorFitsSystemWindows(window, true)
                 controller.show(WindowInsetsCompat.Type.systemBars())
                 it.text = "Fullscreen"
             }
         }
-        return HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
-            clipToPadding = false
-            overScrollMode = View.OVER_SCROLL_NEVER
-            background = GradientDrawable().apply {
-                cornerRadius = dp(16).toFloat()
-                setColor(0xD9151822.toInt())
-                setStroke(dp(1), 0x45FFFFFF)
-            }
-            addView(strip, ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ))
-        }
+        secondRow.addView(View(this), LinearLayout.LayoutParams(0, dp(42), 1f))
+        panel.addView(firstRow)
+        panel.addView(secondRow)
+        return panel
     }
 
     private fun addTool(parent: LinearLayout, label: String, action: (TextView) -> Unit) {
         val control = TextView(this).apply {
             text = label
-            textSize = 12f
+            textSize = 11f
             letterSpacing = .01f
             gravity = Gravity.CENTER
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             setTextColor(android.graphics.Color.WHITE)
-            setPadding(dp(12), dp(12), dp(12), dp(12))
-            minWidth = dp(82)
+            setPadding(dp(7), dp(8), dp(7), dp(8))
             background = GradientDrawable().apply {
-                cornerRadius = dp(12).toFloat()
+                cornerRadius = dp(11).toFloat()
                 setColor(0xE9252935.toInt())
                 setStroke(dp(1), 0x45FFFFFF)
             }
@@ -241,9 +239,10 @@ class VividOfflinePlayerActivity : ComponentActivity() {
             setOnClickListener { action(this) }
         }
         parent.addView(control, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-            dp(44)
-        ).apply { marginEnd = dp(6) })
+            0,
+            dp(42),
+            1f
+        ).apply { marginEnd = dp(5) })
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
