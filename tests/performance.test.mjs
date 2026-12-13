@@ -646,3 +646,16 @@ test("Watch keeps fallback action visible and does not mistake server selection 
   assert.match(binge, /Waiting for playback confirmation/);
   assert.doesNotMatch(binge, /\["play", "time", "seek", "duration", "serverchange"\]\.includes/);
 });
+
+test("third-party icon stylesheets are activated only after the first document paint", async () => {
+  const appShell = await read("scripts/app-shell.js");
+  assert.match(appShell, /requestAnimationFrame\(\(\) => \{\s*document\.querySelectorAll\('link\[rel="preload"\]\[as="style"\]\[data-vivid-deferred-stylesheet\]'\)/);
+  assert.match(appShell, /link\.rel = "stylesheet"/);
+  assert.match(appShell, /link\.removeAttribute\("fetchpriority"\)/);
+  for (const page of ["watch.html","title.html","discover.html","search.html","library.html","person.html","live.html","collection.html","for-you.html","profiles.html","account.html","african-stories.html","help.html","about.html","contact.html","cookies.html","accessibility.html","terms.html","privacy.html","achievements.html","parent-controls.html"]) {
+    const html = await read(page);
+    assert.match(html, /rel="preload" as="style" fetchpriority="low" href="https:\/\/cdn\.jsdelivr\.net\/npm\/bootstrap-icons@1\.9\.1\/font\/bootstrap-icons\.css" data-vivid-deferred-stylesheet/);
+    assert.match(html, /<noscript><link rel="stylesheet" href="https:\/\/cdn\.jsdelivr\.net\/npm\/bootstrap-icons@1\.9\.1\/font\/bootstrap-icons\.css"><\/noscript>/);
+    assert.doesNotMatch(html, /<link rel="stylesheet" href="https:\/\/cdn\.jsdelivr\.net\/npm\/bootstrap-icons@1\.9\.1\/font\/bootstrap-icons\.css">/);
+  }
+});
