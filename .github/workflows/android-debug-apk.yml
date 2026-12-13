@@ -7,6 +7,10 @@ on:
       - android-native
     paths:
       - '.github/workflows/android-debug-apk.yml'
+      - 'android-native/app/src/**'
+      - 'android-native/app/build.gradle.kts'
+      - 'android-native/gradle/**'
+      - 'android-native/*.gradle.kts'
 
 concurrency:
   group: vivid-android-qa-apk
