@@ -359,7 +359,7 @@ function renderSearch(items,resetVisible=true){
     const episodeLabel=Number.isInteger(item.episode)
       ? "S"+String(item.season).padStart(2,"0")+"E"+String(item.episode).padStart(2,"0")+(item.episodeTitle?" · "+item.episodeTitle:"")
       : "";
-    const qualityLabel=item.quality==="2160p"?"4K":item.quality==="1080p"?"1080p HD":item.quality==="720p"?"720p":item.quality==="480p"?"480p":item.quality==="low"?"Low resolution":"Quality unknown";
+    const qualityLabel=item.quality==="4320p"?"8K":item.quality==="2160p"?"4K":item.quality==="1440p"?"1440p":item.quality==="1080p"?"1080p HD":item.quality==="720p"?"720p":item.quality==="480p"?"480p":item.quality==="low"?"Low resolution":"Quality unknown";
     const sizeLabel=item.size||"Size unknown";
     const checkbox=currentMedia?'<label class="offline-result-select"><input type="checkbox" data-batch-result="'+escapeHtml(item.id)+'"><span><strong>'+escapeHtml(item.title)+'</strong><p><b class="offline-result-quality">'+escapeHtml(qualityLabel)+'</b> · '+escapeHtml(sizeLabel)+'</p></span></label>':'<div><strong>'+escapeHtml(item.title)+'</strong><p><b>'+escapeHtml(qualityLabel)+'</b> · '+escapeHtml(sizeLabel)+'</p></div>';
     return '<article class="offline-result">'+checkbox+'<button type="button" data-result="'+escapeHtml(item.id)+'">Download</button></article>';
