@@ -59,5 +59,5 @@ test("Android APK is available while movie and TV downloads remain Windows-only"
 test("download page never hardcodes an obsolete Windows installer fallback", async () => {
   assert.doesNotMatch(html, /Vivid-Cinema-(?:Setup|Portable)-1\.0\.\d+\.exe/);
   assert.doesNotMatch(script, /Vivid-Cinema-(?:Setup|Portable)-1\.0\.\d+\.exe/);
-  assert.match(html, /scripts\/downloads\.js\?v=direct-download-v6/);
+  assert.match(html, /scripts\/downloads\.js\?v=android-release-direct-v1/);
 });
