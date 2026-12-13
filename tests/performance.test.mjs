@@ -529,6 +529,15 @@ test("Windows bundled assets are cached between page navigations and invalidated
   assert.ok(main.includes("session.defaultSession.clearCache()"));
 });
 
+test("Watch recommendations wait until the viewer approaches their section", async () => {
+  const source = await read("scripts/watch.js");
+  assert.match(source, /function scheduleWatchRecommendations\(params\)/);
+  assert.match(source, /new IntersectionObserver\([\s\S]*?rootMargin: "700px 0px"/);
+  assert.match(source, /scheduleWatchRecommendations\(currentParams\)/);
+  assert.doesNotMatch(source, /void loadWatchRecommendations\(currentParams\)/);
+  assert.match(source, /watchRecommendationsObserver\?\.disconnect\(\)/);
+});
+
 test("Watch title poster is prioritized as the page's primary artwork", async () => {
   const source = await read("scripts/watch.js");
   assert.match(source, /poster" loading="eager" fetchpriority="high" decoding="async"/);
