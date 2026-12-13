@@ -236,7 +236,7 @@ object VividTorrentDownloadEngine {
             )
             val metadata = manager.fetchMagnet(nativeMagnet, 60, directory)
                 ?: throw IllegalStateException(
-                    "No torrent metadata arrived within 60 seconds. Android could not reach a metadata peer through the available trackers or DHT. Try a release with active seeders or another source."
+                    "This source isn't responding right now. Try one of the other recommended releases."
                 )
             if (!shouldContinue(context, original.id)) return
 
