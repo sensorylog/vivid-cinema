@@ -60,6 +60,15 @@ test("reported swarm activity outranks a higher-quality release with no reported
   assert.deepEqual(ranked.shortlist.slice(0, 3).map(item => item.id), ["live-720", "unknown-1080", "dead-4k"]);
 });
 
+test("compatible H.264 AVC outranks higher-resolution HEVC when swarm activity is comparable", () => {
+  const ranked = rankTitleDownloadResults([
+    { id: "hevc-1080", title: "Example Film 1080p WEB-DL HEVC x265 10bit", seeds: 20, peers: 8, sizeBytes: 3_000_000_000 },
+    { id: "avc-720", title: "Example Film 720p WEB-DL H.264 x264", seeds: 8, peers: 3, sizeBytes: 1_400_000_000 },
+    { id: "avc-1080", title: "Example Film 1080p WEB-DL AVC", seeds: 5, peers: 2, sizeBytes: 2_000_000_000 }
+  ]);
+  assert.deepEqual(ranked.ranked.slice(0, 3).map(item => item.id), ["avc-1080", "avc-720", "hevc-1080"]);
+});
+
 test("quality is parsed from the release title", () => {
   assert.equal(parseReleaseQuality("Example.Movie.2160p.WEB-DL"), "4K");
   assert.equal(parseReleaseQuality("Example.Series.S01E02.1080p"), "1080p");
