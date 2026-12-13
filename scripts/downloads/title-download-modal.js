@@ -263,12 +263,32 @@ export async function openTitleDownloadModal({ media, details, returnFocus = doc
       const query = buildTitleDownloadQuery(request);
       let rows;
       if (nativeAndroid) {
+        // Resolve the IMDb identity before source discovery. Torrentio and
+        // EZTV are IMDb-keyed; omitting this ID silently removes two of the
+        // strongest episode/movie discovery sources from Android searches.
+        let imdbId = String(
+          details?.external_ids?.imdb_id ||
+          details?.imdb_id ||
+          media?.external_ids?.imdb_id ||
+          media?.imdb_id ||
+          ""
+        ).trim();
+        if (!/^tt\\d{7,10}$/i.test(imdbId)) {
+          try {
+            const identity = media.media_type === "movie"
+              ? await tmdbApi.movieDetails(media.id)
+              : await tmdbApi.tvDetails(media.id);
+            imdbId = String(identity?.external_ids?.imdb_id || identity?.imdb_id || "").trim();
+          } catch (identityError) {
+            console.warn("Vivid could not resolve the IMDb identity; continuing with title-only sources.", identityError);
+          }
+        }
         const response = await fetch("/api/downloads/search", {
           method: "POST",
           headers: { "Content-Type": "application/json", Accept: "application/json" },
           body: JSON.stringify({
             title: media.title, originalTitle: media.original_title || media.originalTitle || "",
-            imdbId: media.imdb_id || media.imdbId || "", year: media.year || String(media.release_date || media.first_air_date || "").slice(0, 4),
+            imdbId, year: media.year || String(media.release_date || media.first_air_date || "").slice(0, 4),
             mediaType: media.media_type, mode: request.mode, season, episode,
             isAnime: media.isAnime === true
           })
