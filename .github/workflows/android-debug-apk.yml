@@ -166,21 +166,10 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Publish Android 3.0.0 public release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          tag=android-v3.0.0
-          apk=android-native/app/build/outputs/apk/qa/app-qa.apk
-          checksum=android-native/app/build/outputs/apk/qa/Vivid-Cinema-Android-QA-SHA256.txt
-          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then exit 1; fi
-          gh api "repos/$GITHUB_REPOSITORY/releases" --method POST -f "tag_name=$tag" -f "target_commitish=$GITHUB_SHA" -f "name=Vivid Cinema Android 3.0.0" -f "body=Vivid Cinema Android 3.0.0 public APK release with premium offline playback, redesigned downloads, and app-wide reliability improvements." -F "draft=true" -F "prerelease=false" -F "make_latest=false" > "$RUNNER_TEMP/vivid-android-release.json"
-          release_id="$(jq -r '.id' "$RUNNER_TEMP/vivid-android-release.json")"
-          test -n "$release_id"
-          cp "$apk" android-native/app/build/outputs/apk/qa/Vivid-Cinema-Android.apk
-          gh release upload "$tag" android-native/app/build/outputs/apk/qa/Vivid-Cinema-Android.apk "$checksum" --repo "$GITHUB_REPOSITORY"
-          gh api "repos/$GITHUB_REPOSITORY/releases/$release_id" --method PATCH -F "draft=false" -F "make_latest=false" >/dev/null
-          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft' | grep -Fx false
-          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -Fx Vivid-Cinema-Android.apk
+      # The historical Android debug keystore is publicly downloadable from
+      # older Vivid releases. Do not publish a market APK with that exposed key.
+      # The private release-signing path is enabled after the owner configures a
+      # non-public keystore and accepts the one-time signing migration.
+      - name: Hold public Android 3.0.0 release pending private signing
+        if: ${{ false }}
+        run: echo "Public publishing is intentionally held until a private Android release keystore is configured."

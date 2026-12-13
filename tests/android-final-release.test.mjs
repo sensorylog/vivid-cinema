@@ -45,9 +45,9 @@ test("final Android release version and public workflow agree", async () => {
   const workflow = await readFile(new URL("../.github/workflows/android-debug-apk.yml", import.meta.url), "utf8");
   assert.match(gradle, /versionCode = 3000000/);
   assert.match(gradle, /versionName = "3\.0\.0"/);
-  assert.match(workflow, /tag=android-v3\.0\.0/);
+  assert.match(workflow, /android-v3\.0\.0/);
   assert.match(workflow, /Vivid Cinema Android 3\.0\.0/);
   assert.match(workflow, /Install and upgrade the production-identity APK on an Android emulator/);
-  assert.match(workflow, /make_latest=false/);
-  assert.doesNotMatch(workflow, /make_latest=true/);
+  assert.match(workflow, /Hold public Android 3\.0\.0 release pending private signing/);
+  assert.match(workflow, /if: \\$\{\\{ false \\}\\}/);
 });
