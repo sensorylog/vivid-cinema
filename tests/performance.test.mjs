@@ -629,3 +629,15 @@ test("Native MPV exposes its available audio and subtitle tracks in Offline cont
   assert.match(offline, /refreshNativePlayerTracks\(\);\}\s*if\(nativePlayerActive\)syncPlayerControls\(\)/);
   assert.match(offline, /subtitleSelect\.value=selectedSubtitle\?String\(selectedSubtitle\.id\):"-1"/);
 });
+
+test("Watch keeps fallback action visible and does not mistake server selection for playback", async () => {
+  const watch = await read("scripts/watch.js");
+  const prompt = watch.slice(watch.indexOf("function showFallbackPrompt"), watch.indexOf("function updateSourceLabel"));
+  assert.match(prompt, /Keep the recovery action available until playback succeeds/);
+  assert.doesNotMatch(prompt, /fallbackPromptDismissTimer = window\.setTimeout/);
+  const binge = watch.slice(watch.indexOf('if (isBingeApi && activeSource === "bingeapi"'), watch.indexOf("const progress = eventName ==="));
+  assert.match(binge, /\["play", "time", "seek"\]\.includes\(eventName\)/);
+  assert.match(binge, /eventName === "serverchange"/);
+  assert.match(binge, /Waiting for playback confirmation/);
+  assert.doesNotMatch(binge, /\["play", "time", "seek", "duration", "serverchange"\]\.includes/);
+});
