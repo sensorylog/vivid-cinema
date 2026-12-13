@@ -601,12 +601,17 @@ class DesktopDownloadEngine {
     const unique = dedupeSearchRows(rows);
     const results = [...unique.values()]
       .sort((a, b) => {
+        // Put the best explicitly advertised resolution first. Size is a
+        // tie-breaker only; otherwise a tiny 480p encode can outrank 1080p/4K.
+        const qualityRank = { "4320p": 7, "2160p": 6, "1440p": 5, "1080p": 4, "720p": 3, "480p": 2, "low": 1, "unknown": 0 };
+        const qualityDifference = (qualityRank[classifyReleaseQuality(b.title)] || 0) -
+          (qualityRank[classifyReleaseQuality(a.title)] || 0);
+        if (qualityDifference) return qualityDifference;
+        const seedDifference = (Number(b.seeds) || 0) - (Number(a.seeds) || 0);
+        if (seedDifference) return seedDifference;
         const sizeA = parseByteSize(a.size) || Number.MAX_SAFE_INTEGER;
         const sizeB = parseByteSize(b.size) || Number.MAX_SAFE_INTEGER;
-        const qualityRank = { "2160p": 5, "1080p": 4, "720p": 3, "480p": 2, "low": 1, "unknown": 0 };
-        return sizeA - sizeB ||
-          (qualityRank[classifyReleaseQuality(b.title)] || 0) - (qualityRank[classifyReleaseQuality(a.title)] || 0) ||
-          b.seeds - a.seeds || b.peers - a.peers;
+        return sizeA - sizeB || (Number(b.peers) || 0) - (Number(a.peers) || 0);
       })
       .map(entry => {
         const id = crypto.randomUUID();
