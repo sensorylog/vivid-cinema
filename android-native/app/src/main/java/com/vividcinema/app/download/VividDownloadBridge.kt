@@ -10,7 +10,6 @@ import android.os.Build
 import android.content.pm.PackageManager
 import android.content.Intent
 import android.webkit.JavascriptInterface
-import android.webkit.WebView
 import android.util.Log
 import com.vividcinema.app.domain.model.MediaTitle
 import kotlinx.coroutines.runBlocking
@@ -20,23 +19,31 @@ import org.json.JSONObject
 /** Narrow JavaScript bridge used by the bundled Vivid website to control native downloads. */
 class VividDownloadBridge(
     private val context: Context,
-    private val webView: WebView
+    private val isTrustedPage: () -> Boolean
 ) {
-    private fun trustedPage(): Boolean =
-        webView.url?.startsWith("https://vivid-cinema.pages.dev/", true) == true ||
-            webView.url?.startsWith("https://www.vivid-cinema.pages.dev/", true) == true
+    // This must remain a thread-safe in-memory snapshot. Never query WebView
+    // (including WebView.url) from an @JavascriptInterface method: Chromium
+    // invokes those methods on its dedicated JavaBridge thread.
+    private fun trustedPage(): Boolean = isTrustedPage()
 
     private fun requestDownloadNotifications() {
         val activity = context as? Activity ?: return
-        if (Build.VERSION.SDK_INT >= 33 &&
-            activity.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            activity.runOnUiThread {
-                runCatching {
-                    if (!activity.isFinishing && !activity.isDestroyed) {
-                        activity.requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), NOTIFICATION_PERMISSION_REQUEST)
-                    }
-                }.onFailure { Log.w("VividDownloadBridge", "Notification permission prompt unavailable", it) }
+        if (Build.VERSION.SDK_INT < 33) return
+
+        // Permission checks and permission UI are both performed on the main
+        // thread; the bridge itself is always called from JavaBridge.
+        activity.runOnUiThread {
+            runCatching {
+                if (!activity.isFinishing && !activity.isDestroyed &&
+                    activity.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    activity.requestPermissions(
+                        arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),
+                        NOTIFICATION_PERMISSION_REQUEST
+                    )
+                }
+            }.onFailure {
+                Log.w("VividDownloadBridge", "Notification permission prompt unavailable", it)
             }
         }
     }
