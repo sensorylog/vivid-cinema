@@ -347,7 +347,7 @@ export async function openTitleDownloadModal({ media, details, returnFocus = doc
           title: { id: Number(media.id), mediaType: media.media_type, title: media.title,
             overview: media.overview || "", posterUrl, releaseDate: media.release_date || media.first_air_date || media.year || "",
             year: media.year || String(media.release_date || media.first_air_date || "").slice(0, 4), voteAverage: Number(media.vote_average || 0) },
-          quality: result.quality || "Unspecified", sourceName: result.provider || "Vivid source", episodeLabel
+          quality: result.quality || "Unspecified", sourceName: result.provider || "Download source", episodeLabel
         };
         let started;
         if (result.sourceType === "torrent" && result.magnet) {
