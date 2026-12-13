@@ -538,6 +538,21 @@ test("Windows download restoration avoids synchronous filesystem work on the mai
   assert.doesNotMatch(restore, /fs\.(?:mkdirSync|existsSync)\(/);
 });
 
+test("Windows shows its local splash while server and asset setup complete", async () => {
+  const main = await read("desktop/main.cjs");
+  const createStart = main.indexOf("function createWindow()");
+  const createEnd = main.indexOf("\n}\n\nif (hasSingleInstanceLock)", createStart);
+  const create = main.slice(createStart, createEnd);
+  const startupStart = main.indexOf("app.whenReady()");
+  const startupEnd = main.indexOf('app.on("window-all-closed"', startupStart);
+  const startup = main.slice(startupStart, startupEnd);
+  assert.match(create, /win\.once\("ready-to-show"[\s\S]*?win\.show\(\);[\s\S]*?windowShown = true;[\s\S]*?loadInitialAppPage\(\)/);
+  assert.match(create, /if \(initialLoadStarted \|\| !windowShown \|\| win\.isDestroyed\(\) \|\| !localOrigin\) return/);
+  assert.match(create, /return \{ loadInitialAppPage \}/);
+  assert.ok(startup.indexOf("const initialWindow = createWindow()") < startup.indexOf("await Promise.all("));
+  assert.ok(startup.indexOf("initialWindow.loadInitialAppPage()") > startup.indexOf('markStartup("local-server-ready")'));
+});
+
 test("Windows startup runs independent cache refresh and local-server setup concurrently", async () => {
   const main = await read("desktop/main.cjs");
   const readyStart = main.indexOf("app.whenReady()");
