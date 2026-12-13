@@ -1,4 +1,4 @@
-// Offline movie and episode downloads are intentionally restricted to the Vivid Cinema Windows app.
+// The website offline library is not yet connected to the native Android and Windows download libraries.
 if (window.vividDownloads?.available) {
   void import("./downloads/desktop-offline.js?windows-mpv-embedded-v2").catch(error => {
     console.error("Vivid offline library could not start:", error);
@@ -8,7 +8,7 @@ if (window.vividDownloads?.available) {
 } else {
   const notice = document.getElementById("offline-notice-copy");
   const message = document.getElementById("offline-message");
-  const unavailable = "Downloads are currently available only in the Vivid Cinema Windows app.";
+  const unavailable = "Your offline downloads are available inside the Vivid Cinema Android or Windows app. Open the app on your device to manage and play saved titles.";
   if (notice) notice.textContent = unavailable;
   if (message) message.textContent = unavailable;
   for (const selector of [
@@ -25,5 +25,5 @@ if (window.vividDownloads?.available) {
     const element = document.querySelector(selector);
     if (element) element.hidden = true;
   }
-  document.body.classList.add("vivid-downloads-windows-only");
+  document.body.classList.add("vivid-downloads-apps-only");
 }
