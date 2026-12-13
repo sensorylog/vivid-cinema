@@ -44,7 +44,7 @@ function setReleaseFallback() {
 }
 
 function compareAndroidTags(left, right) {
-  const parse = value => /^android-v(\\d+)\\.(\\d+)\\.(\\d+)$/i.exec(value || "");
+  const parse = value => /^android-v(\d+)\.(\d+)\.(\d+)$/i.exec(value || "");
   const a = parse(left.tag_name);
   const b = parse(right.tag_name);
   if (!a) return 1;
@@ -59,7 +59,7 @@ function compareAndroidTags(left, right) {
 async function loadLatestAndroidRelease() {
   const releases = await fetchJson(RELEASES_API);
   const release = (Array.isArray(releases) ? releases : [])
-    .filter(item => !item.draft && !item.prerelease && /^android-v\\d+\\.\\d+\\.\\d+$/i.test(item.tag_name || ""))
+    .filter(item => !item.draft && !item.prerelease && /^android-v\d+\.\d+\.\d+$/i.test(item.tag_name || ""))
     .sort(compareAndroidTags)[0];
   const apk = release?.assets?.find(asset => asset.name === "Vivid-Cinema-Android.apk");
   if (!apk?.browser_download_url) throw new Error("No published Android APK release asset was found");
@@ -112,17 +112,17 @@ async function loadLatestRelease() {
   } catch (error) {
     missing.push("Android APK release");
     const androidLink = byId("android-apk");
-    if (androidLink) androidLink.href = RELEASE_PAGE;
+    if (androidLink) androidLink.href = RELEASE_PAGE + "?q=android";
   }
   byId("downloads-status").textContent = missing.length
     ? `Some downloads are unavailable: ${missing.join(", ")}. Open the relevant release page for details.`
-    : "Choose the Windows or Android build for your device.";
+    : "Choose the Windows installer or the latest Android APK for your device.";
 }
 
 const releaseReady = loadLatestRelease().catch(() => {
   byId("downloads-status").textContent = "Using official release pages. If a direct download is unavailable, open release notes to see the latest builds.";
 });
-for (const id of ["windows-installer", "windows-portable"]) {
+for (const id of ["windows-installer", "windows-portable", "android-apk"]) {
   const link = byId(id);
   link?.addEventListener("click", async event => {
     if (link.dataset.releaseReady === "true") return;
@@ -138,7 +138,7 @@ for (const id of ["windows-installer", "windows-portable"]) {
   });
 }
 releaseReady.then(() => {
-  for (const id of ["windows-installer", "windows-portable"]) {
+  for (const id of ["windows-installer", "windows-portable", "android-apk"]) {
     const link = byId(id);
     if (link) link.dataset.releaseReady = "true";
   }
