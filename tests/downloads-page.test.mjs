@@ -6,11 +6,11 @@ const html = readFileSync(new URL("../downloads.html", import.meta.url), "utf8")
 const script = readFileSync(new URL("../scripts/downloads.js", import.meta.url), "utf8");
 const styles = readFileSync(new URL("../styles/downloads.css", import.meta.url), "utf8");
 
-test("downloads page keeps Windows installer and portable downloads while disabling the Android APK", () => {
+test("downloads page exposes Windows downloads and a direct Android APK release link", () => {
   assert.match(html, /id="windows-installer"/);
   assert.match(html, /id="windows-portable"/);
-  assert.match(html, /id="android-apk"[^>]*disabled/);
-  assert.match(html, /Android download unavailable/);
+  assert.match(html, /<a class="download-primary" id="android-apk"/);
+  assert.match(html, /Download Android APK/);
   assert.match(html, /Windows 10 and Windows 11/);
 });
 
@@ -45,11 +45,14 @@ test("downloads page advertises offline movie and TV downloads on Windows", () =
   assert.match(styles, /downloads-feature-status-available/);
 });
 
-test("Android APK and website downloads are clearly marked unavailable", () => {
-  assert.match(html, /Downloads are currently Windows-only/);
+test("Android APK is available while movie and TV downloads remain Windows-only", () => {
+  assert.match(html, /Download Android APK/);
+  assert.match(html, /official Android release/i);
   assert.match(html, /movie and TV downloads are available only inside the Vivid Cinema Windows app/i);
-  assert.match(html, /website downloads and Android APK downloads are currently unavailable/i);
+  assert.match(html, /Android app installer is available above/i);
   assert.match(html, /downloads-feature-status-pending/);
+  assert.match(script, /android-v\\d+/);
+  assert.match(script, /Vivid-Cinema-Android\\.apk/);
 });
 
 
