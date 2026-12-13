@@ -106,6 +106,21 @@ function dedupeSearchRows(rows) {
   return unique;
 }
 
+function rankSearchEntries(entries) {
+  const qualityRank = { "4320p": 7, "2160p": 6, "1440p": 5, "1080p": 4, "720p": 3, "480p": 2, "low": 1, "unknown": 0 };
+  return [...(Array.isArray(entries) ? entries : [])].sort((a, b) => {
+    // Best explicitly advertised resolution first. Size is a tie-breaker only.
+    const qualityDifference = (qualityRank[classifyReleaseQuality(b.title)] || 0) -
+      (qualityRank[classifyReleaseQuality(a.title)] || 0);
+    if (qualityDifference) return qualityDifference;
+    const seedDifference = (Number(b.seeds) || 0) - (Number(a.seeds) || 0);
+    if (seedDifference) return seedDifference;
+    const sizeA = parseByteSize(a.size) || Number.MAX_SAFE_INTEGER;
+    const sizeB = parseByteSize(b.size) || Number.MAX_SAFE_INTEGER;
+    return sizeA - sizeB || (Number(b.peers) || 0) - (Number(a.peers) || 0);
+  });
+}
+
 class DesktopDownloadEngine {
   constructor({ app, BrowserWindow, dialog, shell, deferTorrentClient = false, ownerId = "guest", legacyStorage = false }) {
     Object.assign(this, { app, BrowserWindow, dialog, shell });
@@ -581,27 +596,8 @@ class DesktopDownloadEngine {
     if (term.length < 2) throw new Error("Enter at least two characters.");
     // Keep the broad title search as the reliability fallback, then actively
     // probe common compact-release resolutions. Many torrent indexes do not
-    // support a true size filter, but resolution-qualified queries surface
-    // smaller encodes instead of relying only on post-search sorting.
-    const api = getTorrentSearchApi();
-    const queryPlan = [
-      { query: term, limit: 60, required: true },
-      { query: term + " 480p", limit: 30, required: false },
-      { query: term + " 720p", limit: 30, required: false },
-      { query: term + " 1080p", limit: 30, required: false }
-    ];
-    const rows = [];
-    const batches = await Promise.allSettled(
-      queryPlan.map(plan => api.search(plan.query, "All", plan.limit))
-    );
-    if (batches[0]?.status === "rejected") throw batches[0].reason;
-    for (const batch of batches) {
-      if (batch.status === "fulfilled" && Array.isArray(batch.value)) rows.push(...batch.value);
-    }
-    const unique = dedupeSearchRows(rows);
-    const results = [...unique.values()]
-      .sort((a, b) => {
-        // Put the best explicitly advertised resolution first. Size is a
+    // support a true size filter,       .sort((a, b) => rankSearchEntries([a, b])[0] === a ? -1 : rankSearchEntries([a, b])[0] === b ? 1 : 0)
+     // Put the best explicitly advertised resolution first. Size is a
         // tie-breaker only; otherwise a tiny 480p encode can outrank 1080p/4K.
         const qualityRank = { "4320p": 7, "2160p": 6, "1440p": 5, "1080p": 4, "720p": 3, "480p": 2, "low": 1, "unknown": 0 };
         const qualityDifference = (qualityRank[classifyReleaseQuality(b.title)] || 0) -
@@ -1090,4 +1086,4 @@ class DesktopDownloadEngine {
     }
   }
 }
-module.exports = { DesktopDownloadEngine, FALLBACK_TRACKERS, selectVideoPayload, dedupeSearchRows, parseByteSize };
+module.exports = { DesktopDownloadEngine, FALLBACK_TRACKERS, selectVideoPayload, dedupeSearchRows, parseByteSize, rankSearchEntries };
