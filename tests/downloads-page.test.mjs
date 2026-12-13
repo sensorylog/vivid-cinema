@@ -6,25 +6,29 @@ const html = readFileSync(new URL("../downloads.html", import.meta.url), "utf8")
 const script = readFileSync(new URL("../scripts/downloads.js", import.meta.url), "utf8");
 const styles = readFileSync(new URL("../styles/downloads.css", import.meta.url), "utf8");
 
-test("downloads page keeps Windows installer and portable downloads while disabling the Android APK", () => {
+test("downloads page offers Windows installers and a direct Android APK link", () => {
   assert.match(html, /id="windows-installer"/);
   assert.match(html, /id="windows-portable"/);
-  assert.match(html, /id="android-apk"[^>]*disabled/);
-  assert.match(html, /Android download unavailable/);
+  assert.match(html, /id="android-apk"/);
+  assert.doesNotMatch(html, /id="android-apk"[^>]*disabled/);
+  assert.match(html, /Download Android APK/);
   assert.match(html, /Windows 10 and Windows 11/);
 });
 
-test("downloads page resolves current assets from the latest GitHub release", () => {
-  assert.match(script, /api\.github\.com\/repos/);
+test("downloads page resolves Windows and Android assets from their independent release channels", () => {
+  assert.match(script, /RELEASE_API/);
+  assert.match(script, /ANDROID_RELEASES_API/);
   assert.match(script, /Vivid-Cinema-Setup-/);
   assert.match(script, /Vivid-Cinema-Portable-/);
+  assert.match(script, /Vivid-Cinema-Android\.apk/);
   assert.match(script, /browser_download_url/);
-  assert.match(script, /release\.html_url \|\| RELEASE_PAGE/);
+  assert.match(script, /selectLatestAndroidRelease/);
 });
 
 test("download buttons have safe latest-release fallbacks and wait for release lookup before navigating", () => {
   assert.match(script, /View the latest official Vivid Cinema Windows installer/);
   assert.match(script, /View the latest official Vivid Cinema portable build/);
+  assert.match(script, /View official Vivid Cinema Android releases/);
   assert.match(script, /await releaseReady/);
   assert.match(script, /window\.location\.assign\(link\.href\)/);
   assert.match(script, /Using official release pages/);
@@ -37,18 +41,18 @@ test("downloads page has responsive and keyboard-focus styles", () => {
 });
 
 
-test("downloads page advertises offline movie and TV downloads on Windows", () => {
-  assert.match(html, /AVAILABLE NOW · WINDOWS APP/);
+test("downloads page advertises offline downloads on Windows and Android", () => {
+  assert.match(html, /AVAILABLE NOW · WINDOWS \+ ANDROID APPS/);
   assert.match(html, /Download movies &amp; TV shows\. Watch offline\./);
   assert.match(html, /download movies and TV episodes to your device, then watch them offline right inside the app/i);
   assert.match(html, /My Downloads/);
   assert.match(styles, /downloads-feature-status-available/);
 });
 
-test("Android APK and website downloads are clearly marked unavailable", () => {
-  assert.match(html, /Downloads are currently Windows-only/);
-  assert.match(html, /movie and TV downloads are available only inside the Vivid Cinema Windows app/i);
-  assert.match(html, /website downloads and Android APK downloads are currently unavailable/i);
+test("website downloads remain under development while app downloads are available", () => {
+  assert.match(html, /WEBSITE DOWNLOADS IN DEVELOPMENT/);
+  assert.match(html, /Movie and TV downloads are available inside the Vivid Cinema Windows and Android apps/i);
+  assert.match(html, /Direct downloads from the website are still in development/i);
   assert.match(html, /downloads-feature-status-pending/);
 });
 

@@ -93,13 +93,15 @@ test("Android package keeps the simple Vivid Cinema display name and shared laun
   assert.match(iconScript, /ic_launcher_round\.png/);
 });
 
-test("public downloads page clearly marks Android APKs unavailable for the Windows-only release", async () => {
+test("public downloads page resolves the independent Android APK release channel", async () => {
   const page = await readFile(new URL("../downloads.html", import.meta.url), "utf8");
-  assert.match(page, /Android APK is temporarily unavailable/);
-  assert.match(page, /id="android-apk"[^>]*disabled/);
+  assert.match(page, /Download Android APK/);
+  assert.match(page, /id="android-apk"/);
+  assert.doesNotMatch(page, /id="android-apk"[^>]*disabled/);
   assert.match(downloads, /Vivid-Cinema-Setup-/);
   assert.match(downloads, /Vivid-Cinema-Portable-/);
-  assert.doesNotMatch(downloads, /ANDROID_RELEASES_API|Vivid-Cinema-Android/);
+  assert.match(downloads, /ANDROID_RELEASES_API/);
+  assert.match(downloads, /Vivid-Cinema-Android\.apk/);
 });
 
 test("successful Android update checks stay fresh for fifteen minutes", () => {
@@ -202,6 +204,6 @@ test("Windows release resolver never labels Windows executables as Android APKs"
   assert.ok(downloads.includes("Vivid-Cinema-Setup-"));
   assert.ok(downloads.includes("Vivid-Cinema-Portable-"));
   assert.ok(downloads.includes("Windows version"));
-  assert.ok(!downloads.includes("ANDROID_RELEASES_API"));
-  assert.ok(!downloads.includes("selectLatestAndroidRelease"));
+  assert.ok(downloads.includes("ANDROID_RELEASES_API"));
+  assert.ok(downloads.includes("selectLatestAndroidRelease"));
 });

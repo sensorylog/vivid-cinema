@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#050608">
-  <meta name="description" content="Download the official Vivid Cinema Windows app from the latest stable release.">
+  <meta name="description" content="Download the official Vivid Cinema apps for Windows and Android.">
   <meta name="robots" content="index,follow">
   <link rel="canonical" href="https://vivid-cinema.pages.dev/downloads.html">
   <link rel="icon" href="icons/vivid-icon.svg" type="image/svg+xml">
@@ -62,20 +62,20 @@
           <span class="download-platform-label">MOBILE</span>
         </div>
         <h2>Vivid for Android</h2>
-        <p class="download-card-copy">The Android APK is temporarily unavailable. Vivid Cinema downloads are currently offered through the Windows app only.</p>
-        <button class="download-primary download-unavailable" id="android-apk" type="button" disabled aria-disabled="true">
-          <span><strong>Android download unavailable</strong><small>APK downloads are currently disabled</small></span><span class="download-arrow" aria-hidden="true">—</span>
-        </button>
-        <div class="download-card-foot"><span class="download-check">✓</span> Android APK temporarily unavailable</div>
+        <p class="download-card-copy">The Vivid Cinema Android app is ready. Download movies, watch offline and enjoy the redesigned cinematic player.</p>
+        <a class="download-primary" id="android-apk" href="https://github.com/sensorylog/vivid-cinema/releases" rel="noopener">
+          <span><strong>Download Android APK</strong><small id="android-release-version">Latest stable · .apk</small></span><span class="download-arrow" aria-hidden="true">↓</span>
+        </a>
+        <div class="download-card-foot"><span class="download-check">✓</span> Android · Official direct release</div>
       </article>
     </section>
 
     <section class="downloads-feature-status downloads-feature-status-available" aria-labelledby="movie-download-status-title">
       <div class="downloads-feature-status-icon" aria-hidden="true">↓</div>
       <div>
-        <span class="downloads-feature-status-label">AVAILABLE NOW · WINDOWS APP</span>
+        <span class="downloads-feature-status-label">AVAILABLE NOW · WINDOWS + ANDROID APPS</span>
         <h2 id="movie-download-status-title">Download movies &amp; TV shows. Watch offline.</h2>
-        <p>In the Vivid Cinema Windows app, download movies and TV episodes to your device, then watch them offline right inside the app. Find and manage your saved titles in My Downloads.</p>
+        <p>In the Vivid Cinema Windows and Android apps, download movies and TV episodes to your device, then watch them offline right inside the app. Find and manage your saved titles in My Downloads.</p>
       </div>
       <span class="downloads-coming-soon downloads-available">AVAILABLE NOW</span>
     </section>
@@ -83,11 +83,11 @@
     <section class="downloads-feature-status downloads-feature-status-pending" aria-labelledby="other-platform-downloads-title">
       <div class="downloads-feature-status-icon" aria-hidden="true">↗</div>
       <div>
-        <span class="downloads-feature-status-label">WINDOWS APP ONLY</span>
-        <h2 id="other-platform-downloads-title">Downloads are currently Windows-only</h2>
-        <p>Movie and TV downloads are available only inside the Vivid Cinema Windows app. Website downloads and Android APK downloads are currently unavailable.</p>
+        <span class="downloads-feature-status-label">WEBSITE DOWNLOADS IN DEVELOPMENT</span>
+        <h2 id="other-platform-downloads-title">Offline downloads in Vivid Cinema apps</h2>
+        <p>Movie and TV downloads are available inside the Vivid Cinema Windows and Android apps. Direct downloads from the website are still in development.</p>
       </div>
-      <span class="downloads-coming-soon">WINDOWS ONLY</span>
+      <span class="downloads-coming-soon">APPS ONLY</span>
     </section>
 
     <section class="downloads-trust" aria-label="Download safety">
@@ -106,6 +106,6 @@
   <script type="module" src="scripts/app-shell.js?v=sidebar-shell-1"></script>
   
   <script type="module" src="scripts/vivid-pulse.js"></script>
-  <script type="module" src="scripts/downloads.js?v=direct-download-v6"></script>
+  <script type="module" src="scripts/downloads.js?v=android-channel-v1"></script>
 </body>
 </html>
