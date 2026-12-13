@@ -76,3 +76,36 @@ body.vivid-downloads{margin:0;min-width:320px;background:#050608;color:#f5f6fb;f
 .download-primary.download-unavailable{opacity:.58;cursor:not-allowed;filter:saturate(.45);box-shadow:none;transform:none!important}
 .download-primary.download-unavailable:hover{border-color:#a2f5df;transform:none}
 .download-primary.download-unavailable:focus-visible{outline:2px solid #8ca9ff;outline-offset:4px}
+
+
+/* Premium cross-platform downloads experience */
+.downloads-shell{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+.downloads-intro{max-width:800px;margin-top:clamp(54px,8vw,92px);margin-bottom:clamp(34px,5vw,54px)}
+.downloads-intro>p{font-size:clamp(14px,1.5vw,16px)}
+.downloads-grid{align-items:stretch;gap:20px}
+.download-card{display:flex;flex-direction:column;min-height:100%;padding:clamp(24px,3.5vw,38px);border-color:#ffffff1d;background:linear-gradient(150deg,#171c29f5 0%,#0b0e15f7 76%);box-shadow:0 26px 80px #0004}
+.download-card h2{font-size:clamp(24px,2.6vw,30px)}
+.download-card-copy{flex:1;min-height:64px;font-size:13px}
+.download-card-android{background:linear-gradient(150deg,#102321f5 0%,#0a1113f7 76%)}
+.download-card-android:before{background:linear-gradient(90deg,transparent,#62e6c8,transparent)}
+.download-card-foot{margin-top:20px}
+.downloads-offline-platforms{margin-top:clamp(34px,5vw,58px)}
+.downloads-section-heading{max-width:620px;margin:0 auto 22px;text-align:center}
+.downloads-section-heading h2{margin:10px 0 8px;font-size:clamp(25px,4vw,38px);letter-spacing:-.055em}
+.downloads-section-heading>p{margin:0;color:#a4adbf;font-size:13px;line-height:1.7}
+.downloads-offline-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.downloads-offline-card{position:relative;overflow:hidden;min-width:0;padding:24px;border:1px solid #ffffff17;border-radius:20px;background:linear-gradient(145deg,#141a27,#090c12)}
+.downloads-offline-card:before{content:"";position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,transparent,#91a8ff,transparent)}
+.downloads-offline-card-android{background:linear-gradient(145deg,#10241f,#090f12)}
+.downloads-offline-card-android:before{background:linear-gradient(90deg,transparent,#5ce0bd,transparent)}
+.downloads-offline-kicker{color:#aebeff;font-size:9px;font-weight:850;letter-spacing:.17em}
+.downloads-offline-card-android .downloads-offline-kicker{color:#79e6c8}
+.downloads-offline-card h3{margin:13px 0 8px;font-size:20px;letter-spacing:-.04em}
+.downloads-offline-card p{max-width:440px;margin:0;color:#9da8ba;font-size:12px;line-height:1.75}
+.downloads-platform-status{display:inline-flex;align-items:center;gap:8px;margin-top:20px;color:#8ce8c9;font-size:11px;font-weight:800}
+.downloads-platform-status i{display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:#55d9b21c;font-style:normal}
+.downloads-browser-note{margin:15px 0 0;text-align:center;color:#758197;font-size:10px;line-height:1.6}
+.downloads-trust{margin-top:28px}
+.downloads-status{padding-bottom:12px}
+@media(max-width:700px){.downloads-shell{padding-bottom:calc(124px + env(safe-area-inset-bottom))}.downloads-offline-grid{grid-template-columns:1fr}.downloads-offline-card{padding:21px}.downloads-section-heading{margin-bottom:18px}.download-card-copy{min-height:0}}
+@media(prefers-reduced-motion:no-preference){.download-card,.downloads-offline-card{transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}.download-card:hover,.downloads-offline-card:hover{transform:translateY(-3px);border-color:#91a8ff55;box-shadow:0 28px 78px #0005}}
