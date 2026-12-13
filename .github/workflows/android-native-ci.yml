@@ -54,4 +54,4 @@ jobs:
           done
           exit 1
       - name: Run Android and download discovery regression tests
-        run: node --test tests/android-native-polish.test.mjs tests/title-download-discovery.test.mjs tests/title-download-flow.test.mjs tests/downloads-search-api.test.mjs
+        run: node --test tests/android-native-polish.test.mjs tests/android-final-release.test.mjs tests/advertising-placements.test.mjs tests/downloads-library-page.test.mjs tests/downloads-page.test.mjs tests/title-download-discovery.test.mjs tests/title-download-flow.test.mjs tests/downloads-search-api.test.mjs

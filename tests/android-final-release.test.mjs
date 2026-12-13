@@ -47,7 +47,7 @@ test("final Android release version and public workflow agree", async () => {
   assert.match(gradle, /versionName = "3\.0\.0"/);
   assert.match(workflow, /tag=android-v3\.0\.0/);
   assert.match(workflow, /Vivid Cinema Android 3\.0\.0/);
-  assert.match(workflow, /Install and launch the production-identity APK on an Android emulator/);
+  assert.match(workflow, /Install and upgrade the production-identity APK on an Android emulator/);
   assert.match(workflow, /make_latest=false/);
   assert.doesNotMatch(workflow, /make_latest=true/);
 });
