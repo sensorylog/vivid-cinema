@@ -273,7 +273,7 @@ export async function openTitleDownloadModal({ media, details, returnFocus = doc
           media?.imdb_id ||
           ""
         ).trim();
-        if (!/^tt\\d{7,10}$/i.test(imdbId)) {
+        if (!/^tt\d{7,10}$/i.test(imdbId)) {
           try {
             const identity = media.media_type === "movie"
               ? await tmdbApi.movieDetails(media.id)
