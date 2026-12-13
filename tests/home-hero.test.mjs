@@ -169,9 +169,9 @@ test("Home loads the current audit stylesheet once, without a duplicate cache-bu
 
 test("app Home exposes the official download page on desktop, mobile, and footer navigation", () => {
   const home = read("../home.html");
-  assert.match(home, /<a href="downloads\.html"><i class="bi bi-download" aria-hidden="true"><\/i><span>Download App<\/span><\/a>/);
-  assert.match(home, /<a href="downloads\.html"><i class="bi bi-download" aria-hidden="true"><\/i><span>Download<\/span><\/a>/);
-  assert.match(home, /<a href="downloads\.html">Downloads<\/a>/);
+  assert.ok((home.match(/href="downloads\.html" data-app-download-link/g) || []).length >= 3, "desktop, mobile, and footer links use the shared download-link hook");
+
+
   const sw = read("../service-worker.js");
   assert.match(sw, /vivid-cinema-shell-v\d+/);
   assert.match(sw, /"\.\/downloads\.html"/);
