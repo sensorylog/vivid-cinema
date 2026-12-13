@@ -92,10 +92,13 @@ jobs:
           test -n "$aapt_path"
 
           "$apksigner_path" verify --verbose "$apk"
-          package_info="$("$aapt_path" dump badging "$apk" | head -n 1)"
+          badging_file="$(mktemp)"
+          "$aapt_path" dump badging "$apk" > "$badging_file"
+          package_info="$(sed -n '1p' "$badging_file")"
           printf '%s\\n' "$package_info"
           printf '%s' "$package_info" | grep -F "package: name='com.vividcinema.app'"
-          "$aapt_path" dump badging "$apk" | grep -F "application-icon"
+          grep -F "application-icon" "$badging_file"
+          rm -f "$badging_file"
 
           unzip -l "$apk" | grep -F "assets/home.html"
           unzip -l "$apk" | grep -F "assets/scripts/app-shell.js"
