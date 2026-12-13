@@ -60,14 +60,14 @@ class VividOfflinePlayerActivity : ComponentActivity() {
 
         mediaId = intent.getStringExtra(EXTRA_DOWNLOAD_ID).orEmpty()
         if (mediaId.isBlank()) {
-            showFatalError("This download could not be identified.")
+            showFatalError("We couldn't open this download. Return to Downloads and try again.")
             return
         }
 
         val localPath = intent.getStringExtra(EXTRA_LOCAL_FILE)
         val request = if (localPath.isNullOrBlank()) VividDownloadStore.request(this, mediaId) else null
         if (localPath.isNullOrBlank() && request == null) {
-            showFatalError("The downloaded media record could not be found. Remove it from Downloads and download it again.")
+            showFatalError("This download is no longer available. Remove it from Downloads and download it again.")
             return
         }
         if (request != null) {
@@ -75,14 +75,14 @@ class VividOfflinePlayerActivity : ComponentActivity() {
                 VividDownloadStore.manager(this).downloadIndex.getDownload(mediaId)
             }.getOrNull()
             if (stored?.state != androidx.media3.exoplayer.offline.Download.STATE_COMPLETED) {
-                showFatalError("This download is not complete yet. Wait for it to finish before playing offline.")
+                showFatalError("This download isn't finished yet. Wait until it completes, then try again.")
                 return
             }
         }
 
         val localFile = localPath?.let(::File)
         if (localPath != null && (localFile?.isFile != true || localFile.length() <= 0L || !localFile.canRead())) {
-            showFatalError("The downloaded file is missing, empty or cannot be read. Check storage access or download it again.")
+            showFatalError("This download is unavailable. Download it again, then try playing it.")
             return
         }
 
@@ -128,7 +128,7 @@ class VividOfflinePlayerActivity : ComponentActivity() {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(14), 0, 0)
         }
-        actions.addView(actionButton("Retry") { retryPlayback() }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginEnd = dp(8) })
+        actions.addView(actionButton("Try again") { retryPlayback() }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginEnd = dp(8) })
         actions.addView(actionButton("Back to downloads") { finish() }, LinearLayout.LayoutParams(0, dp(44), 1f))
         errorPanel.addView(actions)
         root.addView(playerView)
@@ -173,8 +173,7 @@ class VividOfflinePlayerActivity : ComponentActivity() {
                         .joinToString("\n")
                         .ifBlank { error.localizedMessage.orEmpty() }
                     val guidance = OfflinePlaybackErrors.message(details)
-                    errorMessage.text = guidance + "\n\nTechnical details: " +
-                        details.take(420).ifBlank { error.errorCodeName }
+                    errorMessage.text = guidance
                     errorPanel.visibility = View.VISIBLE
                     toolsBar.visibility = View.GONE
                     playerView.hideController()
