@@ -3,18 +3,20 @@ package com.vividcinema.app
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.RectF
 import android.graphics.Typeface
-import android.graphics.LinearGradient
-import android.graphics.Shader
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import coil.ImageLoader
+import coil.request.ImageRequest
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.json.JSONObject
 
 /**
  * Native first-launch welcome. It is a separate Activity view, never injected
@@ -125,59 +127,102 @@ class VividWelcomeView(
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
-    private class Backdrop(context: Context) : View(context) {
-        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private class Backdrop(context: Context) : FrameLayout(context) {
+        private val imageLoader = ImageLoader(context)
+        private val http = OkHttpClient()
         private val density = resources.displayMetrics.density
+        private val tmdbKey = "6a46c44a2b36f3b6c206e5f19cafa558"
 
-        override fun onDraw(canvas: Canvas) {
-            super.onDraw(canvas)
-            val w = width.toFloat()
-            val h = height.toFloat()
-            paint.shader = LinearGradient(0f, 0f, w, h,
-                intArrayOf(Color.rgb(28, 12, 24), Color.rgb(10, 12, 21), Color.rgb(5, 7, 12)),
-                null, Shader.TileMode.CLAMP)
-            canvas.drawRect(0f, 0f, w, h, paint)
-            paint.shader = null
-
-            // Full-bleed 3D poster/backdrop composition. Artwork fills the
-            // entire display; the overlapping perspective panels extend past
-            // the edges so there are no empty bands around the cards.
-            drawCard(canvas, -w * .22f, -h * .08f, w * .82f, h * 1.12f, -13f,
-                intArrayOf(Color.rgb(116, 35, 67), Color.rgb(34, 30, 65)), " ")
-            drawCard(canvas, w * .43f, -h * .10f, w * .82f, h * 1.16f, 12f,
-                intArrayOf(Color.rgb(27, 90, 111), Color.rgb(24, 30, 65)), " ")
-            drawCard(canvas, w * .14f, h * .18f, w * .74f, h * .92f, 4f,
-                intArrayOf(Color.rgb(129, 75, 39), Color.rgb(61, 25, 49)), " ")
-            paint.shader = LinearGradient(0f, 0f, 0f, h,
-                intArrayOf(Color.argb(65, 4, 5, 9), Color.argb(18, 4, 5, 9),
-                    Color.argb(225, 7, 8, 13), Color.argb(250, 7, 8, 13)),
-                floatArrayOf(0f, .34f, .68f, 1f), Shader.TileMode.CLAMP)
-            canvas.drawRect(0f, 0f, w, h, paint)
-            paint.shader = null
+        init {
+            setBackgroundColor(Color.rgb(7, 8, 13))
+            loadRealMovieArtwork()
         }
 
-        private fun drawCard(
-            canvas: Canvas, cx: Float, cy: Float, cw: Float, ch: Float, rotation: Float,
-            colors: IntArray, label: String
-        ) {
-            canvas.save()
-            canvas.rotate(rotation, cx + cw / 2f, cy + ch / 2f)
-            paint.setShadowLayer(18f * density, 0f, 9f * density, Color.BLACK)
-            paint.shader = LinearGradient(cx, cy, cx + cw, cy + ch, colors, null, Shader.TileMode.CLAMP)
-            val rect = RectF(cx, cy, cx + cw, cy + ch)
-            canvas.drawRoundRect(rect, 15f * density, 15f * density, paint)
-            paint.clearShadowLayer()
-            paint.shader = null
-            paint.color = Color.argb(110, 255, 255, 255)
-            paint.style = Paint.Style.STROKE
-            paint.strokeWidth = density
-            canvas.drawRoundRect(rect, 15f * density, 15f * density, paint)
-            paint.style = Paint.Style.FILL
-            paint.color = Color.argb(220, 255, 255, 255)
-            paint.textSize = 13f * density
-            paint.typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
-            canvas.drawText(label, cx + 16f * density, cy + ch - 17f * density, paint)
-            canvas.restore()
+        private fun loadRealMovieArtwork() {
+            Thread {
+                val images = runCatching {
+                    val request = Request.Builder()
+                        .url("https://api.themoviedb.org/3/trending/all/week?api_key=$tmdbKey&language=en-US")
+                        .header("Accept", "application/json")
+                        .build()
+                    http.newCall(request).execute().use { response ->
+                        check(response.isSuccessful) { "Movie artwork request failed: ${response.code}" }
+                        val results = JSONObject(response.body?.string().orEmpty()).optJSONArray("results")
+                            ?: return@use emptyList<String>()
+                        (0 until results.length()).mapNotNull { index ->
+                            val item = results.optJSONObject(index) ?: return@mapNotNull null
+                            val path = item.optString("backdrop_path").takeIf { it.startsWith("/") }
+                                ?: item.optString("poster_path").takeIf { it.startsWith("/") }
+                            path?.let { "https://image.tmdb.org/t/p/w780$it" }
+                        }.distinct().take(8)
+                    }
+                }.getOrElse { emptyList() }
+                post {
+                    if (images.isNotEmpty()) showMovieCards(images)
+                    else showArtworkFallback()
+                }
+            }.apply { name = "VividWelcomeArtwork"; isDaemon = true }.start()
+        }
+
+        private fun showMovieCards(images: List<String>) {
+            val screenWidth = resources.displayMetrics.widthPixels
+            val screenHeight = resources.displayMetrics.heightPixels
+            val cardWidth = (screenWidth * .88f).toInt()
+            val cardHeight = (screenHeight * 1.04f).toInt()
+            val placements = listOf(
+                Triple(0, -screenWidth * .34f, -10f),
+                Triple(1, screenWidth * .34f, 11f),
+                Triple(2, 0f, 2f)
+            )
+            placements.forEachIndexed { order, (index, offset, angle) ->
+                val url = images.getOrNull(index) ?: return@forEachIndexed
+                val card = FrameLayout(context).apply {
+                    background = GradientDrawable().apply {
+                        cornerRadius = 18f * density
+                        setColor(Color.rgb(22, 24, 32))
+                        setStroke((1f * density).toInt(), 0x66FFFFFF)
+                    }
+                    clipToOutline = true
+                    rotation = angle
+                    translationX = offset
+                    elevation = (order + 1) * 5f * density
+                }
+                val image = ImageView(context).apply {
+                    scaleType = ImageView.ScaleType.CENTER_CROP
+                    contentDescription = "Featured Vivid Cinema artwork"
+                }
+                card.addView(image, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+                addView(card, LayoutParams(cardWidth, cardHeight, Gravity.CENTER))
+                imageLoader.enqueue(
+                    ImageRequest.Builder(context)
+                        .data(url)
+                        .crossfade(250)
+                        .target(image)
+                        .build()
+                )
+            }
+            addScrim()
+        }
+
+        private fun showArtworkFallback() {
+            setBackgroundColor(Color.rgb(12, 13, 22))
+            addScrim()
+        }
+
+        private fun addScrim() {
+            val scrim = View(context).apply {
+                background = GradientDrawable(
+                    GradientDrawable.Orientation.TOP_BOTTOM,
+                    intArrayOf(
+                        Color.argb(95, 4, 5, 9),
+                        Color.argb(20, 4, 5, 9),
+                        Color.argb(130, 4, 5, 9),
+                        Color.argb(245, 7, 8, 13)
+                    )
+                )
+                isClickable = false
+            }
+            addView(scrim, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         }
     }
-}
+}\n
