@@ -11,6 +11,7 @@ import android.widget.FrameLayout
 import android.webkit.CookieManager
 import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
+import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
@@ -42,6 +43,7 @@ import com.vividcinema.app.download.VividTorrentDownloadEngine
 class MainActivity : ComponentActivity() {
     private lateinit var webView: WebView
     private var pendingAudioPermission: PermissionRequest? = null
+    private val welcomePreferences by lazy { getSharedPreferences(WELCOME_PREFS, MODE_PRIVATE) }
     // Updated only from WebView's UI-thread navigation callbacks. The JavaScript
     // bridge reads this snapshot and never touches WebView from JavaBridge.
     @Volatile private var trustedVividPage = false
@@ -98,6 +100,7 @@ class MainActivity : ComponentActivity() {
             webViewClient = VividWebsiteClient()
             webChromeClient = VividChromeClient()
             addJavascriptInterface(VividDownloadBridge(this@MainActivity) { trustedVividPage }, "VividNativeDownloads")
+            addJavascriptInterface(FirstLaunchBridge(), "VividWelcome")
         }
 
         val content = FrameLayout(this).apply {
@@ -175,6 +178,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private inner class FirstLaunchBridge {
+        @JavascriptInterface fun complete() { welcomePreferences.edit().putBoolean(WELCOME_COMPLETED, true).apply() }
+    }
+
     private inner class VividChromeClient : WebChromeClient() {
         override fun onCreateWindow(
             view: WebView,
@@ -214,6 +221,14 @@ class MainActivity : ComponentActivity() {
     }
 
     private inner class VividWebsiteClient : WebViewClient() {
+        override fun onPageFinished(view: WebView, url: String) {
+            super.onPageFinished(view, url)
+            val uri = runCatching { Uri.parse(url) }.getOrNull()
+            if (uri?.isWebsiteOrigin() == true && uri.path.orEmpty().endsWith("/home.html") &&
+                !welcomePreferences.getBoolean(WELCOME_COMPLETED, false)
+            ) view.evaluateJavascript(FIRST_LAUNCH_WELCOME_SCRIPT, null)
+        }
+
         override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
             // WebViewClient navigation callbacks run on the UI thread.
             updateTrustedPage(url)
@@ -327,6 +342,23 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         private const val SITE_ORIGIN = "https://vivid-cinema.pages.dev"
+        private const val WELCOME_PREFS = "vivid_first_launch"
+        private const val WELCOME_COMPLETED = "welcome_completed"
+        private val FIRST_LAUNCH_WELCOME_SCRIPT = """
+(function(){
+ if(document.getElementById('vivid-first-launch-welcome'))return;
+ var css=document.createElement('style');css.id='vivid-first-launch-style';
+ css.textContent='#vivid-first-launch-welcome{box-sizing:border-box;padding:30px 20px;background:radial-gradient(ellipse at 50% -15%,rgba(170,24,48,.42),transparent 62%),linear-gradient(145deg,#14151b,#08090b 72%);color:#fff;border-bottom:1px solid rgba(255,255,255,.08);font-family:Arial,sans-serif}#vivid-first-launch-welcome *{box-sizing:border-box}#vivid-first-launch-welcome .vw-inner{max-width:900px;margin:auto}#vivid-first-launch-welcome .vw-brand{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:800;margin-bottom:28px}#vivid-first-launch-welcome .vw-brand img{width:34px;height:34px;object-fit:contain}#vivid-first-launch-welcome .vw-brand span span{color:#ef4059}#vivid-first-launch-welcome .vw-kicker{color:#ff6b7e;text-transform:uppercase;letter-spacing:2px;font-size:11px;font-weight:800}#vivid-first-launch-welcome h1{font-size:clamp(32px,8vw,54px);line-height:1.04;letter-spacing:-1.8px;margin:12px 0;max-width:650px}#vivid-first-launch-welcome .vw-copy{color:#c5c6cc;font-size:15px;line-height:1.55;max-width:570px;margin:0 0 23px}#vivid-first-launch-welcome .vw-actions{display:flex;flex-wrap:wrap;gap:10px}#vivid-first-launch-welcome button{min-height:46px;padding:0 20px;border-radius:9px;border:1px solid #555;font-size:14px;font-weight:750}#vivid-first-launch-welcome .vw-primary{background:#e5092f;color:white;border-color:#e5092f}#vivid-first-launch-welcome .vw-secondary{background:#24252b;color:white}#vivid-first-launch-welcome .vw-guest{background:transparent;color:#eee}#vivid-first-launch-welcome .vw-browse{color:#92939b;font-size:12px;margin:22px 0 0}@media(max-width:420px){#vivid-first-launch-welcome{padding:25px 16px}#vivid-first-launch-welcome .vw-actions{display:grid;grid-template-columns:1fr}#vivid-first-launch-welcome button{width:100%}}';
+ document.head.appendChild(css);
+ var box=document.createElement('section');box.id='vivid-first-launch-welcome';
+ box.innerHTML='<div class="vw-inner"><div class="vw-brand"><img src="/icons/vivid-icon.svg" alt=""><span>Vivid<span>Cinema</span></span></div><div class="vw-kicker">Your next favourite starts here</div><h1>Stories worth staying in for.</h1><p class="vw-copy">Discover movies, series and more. Sign in to keep your library in sync, create an account, or continue as a guest.</p><div class="vw-actions"><button class="vw-primary" id="vivid-welcome-signin">Sign in</button><button class="vw-secondary" id="vivid-welcome-create">Create account</button><button class="vw-guest" id="vivid-welcome-guest">Continue as Guest</button></div><p class="vw-browse">Scroll to explore the Vivid catalogue.</p></div>';
+ document.body.insertBefore(box,document.body.firstChild);
+ function done(){if(window.VividWelcome&&window.VividWelcome.complete)window.VividWelcome.complete()}
+ document.getElementById('vivid-welcome-signin').onclick=function(){done();location.href='login.html'};
+ document.getElementById('vivid-welcome-create').onclick=function(){done();location.href='auth.html'};
+ document.getElementById('vivid-welcome-guest').onclick=function(){done();box.remove();css.remove();scrollTo(0,0)};
+})();
+        """.trimIndent()
         private const val AUDIO_PERMISSION_REQUEST = 4102
         private val WEBSITE_HOSTS = setOf("vivid-cinema.pages.dev", "www.vivid-cinema.pages.dev")
         private val ADVERTISING_MODULES = setOf(
