@@ -18,6 +18,13 @@ test("mpv prototype launches with isolated config, a local named pipe and hardwa
   assert.ok(args.includes("--video-pan-y=0"));
   assert.ok(args.includes("--input-ipc-server=\\\\.\\pipe\\vivid-mpv-test"));
   assert.ok(args.includes("--hwdec=auto-safe"));
+  assert.ok(args.includes("--cache=yes"));
+  assert.ok(args.includes("--demuxer-max-bytes=128MiB"));
+  assert.ok(args.includes("--demuxer-max-back-bytes=32MiB"));
+  assert.ok(args.includes("--demuxer-readahead-secs=20"));
+  assert.ok(args.includes("--vd-lavc-threads=0"));
+  assert.ok(args.includes("--audio-buffer=0.4"));
+  assert.ok(args.includes("--video-sync=audio"));
   assert.ok(args.includes("--osc=yes"));
   assert.ok(args.includes("--window-affinity=default"));
   assert.ok(args.includes("--input-cursor=yes"));
