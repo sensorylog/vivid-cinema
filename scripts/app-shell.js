@@ -6,6 +6,16 @@ import { applyPerformanceProfile } from "./performance-profile.js";
 import { resolveAndroidBackAction } from "./android-navigation.js";
 import "./movie-quick-actions.js";
 
+// The installer-download page belongs to the public website only.
+(() => {
+  const nativeAndroid = /VividCinemaAndroid/i.test(navigator.userAgent);
+  const nativeWindows = window.vividDownloads?.available === true;
+  if (!nativeAndroid && !nativeWindows) return;
+  const hideInstallerLinks = () => document.querySelectorAll("[data-app-download-link]").forEach(link => link.remove());
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", hideInstallerLinks, { once: true });
+  else hideInstallerLinks();
+})();
+
 // Apply the same hardware-aware visual profile in browsers and Electron.
 // Electron preload may already have applied it; the helper is idempotent.
 applyPerformanceProfile();
