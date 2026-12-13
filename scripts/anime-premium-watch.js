@@ -30,12 +30,6 @@ let failedProviderIds = new Set();
 let baseAnimeIds = { aniListId: "", malId: "" };
 let seasonAnimeIds = { aniListId: "", malId: "" };
 let animeIdPromise = Promise.resolve(baseAnimeIds);
-let animeTrack = getAnimeLibraryPreferences().track;
-let lastHistorySyncAt = 0;
-let lastCompletedEpisodeKey = "";
-let activeProviderEpisodeNumber = 1;
-let latestProviderProgress = null;
-let lastProgressSync = 0;
 let animeLibraryApi = null;
 const LOCAL_ANIME_PREFS_KEY = "vivid:anime-watch-preferences:v1";
 function readLocalAnimePreferences() {
@@ -58,7 +52,12 @@ function markAnimeCompleted(item) {
   if (animeLibraryApi?.markAnimeCompleted) return animeLibraryApi.markAnimeCompleted(item);
   try { upsertLibraryItem("completed", { ...item, isAnime: true, media_type: item.media_type || mediaType, completedAt: Date.now() }); } catch {}
 }
-
+let animeTrack = getAnimeLibraryPreferences().track;
+let lastHistorySyncAt = 0;
+let lastCompletedEpisodeKey = "";
+let activeProviderEpisodeNumber = 1;
+let latestProviderProgress = null;
+let lastProgressSync = 0;
 let progressSyncInFlight = false;
 let pendingProgressSnapshot = null;
 
