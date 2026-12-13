@@ -36,4 +36,23 @@ class NativeMagnetUriTest {
 
         assertTrue(error is IllegalArgumentException)
     }
+    @Test
+    fun forwardsOnlySafeHttpsWebSeedsIntoNativeMagnet() {
+        val original = "magnet:?xt=urn:btih:$hash"
+        val resolved = NativeMagnetUri.withFallbackTrackers(
+            original,
+            listOf(
+                "https://cdn.example.org/torrent/movie.mp4",
+                "http://insecure.example.org/movie.mp4",
+                "https://localhost/movie.mp4",
+                "https://cdn.example.org/torrent/movie.mp4"
+            )
+        )
+
+        assertEquals(1, NativeMagnetUri.webSeedCount(resolved))
+        assertTrue(resolved.contains("ws=https%3A%2F%2Fcdn.example.org"))
+        assertTrue(!resolved.contains("insecure.example.org"))
+        assertTrue(!resolved.contains("localhost"))
+    }
+
 }
