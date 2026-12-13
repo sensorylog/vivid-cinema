@@ -125,6 +125,10 @@ jobs:
           test -n "$previous_cert"
           echo "New APK signer: $current_cert"
           echo "Published 2.0.7 APK signer: $previous_cert"
+          echo "Current APK signer: $current_cert"
+          echo "Published 2.0.7 APK signer: $previous_cert"
+          echo "Restored debug keystore fingerprint:"
+          keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey 2>&1 | grep -E 'SHA256:|SHA-256:' | head -n 1 || true
           if [ "$current_cert" != "$previous_cert" ]; then
             echo "::error::Signing identity differs from the existing public APK; in-place update would fail."
             exit 1
