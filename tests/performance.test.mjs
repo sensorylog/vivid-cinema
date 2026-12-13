@@ -656,3 +656,38 @@ test("Home defers release-alert and push-notification services until idle or exp
   assert.match(source, /loadPushNotificationsModule\(\)\.then\(push=>push\.ensureCinemaPush\(\)\)/);
   assert.match(source, /await loadReleaseCenterModules\(\)/);
 });
+
+
+test("ambient artwork rotation pauses in hidden tabs and restarts on return", async () => {
+  const source = await read("scripts/atmosphere.js");
+  const rotation = source.slice(source.indexOf("const stopRotation"), source.indexOf("observer?.disconnect();", source.indexOf("const stopRotation")));
+  assert.match(rotation, /document\.visibilityState === "hidden"/);
+  assert.match(rotation, /window\.clearInterval\(rotationTimer\)/);
+  assert.match(rotation, /document\.addEventListener\("visibilitychange", syncRotation\)/);
+  assert.match(rotation, /window\.addEventListener\("pagehide", stopRotation\)/);
+  assert.match(rotation, /window\.addEventListener\("pageshow", syncRotation\)/);
+});
+
+
+test("third-party icon stylesheets are activated only after the first document paint", async () => {
+  const appShell = await read("scripts/app-shell.js");
+  assert.match(appShell, /requestAnimationFrame\(\(\) => \{\s*document\.querySelectorAll\('link\[rel="preload"\]\[as="style"\]\[data-vivid-deferred-stylesheet\]'\)/);
+  assert.match(appShell, /link\.rel = "stylesheet"/);
+  assert.match(appShell, /link\.removeAttribute\("fetchpriority"\)/);
+  for (const page of ["watch.html","title.html","discover.html","search.html","library.html","person.html","live.html","collection.html","for-you.html","profiles.html","account.html","african-stories.html","help.html","about.html","contact.html","cookies.html","accessibility.html","terms.html","privacy.html","achievements.html","parent-controls.html"]) {
+    const html = await read(page);
+    assert.match(html, /rel="preload" as="style" fetchpriority="low" href="https:\/\/cdn\.jsdelivr\.net\/npm\/bootstrap-icons@1\.9\.1\/font\/bootstrap-icons\.css" data-vivid-deferred-stylesheet/);
+    assert.match(html, /<noscript><link rel="stylesheet" href="https:\/\/cdn\.jsdelivr\.net\/npm\/bootstrap-icons@1\.9\.1\/font\/bootstrap-icons\.css"><\/noscript>/);
+    const executableMarkup = html.replace(/<noscript>[\s\S]*?<\/noscript>/g, "");
+    assert.doesNotMatch(executableMarkup, /<link rel="stylesheet" href="https:\/\/cdn\.jsdelivr\.net\/npm\/bootstrap-icons@1\.9\.1\/font\/bootstrap-icons\.css">/);
+  }
+});
+
+
+test("ordinary Watch routes do not load the Watch Room player layout module", async () => {
+  const watch = await read("scripts/watch.js");
+  assert.doesNotMatch(watch, /^import \{ mountWatchRoomPlayerLayout \} from/m);
+  assert.match(watch, /const watchRoomPlayerLayoutModulePromise = isWatchRoomCinemaMode\s*\? import\("\.\/watch-room-player-layout\.js"\)/);
+  assert.match(watch, /if \(isWatchRoomCinemaMode\) await watchRoomPlayerLayoutModulePromise/);
+  assert.match(watch, /if \(typeof mountWatchRoomPlayerLayout === "function"\) roomPlayerLayout = mountWatchRoomPlayerLayout/);
+});
