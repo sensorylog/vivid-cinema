@@ -114,8 +114,24 @@ function setupAmbientArtwork(){
       current.classList.remove("is-visible");
       index++;
     };
+    let rotationTimer = null;
+    const stopRotation = () => {
+      if (rotationTimer === null) return;
+      window.clearInterval(rotationTimer);
+      rotationTimer = null;
+    };
+    const syncRotation = () => {
+      if (document.visibilityState === "hidden" || list.length < 2) {
+        stopRotation();
+        return;
+      }
+      if (rotationTimer === null) rotationTimer = window.setInterval(paint, 9000);
+    };
     paint();
-    if(list.length>1)window.setInterval(paint,9000);
+    syncRotation();
+    document.addEventListener("visibilitychange", syncRotation);
+    window.addEventListener("pagehide", stopRotation);
+    window.addEventListener("pageshow", syncRotation);
     observer?.disconnect();
   };
   observer=new MutationObserver(ensure);
