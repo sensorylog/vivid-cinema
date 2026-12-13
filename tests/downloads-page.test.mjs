@@ -37,28 +37,30 @@ test("downloads page has responsive and keyboard-focus styles", () => {
 });
 
 
-test("downloads page advertises offline movie and TV downloads on Windows", () => {
-  assert.match(html, /AVAILABLE NOW · WINDOWS APP/);
-  assert.match(html, /Download movies &amp; TV shows\. Watch offline\./);
-  assert.match(html, /download movies and TV episodes to your device, then watch them offline right inside the app/i);
-  assert.match(html, /My Downloads/);
-  assert.match(styles, /downloads-feature-status-available/);
+test("downloads page advertises offline movie and TV downloads on Windows and Android", () => {
+  assert.match(html, /OFFLINE VIEWING/);
+  assert.match(html, /Take your downloads with you\./);
+  assert.match(html, /Download on Windows/);
+  assert.match(html, /Download on Android/);
+  assert.match(html, /Downloads directly from the website are not available yet/);
+  assert.match(styles, /downloads-offline-grid/);
 });
 
-test("Android APK is available while movie and TV downloads remain Windows-only", () => {
+test("Android APK and offline downloads are available on both native app platforms", () => {
   assert.match(html, /Download Android APK/);
   assert.match(html, /official Android release/i);
-  assert.match(html, /movie and TV downloads are available only inside the Vivid Cinema Windows app/i);
-  assert.match(html, /Android app installer is available above/i);
-  assert.match(html, /downloads-feature-status-pending/);
+  assert.match(html, /Download on Android/);
+  assert.match(html, /Download on Windows/);
   assert.match(script, /android-v/);
   assert.match(script, /vivid-cinema\\.apk/);
-  assert.match(script, /asset\.label === "Vivid-Cinema-Android\.apk"/);
+  assert.match(script, /asset\.name === "vivid-cinema\.apk"/);
+  assert.match(script, /compareWindowsTags/);
+  assert.match(script, /compareAndroidTags/);
 });
 
 
 test("download page never hardcodes an obsolete Windows installer fallback", async () => {
   assert.doesNotMatch(html, /Vivid-Cinema-(?:Setup|Portable)-1\.0\.\d+\.exe/);
   assert.doesNotMatch(script, /Vivid-Cinema-(?:Setup|Portable)-1\.0\.\d+\.exe/);
-  assert.match(html, /scripts\/downloads\.js\?v=android-release-direct-v1/);
+  assert.match(html, /scripts\/downloads\.js\?v=separate-platform-versions-v7/);
 });
