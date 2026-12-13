@@ -47,7 +47,7 @@ test("offline player persists resume position and offers next downloaded episode
 test("final Android release version and public workflow agree",async()=>{
  const gradle=await readFile(new URL("../android-native/app/build.gradle.kts",import.meta.url),"utf8");
  const workflow=await readFile(new URL("../.github/workflows/android-debug-apk.yml",import.meta.url),"utf8");
- assert.match(gradle,/versionCode = 3000003/);
+ assert.match(gradle,/versionCode = 3000004/);
  assert.match(gradle,/versionName = "3\.0\.3"/);
  assert.match(workflow,/android-v3\.0\.3/);
  assert.match(workflow,/Vivid Cinema Android 3\.0\.3/);
