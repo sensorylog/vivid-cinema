@@ -341,9 +341,10 @@ const [nativeMainActivity, advertisingModule, adultAdvertisingModule] = await Pr
   readFile(new URL("../scripts/adult-advertising.js", import.meta.url), "utf8")
 ]);
 
-test("native Android suppresses Vivid advertising without changing browser website ads", () => {
+test("native Android keeps in-page Vivid ads while suppressing click-triggered popunders", () => {
   assert.match(advertisingModule, /VividCinemaAndroid/);
-  assert.match(adultAdvertisingModule, /VividCinemaAndroid/);
+  assert.match(advertisingModule, /Native Android keeps normal in-app placements/);
+  assert.doesNotMatch(adultAdvertisingModule, /VividCinemaAndroid/);
   assert.match(nativeMainActivity, /ADVERTISING_MODULES/);
   assert.match(nativeMainActivity, /ADVERTISING_HOSTS/);
   assert.match(nativeMainActivity, /isAdvertisingHost\(\)/);
