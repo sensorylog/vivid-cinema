@@ -139,18 +139,20 @@ class VividWelcomeView(
             canvas.drawRect(0f, 0f, w, h, paint)
             paint.shader = null
 
-            // Floating, angled cinematic "backdrop" cards: decorative artwork
-            // panels rather than fabricated movie titles or catalogue entries.
-            drawCard(canvas, w * .16f, h * .12f, w * .43f, h * .30f, -13f,
-                intArrayOf(Color.rgb(116, 35, 67), Color.rgb(34, 30, 65)), "VIVID")
-            drawCard(canvas, w * .55f, h * .10f, w * .34f, h * .29f, 11f,
-                intArrayOf(Color.rgb(27, 90, 111), Color.rgb(24, 30, 65)), "CINEMA")
-            drawCard(canvas, w * .30f, h * .29f, w * .39f, h * .26f, 5f,
-                intArrayOf(Color.rgb(129, 75, 39), Color.rgb(61, 25, 49)), "STORIES")
-            paint.shader = LinearGradient(0f, h * .22f, 0f, h * .78f,
-                intArrayOf(Color.argb(10, 4, 5, 9), Color.argb(235, 7, 8, 13)),
-                null, Shader.TileMode.CLAMP)
-            canvas.drawRect(0f, h * .20f, w, h * .80f, paint)
+            // Full-bleed 3D poster/backdrop composition. Artwork fills the
+            // entire display; the overlapping perspective panels extend past
+            // the edges so there are no empty bands around the cards.
+            drawCard(canvas, -w * .22f, -h * .08f, w * .82f, h * 1.12f, -13f,
+                intArrayOf(Color.rgb(116, 35, 67), Color.rgb(34, 30, 65)), " ")
+            drawCard(canvas, w * .43f, -h * .10f, w * .82f, h * 1.16f, 12f,
+                intArrayOf(Color.rgb(27, 90, 111), Color.rgb(24, 30, 65)), " ")
+            drawCard(canvas, w * .14f, h * .18f, w * .74f, h * .92f, 4f,
+                intArrayOf(Color.rgb(129, 75, 39), Color.rgb(61, 25, 49)), " ")
+            paint.shader = LinearGradient(0f, 0f, 0f, h,
+                intArrayOf(Color.argb(65, 4, 5, 9), Color.argb(18, 4, 5, 9),
+                    Color.argb(225, 7, 8, 13), Color.argb(250, 7, 8, 13)),
+                floatArrayOf(0f, .34f, .68f, 1f), Shader.TileMode.CLAMP)
+            canvas.drawRect(0f, 0f, w, h, paint)
             paint.shader = null
         }
 
