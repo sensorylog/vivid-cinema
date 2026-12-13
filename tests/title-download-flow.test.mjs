@@ -13,6 +13,9 @@ test("title download modal uses the existing profile-scoped Windows engine", asy
   assert.match(title, /openTitleDownloadModal/);
   assert.match(titlePage, /vivid-title-download-premium\.css/);
   assert.match(modal, /initializeProfileFoundation\(user\)/);
+  assert.match(modal, /isNativeAndroidDownloads/);
+  assert.match(modal, /window\.VividNativeDownloads\.startTorrentDownload/);
+  assert.match(modal, /window\.VividNativeDownloads\.startDownload/);
   assert.match(modal, /getActiveProfileId\(user\.uid\)/);
   assert.match(modal, /ownerSwitchQueue = promise\.catch/);
   assert.match(modal, /generation !== ownerGeneration/);
@@ -50,8 +53,11 @@ test("title download modal uses the existing profile-scoped Windows engine", asy
   assert.match(engine, /matchesSelectedRelease\(media, \{ title: safeText\(source\.title, 300\) \}\)/);
 });
 
-test("Windows offline library retains profile separation, players and playback controls", async () => {
+test("Windows and Android offline libraries keep their native platform adapters", async () => {
   const offline = await readFile(new URL("../scripts/downloads/desktop-offline.js", import.meta.url), "utf8");
+  const androidOffline = await readFile(new URL("../scripts/downloads/native-android.js", import.meta.url), "utf8");
+  const downloadsBootstrap = await readFile(new URL("../scripts/my-downloads.js", import.meta.url), "utf8");
+  const downloadsPageStyles = await readFile(new URL("../my-downloads.html", import.meta.url), "utf8");
   const offlinePage = await readFile(new URL("../my-downloads.html", import.meta.url), "utf8");
   const main = await readFile(new URL("../desktop/main.cjs", import.meta.url), "utf8");
   const mediaProtocol = await readFile(new URL("../desktop/media-protocol.cjs", import.meta.url), "utf8");
@@ -59,6 +65,11 @@ test("Windows offline library retains profile separation, players and playback c
   const preload = await readFile(new URL("../desktop/preload.cjs", import.meta.url), "utf8");
 
   assert.match(offline, /await engine\.setOwner\(owner\)/);
+  assert.match(downloadsBootstrap, /window\.VividNativeDownloads/);
+  assert.match(downloadsBootstrap, /native-android\.js/);
+  assert.match(downloadsPageStyles, /native-downloads\.css/);
+  assert.match(androidOffline, /bridge\.getDownloads\(\)/);
+  assert.match(androidOffline, /bridge\.playOffline\(item\.id\)/);
   assert.match(offline, /desktopProfileSwitchTask\.then\(run, run\)/);
   assert.match(offline, /requireDesktopProfileReady/);
   assert.match(offlinePage, /desktop-search-form/);
