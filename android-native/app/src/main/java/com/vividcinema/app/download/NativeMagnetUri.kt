@@ -18,7 +18,7 @@ internal object NativeMagnetUri {
         "https://tracker.gbitt.info:443/announce"
     )
 
-    fun withFallbackTrackers(value: String): String {
+    fun withFallbackTrackers(value: String, suppliedWebSeeds: List<String> = emptyList()): String {
         val magnet = value.trim()
         require(magnet.startsWith("magnet:?", ignoreCase = true)) {
             "This release does not contain a valid magnet link."
@@ -36,16 +36,48 @@ internal object NativeMagnetUri {
         val missing = fallbackTrackers.filterNot { tracker ->
             decodedQuery.contains(tracker, ignoreCase = true)
         }
-        if (missing.isEmpty()) return magnet
-
-        val additions = missing.joinToString("&") { tracker ->
-            "tr=" + URLEncoder.encode(tracker, StandardCharsets.UTF_8.name()).replace("+", "%20")
+        val decodedParameters = decodedQuery.split('&').mapNotNull { parameter ->
+            val key = parameter.substringBefore('=', "")
+            val value = parameter.substringAfter('=', "")
+            if (key.isBlank()) null else key.lowercase() to value
         }
-        return magnet + if (query.isEmpty()) additions else "&$additions"
+        val existingWebSeeds = decodedParameters.filter { it.first == "ws" }.map { it.second }
+        val acceptedWebSeeds = suppliedWebSeeds.mapNotNull(::validatedWebSeed)
+            .filterNot { seed -> existingWebSeeds.any { it.equals(seed, ignoreCase = true) } }
+            .distinct()
+            .take(8)
+        if (missing.isEmpty() && acceptedWebSeeds.isEmpty()) return magnet
+
+        val additions = buildList {
+            missing.forEach { tracker ->
+                add("tr=" + URLEncoder.encode(tracker, StandardCharsets.UTF_8.name()).replace("+", "%20"))
+            }
+            acceptedWebSeeds.forEach { seed ->
+                add("ws=" + URLEncoder.encode(seed, StandardCharsets.UTF_8.name()).replace("+", "%20"))
+            }
+        }.joinToString("&")
+        return magnet + if (query.isEmpty()) additions else "&$additions
     }
+
+    private fun validatedWebSeed(value: String): String? = runCatching {
+        val uri = java.net.URI(value.trim())
+        val host = uri.host?.lowercase() ?: return null
+        if (uri.scheme != "https" || uri.userInfo != null || uri.fragment != null ||
+            host == "localhost" || host.endsWith(".local") ||
+            host.startsWith("127.") || host.startsWith("10.") ||
+            host.startsWith("192.168.") || host.startsWith("169.254.") ||
+            Regex("^172\\.(1[6-9]|2[0-9]|3[01])\\.").containsMatchIn(host) ||
+            host.startsWith("[")) return null
+        uri.toASCIIString()
+    }.getOrNull()
 
     fun trackerCount(value: String): Int {
         val query = value.substringAfter('?', "")
         return Regex("(?:^|&)tr=").findAll(query).count()
+    }
+
+    fun webSeedCount(value: String): Int {
+        val query = value.substringAfter('?', "")
+        return Regex("(?:^|&)ws=").findAll(query).count()
     }
 }
