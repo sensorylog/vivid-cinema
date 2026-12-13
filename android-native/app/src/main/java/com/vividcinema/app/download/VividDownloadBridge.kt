@@ -103,10 +103,7 @@ class VividDownloadBridge(
                 posterUrl = poster,
                 quality = json.optString("quality", "Unspecified"),
                 sourceName = json.optString("sourceName", json.optString("provider", "Torrent source")),
-                episodeLabel = json.optString("episodeLabel"),
-                webSeeds = json.optJSONArray("webSeeds")?.let { array ->
-                    (0 until array.length()).mapNotNull { array.optString(it).takeIf { value -> value.isNotBlank() } }
-                }.orEmpty()
+                episodeLabel = json.optString("episodeLabel")
             )
             requestDownloadNotifications()
             JSONObject().put("ok", true).put("id", jobId)
