@@ -605,3 +605,16 @@ test("Watch does not present an iframe document load as confirmed playback", asy
   assert.doesNotMatch(handler, /status\.hidden = true/);
   assert.match(watch, /primaryHealthy = true; clearFallbackTimer\(\); updateSourceLabel\(\)/);
 });
+
+test("Native MPV frame stepping is available through the existing offline controls", async () => {
+  const mpv = await read("desktop/mpv-player-prototype.cjs");
+  const main = await read("desktop/main.cjs");
+  const offline = await read("scripts/downloads/desktop-offline.js");
+  assert.match(mpv, /frameStep:\s*\(\) => request\("frame-step"\)/);
+  assert.match(mpv, /frameBackStep:\s*\(\) => request\("frame-back-step"\)/);
+  assert.match(main, /case "frame-step": return nativePlayer\.frameStep\(\)/);
+  assert.match(main, /case "frame-back-step": return nativePlayer\.frameBackStep\(\)/);
+  assert.match(offline, /if\(nativePlayerActive\)\{\s*void runNativePlayerCommand\(direction<0\?"frame-back-step":"frame-step"\)/);
+  assert.match(offline, /byId\("offline-frame-back"\)\.disabled=false/);
+  assert.match(offline, /byId\("offline-frame-forward"\)\.disabled=false/);
+});
