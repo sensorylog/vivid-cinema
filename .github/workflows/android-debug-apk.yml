@@ -2,6 +2,11 @@ name: Vivid Cinema Android QA APK
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - android-native
+    paths:
+      - '.github/workflows/android-debug-apk.yml'
 
 concurrency:
   group: vivid-android-qa-apk
