@@ -9,6 +9,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.graphics.Typeface
@@ -25,6 +26,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.ui.AspectRatioFrameLayout
@@ -43,6 +45,10 @@ class VividOfflinePlayerActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, true)
+        window.statusBarColor = android.graphics.Color.BLACK
+        window.navigationBarColor = android.graphics.Color.BLACK
+        WindowInsetsControllerCompat(window, window.decorView).show(WindowInsetsCompat.Type.systemBars())
 
         val id = intent.getStringExtra(EXTRA_DOWNLOAD_ID)
         if (id.isNullOrBlank()) {
@@ -90,10 +96,10 @@ class VividOfflinePlayerActivity : ComponentActivity() {
         }
         errorView = TextView(this).apply {
             setTextColor(android.graphics.Color.WHITE)
-            textSize = 15f
+            textSize = 14f
             gravity = Gravity.CENTER
-            setPadding(40, 24, 40, 24)
-            setBackgroundColor(0xE6101116.toInt())
+            setPadding(24, 20, 24, 20)
+            background = GradientDrawable().apply { cornerRadius = 18f; setColor(0xE6101116.toInt()); setStroke(1, 0x55FFFFFF) }
             visibility = View.GONE
         }
         root.addView(playerView)
@@ -103,18 +109,19 @@ class VividOfflinePlayerActivity : ComponentActivity() {
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.CENTER
-            ).apply { leftMargin = 24; rightMargin = 24 }
+            ).apply { leftMargin = dp(18); rightMargin = dp(18) }
         )
         root.addView(buildToolsBar(), FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT,
             Gravity.TOP
-        ))
+        ).apply { leftMargin = dp(8); rightMargin = dp(8); topMargin = dp(8) })
         setContentView(root)
 
         val selector = DefaultTrackSelector(this)
         trackSelector = selector
-        val builder = ExoPlayer.Builder(this).setTrackSelector(selector)
+        val renderersFactory = DefaultRenderersFactory(this).setEnableDecoderFallback(true)
+        val builder = ExoPlayer.Builder(this, renderersFactory).setTrackSelector(selector)
         if (request != null) {
             builder.setMediaSourceFactory(
                 DefaultMediaSourceFactory(
@@ -129,11 +136,17 @@ class VividOfflinePlayerActivity : ComponentActivity() {
             playerView.player = exo
             exo.addListener(object : Player.Listener {
                 override fun onPlayerError(error: PlaybackException) {
-                    val detail = error.cause?.message
+                    val detail = generateSequence<Throwable>(error) { it.cause }
+                        .mapNotNull { it.message }
+                        .firstOrNull { it.contains("decoder", true) || it.contains("codec", true) }
                         ?: error.localizedMessage
                         ?: "The media format or downloaded data may be unsupported."
-                    errorView.text = "Unable to play this download.\n\n$detail"
+                    val hevcFailure = detail.contains("hevc", true) || detail.contains("h265", true)
+                    errorView.text = if (hevcFailure) {
+                        "This video uses HEVC (H.265), which this device could not decode.\n\nTry another release marked H.264 / AVC, or a lower compatible quality.\n\n$detail"
+                    } else "Unable to play this download.\n\n$detail"
                     errorView.visibility = View.VISIBLE
+                    playerView.hideController()
                     android.util.Log.e(TAG, "Offline playback failed for $id", error)
                 }
 
@@ -164,61 +177,76 @@ class VividOfflinePlayerActivity : ComponentActivity() {
     }
 
     private fun buildToolsBar(): View {
-        val bar = LinearLayout(this).apply {
+        val strip = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.END or Gravity.CENTER_VERTICAL
-            setPadding(10, 10, 10, 10)
-            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xE9151822.toInt(), 0xA9090B11.toInt())).apply { cornerRadius = 20f; setStroke(1, 0x35FFFFFF) }
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(6), dp(6), dp(6), dp(6))
         }
-        addTool(bar, "1×  SPEED") { showSpeedMenu(it) }
-        addTool(bar, "♫  AUDIO") { showTrackDialog(C.TRACK_TYPE_AUDIO, "Audio tracks") }
-        addTool(bar, "CC  SUBTITLES") { showTrackDialog(C.TRACK_TYPE_TEXT, "Subtitles") }
-        addTool(bar, "FIT  ASPECT") {
+        addTool(strip, "Speed 1×") { showSpeedMenu(it) }
+        addTool(strip, "Audio") { showTrackDialog(C.TRACK_TYPE_AUDIO, "Audio tracks") }
+        addTool(strip, "Subtitles") { showTrackDialog(C.TRACK_TYPE_TEXT, "Subtitles") }
+        addTool(strip, "Aspect") {
             zoomed = !zoomed
-            playerView.resizeMode = if (zoomed) {
-                AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-            } else {
-                AspectRatioFrameLayout.RESIZE_MODE_FIT
-            }
-            it.text = if (zoomed) "FIT  ASPECT" else "ZOOM  ASPECT"
+            playerView.resizeMode = if (zoomed) AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+            else AspectRatioFrameLayout.RESIZE_MODE_FIT
+            it.text = if (zoomed) "Fit" else "Fill"
         }
-        addTool(bar, "⛶  FULLSCREEN") {
+        addTool(strip, "Fullscreen") {
             immersive = !immersive
             val controller = WindowInsetsControllerCompat(window, window.decorView)
             if (immersive) {
                 WindowCompat.setDecorFitsSystemWindows(window, false)
                 controller.hide(WindowInsetsCompat.Type.systemBars())
-                controller.systemBarsBehavior =
-                    WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                it.text = "×  EXIT FULLSCREEN"
+                controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                it.text = "Exit full"
             } else {
-                controller.show(WindowInsetsCompat.Type.systemBars())
                 WindowCompat.setDecorFitsSystemWindows(window, true)
-                it.text = "⛶  FULLSCREEN"
+                controller.show(WindowInsetsCompat.Type.systemBars())
+                it.text = "Fullscreen"
             }
         }
-        return bar
+        return HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            clipToPadding = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            background = GradientDrawable().apply {
+                cornerRadius = dp(16).toFloat()
+                setColor(0xD9151822.toInt())
+                setStroke(dp(1), 0x45FFFFFF)
+            }
+            addView(strip, ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ))
+        }
     }
 
     private fun addTool(parent: LinearLayout, label: String, action: (TextView) -> Unit) {
         val control = TextView(this).apply {
             text = label
-            textSize = 10f
-            letterSpacing = .04f
+            textSize = 12f
+            letterSpacing = .01f
             gravity = Gravity.CENTER
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             setTextColor(android.graphics.Color.WHITE)
-            setPadding(13, 12, 13, 12)
-            background = GradientDrawable().apply { cornerRadius = 13f; setColor(0xD9252935.toInt()); setStroke(1, 0x45FFFFFF) }
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            minWidth = dp(82)
+            background = GradientDrawable().apply {
+                cornerRadius = dp(12).toFloat()
+                setColor(0xE9252935.toInt())
+                setStroke(dp(1), 0x45FFFFFF)
+            }
             isClickable = true
             isFocusable = true
             setOnClickListener { action(this) }
         }
         parent.addView(control, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT
-        ))
+            dp(44)
+        ).apply { marginEnd = dp(6) })
     }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private fun showSpeedMenu(anchor: View) {
         val speeds = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
