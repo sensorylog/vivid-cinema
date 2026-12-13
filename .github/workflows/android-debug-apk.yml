@@ -116,7 +116,15 @@ jobs:
 
           sha256sum "$apk" > android-native/app/build/outputs/apk/qa/Vivid-Cinema-Android-QA-SHA256.txt
 
-      - name: Install and launch the production-identity APK on an Android emulator
+      - name: Download the previous public APK for in-place upgrade verification
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/vivid-previous"
+          gh release download android-v2.0.6 --repo "$GITHUB_REPOSITORY" --pattern "Vivid-Cinema-Android.apk" --dir "$RUNNER_TEMP/vivid-previous"
+          test -s "$RUNNER_TEMP/vivid-previous/Vivid-Cinema-Android.apk"
+
+      - name: Install and upgrade the production-identity APK on an Android emulator
         uses: ReactiveCircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -127,7 +135,12 @@ jobs:
           script: |
             set -euo pipefail
             apk="android-native/app/build/outputs/apk/qa/app-qa.apk"
-            adb install "$apk"
+            previous="$RUNNER_TEMP/vivid-previous/Vivid-Cinema-Android.apk"
+            adb install "$previous"
+            old_launch="$(adb shell am start -W -n com.vividcinema.app/.MainActivity)"
+            printf '%s\\n' "$old_launch"
+            printf '%s' "$old_launch" | grep -q "Status: ok"
+            adb install -r "$apk"
             launch="$(adb shell am start -W -n com.vividcinema.app/.MainActivity)"
             printf '%s\\n' "$launch"
             printf '%s' "$launch" | grep -q "Status: ok"
