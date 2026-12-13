@@ -51,6 +51,8 @@ The `Android Native Checks` workflow runs Gradle configuration and JVM unit test
 
 **Do not build an APK unless the product owner explicitly says development is finished and authorizes it.** Physical device acceptance is deferred until the product owner is ready to test the already-created Firebase APK.
 
-## Future feature work
+## Native downloads and offline playback
 
-The separate movie/TV download engine is not part of this website-to-Android migration. Integrate it only after the product owner supplies the separate source/report and authorizes that phase.
+The product owner has authorized the native movie/TV download phase. The Android wrapper exposes a trusted-origin-gated JavaScript bridge to the persistent Media3 download manager (direct HTTP, HLS, DASH) and libtorrent4j engine. The bundled website's My Downloads page uses that bridge to organize movies and TV episodes by series and season, show progress and transfer state, search/filter/sort the library, and pause, resume, retry, or remove jobs. Completed files open in the native Media3 offline player, which persists playback position and provides audio/subtitle selection, speed, fit/fill, seek, lock, decoder fallback, and next-episode handling.
+
+The Android APK remains unavailable from the public Downloads page until physical-device acceptance is complete. Website-origin media downloads remain unavailable; downloads are app-only.
