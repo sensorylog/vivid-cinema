@@ -48,10 +48,10 @@ test("final Android release version and public workflow agree",async()=>{
  const gradle=await readFile(new URL("../android-native/app/build.gradle.kts",import.meta.url),"utf8");
  const workflow=await readFile(new URL("../.github/workflows/android-debug-apk.yml",import.meta.url),"utf8");
  assert.match(gradle,/versionCode = 3000004/);
- assert.match(gradle,/versionName = "3\.0\.3"/);
- assert.match(workflow,/android-v3\.0\.3/);
- assert.match(workflow,/Vivid Cinema Android 3\.0\.3/);
+ assert.match(gradle,/versionName = "3\.0\.4"/);
+ assert.match(workflow,/android-v3\.0\.4/);
+ assert.match(workflow,/Vivid Cinema Android 3\.0\.4/);
  assert.match(workflow,/Restore the established Vivid Cinema Android signing identity/);
  assert.match(workflow,/Vivid-Cinema-Debug\.keystore/);
- assert.match(workflow,/Publish Android 3\.0\.3 using the established signing identity/);
+ assert.match(workflow,/Publish Android 3\.0\.4 using the established signing identity/);
 });
