@@ -34,12 +34,17 @@ import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import androidx.media3.ui.TrackSelectionDialogBuilder
+import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.DecoderManager
+import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.DecoderMode
+import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.NextRenderersFactory
 import java.io.File
 
 @UnstableApi
 class VividOfflinePlayerActivity : ComponentActivity() {
     private var player: ExoPlayer? = null
     private var trackSelector: DefaultTrackSelector? = null
+    private var decoderManager: DecoderManager? = null
+    private var ffmpegRecoveryAttempted = false
     private lateinit var playerView: PlayerView
     private lateinit var toolsBar: View
     private lateinit var errorPanel: LinearLayout
@@ -147,7 +152,11 @@ class VividOfflinePlayerActivity : ComponentActivity() {
 
         val selector = DefaultTrackSelector(this)
         trackSelector = selector
-        val renderersFactory = DefaultRenderersFactory(this).setEnableDecoderFallback(true)
+        val decoderManager = DecoderManager()
+        this.decoderManager = decoderManager
+        val renderersFactory = NextRenderersFactory(this)
+            .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
+            .setDecoderManager(decoderManager)
         val builder = ExoPlayer.Builder(this, renderersFactory).setTrackSelector(selector)
         if (request != null) {
             builder.setMediaSourceFactory(
@@ -156,6 +165,8 @@ class VividOfflinePlayerActivity : ComponentActivity() {
         }
 
         player = builder.build().also { exo ->
+            // Attach before preparing media so Media3 can select bundled FFmpeg decoders.
+            decoderManager.attach(exo)
             exo.setSeekBackIncrementMs(10_000)
             exo.setSeekForwardIncrementMs(15_000)
             exo.setAudioAttributes(
@@ -174,6 +185,25 @@ class VividOfflinePlayerActivity : ComponentActivity() {
                         .joinToString("\n")
                         .ifBlank { error.localizedMessage.orEmpty() }
                     android.util.Log.e(TAG, "Offline playback failed for " + mediaId + " (" + error.errorCodeName + ")", error)
+                    // AUTO prefers device codecs but can select FFmpeg when a format is unsupported.
+                    // If a device codec fails at runtime, make one controlled software-decoder retry.
+                    if (!ffmpegRecoveryAttempted &&
+                        (error.errorCode == PlaybackException.ERROR_CODE_DECODING_FAILED ||
+                         error.errorCode == PlaybackException.ERROR_CODE_DECODER_INIT_FAILED)
+                    ) {
+                        ffmpegRecoveryAttempted = true
+                        errorPanel.visibility = View.GONE
+                        runCatching {
+                            decoderManager.selectVideoDecoder(DecoderMode.FFMPEG)
+                            decoderManager.selectAudioDecoder(DecoderMode.FFMPEG)
+                            exo.seekTo(exo.currentPosition.coerceAtLeast(0L))
+                            exo.prepare()
+                            exo.playWhenReady = true
+                        }.onFailure {
+                            android.util.Log.w(TAG, "FFmpeg decoder fallback could not be started", it)
+                        }
+                        return
+                    }
                     if (error.errorCodeName.startsWith("ERROR_CODE_IO_") && automaticIoRetries < 2) {
                         automaticIoRetries += 1
                         errorPanel.visibility = View.GONE
@@ -386,6 +416,8 @@ class VividOfflinePlayerActivity : ComponentActivity() {
 
     override fun onDestroy() {
         if (::playerView.isInitialized) playerView.player = null
+        decoderManager?.detach()
+        decoderManager = null
         player?.release()
         player = null
         trackSelector = null
