@@ -220,12 +220,15 @@ object VividTorrentDownloadEngine {
 
     private suspend fun runOne(context: Context, original: Job) {
         if (!shouldContinue(context, original.id)) return
-        val directory = File(original.directory).apply { if (!exists() && !mkdirs()) throw IllegalStateException("Vivid couldn't prepare storage for this download.") }
+        val directory = File(original.directory)
         update(context, original.id) { current ->
             if (current.status == "queued") current.copy(status = "finding", error = null) else current
         }
         var activeHandle: TorrentHandle? = null
         try {
+            if (!directory.exists() && !directory.mkdirs()) {
+                throw IllegalStateException("Vivid couldn't prepare storage for this download.")
+            }
             val manager = session(context)
             // Reikai's real metadata-discovery path. Never invent a source or
             // treat a magnet as a downloadable file before metadata arrives.
