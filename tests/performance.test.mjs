@@ -527,5 +527,5 @@ test("Windows startup overlaps independent asset-cache refresh and localhost ser
   assert.ok(startup.includes("await Promise.all([cacheRefresh, localServerStart])"));
   assert.ok(startup.indexOf("const cacheRefresh =") < startup.indexOf("const localServerStart ="));
   assert.ok(startup.indexOf("const localServerStart =") < startup.indexOf("await Promise.all([cacheRefresh, localServerStart])"));
-  assert.ok(!startup.includes("await refreshDesktopAssetCacheForVersion();\\n    await startLocalServer();"));
+  assert.ok(!startup.includes("await refreshDesktopAssetCacheForVersion();\n    await startLocalServer();"));
 });
