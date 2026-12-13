@@ -592,8 +592,8 @@ function refreshNativePlayerTracks(){
   const audioSelect=byId("offline-audio-track");
   const subtitleSelect=byId("offline-subtitle-track");
   if(!nativePlayerActive)return;
-  const audio=tracks.filter(track=>track?.type==="audio"&&!track?.external);
-  const subtitles=tracks.filter(track=>track?.type==="sub"&&!track?.external);
+  const audio=tracks.filter(track=>track?.type==="audio");
+  const subtitles=tracks.filter(track=>track?.type==="sub");
   audioSelect.replaceChildren();
   for(const track of audio){
     const option=document.createElement("option");
