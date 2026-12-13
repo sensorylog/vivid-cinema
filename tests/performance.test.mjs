@@ -112,6 +112,15 @@ test("first-time service-worker installation does not force an extra page reload
   assert.ok(pwa.includes('navigator.serviceWorker.addEventListener("controllerchange"'));
 });
 
+test("Home loads the intelligent search engine only when search is opened or used", async () => {
+  const source = await read("script.js");
+  assert.doesNotMatch(source, /^import .* from ["']\.\/scripts\/search\.js["']/m);
+  assert.match(source, /function loadSearchModule\(\)[\s\S]*?import\(["']\.\/scripts\/search\.js["']\)/);
+  assert.match(source, /async function showRecentSearches\(\)[\s\S]*?await loadSearchModule\(\)/);
+  assert.match(source, /async function runSearch\(q\)[\s\S]*?await loadSearchModule\(\)/);
+  assert.match(source, /searchInput\?\.focus\(\{preventScroll:true\}\)/);
+});
+
 test("home entry point does not import unused named bindings", async () => {
   const source = await read("script.js");
   assert.doesNotMatch(source, /\bgetHomeSections\b/);
