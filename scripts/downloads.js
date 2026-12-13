@@ -68,44 +68,55 @@ async function loadLatestAndroidRelease() {
   if (small) small.textContent = "Android " + String(release.tag_name).replace(/^android-v/i, "") + " · " + (humanSize(apk.size) || "APK");
   return release;
 }
-async function loadLatestRelease() {
+function compareWindowsTags(left, right) {
+  const parse = value => /^v(\\d+)\\.(\\d+)\\.(\\d+)$/i.exec(value || "");
+  const a = parse(left.tag_name);
+  const b = parse(right.tag_name);
+  if (!a) return 1;
+  if (!b) return -1;
+  for (let i = 1; i <= 3; i += 1) {
+    const delta = Number(b[i]) - Number(a[i]);
+    if (delta) return delta;
+  }
+  return String(right.published_at || "").localeCompare(String(left.published_at || ""));
+}
+
+async function loadLatestReleases() {
   setReleaseFallback();
-  const windowsResult = await Promise.allSettled([fetchJson(RELEASE_API)]).then(results => results[0]);
   const missing = [];
+  try {
+    const releases = await fetchJson(RELEASES_API);
+    const windowsRelease = (Array.isArray(releases) ? releases : [])
+      .filter(item => !item.draft && !item.prerelease && /^v\\d+\\.\\d+\\.\\d+$/i.test(item.tag_name || ""))
+      .filter(item => (item.assets || []).some(asset => /^Vivid-Cinema-Setup-\\d+(?:\\.\\d+){1,3}\\.exe$/i.test(asset.name || "")))
+      .sort(compareWindowsTags)[0];
+    const assets = windowsRelease?.assets || [];
+    const installer = assets.find(asset => /^Vivid-Cinema-Setup-\\d+(?:\\.\\d+){1,3}\\.exe$/i.test(asset.name || ""));
+    const portable = assets.find(asset => /^Vivid-Cinema-Portable-\\d+(?:\\.\\d+){1,3}\\.exe$/i.test(asset.name || ""));
 
-  if (windowsResult.status === "fulfilled") {
-    const release = windowsResult.value;
-    const assets = Array.isArray(release.assets) ? release.assets : [];
-    const installer = assets.find(asset => /^Vivid-Cinema-Setup-\d+(?:\.\d+){1,3}\.exe$/i.test(asset.name || ""));
-    const portable = assets.find(asset => /^Vivid-Cinema-Portable-\d+(?:\.\d+){1,3}\.exe$/i.test(asset.name || ""));
-
-    if (installer) {
+    if (installer?.browser_download_url) {
       setDownload("windows-installer", installer.browser_download_url, installer.name);
-      setAssetSize("windows-installer", installer, "Windows installer");
-    } else {
-      missing.push("Windows installer");
-    }
-    if (portable) {
-      setDownload("windows-portable", portable.browser_download_url, portable.name);
-      setAssetSize("windows-portable", portable, "Portable Windows build");
-    } else {
-      missing.push("portable Windows build");
-    }
+      setAssetSize("windows-installer", installer, "Windows " + windowsRelease.tag_name.replace(/^v/i, ""));
+    } else missing.push("Windows installer");
 
-    const version = String(release.tag_name || release.name || "").replace(/^v/i, "");
-    if (version) byId("release-version").textContent = `Windows version ${version}`;
-    if (release.published_at) {
-      const date = new Date(release.published_at);
-      if (!Number.isNaN(date.getTime())) {
-        byId("release-date").textContent = `Released ${new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(date)}`;
+    if (portable?.browser_download_url) {
+      setDownload("windows-portable", portable.browser_download_url, portable.name);
+      setAssetSize("windows-portable", portable, "Windows portable " + windowsRelease.tag_name.replace(/^v/i, ""));
+    } else missing.push("portable Windows build");
+
+    if (windowsRelease) {
+      const version = windowsRelease.tag_name.replace(/^v/i, "");
+      byId("release-version").textContent = "Windows " + version;
+      if (windowsRelease.published_at) {
+        const date = new Date(windowsRelease.published_at);
+        if (!Number.isNaN(date.getTime())) {
+          byId("release-date").textContent = "Released " + new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(date);
+        }
       }
-    }
-    byId("all-releases").href = release.html_url || RELEASE_PAGE;
-  } else {
+    } else missing.push("Windows release information");
+  } catch (error) {
     missing.push("Windows release information");
   }
-
-
 
   try {
     await loadLatestAndroidRelease();
@@ -114,12 +125,12 @@ async function loadLatestRelease() {
     const androidLink = byId("android-apk");
     if (androidLink) androidLink.href = RELEASE_PAGE + "?q=android";
   }
-  byId("downloads-status").textContent = missing.length
-    ? `Some downloads are unavailable: ${missing.join(", ")}. Open the relevant release page for details.`
-    : "Choose the Windows installer or the latest Android APK for your device.";
-}
 
-const releaseReady = loadLatestRelease().catch(() => {
+  byId("downloads-status").textContent = missing.length
+    ? "Some downloads are unavailable: " + missing.join(", ") + ". Open the relevant release page for details."
+    : "Windows and Android downloads are listed separately with their own latest versions.";
+}
+const releaseReady = loadLatestReleases().catch(() => {
   byId("downloads-status").textContent = "Using official release pages. If a direct download is unavailable, open release notes to see the latest builds.";
 });
 for (const id of ["windows-installer", "windows-portable", "android-apk"]) {
