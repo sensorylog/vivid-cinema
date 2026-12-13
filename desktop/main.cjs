@@ -184,6 +184,7 @@ function createLocalServer(root) {
 
 let localServer;
 let localOrigin;
+let desktopServicesReady = false;
 let downloadEngine;
 let downloadEngineOwner = null;
 let activeDownloadOwner = "guest";
@@ -844,7 +845,6 @@ function createWindow() {
   let hostedAppLoaded = false;
   let initialLoadStarted = false;
   let windowShown = false;
-  let appServicesReady = false;
   let navigationRecoveryInProgress = false;
   let recoveryPageShown = false;
   let localAppLoaded = false;
@@ -855,7 +855,7 @@ function createWindow() {
     if (localOrigin) void win.loadURL(localOrigin + "/home.html").catch(() => {});
   };
   const loadInitialAppPage = () => {
-    if (initialLoadStarted || !windowShown || !appServicesReady || win.isDestroyed() || !localOrigin) return;
+    if (initialLoadStarted || !windowShown || !desktopServicesReady || win.isDestroyed() || !localOrigin) return;
     initialLoadStarted = true;
     if (!net.isOnline()) {
       void win.loadURL(localOrigin + "/my-downloads.html").catch(error => console.warn("Vivid offline library could not be opened:", error?.message || error));
