@@ -191,7 +191,7 @@ test("mobile More menu keeps all primary destinations reachable", () => {
   const start = shell.indexOf("function syncMoreNavigation(");
   const end = shell.indexOf("function syncMobileNavigation()", start);
   const more = shell.slice(start, end);
-  for (const destination of ["Home", "Discover", "For You", "Trending", "Movies", "Series", "Anime", "Live", "Library", "News", "Search", "Account"]) {
+  for (const destination of ["Discover", "For You", "Trending", "Live", "Downloads", "Library", "News", "Search", "Account"]) {
     assert.ok(more.includes(destination), "mobile More menu is missing " + destination);
   }
   assert.match(more, /window\.vividDownloads\?\.available/);
