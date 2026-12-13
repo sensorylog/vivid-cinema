@@ -144,9 +144,10 @@ object VividDownloadStore {
         headers: Map<String, String> = emptyMap()
     ): String {
         val uri = Uri.parse(url)
+        val host = uri.host?.lowercase()
         require((uri.scheme.equals("https", true) || uri.scheme.equals("http", true)) &&
-            !uri.host.isNullOrBlank() &&
-            uri.host?.lowercase() !in setOf("localhost", "127.0.0.1", "::1", "0.0.0.0")
+            !host.isNullOrBlank() &&
+            host !in setOf("localhost", "127.0.0.1", "::1", "0.0.0.0")
         ) { "The selected source is not a valid public HTTP media link." }
 
         val safeHeaders = headers.filter { (key, value) ->
@@ -213,8 +214,15 @@ object VividDownloadStore {
                 MimeTypes.APPLICATION_M3U8 to hlsKeys(url, headers, quality)
             prefix.contains("<MPD", ignoreCase = true) || "dash+xml" in contentType ->
                 MimeTypes.APPLICATION_MPD to dashKeys(url, headers, quality)
-            "text/html" in contentType || prefix.startsWith("<!doctype html", true) ->
+            "text/html" in contentType || prefix.startsWith("<!doctype html", true) ||
+                prefix.startsWith("<html", true) ->
                 throw IOException("This result is a webpage, not a downloadable media stream.")
+            "application/json" in contentType || "text/json" in contentType ||
+                "application/xml" in contentType || "text/xml" in contentType ||
+                prefix.startsWith("{") || prefix.startsWith("[") ->
+                throw IOException("This result is an API response, not a downloadable media stream.")
+            contentType.startsWith("text/") ->
+                throw IOException("This result is text, not a downloadable media stream.")
             else -> null to emptyList()
         }
     }
