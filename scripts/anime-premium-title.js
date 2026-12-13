@@ -32,16 +32,10 @@ async function syncTitleAccess(user) {
   setMemberActionsVisible(Boolean(activeVividUser));
   const primary = $("vap-title-account");
   const watch = $("vap-title-watch");
+  if (watch) watch.hidden = false;
   if (!primary) return;
-  if (!activeVividUser) {
-    primary.textContent = "Sign in to watch →";
-    primary.href = "auth.html?returnTo=" + encodeURIComponent("anime-premium-title.html" + window.location.search);
-    if (watch) watch.hidden = true;
-    return;
-  }
-  primary.textContent = "Watch anime →";
-  primary.href = watch?.href || "anime.html";
-  if (watch) watch.hidden = true;
+  primary.textContent = activeVividUser ? "My Vivid account" : "Sign in to sync your list";
+  primary.href = activeVividUser ? "account.html" : "auth.html?returnTo=" + encodeURIComponent("anime-premium-title.html" + window.location.search);
 }
 // Firebase and library startup must never block public title metadata.
 async function initializeOptionalAccountFeatures() {
