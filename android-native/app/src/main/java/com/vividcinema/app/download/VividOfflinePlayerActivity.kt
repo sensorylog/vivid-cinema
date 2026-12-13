@@ -155,8 +155,8 @@ class VividOfflinePlayerActivity : ComponentActivity() {
         val decoderManager = DecoderManager()
         this.decoderManager = decoderManager
         val renderersFactory = NextRenderersFactory(this)
-            .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
-            .setDecoderManager(decoderManager)
+        renderersFactory.setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
+        renderersFactory.setDecoderManager(decoderManager)
         val builder = ExoPlayer.Builder(this, renderersFactory).setTrackSelector(selector)
         if (request != null) {
             builder.setMediaSourceFactory(
