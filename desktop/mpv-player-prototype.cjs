@@ -28,6 +28,9 @@ function createMpvArguments({ ipcPath, hardwareDecode = "auto-safe", headless = 
     "--window-affinity=default",
     "--script-opts=osc-visibility=always,osc-hidetimeout=0,osc-deadzonesize=0", ...(headless ? [] : ["--script=" + String(oscScriptPath)]), "--cursor-autohide=0", "--save-position-on-quit=no",
     "--input-ipc-server=" + ipcPath, "--hwdec=" + hardwareDecode,
+    // Local-file read-ahead and bounded decode queues reduce stalls on large 1080p/4K files.
+    "--cache=yes", "--demuxer-max-bytes=128MiB", "--demuxer-max-back-bytes=32MiB", "--demuxer-readahead-secs=20",
+    "--vd-lavc-threads=0", "--audio-buffer=0.4", "--video-sync=audio",
     ...(headless || startPaused ? ["--pause=yes"] : []), ...(headless ? ["--vo=null", "--ao=null"] : [])
   ];
 }
