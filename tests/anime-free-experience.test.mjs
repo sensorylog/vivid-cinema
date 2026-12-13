@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile, access } from "node:fs/promises";
 
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
-const [anime, legacy, shell, worker, playback, progress, profile, title, watch, library] = await Promise.all([
+const [anime, legacy, shell, worker, playback, progress, profile, title, watch, library, providers, watchPage, guide] = await Promise.all([
   read("../anime.html"),
   read("../anime-premium.html"),
   read("../scripts/app-shell.js"),
@@ -13,7 +13,10 @@ const [anime, legacy, shell, worker, playback, progress, profile, title, watch, 
   read("../cloudflare/functions/api/anime-premium/profile.js"),
   read("../scripts/anime-premium-title.js"),
   read("../scripts/anime-premium-watch.js"),
-  read("../scripts/anime-premium-library.js")
+  read("../scripts/anime-premium-library.js"),
+  read("../scripts/playback/anime-premium-providers.js"),
+  read("../anime-premium-watch.html"),
+  read("../anime-streaming.html")
 ]);
 
 test("the canonical Anime page is the full catalogue and has no subscription checkout", () => {
@@ -27,6 +30,8 @@ test("the canonical Anime page is the full catalogue and has no subscription che
 test("shared navigation exposes one Anime destination", () => {
   assert.match(shell, /navLink\("anime\.html", "bi-stars", "Anime"/);
   assert.doesNotMatch(shell, /"Free Anime"|"Premium"/);
+  assert.match(shell, /VividCinemaAndroid/);
+  assert.match(shell, /vividDownloads\?\.available/);
 });
 
 test("anime playback is free and does not require sign-in or membership entitlements", () => {
@@ -35,6 +40,13 @@ test("anime playback is free and does not require sign-in or membership entitlem
   assert.match(watch, /resolveAnimePremiumProviderOptions/);
   assert.doesNotMatch(watch, /fetch\("\/api\/anime-premium\/playback"/);
   assert.match(title, /if \(watch\) watch\.hidden = false/);
+  assert.match(watchPage, /Free anime playback/);
+  assert.doesNotMatch(watchPage, /Sign in to watch|Account checked before playback/);
+  assert.doesNotMatch(guide, /verified email is required to start supported anime playback/i);
+  assert.match(providers, /vidplus/);
+  assert.match(providers, /vidsrc/);
+  assert.match(providers, /embedwave/);
+  assert.match(providers, /vidrift/);
   assert.match(playback, /requirePremiumUser\(request, env\)/);
   assert.match(playback, /isAnimeMetadata\(metadata\)/);
   assert.match(playback, /animePremiumPlaybackSessions/);
