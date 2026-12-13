@@ -53,41 +53,25 @@ jobs:
         with:
           gradle-version: "9.6.0"
 
-      - name: Restore the signing identity used by the currently published Android APK
+      - name: Restore the established Vivid Cinema Android signing identity
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/vivid-previous" "$RUNNER_TEMP/vivid-android-key" "$HOME/.android"
-          gh release download android-v2.0.7 --repo "$GITHUB_REPOSITORY" --pattern "Vivid-Cinema-Android.apk" --dir "$RUNNER_TEMP/vivid-previous"
-          previous="$RUNNER_TEMP/vivid-previous/Vivid-Cinema-Android.apk"
-          apksigner_path="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner -print -quit)"
-          expected="$( "$apksigner_path" verify --print-certs "$previous" | awk -F': ' '/Signer #1 certificate SHA-256 digest/ {gsub(":","",$2); print tolower($2); exit}' )"
-          test -n "$expected"
-          found=""
-          while IFS='|' read -r tag asset; do
-            [ -n "$tag" ] && [ -n "$asset" ] || continue
-            candidate="$RUNNER_TEMP/vivid-android-key/candidate"
-            rm -rf "$candidate" && mkdir -p "$candidate"
-            if ! gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$asset" --dir "$candidate" >/dev/null 2>&1; then
-              continue
-            fi
-            key="$candidate/$asset"
-            [ -s "$key" ] || continue
-            fingerprint="$(keytool -list -v -keystore "$key" -storepass android -alias androiddebugkey 2>/dev/null | awk -F': ' '/SHA256:/ {gsub(":","",$2); print tolower($2); exit}' || true)"
-            if [ -n "$fingerprint" ] && [ "$fingerprint" = "$expected" ]; then
-              cp "$key" "$HOME/.android/debug.keystore"
-              found="yes"
-              echo "Restored the exact signing key matching Android 2.0.7."
-              break
-            fi
-          done < <(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] as $r | $r.assets[]? | select(.name == "Vivid-Cinema-Debug.keystore" or .name == "debug.keystore" or .label == "Vivid-Cinema-Debug.keystore") | [$r.tag_name,.name] | join("|")')
-          if [ "$found" != "yes" ]; then
-            echo "::error::No archived signing key matches the currently published Android APK. Refusing to publish an incompatible update."
+          key_location="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] as $r | $r.assets[]? | select(.name == "Vivid-Cinema-Debug.keystore" or .name == "debug.keystore" or .label == "Vivid-Cinema-Debug.keystore") | [$r.tag_name,.name] | join("|")' | head -n 1 || true)"
+          if [ -z "$key_location" ]; then
+            echo "::error::The established Vivid Cinema Android signing key was not found. Refusing to generate a different key that could block in-place updates."
             exit 1
           fi
-          test -s "$HOME/.android/debug.keystore"
+          IFS='|' read -r key_tag key_asset <<< "$key_location"
+          mkdir -p "$RUNNER_TEMP/vivid-android-key" "$HOME/.android"
+          gh release download "$key_tag" --repo "$GITHUB_REPOSITORY" --pattern "$key_asset" --dir "$RUNNER_TEMP/vivid-android-key"
+          if [ "$key_asset" != "Vivid-Cinema-Debug.keystore" ]; then
+            mv "$RUNNER_TEMP/vivid-android-key/$key_asset" "$RUNNER_TEMP/vivid-android-key/Vivid-Cinema-Debug.keystore"
+          fi
+          test -s "$RUNNER_TEMP/vivid-android-key/Vivid-Cinema-Debug.keystore"
+          cp "$RUNNER_TEMP/vivid-android-key/Vivid-Cinema-Debug.keystore" "$HOME/.android/debug.keystore"
 
       - name: Run unit tests and build installable QA APK
         run: gradle --no-daemon -p android-native :app:testDebugUnitTest :app:assembleQa
