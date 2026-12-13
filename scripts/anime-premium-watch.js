@@ -7,7 +7,6 @@ import { resolveAnimeIds } from "./playback/anime-id-resolver.js";
 import { resolveAnimePremiumProviderOptions } from "./playback/anime-premium-providers.js";
 import { getLocalLibrary, upsertLibraryItem } from "./library.js";
 import { savePlaybackProgress, completePlaybackProgress, flushPlaybackProgress } from "./recommendations.js";
-import { getAnimeLibraryPreferences, saveAnimeLibraryPreferences, syncAnimePreferencesForUser, markAnimeCompleted } from "./anime-library.js";
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(window.location.search);
@@ -37,6 +36,29 @@ let lastCompletedEpisodeKey = "";
 let activeProviderEpisodeNumber = 1;
 let latestProviderProgress = null;
 let lastProgressSync = 0;
+let animeLibraryApi = null;
+const LOCAL_ANIME_PREFS_KEY = "vivid:anime-watch-preferences:v1";
+function readLocalAnimePreferences() {
+  try {
+    const value = JSON.parse(localStorage.getItem(LOCAL_ANIME_PREFS_KEY) || "{}");
+    return { track: value.track === "dub" ? "dub" : "sub", preferredPlayer: String(value.preferredPlayer || "auto"), autoplayNextEpisode: value.autoplayNextEpisode === true };
+  } catch { return { track: "sub", preferredPlayer: "auto", autoplayNextEpisode: false }; }
+}
+function getAnimeLibraryPreferences() {
+  try { return animeLibraryApi?.getAnimeLibraryPreferences?.() || readLocalAnimePreferences(); }
+  catch { return readLocalAnimePreferences(); }
+}
+function saveAnimeLibraryPreferences(changes = {}) {
+  if (animeLibraryApi?.saveAnimeLibraryPreferences) return animeLibraryApi.saveAnimeLibraryPreferences(changes);
+  const next = { ...readLocalAnimePreferences(), ...changes };
+  try { localStorage.setItem(LOCAL_ANIME_PREFS_KEY, JSON.stringify(next)); } catch {}
+  return next;
+}
+function markAnimeCompleted(item) {
+  if (animeLibraryApi?.markAnimeCompleted) return animeLibraryApi.markAnimeCompleted(item);
+  try { upsertLibraryItem("completed", { ...item, isAnime: true, media_type: item.media_type || mediaType, completedAt: Date.now() }); } catch {}
+}
+
 let progressSyncInFlight = false;
 let pendingProgressSnapshot = null;
 
@@ -518,7 +540,10 @@ async function bindAuth() {
         setStatus("Free anime playback is ready. Choose an episode to watch.");
         return;
       }
-      void syncAnimePreferencesForUser(currentUser).then(preferences => {
+      void import("./anime-library.js").then(module => {
+        animeLibraryApi = module;
+        return module.syncAnimePreferencesForUser(currentUser);
+      }).then(preferences => {
         if (currentUser?.uid !== user?.uid) return;
         animeTrack = preferences.track;
         $("vap-audio-track")?.querySelectorAll("[data-vap-track]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.vapTrack === animeTrack)));
