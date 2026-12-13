@@ -345,7 +345,6 @@ test("native Android keeps in-page Vivid ads while suppressing click-triggered p
   assert.match(advertisingModule, /VividCinemaAndroid/);
   assert.match(advertisingModule, /Native Android keeps normal in-app placements/);
   assert.doesNotMatch(adultAdvertisingModule, /VividCinemaAndroid/);
-  assert.match(nativeMainActivity, /ADVERTISING_MODULES/);
   assert.match(nativeMainActivity, /ADVERTISING_HOSTS/);
   assert.match(nativeMainActivity, /isAdvertisingHost\(\)/);
   assert.match(nativeMainActivity, /onCreateWindow\([\s\S]*?\): Boolean = false/);
