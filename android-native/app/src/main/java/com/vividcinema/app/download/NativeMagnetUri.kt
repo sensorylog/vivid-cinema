@@ -30,16 +30,16 @@ internal object NativeMagnetUri {
 
         val queryStart = magnet.indexOf('?')
         val query = magnet.substring(queryStart + 1)
-        val decodedQuery = runCatching {
-            URLDecoder.decode(query, StandardCharsets.UTF_8.name())
-        }.getOrDefault(query)
-        val missing = fallbackTrackers.filterNot { tracker ->
-            decodedQuery.contains(tracker, ignoreCase = true)
+        val decodedParameters = query.split('&').mapNotNull { parameter ->
+            val encodedKey = parameter.substringBefore('=', "")
+            val encodedValue = parameter.substringAfter('=', "")
+            if (encodedKey.isBlank()) null else runCatching {
+                URLDecoder.decode(encodedKey, StandardCharsets.UTF_8.name()).lowercase() to
+                    URLDecoder.decode(encodedValue, StandardCharsets.UTF_8.name())
+            }.getOrNull()
         }
-        val decodedParameters = decodedQuery.split('&').mapNotNull { parameter ->
-            val key = parameter.substringBefore('=', "")
-            val value = parameter.substringAfter('=', "")
-            if (key.isBlank()) null else key.lowercase() to value
+        val missing = fallbackTrackers.filterNot { tracker ->
+            decodedParameters.any { (key, value) -> key == "tr" && value.equals(tracker, ignoreCase = true) }
         }
         val existingWebSeeds = decodedParameters.filter { it.first == "ws" }.map { it.second }
         val acceptedWebSeeds = suppliedWebSeeds.mapNotNull(::validatedWebSeed)
