@@ -130,7 +130,9 @@ object VividTorrentDownloadEngine {
         require(title.isNotBlank() && titleId > 0 && mediaType in setOf("movie", "tv")) {
             "The selected torrent is missing valid Vivid title information."
         }
-        val fingerprint = listOf(mediaType, titleId.toString(), episodeLabel, quality, magnet).joinToString("\u0000")
+        val fingerprint = listOf(
+            mediaType, titleId.toString(), episodeLabel, quality, fileIndex?.toString().orEmpty(), magnet
+        ).joinToString("\u0000")
         val id = "vivid-torrent-" + MessageDigest.getInstance("SHA-256")
             .digest(fingerprint.toByteArray(Charsets.UTF_8))
             .take(16).joinToString("") { "%02x".format(it) }
