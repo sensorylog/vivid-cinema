@@ -5,10 +5,8 @@ import { getLocalLibrary } from "./scripts/library.js";
 import { getContinueWatching, getPlaybackProgress, getPersonalRecommendations, getBecauseYouLiked, getTonightPick, dismissTonightPick, formatProgress } from "./scripts/recommendations.js";
 import { escapeHtml, debounce, getErrorMessage } from "./scripts/utils.js";
 import { buildWatchUrl } from "./scripts/routes.js";
-import { checkForReleaseAlerts, deliverReleaseAlerts, getPendingReleaseAlerts, dismissReleaseAlert, clearReleaseAlerts, getReleaseAlertState } from "./scripts/release-alerts.js";
 import { startIntelligenceSync, shouldShowColdStart, markColdStartShown, completeColdStart, dismissColdStart, recordBehavior, getTasteProfile, getTasteStrength } from "./scripts/intelligence.js";
 import { addCinemaReminder, hasCinemaReminder, startCinemaReminderLoop } from "./scripts/cinema-reminders.js";
-import { enableCinemaPush, ensureCinemaPush, getServerReleaseAlerts, dismissServerReleaseAlert, savePushReminder } from "./scripts/push-notifications.js";
 
 const $=id=>document.getElementById(id);
 let featured=[],activeIndex=0;
@@ -18,6 +16,22 @@ let homeRefreshQueued=false;
 
 const rails={};
 let serverReleaseAlerts=[];
+let releaseAlertsModulePromise=null;
+let pushNotificationsModulePromise=null;
+let releaseAlertsModule=null;
+let pushNotificationsModule=null;
+function loadReleaseAlertsModule(){
+ if(!releaseAlertsModulePromise)releaseAlertsModulePromise=import("./scripts/release-alerts.js").then(module=>(releaseAlertsModule=module));
+ return releaseAlertsModulePromise;
+}
+function loadPushNotificationsModule(){
+ if(!pushNotificationsModulePromise)pushNotificationsModulePromise=import("./scripts/push-notifications.js").then(module=>(pushNotificationsModule=module));
+ return pushNotificationsModulePromise;
+}
+async function loadReleaseCenterModules(){
+ const [release,push]=await Promise.all([loadReleaseAlertsModule(),loadPushNotificationsModule()]);
+ return {release,push};
+}
 const sectionState={};
 const loadingSections=new Set();
 
@@ -109,7 +123,7 @@ async function saveComingSoonReminder(button){
    // by movie id and kind, so a second save is recognised instead of duplicated.
    const reminder=addCinemaReminder({title,when,note:title+" arrives in cinemas "+date+".",contentId:id,mediaType:type,kind:"release"});
    let pushEnabled=false;
-   try{await enableCinemaPush();await savePushReminder(reminder);pushEnabled=true;}
+   try{const push=await loadPushNotificationsModule();await push.enableCinemaPush();await push.savePushReminder(reminder);pushEnabled=true;}
    catch(pushError){console.warn("Vivid reminder alert unavailable:",pushError);}
    button.dataset.saved="true";
    const label=button.querySelector("span");
@@ -721,10 +735,11 @@ function wireAlphabet(){
 }
 
 function formatAlertTime(value){const diff=Math.max(0,Date.now()-Number(value||0)),mins=Math.floor(diff/60000),hrs=Math.floor(mins/60),days=Math.floor(hrs/24);if(mins<1)return "just now";if(mins<60)return mins+"m ago";if(hrs<24)return hrs+"h ago";if(days<7)return days+"d ago";return new Date(value).toLocaleDateString(undefined,{month:"short",day:"numeric"});}
-async function refreshServerReleaseCenter(){serverReleaseAlerts=await getServerReleaseAlerts();renderReleaseAlerts();}
+async function refreshServerReleaseCenter(){const push=await loadPushNotificationsModule();serverReleaseAlerts=await push.getServerReleaseAlerts();renderReleaseAlerts();}
 function renderReleaseAlerts(){
  const list=$("release-alert-list"),count=$("release-alert-count"),button=$("release-alert-button");if(!list)return;
- const localAlerts=getPendingReleaseAlerts(),alerts=[...serverReleaseAlerts,...localAlerts.filter(local=>!serverReleaseAlerts.some(remote=>remote.key&&remote.key===local.key))].sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0)),state=getReleaseAlertState();
+ if(!releaseAlertsModule){list.innerHTML='<div class="vivid-release-empty"><strong>Loading your release center…</strong></div>';return;}
+ const localAlerts=releaseAlertsModule.getPendingReleaseAlerts(),alerts=[...serverReleaseAlerts,...localAlerts.filter(local=>!serverReleaseAlerts.some(remote=>remote.key&&remote.key===local.key))].sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0)),state=releaseAlertsModule.getReleaseAlertState();
  if(count){count.textContent=alerts.length>9?"9+":String(alerts.length);count.hidden=!alerts.length}button?.classList.toggle("has-alerts",alerts.length>0);
  const updated=$("release-alert-updated");if(updated)updated.textContent=state.lastCheckedAt?"Checked "+formatAlertTime(state.lastCheckedAt):"Not checked yet";
  const summary=$("release-alert-summary");if(summary)summary.textContent=alerts.length?alerts.length+" new "+(alerts.length===1?"release":"releases")+" waiting for you.":"Keeping an eye on your saved titles.";
@@ -733,16 +748,16 @@ function renderReleaseAlerts(){
 }
 async function refreshReleaseAlerts(force=false){
  const refresh=$("release-alert-refresh");if(refresh){refresh.disabled=true;refresh.setAttribute("aria-busy","true")}
- try{const alerts=await checkForReleaseAlerts({force});if(alerts.length&&window.Notification?.permission==="granted")await deliverReleaseAlerts(alerts)}catch(error){console.warn("Vivid release alerts unavailable:",error)}
+ try{const [release,push]=await loadReleaseCenterModules();const alerts=await release.checkForReleaseAlerts({force});if(alerts.length&&window.Notification?.permission==="granted")await push.deliverReleaseAlerts(alerts)}catch(error){console.warn("Vivid release alerts unavailable:",error)}
  finally{if(refresh){refresh.disabled=false;refresh.removeAttribute("aria-busy")}}renderReleaseAlerts();
 }
 function wireReleaseAlerts(){
  const button=$("release-alert-button"),popover=$("release-alert-popover"),close=$("release-alert-close"),enable=$("release-alert-enable"),refresh=$("release-alert-refresh"),clear=$("release-alert-clear");
- const toggle=()=>{if(!popover)return;popover.hidden=!popover.hidden;button?.setAttribute("aria-expanded",String(!popover.hidden));renderReleaseAlerts();if(!popover.hidden)void refreshServerReleaseCenter()};button?.addEventListener("click",toggle);close?.addEventListener("click",()=>{popover.hidden=true;button?.setAttribute("aria-expanded","false")});
- refresh?.addEventListener("click",()=>void refreshReleaseAlerts(true));clear?.addEventListener("click",async()=>{clearReleaseAlerts();await Promise.all(serverReleaseAlerts.map(alert=>dismissServerReleaseAlert(alert.docId)));serverReleaseAlerts=[];renderReleaseAlerts()});
+ const toggle=async()=>{if(!popover)return;popover.hidden=!popover.hidden;button?.setAttribute("aria-expanded",String(!popover.hidden));if(!popover.hidden){renderReleaseAlerts();try{await loadReleaseCenterModules();renderReleaseAlerts();await refreshServerReleaseCenter()}catch(error){const list=$("release-alert-list");if(list)list.textContent="Your release center is temporarily unavailable.";console.warn("Vivid release center unavailable:",error)}}};button?.addEventListener("click",toggle);close?.addEventListener("click",()=>{popover.hidden=true;button?.setAttribute("aria-expanded","false")});
+ refresh?.addEventListener("click",()=>void refreshReleaseAlerts(true));clear?.addEventListener("click",async()=>{const {release,push}=await loadReleaseCenterModules();release.clearReleaseAlerts();await Promise.all(serverReleaseAlerts.map(alert=>push.dismissServerReleaseAlert(alert.docId)));serverReleaseAlerts=[];renderReleaseAlerts()});
  enable?.addEventListener("click",async()=>{let result="unsupported";
  try{
-   result=await enableCinemaPush();
+   const push=await loadPushNotificationsModule();result=await push.enableCinemaPush();
    const status=$("release-alert-status");
    if(status)status.textContent="Background release alerts are enabled. Vivid can notify you even when the site is closed.";
  }catch(error){
@@ -751,7 +766,7 @@ function wireReleaseAlerts(){
    console.warn("Vivid push setup failed:",error);
  }
  await refreshReleaseAlerts(true);renderReleaseAlerts()});
- document.addEventListener("click",event=>{const dismiss=event.target.closest("[data-dismiss-release]");if(dismiss){const key=dismiss.dataset.dismissRelease;const remote=serverReleaseAlerts.find(alert=>alert.key===key||alert.docId===key);if(remote){void dismissServerReleaseAlert(remote.docId);serverReleaseAlerts=serverReleaseAlerts.filter(alert=>alert.docId!==remote.docId)}dismissReleaseAlert(key);renderReleaseAlerts();return}if(popover&&!popover.hidden&&!event.target.closest("#release-alert-popover")&&!event.target.closest("#release-alert-button")){popover.hidden=true;button?.setAttribute("aria-expanded","false")}});
+ document.addEventListener("click",event=>{const dismiss=event.target.closest("[data-dismiss-release]");if(dismiss){const key=dismiss.dataset.dismissRelease;const remote=serverReleaseAlerts.find(alert=>alert.key===key||alert.docId===key);if(remote&&pushNotificationsModule){void pushNotificationsModule.dismissServerReleaseAlert(remote.docId);serverReleaseAlerts=serverReleaseAlerts.filter(alert=>alert.docId!==remote.docId)}releaseAlertsModule?.dismissReleaseAlert(key);renderReleaseAlerts();return}if(popover&&!popover.hidden&&!event.target.closest("#release-alert-popover")&&!event.target.closest("#release-alert-button")){popover.hidden=true;button?.setAttribute("aria-expanded","false")}});
 }
 
 let homeTopbarScrollFrame = 0;
@@ -769,13 +784,24 @@ window.addEventListener("scroll", () => {
   if (homeTopbarScrollFrame) return;
   homeTopbarScrollFrame = window.requestAnimationFrame(syncHomeTopbarScroll);
 }, { passive: true });
+function scheduleOptionalReleaseCenterRefresh(){
+ const refresh=()=>{
+  void loadReleaseCenterModules().then(()=>Promise.all([refreshReleaseAlerts(),refreshServerReleaseCenter()]))
+   .catch(error=>console.warn("Vivid background release refresh unavailable:",error));
+ };
+ if(typeof window.requestIdleCallback==="function")window.requestIdleCallback(refresh,{timeout:4000});
+ else window.setTimeout(refresh,1800);
+}
 function startHomeExperience(){
   if(window.__vividHomeExperienceStarted===true)return;
   window.__vividHomeExperienceStarted=true;
   syncHomeTopbarScroll();
   startCinemaReminderLoop();
-  // Keep a browser that already allowed notifications registered (no prompt).
-  void ensureCinemaPush();
+  // Keep previously authorised notifications registered without pulling the
+  // notification runtime into Home's initial module graph.
+  if(window.Notification?.permission==="granted"){
+    void loadPushNotificationsModule().then(push=>push.ensureCinemaPush()).catch(()=>{});
+  }
 
   // Paint Home immediately. Intelligence/auth sync is optional enrichment and must
   // never be allowed to block the catalogue from loading.
@@ -785,7 +811,8 @@ function startHomeExperience(){
   window.addEventListener("vivid:library-changed",()=>queuePersonalizedHomeRefresh());
   window.addEventListener("vivid:progress-changed",()=>renderContinueWatching());
   window.addEventListener("vivid:recommendations-invalidated",()=>queuePersonalizedHomeRefresh());
-  void loadHome();void refreshReleaseAlerts();void refreshServerReleaseCenter();
+  void loadHome();
+  scheduleOptionalReleaseCenterRefresh();
 
   // Personalization runs in the background after the core Home UI has started.
   void (async()=>{
