@@ -138,7 +138,16 @@ export function rankTitleDownloadResults(results) {
     const sizeBytes = Number(source.sizeBytes) > 0 ? Number(source.sizeBytes) : parseReleaseSizeBytes(source.size);
     const infoHash = String(source.infoHash || source.info_hash || "").toLowerCase();
     const identity = infoHash ? "hash:" + infoHash : "release:" + title.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() + "|" + sizeBytes;
-    const candidate = { ...source, sizeBytes, quality: parseReleaseQuality(title), codec: source.codec || parseReleaseCodec(title), sizeLabel: formatReleaseSize(sizeBytes) };
+    const swarmReported = ["seeds", "seeders", "peers", "leechers"].some(key => source[key] !== undefined && source[key] !== null && source[key] !== "");
+    const seedCount = Math.max(0, Number(source.seeds ?? source.seeders) || 0);
+    const peerCount = Math.max(0, Number(source.peers ?? source.leechers) || 0);
+    const candidate = {
+      ...source, sizeBytes, quality: parseReleaseQuality(title),
+      codec: source.codec || parseReleaseCodec(title),
+      sizeLabel: formatReleaseSize(sizeBytes),
+      swarmReported, swarmActive: seedCount + peerCount > 0,
+      seeds: seedCount, peers: peerCount
+    };
     const current = unique.get(identity);
     if (!current) unique.set(identity, candidate);
     else {
@@ -146,21 +155,26 @@ export function rankTitleDownloadResults(results) {
         ? (isPreferredTitleDownloadRelease(candidate) ? candidate : current)
         : ((Number(candidate.seeds) || 0) > (Number(current.seeds) || 0) ? candidate : current);
       const providers = [...new Set([current.provider, candidate.provider].filter(Boolean))];
-      unique.set(identity, { ...preferred, provider: providers.join(" · "), seeds: Math.max(Number(current.seeds) || 0, Number(candidate.seeds) || 0), peers: Math.max(Number(current.peers) || 0, Number(candidate.peers) || 0) });
+      const seeds = Math.max(Number(current.seeds) || 0, Number(candidate.seeds) || 0);
+      const peers = Math.max(Number(current.peers) || 0, Number(candidate.peers) || 0);
+      unique.set(identity, {
+        ...preferred, provider: providers.join(" · "), seeds, peers,
+        swarmReported: current.swarmReported || candidate.swarmReported,
+        swarmActive: seeds + peers > 0
+      });
     }
   }
   const ranked = [...unique.values()].sort((a, b) =>
-    // An inactive release must not outrank a source reporting live swarm activity.
-    Number((Number(b.seeds) || 0) + (Number(b.peers) || 0) > 0) -
-      Number((Number(a.seeds) || 0) + (Number(a.peers) || 0) > 0) ||
-    // Keep the established EZTV/MeGusta preference among active sources.
+    // Live sources first; unknown swarm data next; explicitly inactive last.
+    Number(b.swarmActive) - Number(a.swarmActive) ||
+    Number(a.swarmReported && !a.swarmActive) - Number(b.swarmReported && !b.swarmActive) ||
+    // Keep the established EZTV/MeGusta preference among live/unknown sources.
     Number(isPreferredTitleDownloadRelease(b)) - Number(isPreferredTitleDownloadRelease(a)) ||
-    // Stronger reported seed availability is a better reliability signal.
-    (Number(b.seeds) || 0) - (Number(a.seeds) || 0) ||
-    (Number(b.peers) || 0) - (Number(a.peers) || 0) ||
-    // Prefer the more broadly supported AVC format when source strength is comparable.
+    // Prefer the broadly supported AVC format before resolution.
     (RESULT_CODEC_RANK[b.codec] || 0) - (RESULT_CODEC_RANK[a.codec] || 0) ||
     (RESULT_QUALITY_RANK[b.quality] || 0) - (RESULT_QUALITY_RANK[a.quality] || 0) ||
+    (Number(b.seeds) || 0) - (Number(a.seeds) || 0) ||
+    (Number(b.peers) || 0) - (Number(a.peers) || 0) ||
     (a.sizeBytes || Number.MAX_SAFE_INTEGER) - (b.sizeBytes || Number.MAX_SAFE_INTEGER)
   );
   // Keep every quality and file size eligible for the first five; large files are labeled, not hidden.
