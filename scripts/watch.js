@@ -1394,12 +1394,15 @@ function renderShell(params) {
 
   if (player) {
     player.addEventListener("load", () => {
-      // Embedded providers often do not send playback events back to the parent page.
-      // Once their player document loads, remove Vivid's overlay so it cannot cover a
-      // stream that has already started. Real playback errors/timeouts can show it again.
+      // An iframe load confirms only that the provider page arrived, not that video
+      // playback started. Keep the status truthful until the provider reports play,
+      // progress, or a validated ready signal through its supported message contract.
       if (!player.src || player.src === "about:blank") return;
       status?.classList.remove("is-compact");
-      if (status && !status.classList.contains("is-warning")) status.hidden = true;
+      if (status && !status.classList.contains("is-warning")) {
+        status.textContent = "Player page loaded. Waiting for playback confirmation…";
+        status.hidden = false;
+      }
       window.dispatchEvent(new CustomEvent("vivid:player-frame-loaded", { detail: { playerId: "player1", providerId: activeSource } }));
     });
     player.addEventListener("error", () => {
