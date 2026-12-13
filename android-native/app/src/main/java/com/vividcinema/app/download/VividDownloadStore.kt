@@ -306,7 +306,12 @@ object VividDownloadStore {
     }.getOrNull()
 
     suspend fun list(context: Context): List<Item> {
-        val downloadManager = manager(context)
+        // Match Reikai's thread contract: DownloadManager is created and its
+        // live in-memory state is read on the main looper; the persistent
+        // DownloadIndex cursor is read on IO.
+        val downloadManager = withContext(Dispatchers.Main.immediate) {
+            manager(context.applicationContext)
+        }
         val stored = withContext(Dispatchers.IO) {
             runCatching {
                 buildList {
@@ -316,7 +321,9 @@ object VividDownloadStore {
                 }
             }.getOrDefault(emptyList())
         }
-        val live = downloadManager.currentDownloads.associateBy { it.request.id }
+        val live = withContext(Dispatchers.Main.immediate) {
+            downloadManager.currentDownloads.associateBy { it.request.id }
+        }
         return stored.map { live[it.request.id] ?: it }
             .sortedByDescending { it.startTimeMs }
             .mapNotNull { download -> decode(download.request.data)?.let { Item(download, it) } }
