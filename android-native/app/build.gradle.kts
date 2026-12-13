@@ -98,8 +98,16 @@ val syncWebsiteAssets = tasks.register<org.gradle.api.tasks.Sync>("syncWebsiteAs
     )
 }
 
+val syncAndroidLegalNotices = tasks.register<org.gradle.api.tasks.Sync>("syncAndroidLegalNotices") {
+    from(rootProject.file("LICENSE")) {
+        rename { "ANDROID-APP-GPL-3.0.txt" }
+    }
+    from(rootProject.file("THIRD_PARTY_LICENSES"))
+    into(layout.buildDirectory.dir("generated/websiteAssets/licenses"))
+}
+
 tasks.named("preBuild").configure {
-    dependsOn(syncWebsiteAssets)
+    dependsOn(syncWebsiteAssets, syncAndroidLegalNotices)
 }
 
 kotlin {
