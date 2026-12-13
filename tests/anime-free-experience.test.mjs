@@ -69,6 +69,6 @@ test("retired subscription endpoints and pages are removed", async () => {
 });
 
 test("service worker cache version is bumped and no longer precaches free-preview or billing modules", () => {
-  assert.match(worker, /vivid-cinema-shell-v427/);
+  assert.match(worker, /vivid-cinema-shell-v428/);
   assert.doesNotMatch(worker, /anime-free-policy|anime-premium-membership\.js|anime-premium-return\.js|anime-premium-admin\.js|anime-premium-membership\.html/);
 });
