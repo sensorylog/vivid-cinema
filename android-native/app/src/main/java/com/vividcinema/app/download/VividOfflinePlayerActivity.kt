@@ -84,8 +84,6 @@ class VividOfflinePlayerActivity : ComponentActivity() {
             controllerAutoShow = true
             controllerHideOnTouch = true
             setShowBuffering(PlayerView.SHOW_BUFFERING_ALWAYS)
-            setRewindIncrementMs(10_000)
-            setFastForwardIncrementMs(15_000)
         }
         errorView = TextView(this).apply {
             setTextColor(android.graphics.Color.WHITE)
@@ -123,6 +121,8 @@ class VividOfflinePlayerActivity : ComponentActivity() {
         }
 
         player = builder.build().also { exo ->
+            exo.setSeekBackIncrementMs(10_000)
+            exo.setSeekForwardIncrementMs(15_000)
             playerView.player = exo
             exo.addListener(object : Player.Listener {
                 override fun onPlayerError(error: PlaybackException) {
