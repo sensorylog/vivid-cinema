@@ -126,11 +126,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          tag=android-v2.0.5
+          tag=android-v2.0.6
           apk=android-native/app/build/outputs/apk/qa/app-qa.apk
           checksum=android-native/app/build/outputs/apk/qa/Vivid-Cinema-Android-QA-SHA256.txt
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then exit 1; fi
-          gh api "repos/$GITHUB_REPOSITORY/releases" --method POST -f "tag_name=$tag" -f "target_commitish=$GITHUB_SHA" -f "name=Vivid Cinema Android 2.0.5" -f "body=Vivid Cinema Android 2.0.5 direct APK release." -F "draft=true" -F "prerelease=false" -f "make_latest=true" > "$RUNNER_TEMP/vivid-android-release.json"
+          gh api "repos/$GITHUB_REPOSITORY/releases" --method POST -f "tag_name=$tag" -f "target_commitish=$GITHUB_SHA" -f "name=Vivid Cinema Android 2.0.6" -f "body=Vivid Cinema Android 2.0.6 direct APK release." -F "draft=true" -F "prerelease=false" -f "make_latest=true" > "$RUNNER_TEMP/vivid-android-release.json"
           release_id="$(jq -r '.id' "$RUNNER_TEMP/vivid-android-release.json")"
           test -n "$release_id"
           cp "$apk" android-native/app/build/outputs/apk/qa/Vivid-Cinema-Android.apk
