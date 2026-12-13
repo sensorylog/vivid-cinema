@@ -843,6 +843,7 @@ function createWindow() {
   let localFallbackStarted = false;
   let hostedAppLoaded = false;
   let initialLoadStarted = false;
+  let windowShown = false;
   let navigationRecoveryInProgress = false;
   let recoveryPageShown = false;
   let localAppLoaded = false;
@@ -851,6 +852,21 @@ function createWindow() {
     localFallbackStarted = true;
     console.warn("Vivid Cinema hosted origins unavailable; opening bundled offline fallback:", reason);
     if (localOrigin) void win.loadURL(localOrigin + "/home.html").catch(() => {});
+  };
+  const loadInitialAppPage = () => {
+    if (initialLoadStarted || !windowShown || win.isDestroyed() || !localOrigin) return;
+    initialLoadStarted = true;
+    if (!net.isOnline()) {
+      void win.loadURL(localOrigin + "/my-downloads.html").catch(error => console.warn("Vivid offline library could not be opened:", error?.message || error));
+      return;
+    }
+    // The splash is visible before local setup completes. Only begin the
+    // bundled app navigation once both the window and local server are ready.
+    console.info("Vivid Cinema loading bundled Windows interface:", localOrigin + "/home.html");
+    void win.loadURL(localOrigin + "/home.html").catch(error => {
+      console.warn("Vivid bundled app could not be opened:", error?.message || error);
+      showAppRecoveryPage(error?.message || "Bundled app startup failed");
+    });
   };
   let firstAppPageLoaded = false;
   win.webContents.on("did-finish-load", () => {
@@ -902,20 +918,8 @@ function createWindow() {
     markStartup("window-ready-to-show");
     win.setFullScreen(true);
     win.show();
-    if (initialLoadStarted) return;
-    initialLoadStarted = true;
-    if (!net.isOnline()) {
-      void win.loadURL(localOrigin + "/my-downloads.html").catch(error => console.warn("Vivid offline library could not be opened:", error?.message || error));
-      return;
-    }
-    // Load the bundled application first. The shell is local and should never
-    // wait for a slow or unavailable internet connection to become interactive.
-    // Catalogue, account and provider data continue to use their normal services.
-    console.info("Vivid Cinema loading bundled Windows interface:", localOrigin + "/home.html");
-    void win.loadURL(localOrigin + "/home.html").catch(error => {
-      console.warn("Vivid bundled app could not be opened:", error?.message || error);
-      showAppRecoveryPage(error?.message || "Bundled app startup failed");
-    });
+    windowShown = true;
+    loadInitialAppPage();
   });
   win.webContents.on("did-fail-load", (_event, errorCode, errorDescription, validatedURL, isMainFrame) => {
     if (!isMainFrame || errorCode === -3) return;
@@ -1007,8 +1011,11 @@ function createWindow() {
     win.maximize();
     win.setFullScreen(true);
     win.show();
+    windowShown = true;
+    if (localOrigin) initialLoadStarted = true;
     fallbackToLocal(error?.message || "loading splash failed");
   });
+  return { loadInitialAppPage };
 }
 
 if (hasSingleInstanceLock) {
@@ -1033,6 +1040,9 @@ app.whenReady().then(async () => {
     canGrantPermission(webContents, permission, requestingOrigin)
   );
   try {
+    // Create the lightweight splash before waiting for cache and server setup.
+    // The actual app page is gated until both setup tasks and IPC services are ready.
+    const initialWindow = createWindow();
     await Promise.all([
       refreshDesktopAssetCacheForVersion().then(() => markStartup("asset-cache-ready")),
       startLocalServer()
@@ -1040,7 +1050,7 @@ app.whenReady().then(async () => {
     markStartup("local-server-ready");
     configureDownloadEngine();
     configureOfflineMediaProtocol();
-    createWindow();
+    initialWindow.loadInitialAppPage();
     scheduleUpdateChecks();
   } catch (error) {
     console.error("Vivid Cinema desktop startup failed:", error);
