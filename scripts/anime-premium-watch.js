@@ -324,7 +324,7 @@ async function requestPlayback(episode) {
     if (requestId !== playbackRequestId) return;
     // Anime playback is public. Account authentication is only used for optional
     // cross-device preferences and progress sync, never as a playback gate.
-    currentPlaybackSessionId = crypto.randomUUID();
+    currentPlaybackSessionId = "";
     failedProviderIds = new Set();
     latestProviderProgress = null;
     const episodeNumber = Number(episode.episode_number || 1), seasonNumber = Number(params.get("season") || 1);
@@ -378,32 +378,10 @@ function recordAnimeHistory(progress, duration) {
     upsertLibraryItem("history", item);
   }
 }
-async function syncPlaybackProgress(force = false) {
-  if (!currentPlaybackSessionId || !currentUser || !latestProviderProgress) return;
-  if (!force && Date.now() - lastProgressSync < 15000) return;
-  pendingProgressSnapshot = { sessionId: currentPlaybackSessionId, user: currentUser,
-    currentTime: latestProviderProgress.currentTime, duration: latestProviderProgress.duration, keepalive: force, retries: 0 };
-  if (progressSyncInFlight) return;
-  progressSyncInFlight = true;
-  try {
-    while (pendingProgressSnapshot) {
-      const snapshot = pendingProgressSnapshot;
-      pendingProgressSnapshot = null;
-      lastProgressSync = Date.now();
-      try {
-        const token = await snapshot.user.getIdToken();
-        const response = await fetch("/api/anime-premium/progress", {
-          method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-          cache: "no-store", keepalive: snapshot.keepalive,
-          body: JSON.stringify({ sessionId: snapshot.sessionId, currentTime: snapshot.currentTime, duration: snapshot.duration })
-        });
-        if (!response.ok) throw new Error("Progress endpoint returned HTTP " + response.status);
-      } catch (error) {
-        if (!pendingProgressSnapshot && Number(snapshot.retries || 0) < 1) pendingProgressSnapshot = { ...snapshot, retries: Number(snapshot.retries || 0) + 1 };
-        console.warn("Vivid Anime Anime playback progress could not be saved:", error);
-      }
-    }
-  } finally { progressSyncInFlight = false; }
+async function syncPlaybackProgress() {
+  // Playback is anonymous and public. Episode progress is kept in the local
+  // Vivid library; no authenticated playback session is required or created.
+  return false;
 }
 async function selectEpisode(index, request = false) {
   if (!activeEpisodes[index]) return;
