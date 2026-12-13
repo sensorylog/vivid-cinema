@@ -656,6 +656,7 @@ test("third-party icon stylesheets are activated only after the first document p
     const html = await read(page);
     assert.match(html, /rel="preload" as="style" fetchpriority="low" href="https:\/\/cdn\.jsdelivr\.net\/npm\/bootstrap-icons@1\.9\.1\/font\/bootstrap-icons\.css" data-vivid-deferred-stylesheet/);
     assert.match(html, /<noscript><link rel="stylesheet" href="https:\/\/cdn\.jsdelivr\.net\/npm\/bootstrap-icons@1\.9\.1\/font\/bootstrap-icons\.css"><\/noscript>/);
-    assert.doesNotMatch(html, /<link rel="stylesheet" href="https:\/\/cdn\.jsdelivr\.net\/npm\/bootstrap-icons@1\.9\.1\/font\/bootstrap-icons\.css">/);
+    const executableMarkup = html.replace(/<noscript>[\s\S]*?<\/noscript>/g, "");
+    assert.doesNotMatch(executableMarkup, /<link rel="stylesheet" href="https:\/\/cdn\.jsdelivr\.net\/npm\/bootstrap-icons@1\.9\.1\/font\/bootstrap-icons\.css">/);
   }
 });
