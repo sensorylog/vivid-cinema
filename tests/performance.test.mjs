@@ -603,7 +603,11 @@ test("Watch does not present an iframe document load as confirmed playback", asy
   assert.match(handler, /Waiting for playback confirmation/);
   assert.match(handler, /status\.hidden = false/);
   assert.doesNotMatch(handler, /status\.hidden = true/);
-  assert.match(watch, /primaryHealthy = true; clearFallbackTimer\(\); updateSourceLabel\(\)/);
+  const binge = watch.slice(watch.indexOf('if (isBingeApi && activeSource === "bingeapi"'), watch.indexOf("const progress = eventName ==="));
+  assert.match(binge, /\["play", "time", "seek"\]\.includes\(eventName\)/);
+  assert.match(binge, /eventName === "serverchange"/);
+  assert.match(binge, /Waiting for playback confirmation/);
+  assert.doesNotMatch(handler, /primaryHealthy = true/);
 });
 
 test("Native MPV frame stepping is available through the existing offline controls", async () => {
@@ -626,7 +630,8 @@ test("Native MPV exposes its available audio and subtitle tracks in Offline cont
   assert.match(offline, /tracks\.filter\(track=>track\?\.type==="sub"\)/);
   assert.match(offline, /runNativePlayerCommand\("audio-track",Number\(event\.target\.value\)\)/);
   assert.match(offline, /runNativePlayerCommand\("subtitle-track",Number\(event\.target\.value\)<0\?null:Number\(event\.target\.value\)\)/);
-  assert.match(offline, /refreshNativePlayerTracks\(\);\}\s*if\(nativePlayerActive\)syncPlayerControls\(\)/);
+  assert.match(offline, /else if\(payload\.name==="track-list"\)nativePlayerSnapshot\.tracks=Array\.isArray\(payload\.value\)\?payload\.value:\[\]/);
+  assert.match(offline, /if\(nativePlayerActive\)syncPlayerControls\(\)/);
   assert.match(offline, /subtitleSelect\.value=selectedSubtitle\?String\(selectedSubtitle\.id\):"-1"/);
 });
 
