@@ -646,3 +646,13 @@ test("Watch keeps fallback action visible and does not mistake server selection 
   assert.match(binge, /Waiting for playback confirmation/);
   assert.doesNotMatch(binge, /\["play", "time", "seek", "duration", "serverchange"\]\.includes/);
 });
+test("Home defers release-alert and push-notification services until idle or explicit use", async () => {
+  const source = await read("script.js");
+  assert.doesNotMatch(source, /^import .* from ["']\.\/scripts\/(?:release-alerts|push-notifications)\.js["'];/m);
+  assert.match(source, /function loadReleaseAlertsModule\(\)/);
+  assert.match(source, /function loadPushNotificationsModule\(\)/);
+  assert.match(source, /scheduleOptionalReleaseCenterRefresh\(\)/);
+  assert.match(source, /requestIdleCallback\(refresh,\{timeout:4000\}\)/);
+  assert.match(source, /loadPushNotificationsModule\(\)\.then\(push=>push\.ensureCinemaPush\(\)\)/);
+  assert.match(source, /await loadReleaseCenterModules\(\)/);
+});
