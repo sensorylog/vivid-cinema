@@ -737,6 +737,8 @@ function configureDownloadEngine() {
     switch (action) {
       case "play": return nativePlayer.play();
       case "pause": return nativePlayer.pause();
+      case "frame-step": return nativePlayer.frameStep();
+      case "frame-back-step": return nativePlayer.frameBackStep();
       case "seek": return nativePlayer.seek(value);
       case "volume": return nativePlayer.setVolume(value);
       case "speed": return nativePlayer.setSpeed(value);
