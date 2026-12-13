@@ -229,8 +229,15 @@ object VividTorrentDownloadEngine {
             val manager = session(context)
             // Reikai's real metadata-discovery path. Never invent a source or
             // treat a magnet as a downloadable file before metadata arrives.
-            val metadata = manager.fetchMagnet(original.magnet, 45, directory)
-                ?: throw IllegalStateException("No peers answered for this torrent.")
+            val nativeMagnet = NativeMagnetUri.withFallbackTrackers(original.magnet)
+            Log.i(
+                "VividTorrent",
+                "Resolving metadata for ${original.sourceName} (${original.quality}) with ${NativeMagnetUri.trackerCount(nativeMagnet)} tracker routes"
+            )
+            val metadata = manager.fetchMagnet(nativeMagnet, 60, directory)
+                ?: throw IllegalStateException(
+                    "No torrent metadata arrived within 60 seconds. Android could not reach a metadata peer through the available trackers or DHT. Try a release with active seeders or another source."
+                )
             if (!shouldContinue(context, original.id)) return
 
             val info = TorrentInfo(metadata)
