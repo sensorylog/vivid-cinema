@@ -51,6 +51,15 @@ test("MeGusta EZTV releases are prioritized without excluding other groups or qu
   assert.match(duplicate.ranked[0].title, /MeGusta/i, "deduplication preserves the preferred release identity");
 
 });
+test("reported swarm activity outranks a higher-quality release with no reported seeders or leechers", () => {
+  const ranked = rankTitleDownloadResults([
+    { id: "dead-4k", title: "Example Film 2160p UHD", seeds: 0, peers: 0, sizeBytes: 8_000_000_000 },
+    { id: "live-720", title: "Example Film 720p WEB-DL", seeds: 12, peers: 4, sizeBytes: 1_200_000_000 },
+    { id: "unknown-1080", title: "Example Film 1080p WEB-DL", sizeBytes: 2_000_000_000 }
+  ]);
+  assert.deepEqual(ranked.shortlist.slice(0, 3).map(item => item.id), ["live-720", "unknown-1080", "dead-4k"]);
+});
+
 test("quality is parsed from the release title", () => {
   assert.equal(parseReleaseQuality("Example.Movie.2160p.WEB-DL"), "4K");
   assert.equal(parseReleaseQuality("Example.Series.S01E02.1080p"), "1080p");
