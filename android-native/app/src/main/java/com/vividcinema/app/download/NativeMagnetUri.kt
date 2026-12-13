@@ -56,7 +56,7 @@ internal object NativeMagnetUri {
                 add("ws=" + URLEncoder.encode(seed, StandardCharsets.UTF_8.name()).replace("+", "%20"))
             }
         }.joinToString("&")
-        return magnet + if (query.isEmpty()) additions else "&$additions
+        return magnet + if (query.isEmpty()) additions else "&$additions"
     }
 
     private fun validatedWebSeed(value: String): String? = runCatching {
