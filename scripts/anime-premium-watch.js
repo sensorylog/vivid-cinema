@@ -1,5 +1,3 @@
-import { auth } from "./firebase.js";
-import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import { tmdbApi } from "./tmdb.js";
 import { isTitleAllowed, renderParentalBlock } from "./parental-controls.js";
 import { getImageUrl } from "./media.js";
@@ -524,30 +522,40 @@ function bindControls() {
   });
   window.addEventListener("message", handleProviderMessage);
 }
-function bindAuth() {
-  // Sign-in is optional and is used only to sync personal preferences/progress.
-  onAuthStateChanged(auth, user => {
-    const nextUser = user && !user.isAnonymous ? user : null;
-    if (currentUser?.uid && currentUser.uid !== nextUser?.uid) {
-      void syncPlaybackProgress(true);
-      latestProviderProgress = null;
-    }
-    currentUser = nextUser;
-    if (!currentUser) {
+async function bindAuth() {
+  // Firebase is an optional enhancement, not a dependency for free playback.
+  try {
+    const [{ auth }, authSdk] = await Promise.all([
+      import("./firebase.js"),
+      import("https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js")
+    ]);
+    authSdk.onAuthStateChanged(auth, user => {
+      const nextUser = user && !user.isAnonymous ? user : null;
+      if (currentUser?.uid && currentUser.uid !== nextUser?.uid) {
+        void syncPlaybackProgress(true);
+        latestProviderProgress = null;
+      }
+      currentUser = nextUser;
+      if (!currentUser) {
+        setStatus("Free anime playback is ready. Choose an episode to watch.");
+        return;
+      }
+      void syncAnimePreferencesForUser(currentUser).then(preferences => {
+        if (currentUser?.uid !== user?.uid) return;
+        animeTrack = preferences.track;
+        $("vap-audio-track")?.querySelectorAll("[data-vap-track]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.vapTrack === animeTrack)));
+      }).catch(error => console.warn("Vivid Anime preferences could not sync:", error));
       setStatus("Free anime playback is ready. Choose an episode to watch.");
-      return;
-    }
-    void syncAnimePreferencesForUser(currentUser).then(preferences => {
-      if (currentUser?.uid !== user?.uid) return;
-      animeTrack = preferences.track;
-      $("vap-audio-track")?.querySelectorAll("[data-vap-track]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.vapTrack === animeTrack)));
-    }).catch(error => console.warn("Vivid Anime preferences could not sync:", error));
-    setStatus("Free anime playback is ready. Choose an episode to watch.");
-  }, error => {
-    console.warn("Optional Vivid Anime account sync is unavailable:", error);
+    }, error => {
+      console.warn("Optional Vivid Anime account sync is unavailable:", error);
+      currentUser = null;
+      setStatus("Free anime playback is ready. Choose an episode to watch.");
+    });
+  } catch (error) {
+    console.warn("Optional Vivid Anime account services are unavailable:", error);
     currentUser = null;
     setStatus("Free anime playback is ready. Choose an episode to watch.");
-  });
+  }
 }
 function renderError(error) {
   $("vap-watch-content").innerHTML = '<section class="vap-title-error"><span class="vap-eyebrow">VIVID ANIME</span><h1>We couldn’t open this episode.</h1><p>' + escapeHtml(error?.message || "Please return to the Anime catalogue and choose a title.") + '</p><a class="vap-primary" href="anime.html">Back to discovery <span aria-hidden="true">→</span></a></section>';
