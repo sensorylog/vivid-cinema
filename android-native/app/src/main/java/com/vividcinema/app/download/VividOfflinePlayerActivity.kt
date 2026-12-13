@@ -270,7 +270,7 @@ class VividOfflinePlayerActivity : ComponentActivity() {
     }
 
     override fun onStop() {
-        playerView.player = null
+        if (::playerView.isInitialized) playerView.player = null
         player?.release()
         player = null
         trackSelector = null
