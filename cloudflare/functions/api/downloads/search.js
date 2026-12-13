@@ -107,6 +107,7 @@ function normalizeTorrent(item, provider, titleOverride = "") {
     sizeBytes,
     size: sizeBytes ? formatSize(sizeBytes) : "",
     quality: quality(title),
+    codec: videoCodec(title),
     magnet,
     transport: "auto",
     transportCandidates: webSeeds.length
@@ -131,6 +132,14 @@ function quality(value) {
   if (/\b720p\b/i.test(title)) return "720p";
   if (/\b480p\b/i.test(title)) return "480p";
   return "Unspecified";
+}
+function videoCodec(value) {
+  const title = String(value || "");
+  if (/\b(?:x264|h\.?264|h264|avc)\b/i.test(title)) return "H.264 / AVC";
+  if (/\b(?:x265|h\.?265|h265|hevc|10[- ]?bit)\b/i.test(title)) return "HEVC / H.265";
+  if (/\bav1\b/i.test(title)) return "AV1";
+  if (/\bvp9\b/i.test(title)) return "VP9";
+  return "Unknown";
 }
 function matchesSelection(item, request) {
   const title = item.title.toLowerCase();
