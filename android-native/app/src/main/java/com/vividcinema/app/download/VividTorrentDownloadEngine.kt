@@ -25,6 +25,7 @@ import org.libtorrent4j.TorrentFlags
 import org.libtorrent4j.TorrentHandle
 import org.libtorrent4j.TorrentInfo
 import java.io.File
+import java.security.MessageDigest
 
 /** Persistent libtorrent4j transfers. One torrent is activated at a time, as in Reikai's streamer. */
 object VividTorrentDownloadEngine {
@@ -53,6 +54,7 @@ object VividTorrentDownloadEngine {
     private val queueMutex = Mutex()
     @Volatile private var session: SessionManager? = null
     private val handles = mutableMapOf<String, TorrentHandle>()
+    private val cancelledJobs = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     @Volatile private var appContext: Context? = null
 
     private fun prefs(context: Context) =
@@ -128,22 +130,49 @@ object VividTorrentDownloadEngine {
         webSeeds: List<String> = emptyList()
     ): String {
         require(magnet.startsWith("magnet:?", true)) { "This release does not contain a valid magnet link." }
-        val id = "vivid-torrent-" + (mediaType + titleId + episodeLabel + quality + magnet.hashCode()).hashCode().toUInt().toString(16)
-        val directory = File(context.filesDir, "vivid-torrents/" + id)
+        require(title.isNotBlank() && titleId > 0 && mediaType in setOf("movie", "tv")) {
+            "The selected torrent is missing valid Vivid title information."
+        }
+        val fingerprint = listOf(mediaType, titleId.toString(), episodeLabel, quality, magnet).joinToString("\u0000")
+        val id = "vivid-torrent-" + MessageDigest.getInstance("SHA-256")
+            .digest(fingerprint.toByteArray(Charsets.UTF_8))
+            .take(16).joinToString("") { "%02x".format(it) }
+        val app = context.applicationContext
+        val directory = File(app.filesDir, "vivid-torrents/" + id)
         val job = Job(
             id, addTrackers(magnet, webSeeds), fileIndex, title, titleId, mediaType, year, posterUrl,
             quality, sourceName, episodeLabel, directory.absolutePath, "queued", 0.0, 0, 0L, null, null
         )
-        synchronized(this) {
-            val jobs = readAll(context)
-            if (jobs.none { it.id == id }) jobs.add(job)
-            saveAll(context, jobs)
+        cancelledJobs.remove(id)
+        val shouldStart = synchronized(this) {
+            val jobs = readAll(app)
+            val index = jobs.indexOfFirst { it.id == id }
+            if (index < 0) {
+                jobs.add(job)
+                saveAll(app, jobs)
+                true
+            } else {
+                val existing = jobs[index]
+                if (existing.status == "completed" && existing.filePath?.let(::File)?.isFile == true) {
+                    false
+                } else {
+                    jobs[index] = existing.copy(status = "queued", error = null, speedBps = 0L)
+                    saveAll(app, jobs)
+                    true
+                }
+            }
         }
-        ContextCompat.startForegroundService(
-            context.applicationContext,
-            Intent(context.applicationContext, VividTorrentDownloadService::class.java)
-        )
-        scope.launch { startQueued(context.applicationContext) }
+        if (shouldStart) {
+            try {
+                ContextCompat.startForegroundService(
+                    app, Intent(app, VividTorrentDownloadService::class.java)
+                )
+                scope.launch { startQueued(app) }
+            } catch (error: Throwable) {
+                update(app, id) { it.copy(status = "failed", error = error.message ?: "Could not start the torrent service.") }
+                throw IllegalStateException("Android could not start the torrent download service.", error)
+            }
+        }
         return id
     }
 
@@ -192,41 +221,64 @@ object VividTorrentDownloadEngine {
 
     private suspend fun startQueued(context: Context) = queueMutex.withLock {
         while (true) {
-            val job = readAll(context).firstOrNull {
-                it.status == "queued" || it.status == "downloading" || it.status == "finding"
-            } ?: break
+            val job = readAll(context).firstOrNull { it.status == "queued" } ?: break
             runOne(context, job)
         }
         context.stopService(Intent(context, VividTorrentDownloadService::class.java))
     }
 
+    private fun shouldContinue(context: Context, id: String): Boolean {
+        if (cancelledJobs.contains(id)) return false
+        val current = readAll(context).firstOrNull { it.id == id } ?: return false
+        return current.status != "paused" && current.status != "completed"
+    }
+
     private suspend fun runOne(context: Context, original: Job) {
+        if (!shouldContinue(context, original.id)) return
         val directory = File(original.directory).apply { mkdirs() }
-        update(context, original.id) { it.copy(status = "finding", error = null) }
+        update(context, original.id) { current ->
+            if (current.status == "queued") current.copy(status = "finding", error = null) else current
+        }
+        var activeHandle: TorrentHandle? = null
         try {
             val manager = session(context)
+            // Reikai's real metadata-discovery path. Never invent a source or
+            // treat a magnet as a downloadable file before metadata arrives.
             val metadata = manager.fetchMagnet(original.magnet, 45, directory)
                 ?: throw IllegalStateException("No peers answered for this torrent.")
+            if (!shouldContinue(context, original.id)) return
+
             val info = TorrentInfo(metadata)
-            manager.download(info, directory)
-            var handle: TorrentHandle? = null
-            val until = System.currentTimeMillis() + 20_000
-            while ((handle == null || !handle.isValid) && System.currentTimeMillis() < until) {
-                handle = manager.find(info.infoHash())
-                if (handle == null || !handle.isValid) delay(250)
+            var torrent = manager.find(info.infoHash())?.takeIf { it.isValid }
+            if (torrent == null) {
+                manager.download(info, directory)
+                val until = System.currentTimeMillis() + 20_000
+                while ((torrent == null || !torrent.isValid) &&
+                    System.currentTimeMillis() < until && shouldContinue(context, original.id)
+                ) {
+                    torrent = manager.find(info.infoHash())?.takeIf { it.isValid }
+                    if (torrent == null) delay(250)
+                }
             }
-            val torrent = handle?.takeIf { it.isValid } ?: throw IllegalStateException("Torrent did not start.")
-            synchronized(handles) { handles[original.id] = torrent }
-            torrent.setFlags(TorrentFlags.SEQUENTIAL_DOWNLOAD)
+            if (!shouldContinue(context, original.id)) {
+                torrent?.let { runCatching { it.pause() } }
+                return
+            }
+            activeHandle = torrent?.takeIf { it.isValid }
+                ?: throw IllegalStateException("Torrent did not start.")
+            synchronized(handles) { handles[original.id] = activeHandle!! }
+            activeHandle!!.setFlags(TorrentFlags.SEQUENTIAL_DOWNLOAD)
+
             val files = info.files()
             val selected = VividTorrentFileSelection.select(
                 files.numFiles(), original.fileIndex,
                 { files.fileSize(it) }, { files.fileName(it) }
             )
             for (index in 0 until files.numFiles()) {
-                torrent.filePriority(index, if (index == selected) Priority.DEFAULT else Priority.IGNORE)
+                activeHandle!!.filePriority(index, if (index == selected) Priority.DEFAULT else Priority.IGNORE)
             }
-            torrent.resume()
+            activeHandle!!.resume()
+
             val relativePath = files.filePath(selected)
             val root = directory.canonicalFile
             val output = File(directory, relativePath).canonicalFile
@@ -234,50 +286,57 @@ object VividTorrentDownloadEngine {
                 "The torrent contains an unsafe file path."
             }
             val fileSize = files.fileSize(selected)
-            require(fileSize > 0L) { "The selected torrent file is empty." }
+            require(fileSize > 0L) { "The selected torrent video is empty." }
             output.parentFile?.mkdirs()
-            update(context, original.id) {
-                it.copy(status = "downloading", filePath = output.absolutePath, error = null)
+
+            // A pause/removal may arrive while metadata is being fetched. Do not
+            // overwrite that user's action with a later "downloading" state.
+            if (!shouldContinue(context, original.id)) {
+                runCatching { activeHandle!!.pause() }
+                return
+            }
+            update(context, original.id) { current ->
+                if (current.status == "paused") current
+                else current.copy(status = "downloading", filePath = output.absolutePath, error = null)
             }
 
-            // Prioritise the beginning and container index at the tail, matching Reikai's startup strategy.
+            // Keep Reikai's startup strategy: prioritise the head and tail
+            // pieces so playback/container indexes become available early.
             val pieceLength = info.pieceLength().toLong()
+            require(pieceLength > 0L) { "The torrent has an invalid piece size." }
             val fileOffset = files.fileOffset(selected)
             val firstPiece = (fileOffset / pieceLength).toInt()
             val lastPiece = ((fileOffset + fileSize - 1) / pieceLength).toInt()
             val headCount = minOf(8, lastPiece - firstPiece + 1)
             for (piece in firstPiece until firstPiece + headCount) {
-                torrent.piecePriority(piece, Priority.TOP_PRIORITY)
-                torrent.setPieceDeadline(piece, 2000 + (piece - firstPiece) * 400)
+                activeHandle!!.piecePriority(piece, Priority.TOP_PRIORITY)
+                activeHandle!!.setPieceDeadline(piece, 2000 + (piece - firstPiece) * 400)
             }
             val tailCount = minOf(4, lastPiece - firstPiece + 1)
             for (piece in (lastPiece - tailCount + 1)..lastPiece) {
                 if (piece >= firstPiece) {
-                    torrent.piecePriority(piece, Priority.TOP_PRIORITY)
-                    torrent.setPieceDeadline(piece, 3000)
+                    activeHandle!!.piecePriority(piece, Priority.TOP_PRIORITY)
+                    activeHandle!!.setPieceDeadline(piece, 3000)
                 }
             }
 
             var lastPersist = 0L
-            while (true) {
-                val current = readAll(context).firstOrNull { it.id == original.id } ?: return
-                if (current.status == "paused") {
-                    runCatching { torrent.pause() }
-                    return
-                }
-                val status = torrent.status()
+            while (shouldContinue(context, original.id)) {
+                val status = activeHandle!!.status()
                 val progress = status.progress().toDouble().coerceIn(0.0, 1.0)
                 val peers = status.numPeers()
                 val speed = status.downloadRate().toLong()
                 if (System.currentTimeMillis() - lastPersist > 1500) {
-                    update(context, original.id) {
-                        it.copy(status = "downloading", progress = progress, peers = peers, speedBps = speed)
+                    update(context, original.id) { current ->
+                        if (current.status == "paused") current
+                        else current.copy(status = "downloading", progress = progress, peers = peers, speedBps = speed)
                     }
                     lastPersist = System.currentTimeMillis()
                 }
-                if (progress >= 0.9999 && output.exists() && output.length() >= fileSize) {
-                    update(context, original.id) {
-                        it.copy(status = "completed", progress = 1.0, peers = peers, speedBps = 0L, error = null)
+                if (progress >= 0.9999 && output.isFile && output.length() >= fileSize) {
+                    update(context, original.id) { current ->
+                        if (current.status == "paused") current
+                        else current.copy(status = "completed", progress = 1.0, peers = peers, speedBps = 0L, error = null)
                     }
                     break
                 }
@@ -285,41 +344,70 @@ object VividTorrentDownloadEngine {
             }
         } catch (error: Throwable) {
             Log.e("VividTorrent", "Torrent job failed: " + original.id, error)
-            update(context, original.id) {
-                it.copy(status = "failed", speedBps = 0L, error = error.message ?: "Torrent download failed.")
+            val stillPresent = readAll(context).any { it.id == original.id }
+            if (stillPresent && shouldContinue(context, original.id)) {
+                update(context, original.id) {
+                    it.copy(status = "failed", speedBps = 0L, error = error.message ?: "Torrent download failed.")
+                }
             }
         } finally {
-            // Keep the handle registered after pause/completion so resume and delete
-            // can control the same libtorrent session without creating duplicate jobs.
+            val current = readAll(context).firstOrNull { it.id == original.id }
+            if (current == null || current.status == "completed" || current.status == "failed") {
+                synchronized(handles) { handles.remove(original.id) }
+                activeHandle?.let { handle -> runCatching { session?.remove(handle) } }
+            } else if (current.status == "paused") {
+                activeHandle?.let { handle -> runCatching { handle.pause() } }
+            }
         }
     }
 
     fun list(context: Context): List<Job> = readAll(context).sortedByDescending { it.id }
 
     fun pause(context: Context, id: String) {
-        update(context, id) { it.copy(status = "paused", speedBps = 0L) }
+        val exists = readAll(context).any { it.id == id }
+        if (!exists) return
+        update(context, id) { current ->
+            if (current.status == "completed" || current.status == "failed") current
+            else current.copy(status = "paused", speedBps = 0L)
+        }
         synchronized(handles) { handles[id] }?.let { runCatching { it.pause() } }
     }
 
     fun resume(context: Context, id: String) {
-        update(context, id) { it.copy(status = "queued", error = null) }
+        val job = readAll(context).firstOrNull { it.id == id } ?: return
+        if (job.status == "completed") return
+        cancelledJobs.remove(id)
+        update(context, id) { current ->
+            if (current.status == "completed") current
+            else current.copy(status = "queued", error = null, speedBps = 0L)
+        }
         synchronized(handles) { handles[id] }?.let { runCatching { it.resume() } }
+        runCatching {
+            ContextCompat.startForegroundService(
+                context.applicationContext,
+                Intent(context.applicationContext, VividTorrentDownloadService::class.java)
+            )
+        }
         scope.launch { startQueued(context.applicationContext) }
     }
 
     fun remove(context: Context, id: String) {
-        val job = readAll(context).firstOrNull { it.id == id } ?: return
+        val app = context.applicationContext
+        val job = readAll(app).firstOrNull { it.id == id } ?: return
+        cancelledJobs.add(id)
         synchronized(handles) {
             handles.remove(id)?.let { handle -> runCatching { session?.remove(handle) } }
         }
-        File(job.directory).deleteRecursively()
         synchronized(this) {
-            saveAll(context, readAll(context).filterNot { it.id == id })
+            saveAll(app, readAll(app).filterNot { it.id == id })
         }
+        File(job.directory).deleteRecursively()
     }
 
     fun file(context: Context, id: String): File? {
         val job = readAll(context).firstOrNull { it.id == id && it.status == "completed" } ?: return null
-        return job.filePath?.let(::File)?.takeIf { it.isFile }
+        val root = File(job.directory).canonicalFile
+        val file = job.filePath?.let(::File)?.let { runCatching { it.canonicalFile }.getOrNull() } ?: return null
+        return file.takeIf { it.isFile && it.path.startsWith(root.path + File.separator) }
     }
 }
