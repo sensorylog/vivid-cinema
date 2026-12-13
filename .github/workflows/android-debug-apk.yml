@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   verify-and-build:
@@ -116,3 +116,22 @@ jobs:
             android-native/app/build/outputs/apk/qa/Vivid-Cinema-Android-QA-SHA256.txt
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish Android v2.0.1 release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag=android-v2.0.1
+          apk=android-native/app/build/outputs/apk/qa/app-qa.apk
+          checksum=android-native/app/build/outputs/apk/qa/Vivid-Cinema-Android-QA-SHA256.txt
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then exit 1; fi
+          gh api "repos/$GITHUB_REPOSITORY/releases" --method POST -f "tag_name=$tag" -f "target_commitish=$GITHUB_SHA" -f "name=Vivid Cinema Android 2.0.1" -f "body=Vivid Cinema Android 2.0.1 direct APK release." -F "draft=true" -F "prerelease=false" -f "make_latest=false" > "$RUNNER_TEMP/vivid-android-release.json"
+          release_id="$(jq -r '.id' "$RUNNER_TEMP/vivid-android-release.json")"
+          test -n "$release_id"
+          cp "$apk" android-native/app/build/outputs/apk/qa/Vivid-Cinema-Android.apk
+          gh release upload "$tag" android-native/app/build/outputs/apk/qa/Vivid-Cinema-Android.apk "$checksum" --repo "$GITHUB_REPOSITORY"
+          gh api "repos/$GITHUB_REPOSITORY/releases/$release_id" --method PATCH -F "draft=false" -f "make_latest=false" >/dev/null
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft' | grep -Fx false
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -Fx Vivid-Cinema-Android.apk
