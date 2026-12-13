@@ -7,7 +7,6 @@ import { escapeHtml, debounce, getErrorMessage } from "./scripts/utils.js";
 import { buildWatchUrl } from "./scripts/routes.js";
 import { checkForReleaseAlerts, deliverReleaseAlerts, getPendingReleaseAlerts, dismissReleaseAlert, clearReleaseAlerts, getReleaseAlertState } from "./scripts/release-alerts.js";
 import { startIntelligenceSync, shouldShowColdStart, markColdStartShown, completeColdStart, dismissColdStart, recordBehavior, getTasteProfile, getTasteStrength } from "./scripts/intelligence.js";
-import { searchIntelligently, getRecentSearches, getRecentSearchOwner, rememberSearch } from "./scripts/search.js";
 import { addCinemaReminder, hasCinemaReminder, startCinemaReminderLoop } from "./scripts/cinema-reminders.js";
 import { enableCinemaPush, ensureCinemaPush, getServerReleaseAlerts, dismissServerReleaseAlert, savePushReminder } from "./scripts/push-notifications.js";
 
@@ -587,7 +586,7 @@ function openSearch(){
   // its virtual keyboard when focus is deferred to requestAnimationFrame.
   lockSearchScroll();
   searchInput?.focus({preventScroll:true});
-  if(!searchInput?.value.trim())showRecentSearches();
+  if(!searchInput?.value.trim())void showRecentSearches();
 }
 function closeSearch(){
   if(!searchDialog || searchDialog.hidden)return;
@@ -610,10 +609,18 @@ document.addEventListener("keydown",event=>{
   if(!event.shiftKey && document.activeElement===last){event.preventDefault();first.focus();}
 });
 
-function showRecentSearches(){
+let searchModulePromise;
+function loadSearchModule(){
+  if(!searchModulePromise) searchModulePromise=import("./scripts/search.js");
+  return searchModulePromise;
+}
+
+async function showRecentSearches(){
+  const searchModule=await loadSearchModule();
+  if(searchInput?.value.trim())return;
   const results=$("vivid-search-results");
   if(!results)return;
-  const recent=getRecentSearches();
+  const recent=searchModule.getRecentSearches();
   results.innerHTML=recent.length
     ? '<div class="vivid-search-label">RECENT SEARCHES</div>'+recent.map(q=>'<button type="button" class="vivid-search-recent" data-recent-search="'+escapeHtml(q)+'"><i class="bi bi-clock-history" aria-hidden="true"></i><span>'+escapeHtml(q)+'</span><i class="bi bi-arrow-up-left" aria-hidden="true"></i></button>').join("")
     : '<div class="vivid-search-empty"><i class="bi bi-search" aria-hidden="true"></i><strong>Start typing to search</strong><span>Try a movie, series, actor, or genre.</span></div>';
@@ -644,13 +651,15 @@ function showSearch(items,intent,query=""){
 async function runSearch(q){
   const requestId=++searchRequestId;
   const query=String(q||"").trim();
-  const searchOwnerAtStart=getRecentSearchOwner();
-  if(!query){showRecentSearches();return}
+  if(!query){void showRecentSearches();return}
   showSearchLoading(query);
   try{
-    const result=await searchIntelligently(query);
+    const searchModule=await loadSearchModule();
     if(requestId!==searchRequestId)return;
-    rememberSearch(query,searchOwnerAtStart);
+    const searchOwnerAtStart=searchModule.getRecentSearchOwner();
+    const result=await searchModule.searchIntelligently(query);
+    if(requestId!==searchRequestId)return;
+    searchModule.rememberSearch(query,searchOwnerAtStart);
     showSearch(result.items,result.intent,query);
   }catch(error){
     if(requestId!==searchRequestId)return;

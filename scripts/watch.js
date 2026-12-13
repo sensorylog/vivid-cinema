@@ -39,6 +39,32 @@ let watchRoomScreeningValidated = false;
 let roomOpenPlayerWindow = null;
 let roomPlayerLayout = null;
 let watchRoomRuntimePromise = null;
+let watchRecommendationsObserver = null;
+let watchRecommendationsRequest = 0;
+
+function scheduleWatchRecommendations(params) {
+  watchRecommendationsObserver?.disconnect();
+  watchRecommendationsObserver = null;
+  const requestId = ++watchRecommendationsRequest;
+  const rail = $("watch-recommendations");
+  if (!rail || !params?.id) return;
+  const load = () => {
+    if (requestId !== watchRecommendationsRequest || !rail.isConnected) return;
+    watchRecommendationsObserver?.disconnect();
+    watchRecommendationsObserver = null;
+    void loadWatchRecommendations(params);
+  };
+  if (typeof IntersectionObserver === "function") {
+    watchRecommendationsObserver = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) load();
+    }, { rootMargin: "700px 0px" });
+    watchRecommendationsObserver.observe(rail);
+  } else if ("requestIdleCallback" in window) {
+    window.requestIdleCallback(load, { timeout: 5000 });
+  } else {
+    window.setTimeout(load, 2500);
+  }
+}
 
 function loadWatchRoomRuntime() {
   if (!watchRoomRuntimePromise) {
@@ -51,12 +77,6 @@ function loadWatchRoomRuntime() {
   return watchRoomRuntimePromise;
 }
 
-function scheduleWatchRoomRuntime() {
-  if (isAnimePlayback()) return;
-  const load = () => { void loadWatchRoomRuntime(); };
-  if ("requestIdleCallback" in window) window.requestIdleCallback(load, { timeout: 2200 });
-  else window.setTimeout(load, 1200);
-}
 let roomPlayerSlot = null;
 let pendingRoomPlayerSelection = null;
 let currentParams = null;
@@ -314,13 +334,8 @@ function showFallbackPrompt(source) {
     status.hidden = false;
   }
   if (nextButton) nextButton.hidden = !getNextSource(source);
-  // Keep the manual server-switch option visible briefly, then clear the stale warning.
-  fallbackPromptDismissTimer = window.setTimeout(() => {
-    fallbackPromptDismissTimer = null;
-    if (activeSource !== source) return;
-    if (status) status.hidden = true;
-    if (nextButton) nextButton.hidden = true;
-  }, 5000);
+  // Keep the recovery action available until playback succeeds or the viewer
+  // changes source. A disappearing fallback action makes a stalled stream feel stuck.
 }
 
 function updateSourceLabel() {
@@ -1002,7 +1017,7 @@ function renderShell(params) {
   document.title = (episodeTitle ? episodeTitle + " · " : "") + title + " · Vivid Cinema";
   $("watch-content").innerHTML =
     '<section class="vivid-watch-hero"><div id="watch-backdrop" class="vivid-watch-backdrop" style="--watch-backdrop:url(\'' + getImageUrl(media.backdrop_path, "w1280") + '\')"></div>' +
-      '<div class="vivid-watch-head"><div class="vivid-watch-artwork"><img src="' + getImageUrl(media.poster_path, "w342") + '" alt="' + escapeHtml(title) + ' poster" loading="eager" decoding="async"></div><div class="vivid-watch-copy"><span id="watch-kicker" class="vivid-watch-kicker">' + (isAnimePlayback() ? (isTv ? "ANIME · SEASON " + params.season + " · EPISODE " + params.episode : "ANIME FILM") : isTv ? "TV · SEASON " + params.season + " · EPISODE " + params.episode : "MOVIE") + '</span>' +
+      '<div class="vivid-watch-head"><div class="vivid-watch-artwork"><img src="' + getImageUrl(media.poster_path, "w342") + '" alt="' + escapeHtml(title) + ' poster" loading="eager" fetchpriority="high" decoding="async"></div><div class="vivid-watch-copy"><span id="watch-kicker" class="vivid-watch-kicker">' + (isAnimePlayback() ? (isTv ? "ANIME · SEASON " + params.season + " · EPISODE " + params.episode : "ANIME FILM") : isTv ? "TV · SEASON " + params.season + " · EPISODE " + params.episode : "MOVIE") + '</span>' +
         '<h1 id="watch-title">' + escapeHtml(episodeTitle || title) + '</h1><p id="watch-overview">' + escapeHtml(isTv && details?.episode?.overview ? details.episode.overview : media.overview || "") + '</p>' +
       '</div><div class="vivid-watch-actions"><button type="button" id="watch-open-player" class="vivid-watch-play" aria-label="Play ' + escapeHtml(episodeTitle || title) + '"><i class="bi bi-play-fill" aria-hidden="true"></i><span>Play</span></button><a class="vivid-watch-details" href="' + escapeHtml(buildTitleUrl(media.id, media.media_type)) + '"><i class="bi bi-info-circle" aria-hidden="true"></i><span>Details</span></a></div></div></section>' +
     '<div id="player-overlay" class="vivid-player-overlay vivid-player-inline" role="presentation"><section class="vivid-player-dialog" role="region" aria-labelledby="player-dialog-title">' +
@@ -1374,12 +1389,15 @@ function renderShell(params) {
 
   if (player) {
     player.addEventListener("load", () => {
-      // Embedded providers often do not send playback events back to the parent page.
-      // Once their player document loads, remove Vivid's overlay so it cannot cover a
-      // stream that has already started. Real playback errors/timeouts can show it again.
+      // An iframe load confirms only that the provider page arrived, not that video
+      // playback started. Keep the status truthful until the provider reports play,
+      // progress, or a validated ready signal through its supported message contract.
       if (!player.src || player.src === "about:blank") return;
       status?.classList.remove("is-compact");
-      if (status && !status.classList.contains("is-warning")) status.hidden = true;
+      if (status && !status.classList.contains("is-warning")) {
+        status.textContent = "Player page loaded. Waiting for playback confirmation…";
+        status.hidden = false;
+      }
       window.dispatchEvent(new CustomEvent("vivid:player-frame-loaded", { detail: { playerId: "player1", providerId: activeSource } }));
     });
     player.addEventListener("error", () => {
@@ -1500,11 +1518,24 @@ function handlePlayerEvent(event) {
       return;
     }
     if (!["play", "pause", "ended", "time", "duration", "seek", "serverchange", "buffering"].includes(eventName)) return;
-    if (["play", "time", "seek", "duration", "serverchange"].includes(eventName)) {
-      primaryHealthy = true; clearFallbackTimer(); updateSourceLabel();
+    if (["play", "time", "seek"].includes(eventName)) {
+      primaryHealthy = true;
+      clearFallbackTimer();
+      updateSourceLabel();
       if (eventName === "play" || eventName === "time") rememberSuccessfulSource("bingeapi");
-      const status = $("player-status"); if (status) status.hidden = true;
+      const status = $("player-status");
+      if (status) status.hidden = true;
       if ($("player-try-next")) $("player-try-next").hidden = true;
+    } else if (eventName === "serverchange") {
+      // Provider server selection is not proof that media playback has begun.
+      primaryHealthy = false;
+      updateSourceLabel();
+      const status = $("player-status");
+      if (status) {
+        status.textContent = "A streaming server was selected. Waiting for playback confirmation…";
+        status.classList.remove("is-warning");
+        status.hidden = false;
+      }
     }
     if (eventName === "duration") {
       bingeApiDuration = Math.max(0, Number(info) || 0);
@@ -1839,7 +1870,7 @@ async function load() {
     // Re-mount Player 2 after TMDB metadata arrives so its season and episode
     // selectors use the actual series seasons, not the early loading shell.
     if (!isAnimePlayback()) mountSecondaryPlayer(currentParams, details.episode?.name || media.title || media.name, details);
-    void loadWatchRecommendations(currentParams);
+    scheduleWatchRecommendations(currentParams);
     // Metadata arrived after shell — re-arm
     // the primary timer if the player is still waiting.
     updateSourceLabel();
@@ -1848,10 +1879,8 @@ async function load() {
     const overviewNode = $("watch-overview");
     if (overviewNode) overviewNode.textContent = "Playback is ready. Title information is temporarily unavailable.";
   } finally {
-    // The Watch Room runtime is optional on ordinary visits. Start it only
-    // after the primary title/policy path has completed; room links initialize
-    // it immediately above so their initial sync events are not missed.
-    if (!hasWatchRoomSession && parentalPolicyAllowed) scheduleWatchRoomRuntime();
+    // Ordinary playback does not need Watch Room's Firebase/Firestore runtime.
+    // Active room sessions load it before the title is rendered above.
   }
 }
 
@@ -1863,6 +1892,9 @@ document.addEventListener("visibilitychange", () => {
 });
 
 window.addEventListener("pagehide", () => {
+  watchRecommendationsRequest += 1;
+  watchRecommendationsObserver?.disconnect();
+  watchRecommendationsObserver = null;
   if (!currentParams?.id) return;
   persistDirectProgress?.();
   void flushPlaybackProgress(progressKey());

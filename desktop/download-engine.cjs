@@ -106,6 +106,21 @@ function dedupeSearchRows(rows) {
   return unique;
 }
 
+function rankSearchEntries(entries) {
+  const qualityRank = { "4320p": 7, "2160p": 6, "1440p": 5, "1080p": 4, "720p": 3, "480p": 2, "low": 1, "unknown": 0 };
+  return [...(Array.isArray(entries) ? entries : [])].sort((a, b) => {
+    // Best explicitly advertised resolution first. Size is a tie-breaker only.
+    const qualityDifference = (qualityRank[classifyReleaseQuality(b.title)] || 0) -
+      (qualityRank[classifyReleaseQuality(a.title)] || 0);
+    if (qualityDifference) return qualityDifference;
+    const seedDifference = (Number(b.seeds) || 0) - (Number(a.seeds) || 0);
+    if (seedDifference) return seedDifference;
+    const sizeA = parseByteSize(a.size) || Number.MAX_SAFE_INTEGER;
+    const sizeB = parseByteSize(b.size) || Number.MAX_SAFE_INTEGER;
+    return sizeA - sizeB || (Number(b.peers) || 0) - (Number(a.peers) || 0);
+  });
+}
+
 class DesktopDownloadEngine {
   constructor({ app, BrowserWindow, dialog, shell, deferTorrentClient = false, ownerId = "guest", legacyStorage = false }) {
     Object.assign(this, { app, BrowserWindow, dialog, shell });
@@ -480,13 +495,25 @@ class DesktopDownloadEngine {
       if (typeof state.downloadPath === "string" && path.isAbsolute(state.downloadPath)) {
         this.downloadPath = state.downloadPath;
       }
-      fs.mkdirSync(this.downloadPath, { recursive: true });
+      await fsp.mkdir(this.downloadPath, { recursive: true });
       for (const row of Array.isArray(state.jobs) ? state.jobs : []) {
         if (!row || typeof row.id !== "string" || typeof row.magnet !== "string" || !row.magnet.startsWith("magnet:?")) continue;
         // Cancelled rows from older versions are stale history, not active downloads.
         if (row.status === "cancelled") continue;
-        const files = Array.isArray(row.files) ? row.files.filter(file => file && typeof file.path === "string" && path.isAbsolute(file.path) && fs.existsSync(file.path)) : [];
-        if (!files.length && row.filePath && fs.existsSync(row.filePath)) files.push({ name: path.basename(row.filePath), path: row.filePath, size: 0 });
+        const candidateFiles = Array.isArray(row.files)
+          ? row.files.filter(file => file && typeof file.path === "string" && path.isAbsolute(file.path))
+          : [];
+        const existingFiles = await Promise.all(candidateFiles.map(async file => {
+          try { await fsp.access(file.path); return file; }
+          catch { return null; }
+        }));
+        const files = existingFiles.filter(Boolean);
+        if (!files.length && row.filePath) {
+          try {
+            await fsp.access(row.filePath);
+            files.push({ name: path.basename(row.filePath), path: row.filePath, size: 0 });
+          } catch {}
+        }
         const status = row.status === "completed" && files.length
           ? "completed"
           : row.status === "queued" ? "queued"
@@ -567,10 +594,8 @@ class DesktopDownloadEngine {
     await this.ready;
     const term = safeText(query, 160);
     if (term.length < 2) throw new Error("Enter at least two characters.");
-    // Keep the broad title search as the reliability fallback, then actively
-    // probe common compact-release resolutions. Many torrent indexes do not
-    // support a true size filter, but resolution-qualified queries surface
-    // smaller encodes instead of relying only on post-search sorting.
+    // Keep one broad query as the reliability fallback and probe common
+    // compact-release resolutions in parallel. Provider failures are isolated.
     const api = getTorrentSearchApi();
     const queryPlan = [
       { query: term, limit: 60, required: true },
@@ -587,15 +612,7 @@ class DesktopDownloadEngine {
       if (batch.status === "fulfilled" && Array.isArray(batch.value)) rows.push(...batch.value);
     }
     const unique = dedupeSearchRows(rows);
-    const results = [...unique.values()]
-      .sort((a, b) => {
-        const sizeA = parseByteSize(a.size) || Number.MAX_SAFE_INTEGER;
-        const sizeB = parseByteSize(b.size) || Number.MAX_SAFE_INTEGER;
-        const qualityRank = { "2160p": 5, "1080p": 4, "720p": 3, "480p": 2, "low": 1, "unknown": 0 };
-        return sizeA - sizeB ||
-          (qualityRank[classifyReleaseQuality(b.title)] || 0) - (qualityRank[classifyReleaseQuality(a.title)] || 0) ||
-          b.seeds - a.seeds || b.peers - a.peers;
-      })
+    const results = rankSearchEntries([...unique.values()])
       .map(entry => {
         const id = crypto.randomUUID();
         const trustedSource = { ...entry.source, magnet: entry.magnet || entry.source.magnet };
@@ -1073,4 +1090,4 @@ class DesktopDownloadEngine {
     }
   }
 }
-module.exports = { DesktopDownloadEngine, FALLBACK_TRACKERS, selectVideoPayload, dedupeSearchRows, parseByteSize };
+module.exports = { DesktopDownloadEngine, FALLBACK_TRACKERS, selectVideoPayload, dedupeSearchRows, parseByteSize, rankSearchEntries };

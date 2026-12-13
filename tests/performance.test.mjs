@@ -112,6 +112,15 @@ test("first-time service-worker installation does not force an extra page reload
   assert.ok(pwa.includes('navigator.serviceWorker.addEventListener("controllerchange"'));
 });
 
+test("Home loads the intelligent search engine only when search is opened or used", async () => {
+  const source = await read("script.js");
+  assert.doesNotMatch(source, /^import .* from ["']\.\/scripts\/search\.js["']/m);
+  assert.match(source, /function loadSearchModule\(\)[\s\S]*?import\(["']\.\/scripts\/search\.js["']\)/);
+  assert.match(source, /async function showRecentSearches\(\)[\s\S]*?await loadSearchModule\(\)/);
+  assert.match(source, /async function runSearch\(q\)[\s\S]*?await loadSearchModule\(\)/);
+  assert.match(source, /searchInput\?\.focus\(\{preventScroll:true\}\)/);
+});
+
 test("home entry point does not import unused named bindings", async () => {
   const source = await read("script.js");
   assert.doesNotMatch(source, /\bgetHomeSections\b/);
@@ -356,12 +365,12 @@ test("root HTML pages do not include the same stylesheet URL more than once", as
 });
 
 
-test("ordinary Watch visits defer the Watch Room runtime while room routes initialize it immediately", async () => {
+test("ordinary Watch visits do not load the optional Watch Room runtime", async () => {
   const watch = await read("scripts/watch.js");
   const page = await read("watch.html");
   assert.ok(watch.includes("if (hasWatchRoomSession) await loadWatchRoomRuntime();"));
-  assert.ok(watch.includes("window.requestIdleCallback(load, { timeout: 2200 })"));
-  assert.ok(watch.includes("!hasWatchRoomSession && parentalPolicyAllowed"));
+  assert.ok(!watch.includes("scheduleWatchRoomRuntime"));
+  assert.ok(!watch.includes("!hasWatchRoomSession && parentalPolicyAllowed"));
   assert.ok(!page.includes('src="scripts/watch-room-playback.js"'));
 });
 
@@ -517,4 +526,123 @@ test("Windows bundled assets are cached between page navigations and invalidated
   assert.ok(main.includes('Cache-Control": isHtml ? "no-cache"'));
   assert.ok(main.includes("refreshDesktopAssetCacheForVersion"));
   assert.ok(main.includes("session.defaultSession.clearCache()"));
+});
+
+test("Watch recommendations wait until the viewer approaches their section", async () => {
+  const source = await read("scripts/watch.js");
+  assert.match(source, /function scheduleWatchRecommendations\(params\)/);
+  assert.match(source, /new IntersectionObserver\([\s\S]*?rootMargin: "700px 0px"/);
+  assert.match(source, /scheduleWatchRecommendations\(currentParams\)/);
+  assert.doesNotMatch(source, /void loadWatchRecommendations\(currentParams\)/);
+  assert.match(source, /watchRecommendationsObserver\?\.disconnect\(\)/);
+});
+
+test("Watch title poster is prioritized as the page's primary artwork", async () => {
+  const source = await read("scripts/watch.js");
+  assert.match(source, /poster" loading="eager" fetchpriority="high" decoding="async"/);
+});
+
+test("Watch page preconnects to the configured primary BingeAPI player", async () => {
+  const page = await read("watch.html");
+  const urls = await read("scripts/playback/playback-urls.js");
+  assert.match(urls, /return "https:\/\/bingeapi\.st"/);
+  assert.match(page, /<link rel="preconnect" href="https:\/\/bingeapi\.st" crossorigin/);
+});
+
+test("ordinary Watch visits do not schedule the optional Watch Room runtime", async () => {
+  const source = await read("scripts/watch.js");
+  assert.match(source, /if \(hasWatchRoomSession\) await loadWatchRoomRuntime\(\)/);
+  assert.doesNotMatch(source, /scheduleWatchRoomRuntime/);
+  assert.doesNotMatch(source, /requestIdleCallback\(load, \{ timeout: 2200 \}\)/);
+});
+
+test("Windows download restoration avoids synchronous filesystem work on the main process", async () => {
+  const source = await read("desktop/download-engine.cjs");
+  const start = source.indexOf("async restore()");
+  const end = source.indexOf("\n  enqueueDownload(job)", start);
+  const restore = source.slice(start, end);
+  assert.match(restore, /await fsp\.mkdir\(/);
+  assert.match(restore, /await fsp\.access\(/);
+  assert.doesNotMatch(restore, /fs\.(?:mkdirSync|existsSync)\(/);
+});
+
+test("Windows shows its local splash while server and asset setup complete", async () => {
+  const main = await read("desktop/main.cjs");
+  const createStart = main.indexOf("function createWindow()");
+  const createEnd = main.indexOf("\n}\n\nif (hasSingleInstanceLock)", createStart);
+  const create = main.slice(createStart, createEnd);
+  const startupStart = main.indexOf("app.whenReady()");
+  const startupEnd = main.indexOf('app.on("window-all-closed"', startupStart);
+  const startup = main.slice(startupStart, startupEnd);
+  assert.match(create, /win\.once\("ready-to-show"[\s\S]*?win\.show\(\);[\s\S]*?windowShown = true;[\s\S]*?loadInitialAppPage\(\)/);
+  assert.match(create, /if \(initialLoadStarted \|\| !windowShown \|\| !desktopServicesReady \|\| win\.isDestroyed\(\) \|\| !localOrigin\) return/);
+  assert.match(create, /return \{ loadInitialAppPage \}/);
+  assert.ok(startup.indexOf("const initialWindow = createWindow()") < startup.indexOf("await Promise.all("));
+  assert.ok(startup.indexOf("initialWindow.loadInitialAppPage()") > startup.indexOf("configureOfflineMediaProtocol()"));
+  assert.ok(startup.indexOf("desktopServicesReady = true") < startup.indexOf("initialWindow.loadInitialAppPage()"));
+});
+
+test("Windows startup runs independent cache refresh and local-server setup concurrently", async () => {
+  const main = await read("desktop/main.cjs");
+  const readyStart = main.indexOf("app.whenReady()");
+  const readyEnd = main.indexOf('app.on("window-all-closed"', readyStart);
+  const ready = main.slice(readyStart, readyEnd);
+  const startup = ready.slice(ready.indexOf("try {"), ready.indexOf("} catch (error)"));
+  assert.match(startup, /await Promise\.all\(\[/);
+  assert.match(startup, /refreshDesktopAssetCacheForVersion\(\)\.then\(\(\) => markStartup\("asset-cache-ready"\)\)/);
+  assert.match(startup, /startLocalServer\(\)/);
+  assert.ok(startup.indexOf("refreshDesktopAssetCacheForVersion()") < startup.indexOf("startLocalServer()"));
+  assert.ok(startup.includes('markStartup("local-server-ready")'));
+});
+
+
+test("Watch does not present an iframe document load as confirmed playback", async () => {
+  const watch = await read("scripts/watch.js");
+  const handler = watch.slice(watch.indexOf('player.addEventListener("load"'), watch.indexOf('player.addEventListener("error"', watch.indexOf('player.addEventListener("load"')));
+  assert.match(handler, /iframe load confirms only that the provider page arrived/);
+  assert.match(handler, /Waiting for playback confirmation/);
+  assert.match(handler, /status\.hidden = false/);
+  assert.doesNotMatch(handler, /status\.hidden = true/);
+  const binge = watch.slice(watch.indexOf('if (isBingeApi && activeSource === "bingeapi"'), watch.indexOf("const progress = eventName ==="));
+  assert.match(binge, /\["play", "time", "seek"\]\.includes\(eventName\)/);
+  assert.match(binge, /eventName === "serverchange"/);
+  assert.match(binge, /Waiting for playback confirmation/);
+  assert.doesNotMatch(handler, /primaryHealthy = true/);
+});
+
+test("Native MPV frame stepping is available through the existing offline controls", async () => {
+  const mpv = await read("desktop/mpv-player-prototype.cjs");
+  const main = await read("desktop/main.cjs");
+  const offline = await read("scripts/downloads/desktop-offline.js");
+  assert.match(mpv, /frameStep:\s*\(\) => request\("frame-step"\)/);
+  assert.match(mpv, /frameBackStep:\s*\(\) => request\("frame-back-step"\)/);
+  assert.match(main, /case "frame-step": return nativePlayer\.frameStep\(\)/);
+  assert.match(main, /case "frame-back-step": return nativePlayer\.frameBackStep\(\)/);
+  assert.match(offline, /if\(nativePlayerActive\)\{\s*void runNativePlayerCommand\(direction<0\?"frame-back-step":"frame-step"\)/);
+  assert.match(offline, /byId\("offline-frame-back"\)\.disabled=false/);
+  assert.match(offline, /byId\("offline-frame-forward"\)\.disabled=false/);
+});
+
+test("Native MPV exposes its available audio and subtitle tracks in Offline controls", async () => {
+  const offline = await read("scripts/downloads/desktop-offline.js");
+  assert.match(offline, /function refreshNativePlayerTracks\(\)/);
+  assert.match(offline, /tracks\.filter\(track=>track\?\.type==="audio"\)/);
+  assert.match(offline, /tracks\.filter\(track=>track\?\.type==="sub"\)/);
+  assert.match(offline, /runNativePlayerCommand\("audio-track",Number\(event\.target\.value\)\)/);
+  assert.match(offline, /runNativePlayerCommand\("subtitle-track",Number\(event\.target\.value\)<0\?null:Number\(event\.target\.value\)\)/);
+  assert.match(offline, /else if\(payload\.name==="track-list"\)nativePlayerSnapshot\.tracks=Array\.isArray\(payload\.value\)\?payload\.value:\[\]/);
+  assert.match(offline, /if\(nativePlayerActive\)syncPlayerControls\(\)/);
+  assert.match(offline, /subtitleSelect\.value=selectedSubtitle\?String\(selectedSubtitle\.id\):"-1"/);
+});
+
+test("Watch keeps fallback action visible and does not mistake server selection for playback", async () => {
+  const watch = await read("scripts/watch.js");
+  const prompt = watch.slice(watch.indexOf("function showFallbackPrompt"), watch.indexOf("function updateSourceLabel"));
+  assert.match(prompt, /Keep the recovery action available until playback succeeds/);
+  assert.doesNotMatch(prompt, /fallbackPromptDismissTimer = window\.setTimeout/);
+  const binge = watch.slice(watch.indexOf('if (isBingeApi && activeSource === "bingeapi"'), watch.indexOf("const progress = eventName ==="));
+  assert.match(binge, /\["play", "time", "seek"\]\.includes\(eventName\)/);
+  assert.match(binge, /eventName === "serverchange"/);
+  assert.match(binge, /Waiting for playback confirmation/);
+  assert.doesNotMatch(binge, /\["play", "time", "seek", "duration", "serverchange"\]\.includes/);
 });

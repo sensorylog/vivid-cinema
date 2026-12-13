@@ -68,6 +68,7 @@ function classifyReleaseQuality(title) {
   const text = String(title || "").toLowerCase();
   if (/\b(?:4320p|8k)\b/.test(text)) return "4320p";
   if (/\b(?:2160p|4k|uhd)\b/.test(text)) return "2160p";
+  if (/\b1440p\b/.test(text)) return "1440p";
   if (/\b1080p\b/.test(text)) return "1080p";
   if (/\b720p\b/.test(text)) return "720p";
   if (/\b480p\b/.test(text)) return "480p";
