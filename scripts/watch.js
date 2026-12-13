@@ -334,13 +334,8 @@ function showFallbackPrompt(source) {
     status.hidden = false;
   }
   if (nextButton) nextButton.hidden = !getNextSource(source);
-  // Keep the manual server-switch option visible briefly, then clear the stale warning.
-  fallbackPromptDismissTimer = window.setTimeout(() => {
-    fallbackPromptDismissTimer = null;
-    if (activeSource !== source) return;
-    if (status) status.hidden = true;
-    if (nextButton) nextButton.hidden = true;
-  }, 5000);
+  // Keep the recovery action available until playback succeeds or the viewer
+  // changes source. A disappearing fallback action makes a stalled stream feel stuck.
 }
 
 function updateSourceLabel() {
@@ -1523,11 +1518,24 @@ function handlePlayerEvent(event) {
       return;
     }
     if (!["play", "pause", "ended", "time", "duration", "seek", "serverchange", "buffering"].includes(eventName)) return;
-    if (["play", "time", "seek", "duration", "serverchange"].includes(eventName)) {
-      primaryHealthy = true; clearFallbackTimer(); updateSourceLabel();
+    if (["play", "time", "seek"].includes(eventName)) {
+      primaryHealthy = true;
+      clearFallbackTimer();
+      updateSourceLabel();
       if (eventName === "play" || eventName === "time") rememberSuccessfulSource("bingeapi");
-      const status = $("player-status"); if (status) status.hidden = true;
+      const status = $("player-status");
+      if (status) status.hidden = true;
       if ($("player-try-next")) $("player-try-next").hidden = true;
+    } else if (eventName === "serverchange") {
+      // Provider server selection is not proof that media playback has begun.
+      primaryHealthy = false;
+      updateSourceLabel();
+      const status = $("player-status");
+      if (status) {
+        status.textContent = "A streaming server was selected. Waiting for playback confirmation…";
+        status.classList.remove("is-warning");
+        status.hidden = false;
+      }
     }
     if (eventName === "duration") {
       bingeApiDuration = Math.max(0, Number(info) || 0);
