@@ -53,3 +53,16 @@ body.vap-title-page{overflow-x:hidden}
 .vap-title-actions .vap-favorite-button{display:inline-flex;align-items:center;gap:9px;border:1px solid var(--vap-line);background:rgba(255,255,255,.045);color:#e7def1;font:inherit;cursor:pointer}
 .vap-title-actions .vap-favorite-button.is-saved{border-color:rgba(191,160,255,.65);background:rgba(166,128,225,.16);color:#e2d2ff}
 .vap-title-actions .vap-favorite-button:disabled{opacity:.5;cursor:wait}
+
+
+/* In-page anime trailer player, matching Vivid Cinema's movie/TV trailer modal. */
+.vap-trailer-modal{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:clamp(12px,3vw,28px);background:rgba(0,0,0,.82);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);opacity:0;visibility:hidden;transition:opacity .18s ease,visibility .18s ease}
+.vap-trailer-modal.is-open{opacity:1;visibility:visible}
+.vap-trailer-dialog{width:min(1100px,100%);overflow:hidden;border:1px solid rgba(255,255,255,.16);border-radius:18px;background:#0c0e12;box-shadow:0 30px 100px rgba(0,0,0,.65)}
+.vap-trailer-dialog>header{display:flex;align-items:center;gap:14px;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.09)}
+.vap-trailer-dialog h2{margin:0;color:#fff;font-size:.95rem;font-weight:650}
+.vap-trailer-dialog header button{margin-left:auto;width:40px;height:40px;border:0;border-radius:11px;background:rgba(255,255,255,.08);color:#fff;cursor:pointer}
+.vap-trailer-video{aspect-ratio:16/9;background:#000}
+.vap-trailer-video iframe{display:block;width:100%;height:100%;border:0}
+body.vap-trailer-open{overflow:hidden}
+@media(max-width:600px){.vap-trailer-modal{padding:8px}.vap-trailer-dialog{border-radius:12px}}
