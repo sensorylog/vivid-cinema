@@ -69,6 +69,10 @@ function watchRoute(season, episode) {
   return "anime-premium-watch.html?" + query.toString();
 }
 function setStatus(message) { $("vap-player-status").textContent = message; }
+function createLocalPlaybackSessionId() {
+  const id = window.crypto?.randomUUID?.() || (Date.now().toString(36) + "-" + Math.random().toString(36).slice(2));
+  return "anonymous-" + id;
+}
 function disposePlayer() {
   if (providerLoadTimer) window.clearTimeout(providerLoadTimer);
   if (playbackExpiryTimer) window.clearTimeout(playbackExpiryTimer);
@@ -345,7 +349,7 @@ async function requestPlayback(episode) {
     if (requestId !== playbackRequestId) return;
     // Anime playback is public. Account authentication is only used for optional
     // cross-device preferences and progress sync, never as a playback gate.
-    currentPlaybackSessionId = "";
+    currentPlaybackSessionId = createLocalPlaybackSessionId();
     failedProviderIds = new Set();
     latestProviderProgress = null;
     const episodeNumber = Number(episode.episode_number || 1), seasonNumber = Number(params.get("season") || 1);
