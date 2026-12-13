@@ -11,8 +11,8 @@ android {
         applicationId = "com.vividcinema.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2000006
-        versionName = "2.0.6"
+        versionCode = 2000007
+        versionName = "2.0.7"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
         buildConfigField("String", "FIREBASE_APP_ID", "\"1:1016345599146:android:5fd243fec8816701ba44d3\"")
@@ -143,6 +143,8 @@ dependencies {
     implementation(libs.media3.datasource.okhttp)
     implementation(libs.media3.database)
     implementation(libs.media3.ui)
+    // GPL-3.0: FFmpeg software decoders integrated into the existing Media3 player.
+    implementation(libs.nextlib.media3ext)
     implementation(libs.libtorrent4j)
     implementation(libs.libtorrent4j.android.arm64)
     implementation(libs.libtorrent4j.android.arm)
