@@ -26,7 +26,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.core.content.ContextCompat
 import java.io.FileNotFoundException
-import java.io.ByteArrayInputStream
 import java.util.Locale
 import com.vividcinema.app.download.VividDownloadBridge
 import com.vividcinema.app.download.VividDownloadStore
@@ -257,12 +256,9 @@ class MainActivity : ComponentActivity() {
             request: WebResourceRequest
         ): WebResourceResponse? {
             val uri = request.url
-            // Suppress the advertising modules only inside this native app.
-            // The actual website remains unchanged in normal browsers.
-            if (uri.isAdvertisingHost()) return emptyResponse("text/plain")
-            if (uri.isWebsiteOrigin() && uri.path.orEmpty().trimStart('/').lowercase(Locale.ROOT) in ADVERTISING_MODULES) {
-                return emptyResponse("text/javascript")
-            }
+            // Approved in-page ad scripts and creatives are allowed in the app.
+            // Popunders are disabled in the ad runtime; provider redirect destinations
+            // are still blocked as top-level navigations below.
             if (request.method != "GET" || !uri.isWebsiteOrigin()) return null
 
             val relativePath = uri.path.orEmpty().trimStart('/').ifBlank { "index.html" }
@@ -302,6 +298,9 @@ class MainActivity : ComponentActivity() {
                 )
             ) return false
 
+            // External navigation is allowed only after a deliberate user gesture.
+            // Script-triggered redirects must never hijack the current page.
+            if (!request.hasGesture) return true
             return try {
                 startActivity(Intent(Intent.ACTION_VIEW, uri))
                 true
@@ -318,12 +317,6 @@ class MainActivity : ComponentActivity() {
         val hostname = host?.lowercase(Locale.ROOT)?.trimEnd('.') ?: return false
         return ADVERTISING_HOSTS.any { hostname == it || hostname.endsWith(".$it") }
     }
-
-    private fun emptyResponse(mimeType: String) = WebResourceResponse(
-        mimeType,
-        "UTF-8",
-        ByteArrayInputStream(ByteArray(0))
-    )
 
     private fun mimeTypeFor(path: String): String = when (
         path.substringAfterLast('.', "").lowercase(Locale.ROOT)
@@ -358,10 +351,6 @@ class MainActivity : ComponentActivity() {
         private const val WELCOME_COMPLETED = "welcome_completed"
         private const val AUDIO_PERMISSION_REQUEST = 4102
         private val WEBSITE_HOSTS = setOf("vivid-cinema.pages.dev", "www.vivid-cinema.pages.dev")
-        private val ADVERTISING_MODULES = setOf(
-            "scripts/advertising.js",
-            "scripts/adult-advertising.js"
-        )
         private val ADVERTISING_HOSTS = setOf(
             "bancadeltempoidea.org",
             "aarems.org",
