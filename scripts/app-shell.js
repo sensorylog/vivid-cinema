@@ -397,15 +397,11 @@ function syncMoreNavigation(nav, page) {
   menu.setAttribute("aria-label", "All Vivid destinations");
   menu.tabIndex = -1;
   menu.innerHTML = [
-    navLink("home.html", "bi-house-fill", "Home", page === "home"),
     navLink("discover.html", "bi-compass", "Discover", page === "discover"),
     navLink("for-you.html", "bi-stars", "For You", page === "for-you"),
     navLink("home.html#trending", "bi-fire", "Trending", page === "home" && location.hash === "#trending"),
-    navLink("collection.html?collection=movies", "bi-film", "Movies", (isCollectionType("movies") || page === "free-movies")),
-    navLink("collection.html?collection=tv", "bi-tv", "Series", (isCollectionType("tv") || page === "tv-shows")),
-    navLink("anime.html", "bi-stars", "Anime", page === "anime" || page.startsWith("anime-premium") || page === "anime-streaming"),
     navLink("live.html", "bi-broadcast-pin", "Live", page === "live"),
-    ...(window.vividDownloads?.available ? [navLink("my-downloads.html", "bi-cloud-download", "Offline", page === "downloads-library")] : []),
+    navLink("my-downloads.html", "bi-cloud-download", "Downloads", page === "downloads-library"),
     navLink("library.html", "bi-bookmark-fill", "Library", page === "library"),
     navLink("news.html", "bi-newspaper", "News", page === "news"),
     africanStoriesNavLink(page === "african-stories"),
@@ -419,7 +415,7 @@ function syncMoreNavigation(nav, page) {
 
   const more = nav.querySelector("[data-vivid-more-navigation]");
   if (!more) return;
-  const morePages = ["discover", "for-you", "anime", "live", "anime-premium", "library", "downloads-library", "african-stories", "account", "news", "search"];
+  const morePages = ["discover", "for-you", "live", "library", "downloads-library", "african-stories", "account", "news", "search"];
   more.setAttribute("aria-expanded", "false");
   more.setAttribute("aria-haspopup", "menu");
   more.setAttribute("aria-label", "More destinations");
