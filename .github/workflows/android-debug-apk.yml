@@ -166,13 +166,33 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      # The historical Android debug keystore is publicly downloadable from
-      # older Vivid releases. Do not publish a market APK with that exposed key.
-      # The private release-signing path is enabled after the owner configures a
-      # non-public keystore and accepts the one-time signing migration.
-      - name: Hold public Android 3.0.0 release pending private signing
+      # Reuse the established signing identity so existing installations can
+      # update in place and retain their app data. The owner has explicitly
+      # approved continuing with this identity for the 3.0.0 release.
+      - name: Publish Android 3.0.0 using the established signing identity
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ANDROID_RELEASE_TAG: android-v3.0.0
           ANDROID_RELEASE_NAME: Vivid Cinema Android 3.0.0
-        if: ${{ false }}
-        run: echo "Public publishing is intentionally held until a private Android release keystore is configured."
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="android-native/app/build/outputs/apk/qa/app-qa.apk"
+          checksum="android-native/app/build/outputs/apk/qa/Vivid-Cinema-Android-QA-SHA256.txt"
+          test -s "$apk"
+          test -s "$checksum"
+          notes="$RUNNER_TEMP/vivid-android-release-notes.md"
+          cat > "$notes" <<'NOTES'
+          Vivid Cinema Android 3.0.0
+
+          - Redesigned offline player controls and playback settings.
+          - Improved downloads dashboard, search, filters and management.
+          - Restored in-app advertising while blocking click-triggered popunder redirects.
+          - Preserves the established Android signing identity for in-place upgrades.
+          NOTES
+          if gh release view "$ANDROID_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$ANDROID_RELEASE_TAG" "$apk#Vivid-Cinema-Android.apk" "$checksum#Vivid-Cinema-Android-SHA256.txt" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$ANDROID_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --title "$ANDROID_RELEASE_NAME" --notes-file "$notes" --latest=false
+          else
+            gh release create "$ANDROID_RELEASE_TAG" "$apk#Vivid-Cinema-Android.apk" "$checksum#Vivid-Cinema-Android-SHA256.txt" --repo "$GITHUB_REPOSITORY" --title "$ANDROID_RELEASE_NAME" --notes-file "$notes" --latest=false
+          fi
