@@ -51,12 +51,6 @@ function loadWatchRoomRuntime() {
   return watchRoomRuntimePromise;
 }
 
-function scheduleWatchRoomRuntime() {
-  if (isAnimePlayback()) return;
-  const load = () => { void loadWatchRoomRuntime(); };
-  if ("requestIdleCallback" in window) window.requestIdleCallback(load, { timeout: 2200 });
-  else window.setTimeout(load, 1200);
-}
 let roomPlayerSlot = null;
 let pendingRoomPlayerSelection = null;
 let currentParams = null;
@@ -1848,10 +1842,8 @@ async function load() {
     const overviewNode = $("watch-overview");
     if (overviewNode) overviewNode.textContent = "Playback is ready. Title information is temporarily unavailable.";
   } finally {
-    // The Watch Room runtime is optional on ordinary visits. Start it only
-    // after the primary title/policy path has completed; room links initialize
-    // it immediately above so their initial sync events are not missed.
-    if (!hasWatchRoomSession && parentalPolicyAllowed) scheduleWatchRoomRuntime();
+    // Ordinary playback does not need Watch Room's Firebase/Firestore runtime.
+    // Active room sessions load it before the title is rendered above.
   }
 }
 
