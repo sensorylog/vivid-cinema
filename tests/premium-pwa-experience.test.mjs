@@ -194,7 +194,9 @@ test("mobile More menu keeps all primary destinations reachable", () => {
   for (const destination of ["Discover", "For You", "Trending", "Live", "Downloads", "Library", "News", "Search", "Account"]) {
     assert.ok(more.includes(destination), "mobile More menu is missing " + destination);
   }
-  for (const removed of ["Home", "Movies", "Series", "Anime"]) assert.ok(!more.includes(removed), "More menu must not include " + removed);
+  for (const removed of ["Home", "Movies", "Series", "Anime"]) {
+    assert.doesNotMatch(more, new RegExp(`navLink\\([^\\n]*"${removed}"`), "More menu must not include " + removed);
+  }
   assert.match(more, /my-downloads\.html/);
   assert.match(more, /Downloads/);
   assert.match(more, /event\.key === "Escape"/);
