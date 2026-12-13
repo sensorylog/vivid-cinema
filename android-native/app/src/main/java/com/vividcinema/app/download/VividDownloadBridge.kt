@@ -94,7 +94,12 @@ class VividDownloadBridge(
             val poster = titleJson.optString("posterUrl").takeIf { it.startsWith("https://") }
             val jobId = VividTorrentDownloadEngine.enqueue(
                 context = context,
-                magnet = json.getString("magnet"),
+                magnet = NativeMagnetUri.withFallbackTrackers(
+                    json.getString("magnet"),
+                    json.optJSONArray("webSeeds")?.let { array ->
+                        List(array.length()) { index -> array.optString(index) }
+                    }.orEmpty()
+                ),
                 fileIndex = json.optInt("fileIdx", -1).takeIf { it >= 0 },
                 title = titleJson.getString("title"),
                 titleId = titleJson.getInt("id"),
