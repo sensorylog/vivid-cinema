@@ -32,16 +32,10 @@ async function syncTitleAccess(user) {
   setMemberActionsVisible(Boolean(activeVividUser));
   const primary = $("vap-title-account");
   const watch = $("vap-title-watch");
+  if (watch) watch.hidden = false;
   if (!primary) return;
-  if (!activeVividUser) {
-    primary.textContent = "Sign in to watch →";
-    primary.href = "auth.html?returnTo=" + encodeURIComponent("anime-premium-title.html" + window.location.search);
-    if (watch) watch.hidden = true;
-    return;
-  }
-  primary.textContent = "Watch anime →";
-  primary.href = watch?.href || "anime.html";
-  if (watch) watch.hidden = true;
+  primary.textContent = activeVividUser ? "My Vivid account" : "Sign in to sync your list";
+  primary.href = activeVividUser ? "account.html" : "auth.html?returnTo=" + encodeURIComponent("anime-premium-title.html" + window.location.search);
 }
 // Firebase and library startup must never block public title metadata.
 async function initializeOptionalAccountFeatures() {
@@ -128,16 +122,49 @@ function renderRelated(details) {
   }).join("");
   $("vap-title-related-section").hidden = false;
 }
+let trailerReturnFocus = null;
+function closeAnimeTrailer() {
+  const modal = $("vap-trailer-modal");
+  const frame = $("vap-trailer-frame");
+  if (!modal || !frame) return;
+  frame.src = "";
+  modal.classList.remove("is-open");
+  document.body.classList.remove("vap-trailer-open");
+  if (trailerReturnFocus?.isConnected) trailerReturnFocus.focus();
+  trailerReturnFocus = null;
+}
+function openAnimeTrailer(video, title) {
+  if (!video?.key || !/^[\w-]{11}$/.test(video.key)) return;
+  trailerReturnFocus = document.activeElement;
+  let modal = $("vap-trailer-modal");
+  if (!modal) {
+    modal = document.createElement("div");
+    modal.id = "vap-trailer-modal";
+    modal.className = "vap-trailer-modal";
+    modal.innerHTML = '<section class="vap-trailer-dialog" role="dialog" aria-modal="true" aria-labelledby="vap-trailer-heading"><header><h2 id="vap-trailer-heading"></h2><button type="button" id="vap-trailer-close" aria-label="Close trailer"><i class="bi bi-x-lg" aria-hidden="true"></i></button></header><div class="vap-trailer-video"><iframe id="vap-trailer-frame" title="Anime trailer" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div></section>';
+    document.body.appendChild(modal);
+    modal.addEventListener("click", event => { if (event.target === modal) closeAnimeTrailer(); });
+    $("vap-trailer-close").addEventListener("click", closeAnimeTrailer);
+  }
+  $("vap-trailer-heading").textContent = title || "Official trailer";
+  $("vap-trailer-frame").src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(video.key) + "?autoplay=1&playsinline=1&rel=0";
+  modal.classList.add("is-open");
+  document.body.classList.add("vap-trailer-open");
+  $("vap-trailer-close").focus();
+}
 function renderTrailer(details) {
   const videos = (details.videos?.results || []).filter(video =>
-    video.site === "YouTube" && video.key && ["Trailer", "Teaser"].includes(video.type)
+    video.site === "YouTube" && video.key && /^[\w-]{11}$/.test(video.key) && ["Trailer", "Teaser"].includes(video.type)
   );
-  const official = videos.find(video => video.official === true);
+  const official = videos.find(video => video.official === true) || videos[0];
   if (!official) return;
-  const link = $("vap-title-trailer");
-  link.href = "https://www.youtube.com/watch?v=" + encodeURIComponent(official.key);
-  link.hidden = false;
+  const button = $("vap-title-trailer");
+  button.hidden = false;
+  button.onclick = () => openAnimeTrailer(official, (details.title || details.name || "Anime") + " · Trailer");
 }
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && $("vap-trailer-modal")?.classList.contains("is-open")) closeAnimeTrailer();
+});
 function imageSlides(details, images) {
   const candidates = [
     details.backdrop_path,
@@ -310,7 +337,7 @@ function renderTitle(details) {
   const watchParams = new URLSearchParams({ id: String(details.id), type: mediaType });
   if (mediaType === "tv") { watchParams.set("season", "1"); watchParams.set("episode", "1"); }
   $("vap-title-watch").href = "anime-premium-watch.html?" + watchParams.toString();
-  $("vap-title-watch").hidden = true;
+  $("vap-title-watch").hidden = false;
   void syncTitleAccess(activeVividUser);
   $("vap-title-meta").textContent = (mediaType === "movie" ? "ANIME FILM" : "ANIME SERIES") + " · " + releaseYear(details) + " · VIVID ANIME";
   $("vap-title-tagline").textContent = details.tagline || "";
