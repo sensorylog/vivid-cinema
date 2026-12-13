@@ -108,7 +108,9 @@ test("the Coming Soon shelf keeps the future titles the released-only gate hides
 test("Coming Soon reuses the existing cinema reminder instead of a second system", async () => {
   const home = await readFile(new URL("../script.js", import.meta.url), "utf8");
   assert.match(home, /import \{ addCinemaReminder, hasCinemaReminder, startCinemaReminderLoop \} from "\.\/scripts\/cinema-reminders\.js"/);
-  assert.match(home, /savePushReminder \} from "\.\/scripts\/push-notifications\.js"/);
+  assert.match(home, /function loadPushNotificationsModule\(\)/);
+  assert.match(home, /import\("\.\/scripts\/push-notifications\.js"\)/);
+  assert.match(home, /push\.savePushReminder\(reminder\)/);
   assert.match(home, /notify:options\.notify\|\|id==="upcoming-rail"/, "only the Coming Soon shelf asks for the Notify me button");
   assert.match(home, /data-coming-reminder=/);
   assert.doesNotMatch(home, /new Notification\(|showNotification\(/, "the page never sends its own notification");
