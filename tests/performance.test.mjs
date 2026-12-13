@@ -365,12 +365,13 @@ test("root HTML pages do not include the same stylesheet URL more than once", as
 });
 
 
-test("ordinary Watch visits defer the Watch Room runtime while room routes initialize it immediately", async () => {
+test("ordinary Watch visits do not load the optional Watch Room runtime", async () => {
   const watch = await read("scripts/watch.js");
   const page = await read("watch.html");
   assert.ok(watch.includes("if (hasWatchRoomSession) await loadWatchRoomRuntime();"));
-  assert.ok(watch.includes("window.requestIdleCallback(load, { timeout: 2200 })"));
-  assert.ok(watch.includes("!hasWatchRoomSession && parentalPolicyAllowed"));
+  assert.ok(!watch.includes("scheduleWatchRoomRuntime"));
+  assert.ok(!watch.includes("requestIdleCallback(load"));
+  assert.ok(!watch.includes("!hasWatchRoomSession && parentalPolicyAllowed"));
   assert.ok(!page.includes('src="scripts/watch-room-playback.js"'));
 });
 
