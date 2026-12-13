@@ -480,13 +480,25 @@ class DesktopDownloadEngine {
       if (typeof state.downloadPath === "string" && path.isAbsolute(state.downloadPath)) {
         this.downloadPath = state.downloadPath;
       }
-      fs.mkdirSync(this.downloadPath, { recursive: true });
+      await fsp.mkdir(this.downloadPath, { recursive: true });
       for (const row of Array.isArray(state.jobs) ? state.jobs : []) {
         if (!row || typeof row.id !== "string" || typeof row.magnet !== "string" || !row.magnet.startsWith("magnet:?")) continue;
         // Cancelled rows from older versions are stale history, not active downloads.
         if (row.status === "cancelled") continue;
-        const files = Array.isArray(row.files) ? row.files.filter(file => file && typeof file.path === "string" && path.isAbsolute(file.path) && fs.existsSync(file.path)) : [];
-        if (!files.length && row.filePath && fs.existsSync(row.filePath)) files.push({ name: path.basename(row.filePath), path: row.filePath, size: 0 });
+        const candidateFiles = Array.isArray(row.files)
+          ? row.files.filter(file => file && typeof file.path === "string" && path.isAbsolute(file.path))
+          : [];
+        const existingFiles = await Promise.all(candidateFiles.map(async file => {
+          try { await fsp.access(file.path); return file; }
+          catch { return null; }
+        }));
+        const files = existingFiles.filter(Boolean);
+        if (!files.length && row.filePath) {
+          try {
+            await fsp.access(row.filePath);
+            files.push({ name: path.basename(row.filePath), path: row.filePath, size: 0 });
+          } catch {}
+        }
         const status = row.status === "completed" && files.length
           ? "completed"
           : row.status === "queued" ? "queued"
