@@ -15,6 +15,7 @@ import com.vividcinema.app.domain.model.MediaTitle
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 
 /** Narrow JavaScript bridge used by the bundled Vivid website to control native downloads. */
 class VividDownloadBridge(
