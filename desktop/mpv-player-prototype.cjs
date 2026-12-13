@@ -252,6 +252,8 @@ function createMpvPlayerPrototype({
     stop,
     play: () => request("set_property", ["pause", false]),
     pause: () => request("set_property", ["pause", true]),
+    frameStep: () => request("frame-step"),
+    frameBackStep: () => request("frame-back-step"),
     seek: seconds => {
       const value = Number(seconds);
       if (!Number.isFinite(value) || value < 0) throw new Error("Seek position must be a non-negative number.");
