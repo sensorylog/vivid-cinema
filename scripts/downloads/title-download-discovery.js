@@ -155,10 +155,12 @@ export function rankTitleDownloadResults(results) {
     // This prevents a dead, smaller/HD result from outranking a live swarm.
     Number((Number(b.seeds) || 0) + (Number(b.peers) || 0) > 0) -
       Number((Number(a.seeds) || 0) + (Number(a.peers) || 0) > 0) ||
+    // On general Android phones, AVC is the safest default. A higher resolution
+    // HEVC/AV1 release must not outrank a compatible H.264 option by resolution alone.
+    (RESULT_CODEC_RANK[b.codec] || 0) - (RESULT_CODEC_RANK[a.codec] || 0) ||
     (RESULT_QUALITY_RANK[b.quality] || 0) - (RESULT_QUALITY_RANK[a.quality] || 0) ||
     (Number(b.seeds) || 0) - (Number(a.seeds) || 0) ||
     (Number(b.peers) || 0) - (Number(a.peers) || 0) ||
-    (RESULT_CODEC_RANK[b.codec] || 0) - (RESULT_CODEC_RANK[a.codec] || 0) ||
     (a.sizeBytes || Number.MAX_SAFE_INTEGER) - (b.sizeBytes || Number.MAX_SAFE_INTEGER)
   );
   // Keep every quality and file size eligible for the first five; large files are labeled, not hidden.
