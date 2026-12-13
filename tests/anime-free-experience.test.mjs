@@ -39,6 +39,7 @@ test("shared navigation exposes one Anime destination", () => {
 test("anime playback is free and does not require sign-in or membership entitlements", () => {
   assert.doesNotMatch(watch, /Sign in to watch|Sign in to continue|email-not-verified/);
   assert.match(watch, /No account or subscription is required/);
+  assert.match(watch, /currentPlaybackSessionId = createLocalPlaybackSessionId\(\)/);
   assert.match(watch, /resolveAnimePremiumProviderOptions/);
   assert.doesNotMatch(watch, /fetch\("\/api\/anime-premium\/playback"|fetch\("\/api\/anime-premium\/progress"|from "\.\/anime-library\.js"/);
   assert.match(title, /if \(watch\) watch\.hidden = false/);
@@ -60,7 +61,16 @@ test("anime playback is free and does not require sign-in or membership entitlem
   assert.doesNotMatch(profile, /hasPremiumMembership|animePremiumMemberships|premium-membership-required/);
 });
 
-test("anime trailers play in an in-page Vivid modal rather than navigating to YouTube", () => {\n  assert.match(titlePage, /<button class="vap-secondary" id="vap-title-trailer"/);\n  assert.doesNotMatch(titlePage, /id="vap-title-trailer"[^>]*href=|target="_blank"/);\n  assert.match(title, /function openAnimeTrailer/);\n  assert.match(title, /youtube-nocookie\\.com\\/embed\\//);\n  assert.match(title, /function closeAnimeTrailer/);\n  assert.match(titleCss, /\\.vap-trailer-modal\\.is-open/);\n});\n\ntest("anime title, playback and library client flows do not call membership APIs", () => {
+test("anime trailers play in an in-page Vivid modal rather than navigating to YouTube", () => {
+  assert.match(titlePage, /<button class="vap-secondary" id="vap-title-trailer"/);
+  assert.doesNotMatch(titlePage, /id="vap-title-trailer"[^>]*href=|target="_blank"/);
+  assert.match(title, /function openAnimeTrailer/);
+  assert.match(title, /youtube-nocookie\.com\/embed\//);
+  assert.match(title, /function closeAnimeTrailer/);
+  assert.match(titleCss, /\.vap-trailer-modal\.is-open/);
+});
+
+test("anime title, playback and library client flows do not call membership APIs", () => {
   for (const source of [title, watch, library]) {
     assert.doesNotMatch(source, /\/api\/anime-premium\/membership|anime-premium-membership\.html|Subscribe to Vivid Anime Premium/);
   }
