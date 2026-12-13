@@ -189,7 +189,10 @@ class VividOfflinePlayerActivity : ComponentActivity() {
                     // If a device codec fails at runtime, make one controlled software-decoder retry.
                     if (!ffmpegRecoveryAttempted &&
                         (error.errorCode == PlaybackException.ERROR_CODE_DECODING_FAILED ||
-                         error.errorCode == PlaybackException.ERROR_CODE_DECODER_INIT_FAILED)
+                         error.errorCode == PlaybackException.ERROR_CODE_DECODER_INIT_FAILED ||
+                         error.errorCode == PlaybackException.ERROR_CODE_DECODER_QUERY_FAILED ||
+                         error.errorCode == PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES ||
+                         error.errorCode == PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED)
                     ) {
                         ffmpegRecoveryAttempted = true
                         errorPanel.visibility = View.GONE
