@@ -95,12 +95,10 @@ function renderResults(results, request, status, container) {
       (container._vividExpanded ? "All matching releases" : "Best matches · " + visible.length + " shown") + '</span></div>' +
       visible.map(item => {
         const large = item.sizeBytes > 15 * 1024 ** 3;
-        const seeds = Math.max(0, Number(item.seeds) || 0);
-        const peers = Math.max(0, Number(item.peers) || 0);
-        const swarmLabel = seeds || peers
-          ? seeds + " seeders · " + peers + " leechers reported"
-          : "No swarm activity reported";
-        const swarmClass = seeds || peers ? "vivid-download-chip--swarm" : "vivid-download-chip--swarm-empty";
+        const swarmLabel = item.swarmActive
+          ? "Source activity reported"
+          : item.swarmReported ? "No active source reported" : "Source activity not confirmed";
+        const swarmClass = item.swarmActive ? "vivid-download-chip--swarm" : "vivid-download-chip--swarm-empty";
         const codecLabel = item.codec && item.codec !== "Unknown"
           ? '<span class="vivid-download-chip vivid-download-chip--codec">' + escapeHtml(item.codec) + (item.codec === "H.264 / AVC" ? ' · Recommended' : '') + '</span>'
           : '<span class="vivid-download-chip vivid-download-chip--codec">Codec not confirmed</span>';
