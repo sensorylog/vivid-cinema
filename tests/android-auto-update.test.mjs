@@ -184,7 +184,7 @@ test("fresh Android v1 workflow builds and publishes an independent APK release"
   assert.ok(independentWorkflow.includes(".github/workflows/android-direct-release.yml"));
   assert.ok(independentWorkflow.includes("release-guard:"));
   assert.ok(independentWorkflow.includes("needs.release-guard.outputs.should_build"));
-  assert.ok(independentWorkflow.includes('default: "1.0.53"'));
+  assert.ok(independentWorkflow.includes('default: "3.0.1"'));
   assert.ok(independentWorkflow.includes('tag="android-v$ANDROID_VERSION_INPUT"'));
   assert.ok(independentWorkflow.includes("VIVID_ANDROID_VERSION_CODE"));
   assert.ok(independentWorkflow.includes("build_number=$((2000000 + GITHUB_RUN_NUMBER))"));
@@ -193,6 +193,8 @@ test("fresh Android v1 workflow builds and publishes an independent APK release"
   assert.ok(independentWorkflow.includes("Refusing to generate a new key"));
   assert.ok(independentWorkflow.includes("legacy installed apps"));
   assert.ok(independentWorkflow.includes("bridge_legacy_release"));
+  assert.ok(independentWorkflow.includes("release-output/vivid-cinema.apk"));
+  assert.ok(independentWorkflow.includes('grep -Fx "vivid-cinema.apk"'));
   assert.ok(independentWorkflow.includes("gh release download v1.0.46"));
   assert.ok(independentWorkflow.includes("adb install -r"));
   assert.ok(independentWorkflow.includes("Vivid-Cinema-Android-$ANDROID_VERSION_INPUT-build-$VIVID_ANDROID_BUILD.apk"));
