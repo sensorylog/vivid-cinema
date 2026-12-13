@@ -41,8 +41,8 @@ async function loadLatestRelease() {
   setReleaseFallback();
   const release = await fetchJson(RELEASE_API);
   const assets = Array.isArray(release.assets) ? release.assets : [];
-  const installer = assets.find(asset => /^Vivid-Cinema-Setup-\\d+(?:\\.\\d+){1,3}\\.exe$/i.test(asset.name || ""));
-  const portable = assets.find(asset => /^Vivid-Cinema-Portable-\\d+(?:\\.\\d+){1,3}\\.exe$/i.test(asset.name || ""));
+  const installer = assets.find(asset => /^Vivid-Cinema-Setup-\d+(?:\.\d+){1,3}\.exe$/i.test(asset.name || ""));
+  const portable = assets.find(asset => /^Vivid-Cinema-Portable-\d+(?:\.\d+){1,3}\.exe$/i.test(asset.name || ""));
   const missing = [];
   if (installer) { setDownload("windows-installer", installer.browser_download_url, installer.name); setAssetSize("windows-installer", installer, "Windows installer"); }
   else missing.push("Windows installer");
