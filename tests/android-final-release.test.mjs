@@ -55,3 +55,17 @@ test("final Android release version and public workflow agree",async()=>{
  assert.match(workflow,/Vivid-Cinema-Debug\.keystore/);
  assert.match(workflow,/Publish Android 3\.0\.4 using the established signing identity/);
 });
+
+
+test("Android release bundles the final website performance improvements",async()=>{
+ const appShell=await readFile(new URL("../scripts/app-shell.js",import.meta.url),"utf8");
+ const atmosphere=await readFile(new URL("../scripts/atmosphere.js",import.meta.url),"utf8");
+ const watch=await readFile(new URL("../scripts/watch.js",import.meta.url),"utf8");
+ const worker=await readFile(new URL("../service-worker.js",import.meta.url),"utf8");
+ assert.match(appShell,/data-vivid-deferred-stylesheet/);
+ assert.match(atmosphere,/const stopRotation/);
+ assert.match(atmosphere,/document\.addEventListener\("visibilitychange", syncRotation\)/);
+ assert.match(watch,/watchRoomPlayerLayoutModulePromise/);
+ assert.match(watch,/if \(typeof mountWatchRoomPlayerLayout === "function"\)/);
+ assert.match(worker,/vivid-cinema-shell-v428/);
+});
