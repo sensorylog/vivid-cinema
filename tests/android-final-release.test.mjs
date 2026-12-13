@@ -47,8 +47,8 @@ test("final Android release version and public workflow agree", async () => {
   assert.match(gradle, /versionName = "3\.0\.0"/);
   assert.match(workflow, /android-v3\.0\.0/);
   assert.match(workflow, /Vivid Cinema Android 3\.0\.0/);
-  assert.match(workflow, /Install and upgrade the production-identity APK on an Android emulator/);
+  assert.match(workflow, /Verify update compatibility with the existing public APK/);
   assert.match(workflow, /android-v2\.0\.7/);
-  assert.match(workflow, /Hold public Android 3\.0\.0 release pending private signing/);
-  assert.ok(workflow.includes("if: ${{ false }}"));
+  assert.match(workflow, /Publish Android 3\.0\.0 using the established signing identity/);
+  assert.match(workflow, /Signer #1 certificate SHA-256 digest/);
 });
