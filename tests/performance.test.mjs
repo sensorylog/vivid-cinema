@@ -531,7 +531,7 @@ test("Windows bundled assets are cached between page navigations and invalidated
 test("Windows download restoration avoids synchronous filesystem work on the main process", async () => {
   const source = await read("desktop/download-engine.cjs");
   const start = source.indexOf("async restore()");
-  const end = source.indexOf("\n  snapshot(job)", start);
+  const end = source.indexOf("\n  enqueueDownload(job)", start);
   const restore = source.slice(start, end);
   assert.match(restore, /await fsp\.mkdir\(/);
   assert.match(restore, /await fsp\.access\(/);
