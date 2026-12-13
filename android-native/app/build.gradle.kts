@@ -152,6 +152,7 @@ dependencies {
     implementation(libs.media3.database)
     implementation(libs.media3.ui)
     // GPL-3.0: FFmpeg software decoders integrated into the existing Media3 player.
+    // License and third-party attribution texts are copied into the installed APK assets.
     implementation(libs.nextlib.media3ext)
     implementation(libs.libtorrent4j)
     implementation(libs.libtorrent4j.android.arm64)
