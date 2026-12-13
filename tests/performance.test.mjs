@@ -518,3 +518,16 @@ test("Windows bundled assets are cached between page navigations and invalidated
   assert.ok(main.includes("refreshDesktopAssetCacheForVersion"));
   assert.ok(main.includes("session.defaultSession.clearCache()"));
 });
+
+test("Windows startup runs independent cache refresh and local-server setup concurrently", async () => {
+  const main = await read("desktop/main.cjs");
+  const readyStart = main.indexOf("app.whenReady()");
+  const readyEnd = main.indexOf('app.on("window-all-closed"', readyStart);
+  const ready = main.slice(readyStart, readyEnd);
+  const startup = ready.slice(ready.indexOf("try {"), ready.indexOf("} catch (error)"));
+  assert.match(startup, /await Promise\.all\(\[/);
+  assert.match(startup, /refreshDesktopAssetCacheForVersion\(\)\.then\(\(\) => markStartup\("asset-cache-ready"\)\)/);
+  assert.match(startup, /startLocalServer\(\)/);
+  assert.ok(startup.indexOf("refreshDesktopAssetCacheForVersion()") < startup.indexOf("startLocalServer()"));
+  assert.ok(startup.includes('markStartup("local-server-ready")'));
+});
