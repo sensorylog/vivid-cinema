@@ -81,8 +81,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          apk="android-native/app/build/outputs/apk/qa/app-qa.apk"
+          apk="android-native/app/build/outputs/apk/qa/Vivid-Cinema-Android.apk"
           test -s "$apk"
+          mv "$apk" "android-native/app/build/outputs/apk/qa/Vivid-Cinema-Android.apk"
+          apk="android-native/app/build/outputs/apk/qa/Vivid-Cinema-Android.apk"
 
           apksigner_path="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner -print -quit)"
           aapt_path="$(find "$ANDROID_HOME/build-tools" -type f -name aapt -print -quit)"
@@ -107,7 +109,7 @@ jobs:
         with:
           name: vivid-cinema-android-qa-apk
           path: |
-            android-native/app/build/outputs/apk/qa/app-qa.apk
+            android-native/app/build/outputs/apk/qa/Vivid-Cinema-Android.apk
             android-native/app/build/outputs/apk/qa/Vivid-Cinema-Android-QA-SHA256.txt
           if-no-files-found: error
           retention-days: 14
@@ -123,7 +125,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          apk="android-native/app/build/outputs/apk/qa/app-qa.apk"
+          apk="android-native/app/build/outputs/apk/qa/Vivid-Cinema-Android.apk"
           checksum="android-native/app/build/outputs/apk/qa/Vivid-Cinema-Android-QA-SHA256.txt"
           test -s "$apk"
           test -s "$checksum"
