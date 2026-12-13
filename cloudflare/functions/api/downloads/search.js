@@ -77,6 +77,8 @@ function normalizeTorrent(item, provider, titleOverride = "") {
   const suppliedMagnet = item?.magnet || item?.magnet_url || item?.magnetUrl || "";
   const magnet = magnetFor(hash, title, suppliedMagnet);
   if (!title || !magnet) return null;
+  const swarmReported = [item?.seeds, item?.seeders, item?.seed, item?.peers, item?.leechers]
+    .some(value => value !== undefined && value !== null && value !== "");
   const seeds = Math.max(0, Number(item?.seeds ?? item?.seeders ?? item?.seed ?? 0) || 0);
   const peers = Math.max(0, Number(item?.peers ?? item?.leechers ?? 0) || 0);
   const sizeBytes = parseSize(item?.sizeBytes ?? item?.size_bytes ?? item?.size);
@@ -104,6 +106,7 @@ function normalizeTorrent(item, provider, titleOverride = "") {
     provider,
     seeds,
     peers,
+    swarmReported,
     sizeBytes,
     size: sizeBytes ? formatSize(sizeBytes) : "",
     quality: quality(title),
