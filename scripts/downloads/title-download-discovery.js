@@ -138,7 +138,8 @@ export function rankTitleDownloadResults(results) {
     const sizeBytes = Number(source.sizeBytes) > 0 ? Number(source.sizeBytes) : parseReleaseSizeBytes(source.size);
     const infoHash = String(source.infoHash || source.info_hash || "").toLowerCase();
     const identity = infoHash ? "hash:" + infoHash : "release:" + title.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() + "|" + sizeBytes;
-    const swarmReported = ["seeds", "seeders", "peers", "leechers"].some(key => source[key] !== undefined && source[key] !== null && source[key] !== "");
+    const swarmReported = source.swarmReported === true ||
+      (source.swarmReported !== false && ["seeds", "seeders", "peers", "leechers"].some(key => source[key] !== undefined && source[key] !== null && source[key] !== ""));
     const seedCount = Math.max(0, Number(source.seeds ?? source.seeders) || 0);
     const peerCount = Math.max(0, Number(source.peers ?? source.leechers) || 0);
     const candidate = {
@@ -240,6 +241,8 @@ export async function searchTitleDownloadReleases(provider, request) {
       provider: String(source.provider || "Torrent source").slice(0, 80),
       seeds: Math.max(0, Number(source.seeds) || 0),
       peers: Math.max(0, Number(source.peers) || 0),
+      swarmReported: source.swarmReported === true ||
+        (source.swarmReported !== false && ["seeds", "seeders", "peers", "leechers"].some(key => source[key] !== undefined && source[key] !== null && source[key] !== "")),
       size: String(source.size || "").slice(0, 40),
       sizeBytes: Math.max(0, Number(source.sizeBytes) || 0),
       quality: parseReleaseQuality(source.title),
