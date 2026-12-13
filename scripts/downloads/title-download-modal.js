@@ -151,7 +151,7 @@ async function attachAuthStateListener() {
 export async function openTitleDownloadModal({ media, details, returnFocus = document.activeElement } = {}) {
   if (!media || !["movie", "tv"].includes(media.media_type)) return;
   if (!window.vividDownloads?.available) {
-    window.alert("Downloads are currently available only in the Vivid Cinema Windows app.");
+    window.alert("Movie and TV downloads are available in the Vivid Cinema Android and Windows apps. Open Vivid Cinema on your device to download this title. Website downloads are not available yet.");
     return;
   }
   if (!await isTitleAllowed(media)) {
