@@ -646,3 +646,13 @@ test("Watch keeps fallback action visible and does not mistake server selection 
   assert.match(binge, /Waiting for playback confirmation/);
   assert.doesNotMatch(binge, /\["play", "time", "seek", "duration", "serverchange"\]\.includes/);
 });
+
+test("ambient artwork rotation pauses in hidden tabs and restarts on return", async () => {
+  const source = await read("scripts/atmosphere.js");
+  const rotation = source.slice(source.indexOf("const stopRotation"), source.indexOf("observer?.disconnect();", source.indexOf("const stopRotation")));
+  assert.match(rotation, /document\.visibilityState === "hidden"/);
+  assert.match(rotation, /window\.clearInterval\(rotationTimer\)/);
+  assert.match(rotation, /document\.addEventListener\("visibilitychange", syncRotation\)/);
+  assert.match(rotation, /window\.addEventListener\("pagehide", stopRotation\)/);
+  assert.match(rotation, /window\.addEventListener\("pageshow", syncRotation\)/);
+});
