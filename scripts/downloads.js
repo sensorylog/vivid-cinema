@@ -65,7 +65,10 @@ async function loadLatestAndroidRelease() {
   if (!apk?.browser_download_url) throw new Error("No published Android APK release asset was found");
   setDownload("android-apk", apk.browser_download_url, apk.name || "vivid-cinema.apk");
   const small = byId("android-apk")?.querySelector("small");
-  if (small) small.textContent = "Android " + String(release.tag_name).replace(/^android-v/i, "") + " · " + (humanSize(apk.size) || "APK");
+  const version = String(release.tag_name).replace(/^android-v/i, "");
+  if (small) small.textContent = "Android " + version + " · " + (humanSize(apk.size) || "APK");
+  const versionLabel = byId("android-release-version");
+  if (versionLabel) versionLabel.textContent = "Android " + version;
   return release;
 }
 function compareWindowsTags(left, right) {
