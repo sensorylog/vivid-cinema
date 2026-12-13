@@ -225,4 +225,4 @@ class VividWelcomeView(
             addView(scrim, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         }
     }
-}\n
+}
