@@ -594,3 +594,14 @@ test("Windows startup runs independent cache refresh and local-server setup conc
   assert.ok(startup.indexOf("refreshDesktopAssetCacheForVersion()") < startup.indexOf("startLocalServer()"));
   assert.ok(startup.includes('markStartup("local-server-ready")'));
 });
+
+
+test("Watch does not present an iframe document load as confirmed playback", async () => {
+  const watch = await read("scripts/watch.js");
+  const handler = watch.slice(watch.indexOf('player.addEventListener("load"'), watch.indexOf('player.addEventListener("error"', watch.indexOf('player.addEventListener("load"')));
+  assert.match(handler, /iframe load confirms only that the provider page arrived/);
+  assert.match(handler, /Waiting for playback confirmation/);
+  assert.match(handler, /status\.hidden = false/);
+  assert.doesNotMatch(handler, /status\.hidden = true/);
+  assert.match(watch, /primaryHealthy = true; clearFallbackTimer\(\); updateSourceLabel\(\)/);
+});
