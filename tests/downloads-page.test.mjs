@@ -11,6 +11,7 @@ test("downloads page exposes Windows downloads and a direct Android APK release 
   assert.match(html, /id="windows-portable"/);
   assert.match(html, /<a class="download-primary" id="android-apk"/);
   assert.match(html, /Download Android APK/);
+  assert.match(html, /id="android-release-version"/);
   assert.match(html, /Windows 10 and Windows 11/);
 });
 
@@ -19,7 +20,8 @@ test("downloads page resolves current assets from the latest GitHub release", ()
   assert.match(script, /Vivid-Cinema-Setup-/);
   assert.match(script, /Vivid-Cinema-Portable-/);
   assert.match(script, /browser_download_url/);
-  assert.match(script, /release\.html_url \|\| RELEASE_PAGE/);
+  assert.match(script, /setReleaseFallback\(\)/);
+  assert.match(script, /RELEASE_PAGE/);
 });
 
 test("download buttons have safe latest-release fallbacks and wait for release lookup before navigating", () => {
