@@ -143,6 +143,8 @@ class VividDownloadBridge(
                         .put("failureReason", download.failureReason))
                 }
                 VividTorrentDownloadEngine.list(context).forEach { job ->
+                    val completedFile = job.filePath?.let(::File)?.takeIf { it.isFile && it.canRead() }
+                    val completedBytes = completedFile?.length() ?: 0L
                     put(JSONObject()
                         .put("id", job.id)
                         .put("title", job.title)
@@ -157,11 +159,11 @@ class VividDownloadBridge(
                         .put("transport", "torrent")
                         .put("state", job.status)
                         .put("percent", job.progress * 100.0)
-                        .put("bytesDownloaded", 0)
-                        .put("totalBytes", 0)
+                        .put("bytesDownloaded", completedBytes)
+                        .put("totalBytes", completedBytes)
                         .put("peers", job.peers)
                         .put("speedBps", job.speedBps)
-                        .put("localFile", job.filePath ?: "")
+                        .put("localFile", completedFile?.absolutePath ?: "")
                         .put("failureReason", job.error ?: ""))
                 }
             }.toString()
