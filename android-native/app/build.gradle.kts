@@ -30,6 +30,9 @@ android {
         // retaining debug signing, so the owner can test without release keys.
         create("qa") {
             initWith(getByName("debug"))
+            // QA keeps the established debug signing identity for safe in-place
+            // testing, but must never ship with Android's debuggable flag enabled.
+            isDebuggable = false
             applicationIdSuffix = ""
             versionNameSuffix = ""
             matchingFallbacks += listOf("debug")
@@ -61,6 +64,10 @@ android {
     }
 
     packaging {
+        jniLibs {
+            // Keep native libraries uncompressed and 16 KB ZIP-aligned (AGP 8.5.1+).
+            useLegacyPackaging = false
+        }
         resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" }
     }
 
