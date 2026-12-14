@@ -11,6 +11,12 @@ android {
         applicationId = "com.vividcinema.app"
         minSdk = 26
         targetSdk = 36
+
+        // This is the current 64-bit release line. Keep legacy 32-bit native
+        // ABIs for the separately planned compatibility build, not this APK.
+        ndk {
+            abiFilters += setOf("arm64-v8a", "x86_64")
+        }
         versionCode = 3000005
         versionName = "3.0.5"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
