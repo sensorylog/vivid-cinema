@@ -58,6 +58,9 @@ test("Android APK and offline downloads are available on both native app platfor
   assert.match(script, /asset\.name === "vivid-cinema\.apk"/);
   assert.match(script, /compareWindowsTags/);
   assert.match(script, /compareAndroidTags/);
+  assert.match(script, /ANDROID_STABLE_TAG = "android-v3\\.0\\.4"/);
+  assert.match(script, /item\\.tag_name === ANDROID_STABLE_TAG/);
+  assert.doesNotMatch(script, /android-v3\\.0\\.5/);
 });
 
 
