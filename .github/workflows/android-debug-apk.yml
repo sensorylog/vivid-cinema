@@ -134,9 +134,9 @@ jobs:
           retention-days: 14
 
       # Reuse the established signing identity so existing installations can
-      # update in place and retain their app data. The owner has explicitly
-      # approved continuing with this identity for the 3.0.3 release.
-      - name: Publish Android 3.0.4 using the established signing identity
+      # update in place and retain their app data. Do not publish if the key
+      # cannot be restored or verified.
+      - name: Publish Android 3.0.5 using the established signing identity
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ANDROID_RELEASE_TAG: android-v3.0.5
@@ -157,9 +157,9 @@ jobs:
           - Offline player supports resume, audio and subtitle tracks, speed controls and next-episode navigation.
           - Storage preflight and clearer download failure recovery.
           - Production-safe QA configuration; Android 16 KB native library compatibility checks.
-- Updated libtorrent4j native engine with NDK r28c-built libraries.
-- Explicit HTTPS-only network security policy.
-- Preserves the established Android signing identity for in-place upgrades.
+          - Updated libtorrent4j native engine with NDK r28c-built libraries.
+          - Explicit HTTPS-only network security policy.
+          - Preserves the established Android signing identity for in-place upgrades.
           NOTES
           if gh release view "$ANDROID_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$ANDROID_RELEASE_TAG" "$apk#vivid-cinema.apk" "$checksum#vivid-cinema-SHA256.txt" --repo "$GITHUB_REPOSITORY" --clobber
