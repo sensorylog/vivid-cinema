@@ -93,48 +93,74 @@ jobs:
           "$zipalign" -c -P 16 -v 4 "$apk"
           tmp="$(mktemp -d)"
           trap 'rm -rf "$tmp"' EXIT
-          unzip -q "$apk" 'lib/*/*.so' -d "$tmp"
-          if ! compgen -G "$tmp/lib/*/*.so" >/dev/null; then
-            echo "::error::No native libraries found for alignment verification."
+          readelf="$(find "$ANDROID_HOME/ndk" -type f -name llvm-readelf -print -quit)"
+          if [ -z "$readelf" ] || [ ! -x "$readelf" ]; then
+            echo "::error::NDK llvm-readelf executable was not found."
             exit 1
           fi
-          readelf="$(find "$ANDROID_HOME/ndk" -type f -name llvm-readelf -print -quit)"
-          test -n "$readelf"
-          python3 - "$readelf" "$tmp/lib" <<'PY'
+          echo "Using ELF inspector: $readelf"
+          python3 - "$readelf" "$apk" "$tmp" <<'PY'
           import pathlib
+          import re
           import subprocess
           import sys
+          import zipfile
 
-          readelf, root = sys.argv[1], pathlib.Path(sys.argv[2])
-          libraries = sorted(root.rglob("*.so"))
-          if not libraries:
-              raise SystemExit("No native libraries found for ELF verification.")
-          failures = []
-          for library in libraries:
-              result = subprocess.run(
-                  [readelf, "-lW", str(library)],
-                  check=True, capture_output=True, text=True
-              )
-              for line in result.stdout.splitlines():
-                  fields = line.split()
-                  if not fields or fields[0] != "LOAD":
-                      continue
-                  token = fields[-1]
-                  # readelf formats p_align as hex, decimal, or 2**N.
-                  if token.lower().startswith("0x"):
-                      alignment = int(token, 16)
-                  elif "**" in token:
-                      base, exponent = token.split("**", 1)
-                      alignment = int(base) ** int(exponent)
-                  else:
-                      alignment = int(token)
-                  if alignment < 16384:
-                      failures.append(f"{library}: LOAD alignment {token}")
-          if failures:
-              print("16 KB ELF alignment failures:", file=sys.stderr)
-              print("\\n".join(failures), file=sys.stderr)
+          readelf, apk_name, temp_name = sys.argv[1:]
+          temp = pathlib.Path(temp_name)
+          try:
+              with zipfile.ZipFile(apk_name) as archive:
+                  names = sorted(
+                      name for name in archive.namelist()
+                      if name.startswith("lib/") and name.endswith(".so")
+                  )
+                  if not names:
+                      raise RuntimeError("APK contains no packaged native .so libraries")
+                  print(f"Inspecting {len(names)} native libraries for 16 KB ELF LOAD alignment.", flush=True)
+                  failures = []
+                  for index, name in enumerate(names, 1):
+                      target = temp / name
+                      target.parent.mkdir(parents=True, exist_ok=True)
+                      target.write_bytes(archive.read(name))
+                      result = subprocess.run(
+                          [readelf, "-lW", str(target)],
+                          capture_output=True, text=True
+                      )
+                      if result.returncode:
+                          raise RuntimeError(
+                              f"llvm-readelf failed for {name} (exit {result.returncode}): "
+                              f"{result.stderr.strip() or result.stdout.strip()}"
+                          )
+                      loads = [
+                          line.split() for line in result.stdout.splitlines()
+                          if line.split() and line.split()[0] == "LOAD"
+                      ]
+                      if not loads:
+                          raise RuntimeError(f"No ELF LOAD segments found in {name}")
+                      for fields in loads:
+                          token = fields[-1]
+                          match = re.fullmatch(r"0x([0-9a-fA-F]+)", token)
+                          if match:
+                              alignment = int(match.group(1), 16)
+                          elif re.fullmatch(r"\d+\*\*\d+", token):
+                              base, exponent = map(int, token.split("**"))
+                              alignment = base ** exponent
+                          elif token.isdigit():
+                              alignment = int(token)
+                          else:
+                              raise RuntimeError(f"Unrecognized p_align '{token}' in {name}")
+                          if alignment < 16384:
+                              failures.append(f"{name}: LOAD p_align={token} ({alignment} bytes)")
+                      if index % 5 == 0 or index == len(names):
+                          print(f"Checked {index}/{len(names)} native libraries.", flush=True)
+                  if failures:
+                      print("16 KB ELF alignment failures:", file=sys.stderr, flush=True)
+                      print("\\n".join(failures), file=sys.stderr, flush=True)
+                      raise SystemExit(1)
+                  print(f"PASS: all {len(names)} packaged native libraries have 16 KB-compatible LOAD alignment.", flush=True)
+          except Exception as error:
+              print(f"ELF alignment verifier error: {type(error).__name__}: {error}", file=sys.stderr, flush=True)
               raise SystemExit(1)
-          print(f"Verified 16 KB ELF alignment for {len(libraries)} native libraries.")
           PY
 
 
