@@ -11,8 +11,8 @@ android {
         applicationId = "com.vividcinema.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3000004
-        versionName = "3.0.4"
+        versionCode = 3000005
+        versionName = "3.0.5"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
         buildConfigField("String", "FIREBASE_APP_ID", "\"1:1016345599146:android:5fd243fec8816701ba44d3\"")
