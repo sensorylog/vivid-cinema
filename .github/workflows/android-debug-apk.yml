@@ -100,18 +100,36 @@ jobs:
           fi
           readelf="$(find "$ANDROID_HOME/ndk" -type f -name llvm-readelf -print -quit)"
           test -n "$readelf"
-          while IFS= read -r library; do
-            while IFS= read -r line; do
-              [[ "$line" == *"LOAD"* ]] || continue
-              alignment="$(awk '{print $NF}' <<< "$line")"
-              value=$((alignment))
-              if (( value < 16384 )); then
-                echo "::error::Unaligned ELF LOAD segment: $library ($alignment)"
-                exit 1
-              fi
-            done < <("$readelf" -lW "$library")
-          done < <(find "$tmp/lib" -type f -name '*.so')
-          echo "All packaged native libraries pass 16 KB ZIP and ELF alignment checks."
+          python3 - "$readelf" "$tmp/lib" <<'PY'
+          import pathlib
+          import subprocess
+          import sys
+
+          readelf, root = sys.argv[1], pathlib.Path(sys.argv[2])
+          libraries = sorted(root.rglob("*.so"))
+          if not libraries:
+              raise SystemExit("No native libraries found for ELF verification.")
+          failures = []
+          for library in libraries:
+              result = subprocess.run(
+                  [readelf, "-lW", str(library)],
+                  check=True, capture_output=True, text=True
+              )
+              for line in result.stdout.splitlines():
+                  fields = line.split()
+                  if not fields or fields[0] != "LOAD":
+                      continue
+                  token = fields[-1]
+                  alignment = int(token, 16) if token.lower().startswith("0x") else int(token)
+                  if alignment < 16384:
+                      failures.append(f"{library}: LOAD alignment {token}")
+          if failures:
+              print("16 KB ELF alignment failures:", file=sys.stderr)
+              print("\\n".join(failures), file=sys.stderr)
+              raise SystemExit(1)
+          print(f"Verified 16 KB ELF alignment for {len(libraries)} native libraries.")
+          PY
+
 
       - name: Prepare APK with requested filename
         shell: bash
