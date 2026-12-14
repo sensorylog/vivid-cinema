@@ -60,8 +60,7 @@ function compareAndroidTags(left, right) {
 async function loadLatestAndroidRelease() {
   const releases = await fetchJson(RELEASES_API);
   const release = (Array.isArray(releases) ? releases : [])
-    .filter(item => !item.draft && !item.prerelease && /^android-v\d+\.\d+\.\d+$/i.test(item.tag_name || ""))
-    .sort(compareAndroidTags)[0];
+    .filter(item => !item.draft && !item.prerelease && item.tag_name === ANDROID_STABLE_TAG)[0];
   const apk = release?.assets?.find(asset => asset.name === "vivid-cinema.apk");
   if (!apk?.browser_download_url) throw new Error("No published Android APK release asset was found");
   setDownload("android-apk", apk.browser_download_url, apk.name || "vivid-cinema.apk");
