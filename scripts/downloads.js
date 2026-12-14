@@ -3,6 +3,7 @@ const REPO = "vivid-cinema";
 const RELEASE_API = `https://api.github.com/repos/${OWNER}/${REPO}/releases/latest`;
 const RELEASE_PAGE = `https://github.com/${OWNER}/${REPO}/releases/latest`;
 const RELEASES_API = `https://api.github.com/repos/${OWNER}/${REPO}/releases?per_page=100`;
+const ANDROID_STABLE_TAG = "android-v3.0.4";
 const byId = id => document.getElementById(id);
 
 function setDownload(id, url, filename) {
