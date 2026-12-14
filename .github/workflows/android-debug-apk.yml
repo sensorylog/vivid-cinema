@@ -120,7 +120,14 @@ jobs:
                   if not fields or fields[0] != "LOAD":
                       continue
                   token = fields[-1]
-                  alignment = int(token, 16) if token.lower().startswith("0x") else int(token)
+                  # readelf formats p_align as hex, decimal, or 2**N.
+                  if token.lower().startswith("0x"):
+                      alignment = int(token, 16)
+                  elif "**" in token:
+                      base, exponent = token.split("**", 1)
+                      alignment = int(base) ** int(exponent)
+                  else:
+                      alignment = int(token)
                   if alignment < 16384:
                       failures.append(f"{library}: LOAD alignment {token}")
           if failures:
