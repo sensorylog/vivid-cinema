@@ -75,7 +75,7 @@ function card(media,options={}){
  const recommendationReason=media.recommendationReason||"";
  const isContinue=Boolean(options.continueWatching);
  const imagePath=isContinue?(media.backdrop_path||media.poster_path):media.poster_path;
- const imageSize=isContinue?"w780":"w342";
+ const imageSize=isContinue?"w780":"w500";
  const progressBar=progress&&Number(progress.percentage)>0?'<div class="vivid-card-progress"><span style="width:'+Math.min(100,Number(progress.percentage)||0)+'%"></span></div>':"";
  const rankMarkup=rank?'<span class="vivid-top10-rank" aria-hidden="true">'+String(rank).padStart(2,"0")+'</span>':"";
  const remaining=isContinue?formatRemaining(progress):"";
