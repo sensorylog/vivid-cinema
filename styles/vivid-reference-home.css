@@ -482,3 +482,38 @@
     color: #8ff0e9;
   }
 }
+
+/* The shared app shell pins the navigation header to the viewport. Keep it
+   as the single left column and let the home grid manage only content + rail. */
+@media (min-width: 1120px) {
+  body.vivid-cinema-home.vivid-sidebar-layout {
+    padding-left: var(--vivid-reference-left) !important;
+    padding-right: 0 !important;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-home {
+    grid-template-columns: minmax(0,1fr) var(--vivid-reference-right) !important;
+    padding-left: 0 !important;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-sidebar-header {
+    position: fixed !important;
+    inset: 0 auto 0 0 !important;
+    width: var(--vivid-reference-left) !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+    max-height: 100dvh !important;
+    padding: 20px 14px 24px !important;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout #home {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-home-context-rail {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-footer {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+  }
+}
