@@ -703,6 +703,7 @@ function clearAllProfileGateRedirects() {
 }
 
 function showProfileGateNotice() {
+  window.dispatchEvent(new CustomEvent("vivid:profile-gate-blocked"));
   // The profile selector is the recovery destination itself. Never cover its
   // profile cards with the protected-page gate, even if a rewritten route or
   // stale auth callback makes the pathname check ambiguous.
