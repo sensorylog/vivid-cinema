@@ -39,8 +39,8 @@ No visual screenshot or browser interaction run has been collected for this chec
 - Changed browser smoke tests to build and serve the production `dist/` output, then verify the shared design layer on all 52 user-facing HTML routes.
 - Added browser coverage for desktop/tablet drawer behavior, mobile bottom navigation, shared card/panel geometry, and the downloads availability states.
 - Added screenshot capture for 14 desktop page-family views and 8 phone views; the browser workflow uploads them with traces as a seven-day visual-review artifact.
-- Updated the downloads page: Windows links remain available; Android remains listed without an APK action; website movie-download messaging points to the Vivid Cinema Windows app.
-- Updated the title download gate to state clearly that website movie downloads are available only in the Windows app. Native Android and Windows app adapters are unchanged.
+- Updated the downloads page so both the Windows installer/portable build and the latest stable Android APK have working direct-download actions. Website movie-download messaging directs users to the Windows or Android app.
+- Updated the title download gate to state clearly that website movie downloads are available in the Windows and Android apps. Native Android and Windows app adapters remain supported.
 
 ## Current verification state
 
