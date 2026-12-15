@@ -1551,3 +1551,59 @@ body.vivid-app-experience :is(.vivid-title-section,.vivid-watch-recommendations)
 @media(prefers-reduced-motion:reduce) {
   body.vivid-cinema-home .vivid-context-link {transition:none!important}
 }
+
+@media(min-width:641px) {
+  body.vivid-cinema-home .vivid-home-quick-tabs {
+    display:flex!important;
+    align-items:center!important;
+    gap:clamp(18px,3vw,36px)!important;
+    min-height:58px!important;
+    margin:0 0 18px!important;
+    padding:0 0 12px!important;
+    border-bottom:1px solid var(--vivid-color-border,rgba(255,255,255,.09))!important;
+  }
+  body.vivid-cinema-home .vivid-home-quick-tabs>a {
+    display:inline-flex!important;
+    align-items:center!important;
+    gap:8px!important;
+    min-height:38px!important;
+    color:var(--vivid-color-text-secondary,#c1c0c4)!important;
+    font-size:.9rem!important;
+    font-weight:700!important;
+    text-decoration:none!important;
+    white-space:nowrap!important;
+    transition:color 140ms ease!important;
+  }
+  body.vivid-cinema-home .vivid-home-quick-tabs>a:hover {
+    color:var(--vivid-color-accent,#c7ff55)!important;
+  }
+  body.vivid-cinema-home .vivid-home-quick-tabs>a i {
+    color:var(--vivid-color-accent,#c7ff55)!important;
+  }
+  body.vivid-cinema-home .vivid-home-quick-tabs .vivid-home-quick-search {
+    margin-left:auto!important;
+    min-width:min(220px,28vw)!important;
+    justify-content:flex-start!important;
+    padding:0 13px!important;
+    border:1px solid var(--vivid-color-border,rgba(255,255,255,.09))!important;
+    border-radius:12px!important;
+    background:var(--vivid-color-surface-2,#111318)!important;
+    color:var(--vivid-color-text-muted,#92939a)!important;
+    font-size:.78rem!important;
+    font-weight:550!important;
+  }
+  body.vivid-cinema-home .vivid-home-quick-tabs .vivid-home-quick-search kbd {
+    margin-left:auto!important;
+    padding:2px 6px!important;
+    border:1px solid var(--vivid-color-border,rgba(255,255,255,.09))!important;
+    border-radius:6px!important;
+    color:var(--vivid-color-text-muted,#92939a)!important;
+    font-size:.65rem!important;
+  }
+}
+@media(max-width:640px) {
+  body.vivid-cinema-home .vivid-home-quick-tabs {display:none!important}
+}
+@media(prefers-reduced-motion:reduce) {
+  body.vivid-cinema-home .vivid-home-quick-tabs>a {transition:none!important}
+}
