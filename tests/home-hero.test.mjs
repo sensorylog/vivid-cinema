@@ -21,7 +21,7 @@ test("TFLIX-style trending billboard is restored above the unchanged featured-ca
   assert.match(stripCss, /margin:0 auto!important/);
   assert.doesNotMatch(stripCss, /margin:-\d+px/, "featured strip must not overlap the hero");
   assert.match(home, /vivid-tflix-hero\.css\?v=hero-native-player-1/);
-  assert.match(home, /vivid-home-cinematic-2026\.css\?v=1/);
+  assert.match(home, /vivid-home-cinematic-2026\.css\?v=2/);\n  assert.match(home, /vivid-hero-immersive\.css\\?v=immersive-hero-1/);\n  const immersiveCss = stripComments(read("../styles/vivid-hero-immersive.css"));\n  assert.match(immersiveCss, /height: clamp\\(560px, calc\\(100svh - 64px\\), 1080px\\)/);\n  assert.match(immersiveCss, /background-size: cover/);\n  assert.match(immersiveCss, /perspective: 1400px/);\n  assert.match(immersiveCss, /vividImmersiveArtwork/);\n  assert.match(immersiveCss, /prefers-reduced-motion: reduce/);
   assert.match(sw, /\.\/scripts\/tflix-hero\.js\?v=hero-player-reliability-4/);
   assert.match(home, /vivid-viewport\.css\?v=horizontal-clip-2/);
   assert.match(read("../styles/vivid-viewport.css"), /overflow-x:\s*clip/);
