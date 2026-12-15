@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T17:23:58.565Z",
+  "generatedAt": "2026-12-15T17:28:33.023Z",
   "source": "Google News RSS search feeds",
   "count": 120,
   "failedQueries": 0,
@@ -23,13 +23,13 @@
       "headline": "🕺 The Glasgow Culture Wrap: 15 - 22 December 2026",
       "publisher": "The Glasgow Wrap",
       "publisherUrl": "https://theglasgowwrap.substack.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMigwFBVV95cUxPOTRwWkkyRjFVV1BZNzJWT3Zqc3AyVG84ckpVQ2pLV3lBN1hCcXh5YjZBTmxhenRDYTJBSWNXbkVMcm83eEdQRGxFYXBpQ3UzOXZib0VDeEt2VHN3SklOTnJ6bXZvZHROVDQ0dlhGVDlkajhyaEdIMWVCZTlOZXRmRDdsUQ?oc=5",
+      "sourceUrl": "https://theglasgowwrap.substack.com/p/the-glasgow-culture-wrap-15-22-december",
       "publishedAt": "2026-12-15T16:45:17.000Z",
       "region": "global",
       "category": "festivals",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
+      "summary": "Glasgow Film Festival premieres, preferred CCA bidder’s plans, IRN-BRU Carnival starts soon, new photo exhibition at GoMA, House Party! at Through the House + more...",
+      "imageUrl": "./data/news-thumbnails/8enoqw.jpg",
+      "imageFallbackUrl": "https://substackcdn.com/image/fetch/$s_!Pi-7!,w_1200,h_675,c_fill,f_jpg,q_auto:good,fl_progressive:steep,g_auto/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fef5ff854-296c-415a-90eb-c2261ca7f0df_5336x4002.png"
     },
     {
       "id": "1jod5gg",
@@ -62,13 +62,13 @@
       "headline": "OTT.X Summit: Microdrama Executives Eye Audience Retention, Hollywood Partnerships",
       "publisher": "Media Play News",
       "publisherUrl": "https://www.mediaplaynews.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMisAFBVV95cUxPQUJNa244SlJ6RWVDWFFhNUpkaVF2Z3ZwellQVU9nTWFUT1V1TkRNdlE5UzZLMlo4WFRqcUxkZnk0WFpwUGRLcExXUWU3NGJESmx0YUxhcXV1N1Y2MTF2TC1uWVFPSjJiZFI3RlQwLVE2T2VBcXI4eHYyemp3SUgzOVhPOEhfNXV3Q0l1aHRsdXl5ZS04bXNvc19wM2hsX0JZd0dNaTREcWtpNXBfSkM4dg?oc=5",
+      "sourceUrl": "https://www.mediaplaynews.com/ott-x-summit-microdrama-executives-eye-audience-retention-hollywood-partnerships/",
       "publishedAt": "2026-12-15T16:35:44.000Z",
       "region": "global",
       "category": "business",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
+      "summary": "CULVER CITY, Calif. — As competition in the microdrama business intensifies, executives are shifting their focus from generating hits and driving app downloads to retaining audiences, developing sustainable revenue models and exploring distribution partnerships with traditional Hollywood studios and streaming services. Those were among the topics discussed during a panel, “The Microdrama Business,” Dec. 14 &hellip; Continue reading \"OTT.X Summit: Microdrama Executives Eye Audience Retention, Hollywood Partnerships\"",
+      "imageUrl": "./data/news-thumbnails/utzo5t.jpg",
+      "imageFallbackUrl": "https://cdn.mediaplaynews.com/wp-content/uploads/2026/12/OTTX-Dec.14-2026-275-e1797351339549.jpg"
     },
     {
       "id": "1fzkzns",
@@ -80,8 +80,21 @@
       "region": "hollywood",
       "category": "film",
       "summary": "A panel at GamesBeat Hollywood & Games discussed the growing role of Roblox and user-generated content in the movie marketing media mix.",
-      "imageUrl": "./data/news-thumbnails/1fzkzns.jpg",
+      "imageUrl": "./data/news-thumbnails/1fzkzns.webp",
       "imageFallbackUrl": "https://gamesbeat.com/wp-content/uploads/2026/12/GamesBeat-HollywoodandGames-2550-scaled.jpg"
+    },
+    {
+      "id": "9wbxez",
+      "headline": "Skydance Beats YouTube in US Television Viewing Share",
+      "publisher": "KarloBag.eu",
+      "publisherUrl": "https://karlobag.eu",
+      "sourceUrl": "https://karlobag.eu/en/entertainment/skydance-beats-youtube-in-us-tv-viewing-share-as-nfl-and-media-merger-drive-octo-tbhuj/",
+      "publishedAt": "2026-12-15T16:30:08.000Z",
+      "region": "hollywood",
+      "category": "television",
+      "summary": "Skydance reached 14.4% of US television viewing in October 2026, overtaking YouTube. NFL broadcasts and the Paramount-Warner Bros. merger helped drive the result.",
+      "imageUrl": "./data/news-thumbnails/9wbxez.jpg",
+      "imageFallbackUrl": "https://karlobag.eu/images/upload/quz4d.jpg"
     },
     {
       "id": "e0e2xa",
@@ -145,8 +158,8 @@
       "region": "europe",
       "category": "film",
       "summary": "Over the past 10 years, Belgian films — meaning films funded mainly by a Belgian company — have generated 78 per cent of their admissions outside the country. Belgian cinema is therefore one of only a handful of national cinemas, alongside Irish, Icelandic, British and Latvian cinema, to exceed 70 per cent of its cinema admissions through exports, according to the latest report from the European Audiovisual Observatory, published on Tuesday.",
-      "imageUrl": "https://picturepackcdn-h33aaywmsq-ew.a.run.app/belgapicturepack:188375206:full:w?v=6b1c614b&m=bookjhdg",
-      "imageFallbackUrl": "https://picturepackcdn-h33aaywmsq-ew.a.run.app/belgapicturepack:188375206:full:w?v=6b1c614b&m=bookjhdg"
+      "imageUrl": "https://picturepackcdn-h33aaywmsq-ew.a.run.app/belgapicturepack:188375206:full:w?v=6b1b38b4&m=bookjhdg",
+      "imageFallbackUrl": "https://picturepackcdn-h33aaywmsq-ew.a.run.app/belgapicturepack:188375206:full:w?v=6b1b38b4&m=bookjhdg"
     },
     {
       "id": "1uhysyv",
@@ -170,6 +183,19 @@
       "publishedAt": "2026-12-15T15:21:25.000Z",
       "region": "hollywood",
       "category": "film",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "g7unsp",
+      "headline": "Little House on the Prairie star claims Jason Bateman bullied him as a kid",
+      "publisher": "Daily Express US",
+      "publisherUrl": "https://www.the-express.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMingFBVV95cUxPZWdoNkxqS05keUVBWVotMlRhOGhuXzZCZ1kyYmg4TU5oalVUd3RTckc1X1dXLUp1aVV0bkhzNWt6U3FhOTY0VVlWOXUweFBLWkpiOWZDOGhmTERibmVhNkdRUTNBSlFTNjF4bll5WlpBM3l2bVNWNmRESGZJZDlpX2hOQzhZZmlsdEpORjlycWprRmd5S04xVXpuVzFYZ9IBowFBVV95cUxNaFZyTndwbXBrNEJqSU5FeVNzUXBGLTJRRjNjS3kxaHRKWVNhcThPUy1xVDg1bzVOWXpvX3FEcDZvdmJtbXFEWmp2cUlScEltdGlnV0VMc3J4QUVrbG9BWlZGc3ltOGVOdnN5U0NvMFRqUkhrSzhiVmR6bUNZbW9sMDJmNnhqYmlpbU9rUkZIQXR1NFpGVnZzWDM5ZEEyMjlnQWow?oc=5",
+      "publishedAt": "2026-12-15T15:06:07.000Z",
+      "region": "hollywood",
+      "category": "celebrity",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -248,6 +274,19 @@
       "publishedAt": "2026-12-15T14:48:08.000Z",
       "region": "global",
       "category": "festivals",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "17mbafv",
+      "headline": "Ramayana | Song - O Ragho",
+      "publisher": "The Times of India",
+      "publisherUrl": "https://timesofindia.indiatimes.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMitAFBVV95cUxOUFRHS2JIT05iTTR2VlAza25DUl8zTHdPSlZTQ0Z0T3AxWHVjeXdERzJiNzMydHdxVno1QlRBcjNEc0tsNFRNci1mdzZqUEI1dmlfRWt2V2drOFg3UmNvd2U2UWJQTGIxZzdwTkxTQVFJLUN6NWtFNHJRVHBZSGlWNHMydVpKZXdIa3kxMWxKcUVBV3ZNNkZLVTVzWnI5UVVNMXFBQ0dVaTU3U0N6UFNBQ0F2ajnSAboBQVVfeXFMTUppaXRWdzBEWGNxMUVfUGF2ME5GNzV3MkNlcUk0ZnlWZUZjVmEtZDdXRTQ2TFhoV0w5eGo1VjNIYzNHdGxTNHM3N0hrVlEwUk1FUjhIQVQyM3dScERnXzRoUE1wcUpmdE9Ra2VBdTF4d2N6LWY2c1ZaZTlBV3VPY1hTUW1mMjcyTEozNm0tMXZyb2lLZzg4RXY2VDI2RzlMeEhKTTU5Vk40ejNJaWdjOVFmbVJVTVQ3bXV3?oc=5",
+      "publishedAt": "2026-12-15T14:40:44.000Z",
+      "region": "india",
+      "category": "music",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -376,6 +415,19 @@
       "publisherUrl": "https://timesofindia.indiatimes.com",
       "sourceUrl": "https://news.google.com/rss/articles/CBMimwJBVV95cUxNUTZrOUNvYlk3S1d1SjN3b0lPYXFRX0NnaW5Sb2preFNqZUEwUVdLam8wSlhzLVVKYUNDdndRUGRNY180Mm9kSmt0YWFxX3Z0cFd0MGp3LWxkZkw1b2ZRWUtTN3RrZDlfblJiUGtST0I4YkFRTVpWWkxCalFYY2QyS19ZLVFxbGU4NEk5TWVFY0tpa1lwMUNwWFpNaVB6UVlpVW16NFRMWV9CNmJEM1BfOE9xVDZhWnBsbDUzeXJ5MGtrNFZFVVVuRkV5NUkzU0FKcWdqN1NxbnViUWpQREc1WHlzS0FYZ2psTlY2U0lldVV4TDg4UmRaa1VZV2VoWjdrQk5fX2pNRVdzN3BuTU45OVJENnhHelZzelU40gGgAkFVX3lxTE1XUVlueTRUNVBpTUlPZFB0cFFKdjBQQjVLckNoZlo4endoeDN5QmRvWEI2MFdhM1hKVWcwdWNlcGNjY2MxVGFyTS00ajRsUXhwQTZpTm5vYTJGWDhrbE1NejVyaXY2aEhzbkhMelhRMjZOazJYcmd5bW1pUkNEUVZQZVVLX2V0QnhnMlFtSTNZNENqaW9xMzdhUFlQVGg4TUItdnBKa1pKVFFMQVl3N0VHcGZGUFBtRjVHVFo5cmlLZnJRMTJsSmc5V3c2S29YeUZPLXo2RThNMzVrVEctYi0zVVR4WUNrenJPTzVfclNneHJWdjNMMU1OMTNvdGxiSHI4aS1lbUI3NUY0V1RJTHhyYnJ4aG00TnRabFliOEdSdg?oc=5",
       "publishedAt": "2026-12-15T14:08:00.000Z",
+      "region": "hollywood",
+      "category": "film",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "rhipoo",
+      "headline": "Jumanji Cast Reunites in Paris for Franchise Final Film",
+      "publisher": "Peradaban.id",
+      "publisherUrl": "https://peradaban.id",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE5IRXJuVkcxaXhYVW9aVEp2RHNMeEdhSjRkTWU1XzBfRDRfX2QwR2VJT2JRakNRTVRwdl84Wk1ValM1ZlFRYmFVNlVYcEdZNV9ka0EzZ05MTk5TUC1aeGEw?oc=5",
+      "publishedAt": "2026-12-15T14:07:35.000Z",
       "region": "hollywood",
       "category": "film",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
@@ -526,6 +578,19 @@
       "imageFallbackUrl": ""
     },
     {
+      "id": "12dd55c",
+      "headline": "Games for Change’s Games & SDG Summit will take place in Rome in April",
+      "publisher": "GamesBeat",
+      "publisherUrl": "https://gamesbeat.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMilAFBVV95cUxNaXpWQzdRWGF4MGVNMnI1ZHM4aTl1aENLbFB5N2xicl95Z29oQnA5cndTeS1PSHhMUWM1ZTRvSHMwMGtxaVJMUjZteG9neHptSTY5eUZiS2htXzQ3NFpzVXBoUWRLZkNZY2hPT2ZicHlXalhRV0NDVEp5UnNNRVcxTS1QdnZvZDZBTTRjMGk0eWJVclcz?oc=5",
+      "publishedAt": "2026-12-15T13:34:26.000Z",
+      "region": "global",
+      "category": "gaming",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
       "id": "9fvwfg",
       "headline": "Premiere Screenings of Award-Worthy Movies January 28 – February 10, 2027",
       "publisher": "The Boca Raton Tribune",
@@ -656,11 +721,11 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "8vngwu",
-      "headline": "StarTimes 12 Days of Christmas films: channels, times",
-      "publisher": "theradar.ng",
+      "id": "sc5e25",
+      "headline": "US talks up Hollywood-Nollywood ties in Abuja, but announces no funding or training for filmmakers",
+      "publisher": "TheRadar",
       "publisherUrl": "https://theradar.ng",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMivwFBVV95cUxNM0xfWjVaN0J6SFR1Q3NwZ3dkU0dUal9nbEd5ZVdWdG1qX3Q4bFlLaW5GaVp4Y1I3alFVTVZOZ1IzLXU3YzN4VVVva2t5ajhfXzdrR0lkMVVFbk1yTmlwYVZtZnBaTjh4VW1VRXpCVlB4bG5Ga2p3dG9iX2JnNmp1VlZaNUJibWNHQWE3LU5jU2E4Z3JwbjMtWUl1S0ItOGY3elB3b21GNndDMkN4akVxQU9hQ3FUWGJxMzE0N1hsTQ?oc=5",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiywFBVV95cUxOU3E1b0ZNOUNpSEs0SlBsQVJUZUlkNEVYbWpYdWxtNGlfSzJTVEZmdmJYenN0ZUZlelFqNVJsbTFCdURCQTRFc2pDd0hfVzlFdlZtTFI3THBuNWZuQ2w2SzdCaEtnRlYxcHJucXh6eVNWN3QyOXM3Q0htNEx5N3d5Z3h0ZDRzcDhGTTZoUndpRldOQ1pEUUVSbE5rM2FHQlFqU19kSVdMbFNlQ0Q0YnJuVWc5d1VRVUJfd2FpTmdnUDNBcncyR3d6d3FmNA?oc=5",
       "publishedAt": "2026-12-15T12:14:04.000Z",
       "region": "africa",
       "category": "film",
@@ -669,11 +734,11 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "sc5e25",
-      "headline": "US talks up Hollywood-Nollywood ties in Abuja, but announces no funding or training for filmmakers",
-      "publisher": "TheRadar",
+      "id": "8vngwu",
+      "headline": "StarTimes 12 Days of Christmas films: channels, times",
+      "publisher": "theradar.ng",
       "publisherUrl": "https://theradar.ng",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiywFBVV95cUxOU3E1b0ZNOUNpSEs0SlBsQVJUZUlkNEVYbWpYdWxtNGlfSzJTVEZmdmJYenN0ZUZlelFqNVJsbTFCdURCQTRFc2pDd0hfVzlFdlZtTFI3THBuNWZuQ2w2SzdCaEtnRlYxcHJucXh6eVNWN3QyOXM3Q0htNEx5N3d5Z3h0ZDRzcDhGTTZoUndpRldOQ1pEUUVSbE5rM2FHQlFqU19kSVdMbFNlQ0Q0YnJuVWc5d1VRVUJfd2FpTmdnUDNBcncyR3d6d3FmNA?oc=5",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMivwFBVV95cUxNM0xfWjVaN0J6SFR1Q3NwZ3dkU0dUal9nbEd5ZVdWdG1qX3Q4bFlLaW5GaVp4Y1I3alFVTVZOZ1IzLXU3YzN4VVVva2t5ajhfXzdrR0lkMVVFbk1yTmlwYVZtZnBaTjh4VW1VRXpCVlB4bG5Ga2p3dG9iX2JnNmp1VlZaNUJibWNHQWE3LU5jU2E4Z3JwbjMtWUl1S0ItOGY3elB3b21GNndDMkN4akVxQU9hQ3FUWGJxMzE0N1hsTQ?oc=5",
       "publishedAt": "2026-12-15T12:14:04.000Z",
       "region": "africa",
       "category": "film",
@@ -1111,19 +1176,6 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "2uh10r",
-      "headline": "Box office: Funke Akindele’s ‘The Four’ sets record with ₦279m opening weekend",
-      "publisher": "Western Post",
-      "publisherUrl": "https://www.westernpost.ng",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMirwFBVV95cUxPX3dOekU3ZnlqLWp3dlN6V2J5Y01Wc3I2RUFJOGhiZnZrN3dMMTRPYnhpcFpSaU9leDhQSndnR0NEbjQwb3IwMVgzV012dkdHZHRMQ0Y5RVFvZy16Wjh5VUVfLV81ZEpxLURZZEN0SHNodmxNUUhYbTVzaDBfNWtfX1V2ZnpTQmVGRnMzRk5XVkpjTFpQVGdUUHBTeTJXUDcyOU5CT2xQQWY5N0RXeDRr?oc=5",
-      "publishedAt": "2026-12-15T10:35:08.000Z",
-      "region": "global",
-      "category": "box-office",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
       "id": "170kowg",
       "headline": "Cate Blanchett, Penélope Cruz and Fernanda Torres in Todd Haynes' upcoming film adaptation of the play The Maids",
       "publisher": "KarloBag.eu",
@@ -1306,19 +1358,6 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "smmd2m",
-      "headline": "Diljit Dosanjh’s UAE concert postponed to November 2027, singer to ring in New Year in Ludhiana",
-      "publisher": "The Indian Express",
-      "publisherUrl": "https://indianexpress.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxNUFJpUlBqOUVIWjljdjJfdzEyY2NvbzZvYU8wU0hRclB1VWtPWmJUUXI5TEllbVBiQmJ2M0xGZlpBNGFac29jTEVTZUh5UGY0SEdEN2dTUDg5QVdqVV9JRFMzX1FMYm9zVGpfcnlQdG9mWGk4NXhzeHZFLTRoRThFZndJT3VSTk1tSkwzNEw5cFBJaTgyUmlOMk9LQzI5c3dyRXJzc0I4Y20tVmpCNm5Ody1tQkVNbmw3TjUtVzg3TkVPd9IByAFBVV95cUxONnU1TGRHMHhzYi1HeUlBTldUXzFqN2gySXlrdWFROU9pYVpzTm9nS0JmcFd2QlZzY0hzNk15NVMxYnJOSjJueFp4XzdNOElYbWdvUEl1bXVZSExIV3pEUHpUX2x3NVhVRDJMX2xBdGNtbVM3NWN3bnFkN2FSTl93bFI4TVFPemU2ZkNFS1FRSEV4bmpycHZMNElDMjJBcHV1LWlUVUpjQWFqNWpTZ3RlZUxMT0ozRWx4VHpXM0JJMDNWVWV2NEdwbQ?oc=5",
-      "publishedAt": "2026-12-15T09:12:07.000Z",
-      "region": "india",
-      "category": "music",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
       "id": "1pv1ccl",
       "headline": "Japan's Toki Air Files for Court-Led Rehabilitation",
       "publisher": "Nippon.com",
@@ -1384,6 +1423,19 @@
       "imageFallbackUrl": ""
     },
     {
+      "id": "plk73o",
+      "headline": "Coincidence: KIFF agency responds to govt query on poster controversy",
+      "publisher": "ET BrandEquity",
+      "publisherUrl": "https://brandequity.economictimes.indiatimes.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMi7gFBVV95cUxQWmpCRDNlUXVnSzlMUXFob3d2LThaR1h4TENfZzU1M29VQkw1MHVzelo5QU1Ka0ZYTTlyVVV6UnM1cFREODNWZWozUVY5OTdHMUhPOHFLaWJVVzNaamRRekwzU2h2VFVWMmgzVlZ5WGlTV3dyV1p2a21ybHlEQkFMZUJYcTdQbi1lR1d0XzhSOFBBYmtnTmRUaWo3b2RZYkVrbUNOZEVGRnEzMjNYOW8zcjVpdFJUeGtwUlY3VHYtSkNQajNWWVZuV0xVUUZ2bXU4clZVeXd4ZzBNRHAtVkY1THlpb0dvZFJnZDBfMDBR0gHuAUFVX3lxTFBaakJEM2VRdWdLOUxRcWhvd3YtOFpHWHhMQ19nNTUzb1VCTDUwdXN6WjlBTUprRlhNOXJVVXpSczVwVEQ4M1ZlajNRVjk5N0cxSE84cUtpYlVXM1pqZFF6TDNTaHZUVVYyaDNWVnlYaVNXd3JXWnZrbXJseURCQUxlQlhxN1BuLWVHV3RfOFI4UEFia2dOZFRpajdvZFliRWttQ05kRUZGcTMyM1g5bzNyNWl0UlR4a3BSVjdUdi1KQ1BqM1ZZVm5XTFVRRnZtdThyVlV5d3hnME1EcC1WRjVMeWlvR29kUmdkMF8wMFE?oc=5",
+      "publishedAt": "2026-12-15T08:52:32.000Z",
+      "region": "global",
+      "category": "awards",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
       "id": "167tne6",
       "headline": "How Ghanaian celebrities are reacting to Wode Maya’s presence at Mahama-Traoré meeting",
       "publisher": "GhanaWeb",
@@ -1436,45 +1488,6 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "970d44",
-      "headline": "Jamie Foxx birthday post: ‘My heart is full’, thanks fans",
-      "publisher": "Howl.Link",
-      "publisherUrl": "https://t.co",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiO0FVX3lxTE9GRWRFaDAwY3NGTjhtb3dLTTh0LVVzT1A3RTZlR1VkZUJ1eFk1MkVESWl1eFZOTmVYRzhB?oc=5",
-      "publishedAt": "2026-12-15T08:28:42.000Z",
-      "region": "global",
-      "category": "music",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "1xhe0fz",
-      "headline": "UK-Ireland film cinema release dates: latest updates for 2026",
-      "publisher": "Screen Daily",
-      "publisherUrl": "https://www.screendaily.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMirgFBVV95cUxPZF83aElzdzJobVMwS0IzWFFJbGNGUk5NVkR3NXl5QUVmSk5rSnZEaTdORWtITFN3ZWl0NHFaekdtNldUNjNLVEI5OWVOeGZvd01WT0ZDR2dzWXpSalczMm5lWDBuWllkV00zenlRWGFvcXhaTWlOZjd5YW4yM2J1NEx3bTV1WWE4WWk5b0psa2d2cDFjNnRWWHVmNUZDTVcxcjRBN2oyeV83amNjVVE?oc=5",
-      "publishedAt": "2026-12-15T08:26:46.000Z",
-      "region": "europe",
-      "category": "film",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "169akso",
-      "headline": "Slamdance 2027 Lineup: 136 Films, a Bill Morrison Short and a New Festival Director",
-      "publisher": "High On Films",
-      "publisherUrl": "https://www.highonfilms.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMibEFVX3lxTE45TFVMNGkxVXpzS3dxTDJtTXJLWnRHNEJHRlZMMVAtTExiV1VlQjhFMkxvWURHVEVSc196ZWVXRFhQTHdLQk10YWtoSFNtS1B1a2NLUFo1b0ZxdWRxR3I1NUF6alRDQUJkY1QyNQ?oc=5",
-      "publishedAt": "2026-12-15T08:25:35.000Z",
-      "region": "global",
-      "category": "festivals",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
       "id": "ok0wkl",
       "headline": "'King' trailer social media review: Fans hail Shah Rukh Khan's screen presence, call Anil Kapoor and Abhi",
       "publisher": "The Times of India",
@@ -1483,19 +1496,6 @@
       "publishedAt": "2026-12-15T08:21:00.000Z",
       "region": "india",
       "category": "film",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "bbi0x",
-      "headline": "Pamela Anderson Found an Unusual Way to Go Viral on TikTok, and Fans Are Loving It",
-      "publisher": "Men's Journal",
-      "publisherUrl": "https://www.mensjournal.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxOWFpQdWVzblVOdnQyYTRiQXZyV0YwaFVFLUdpb1pyVHJvSUF5b1hhRGlPLWx1bUxuMGZUaHF0bEt5cXVXM1JmYnFGQXd3ZlVzYndLZW50TnNnZ0c4dzltcDVCU2JhVmN4cHE1OFBzSENyRmQ5NTB1b0UzY3ZJVzNfN0Z0aWRyZ05jTHJzeGZadWI5OW82cFZ4aG03WC1wNU5mbTZFRV85X1pXMVpreGxabERXdUgzdUdVYXNza1UzRDk?oc=5",
-      "publishedAt": "2026-12-15T03:51:00.000Z",
-      "region": "hollywood",
-      "category": "celebrity",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
