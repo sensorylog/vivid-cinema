@@ -113,20 +113,19 @@ test("Windows installer and portable executable targets use Vivid branding", () 
   assert.ok(fs.existsSync(path.join(root, "icons", "vivid-icon.svg")));
   assert.ok(fs.existsSync(path.join(root, "icons", "vivid-icon-180.png")));
 });
-test("desktop navigation uses a permanent compact rail and never locks page scrolling", () => {
+test("desktop navigation uses a permanent full sidebar and never locks page scrolling", () => {
   const shell = fs.readFileSync(path.join(root, "scripts", "app-shell.js"), "utf8");
   const styles = fs.readFileSync(path.join(root, "styles", "vivid-app-shell.css"), "utf8");
   const start = shell.indexOf("function syncDesktopNavigation()");
   const end = shell.indexOf("function syncMoreNavigation(", start);
   const desktop = shell.slice(start, end);
-  assert.match(desktop, /vivid-sidebar-expanded/);
-  assert.match(desktop, /aria-pressed/);
-  assert.match(desktop, /data-vivid-sidebar-toggle/);
-  assert.doesNotMatch(desktop, /addEventListener\("wheel"|pageScrollLock|lockPageScroll|unlockPageScroll|scrollTo\(|vivid-navigation-trigger|vivid-navigation-backdrop/);
-  assert.match(styles, /width:76px!important/);
-  assert.match(styles, /padding-left:88px!important/);
+  assert.match(desktop, /vivid-sidebar-layout/);
+  assert.match(desktop, /vivid-navlinks/);
+  assert.doesNotMatch(desktop, /vivid-sidebar-expanded|data-vivid-sidebar-toggle|addEventListener\("wheel"|pageScrollLock|lockPageScroll|unlockPageScroll|scrollTo\(|vivid-navigation-trigger|vivid-navigation-backdrop/);
+  assert.match(styles, /--vivid-sidebar-width:clamp\(184px,17vw,236px\)/);
+  assert.match(styles, /padding-left:var\(--vivid-sidebar-width\)!important/);
   assert.match(styles, /overflow-y:auto!important/);
-  assert.match(styles, /:hover/);
+  assert.match(styles, /vivid-navlinks a span/);
   assert.match(styles, /@media\(max-width:640px\)/);
   assert.match(styles, /padding-left:0!important/);
 });
