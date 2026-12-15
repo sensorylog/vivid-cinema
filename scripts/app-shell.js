@@ -276,11 +276,11 @@ function isCollectionType(type) {
 }
 
 function africanStoriesNavLink(active = false) {
-  return '<a class="vivid-african-stories-link" href="african-stories.html"' + (active ? ' aria-current="page"' : '') + '><i class="bi bi-globe2" aria-hidden="true"></i><span>African Stories</span><small class="vivid-nav-development">In Development</small></a>';
+  return '<a class="vivid-african-stories-link" href="african-stories.html" title="African Stories" aria-label="African Stories"' + (active ? ' aria-current="page"' : '') + '><i class="bi bi-globe2" aria-hidden="true"></i><span>African Stories</span><small class="vivid-nav-development">In Development</small></a>';
 }
 
 function navLink(href, icon, label, active = false) {
-  return '<a href="' + href + '" title="' + label + '"' + (active ? ' aria-current="page"' : '') + '><i class="bi ' + icon + '" aria-hidden="true"></i><span>' + label + '</span></a>';
+  return '<a href="' + href + '" title="' + label + '" aria-label="' + label + '"' + (active ? ' aria-current="page"' : '') + '><i class="bi ' + icon + '" aria-hidden="true"></i><span>' + label + '</span></a>';
 }
 
 function navGroup(label, links) {
@@ -303,7 +303,7 @@ function buildPrimaryLinks(page) {
   const personal = [
     navLink("library.html", "bi-bookmark-fill", "Library", page === "library"),
     ...(window.vividDownloads?.available ? [navLink("my-downloads.html", "bi-cloud-download", "Offline", page === "downloads-library")] : []),
-    '<a id="auth-link" title="Account" href="account.html"' + (page === "account" ? ' aria-current="page"' : '') + '><i class="bi bi-person-circle" aria-hidden="true"></i><span>Account</span></a>'
+    '<a id="auth-link" title="Account" aria-label="Account" href="account.html"' + (page === "account" ? ' aria-current="page"' : '') + '><i class="bi bi-person-circle" aria-hidden="true"></i><span>Account</span></a>'
   ];
   return navGroup("Explore", discover) + navGroup("Your space", personal);
 }
