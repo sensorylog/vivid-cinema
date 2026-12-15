@@ -57,6 +57,7 @@ const SPONSORED_DISPLAY = Object.freeze({
   containerId: AD_CONFIG.nativeBannerUnits.primary.containerId,
   maxLoadsPerSession: 4,
   placements: Object.freeze({
+    landing: Object.freeze({ selector: ".landing-footer", position: "before" }),
     news: Object.freeze({ selector: "#news-feed", position: "after" }),
     person: Object.freeze({ selector: ".vivid-footer", position: "before" }),
     title: Object.freeze({ selector: ".vivid-footer", position: "before" })
