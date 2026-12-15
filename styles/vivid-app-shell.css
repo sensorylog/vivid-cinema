@@ -1139,11 +1139,12 @@ body.vivid-app-experience :is(.vivid-title-section,.vivid-watch-recommendations)
   }
 }
 
-/* Permanent compact navigation rail on desktop/tablet; mobile navigation remains unchanged. */
+/* Vivid Cinema — full permanent cinema sidebar on desktop; mobile navigation remains unchanged. */
 @media (min-width:641px) {
   body.vivid-sidebar-layout,
   body.vivid-app-experience.vivid-sidebar-layout {
-    padding-left:88px!important;
+    --vivid-sidebar-width:clamp(184px,17vw,236px);
+    padding-left:var(--vivid-sidebar-width)!important;
   }
   body.vivid-sidebar-layout :is(header.vivid-topbar,header.vivid-unified-header,header.vivid-sidebar-header) {
     position:fixed!important;
@@ -1153,39 +1154,32 @@ body.vivid-app-experience :is(.vivid-title-section,.vivid-watch-recommendations)
     flex-direction:column!important;
     align-items:stretch!important;
     justify-content:flex-start!important;
-    width:76px!important;
+    width:var(--vivid-sidebar-width)!important;
     height:100vh!important;
     height:100dvh!important;
     min-height:100dvh!important;
     max-height:100dvh!important;
     box-sizing:border-box!important;
     margin:0!important;
-    padding:16px 10px!important;
+    padding:24px 16px!important;
     overflow-x:hidden!important;
     overflow-y:auto!important;
     overscroll-behavior-y:contain!important;
     scrollbar-width:thin!important;
-    scrollbar-color:rgba(255,255,255,.2) transparent;
-    background:linear-gradient(180deg,#171c27 0%,#0c1018 58%,#080b11 100%)!important;
-    border-right:1px solid rgba(255,255,255,.12)!important;
-    box-shadow:14px 0 38px rgba(0,0,0,.2)!important;
+    scrollbar-color:rgba(255,255,255,.2) transparent!important;
+    background:linear-gradient(180deg,#171b25 0%,#11151e 56%,#0b0e15 100%)!important;
+    border-right:1px solid rgba(255,255,255,.1)!important;
+    box-shadow:12px 0 34px rgba(0,0,0,.16)!important;
     transform:none!important;
     visibility:visible!important;
     pointer-events:auto!important;
-    transition:width 180ms ease,padding 180ms ease!important;
-  }
-  body.vivid-sidebar-layout :is(header.vivid-topbar,header.vivid-unified-header,header.vivid-sidebar-header):hover,
-  body.vivid-sidebar-layout :is(header.vivid-topbar,header.vivid-unified-header,header.vivid-sidebar-header):focus-within,
-  body.vivid-sidebar-expanded :is(header.vivid-topbar,header.vivid-unified-header,header.vivid-sidebar-header) {
-    width:256px!important;
-    padding:18px 14px!important;
   }
   body.vivid-sidebar-layout .vivid-v3-sidebar-nav {
     display:flex!important;
     flex:0 0 auto!important;
     flex-direction:column!important;
     align-items:stretch!important;
-    gap:16px!important;
+    gap:22px!important;
     width:100%!important;
     min-width:0!important;
     min-height:max-content!important;
@@ -1195,240 +1189,176 @@ body.vivid-app-experience :is(.vivid-title-section,.vivid-watch-recommendations)
   }
   body.vivid-sidebar-layout .vivid-nav-brand-row {
     display:flex!important;
-    flex:0 0 48px!important;
+    flex:0 0 auto!important;
     align-items:center!important;
-    justify-content:center!important;
-    gap:4px!important;
+    justify-content:flex-start!important;
+    gap:10px!important;
     min-height:48px!important;
     white-space:nowrap!important;
   }
-  body.vivid-sidebar-layout .vivid-sidebar-toggle {
-    display:grid!important;
-    flex:0 0 24px!important;
-    width:24px!important;
-    min-width:24px!important;
-    height:24px!important;
-    min-height:24px!important;
-    padding:0!important;
-    place-items:center!important;
-    border:1px solid rgba(255,255,255,.13)!important;
-    border-radius:14px!important;
-    background:rgba(255,255,255,.07)!important;
-    color:#e9edf3!important;
-    cursor:pointer!important;
-  }
-  body.vivid-sidebar-layout .vivid-sidebar-toggle:focus-visible,
-  body.vivid-sidebar-layout .vivid-navlinks a:focus-visible,
-  body.vivid-sidebar-layout .vivid-nav-tools a:focus-visible {
-    outline:2px solid rgba(199,255,85,.85)!important;
-    outline-offset:3px!important;
-  }
+  body.vivid-sidebar-layout .vivid-sidebar-toggle {display:none!important}
   body.vivid-sidebar-layout .vivid-brand {
     display:inline-flex!important;
-    flex:0 0 auto!important;
     align-items:center!important;
-    justify-content:center!important;
+    justify-content:flex-start!important;
+    gap:11px!important;
     min-width:0!important;
     margin:0!important;
     text-decoration:none!important;
   }
   body.vivid-sidebar-layout .vivid-brand-icon {
     display:block!important;
-    width:28px!important;
-    height:28px!important;
-    flex:0 0 28px!important;
+    width:38px!important;
+    height:38px!important;
+    flex:0 0 38px!important;
     border-radius:13px!important;
   }
   body.vivid-sidebar-layout .vivid-brand-wordmark {
-    display:none!important;
+    display:flex!important;
+    flex-direction:column!important;
     color:#f6f7f9!important;
-    font-size:1.08rem!important;
-    font-weight:800!important;
+    font-size:1.12rem!important;
+    line-height:1.02!important;
+    font-weight:850!important;
     letter-spacing:-.045em!important;
     white-space:nowrap!important;
+  }
+  body.vivid-sidebar-layout .vivid-brand-wordmark span {
+    color:var(--vivid-color-accent,#c7ff55)!important;
   }
   body.vivid-sidebar-layout .vivid-navlinks {
     display:flex!important;
     flex:0 0 auto!important;
     flex-direction:column!important;
     align-items:stretch!important;
-    gap:14px!important;
+    gap:20px!important;
     width:100%!important;
     height:auto!important;
     min-height:0!important;
     max-height:none!important;
-    padding:2px 0 10px!important;
+    padding:4px 0 12px!important;
     overflow:visible!important;
   }
   body.vivid-sidebar-layout .vivid-nav-group {
     display:flex!important;
     flex:0 0 auto!important;
     flex-direction:column!important;
-    gap:6px!important;
+    gap:8px!important;
     min-width:0!important;
   }
   body.vivid-sidebar-layout .vivid-nav-section-label {
-    display:none!important;
-    padding:0 12px 4px!important;
-    color:rgba(205,215,230,.58)!important;
-    font-size:.64rem!important;
-    font-weight:800!important;
-    letter-spacing:.16em!important;
+    display:block!important;
+    padding:0 10px 2px!important;
+    color:rgba(205,215,230,.56)!important;
+    font-size:.68rem!important;
+    font-weight:750!important;
+    letter-spacing:.08em!important;
     text-transform:uppercase!important;
     white-space:nowrap!important;
   }
   body.vivid-sidebar-layout .vivid-nav-group-links {
     display:grid!important;
-    gap:5px!important;
+    gap:4px!important;
     min-width:0!important;
   }
   body.vivid-sidebar-layout .vivid-navlinks a {
     display:flex!important;
     align-items:center!important;
-    justify-content:center!important;
+    justify-content:flex-start!important;
     gap:13px!important;
-    width:48px!important;
-    min-width:48px!important;
-    min-height:48px!important;
-    margin:0 auto!important;
-    padding:0!important;
+    width:100%!important;
+    min-width:0!important;
+    min-height:42px!important;
+    margin:0!important;
+    padding:0 10px!important;
     overflow:hidden!important;
     border:1px solid transparent!important;
-    border-radius:14px!important;
+    border-radius:11px!important;
     background:transparent!important;
-    color:#b9c2d0!important;
+    color:#c3c9d4!important;
     text-decoration:none!important;
-    font-size:.9rem!important;
+    font-size:.88rem!important;
     font-weight:650!important;
     white-space:nowrap!important;
-    transition:width 180ms ease,background 160ms ease,color 160ms ease,border-color 160ms ease!important;
+    transition:background 150ms ease,color 150ms ease,border-color 150ms ease!important;
   }
   body.vivid-sidebar-layout .vivid-navlinks a i {
     display:inline-grid!important;
-    flex:0 0 22px!important;
-    width:22px!important;
+    flex:0 0 19px!important;
+    width:19px!important;
     place-items:center!important;
-    font-size:1.12rem!important;
+    font-size:1.02rem!important;
   }
-  body.vivid-sidebar-layout .vivid-navlinks a span,
+  body.vivid-sidebar-layout .vivid-navlinks a span {
+    display:inline!important;
+    overflow:hidden!important;
+    text-overflow:ellipsis!important;
+  }
   body.vivid-sidebar-layout .vivid-nav-development {
-    display:none!important;
+    display:inline!important;
+    margin-left:auto!important;
+    color:var(--vivid-color-muted,#92939a)!important;
+    font-size:.58rem!important;
   }
   body.vivid-sidebar-layout .vivid-navlinks a:hover {
     color:#fff!important;
-    background:rgba(255,255,255,.075)!important;
+    background:rgba(255,255,255,.07)!important;
   }
   body.vivid-sidebar-layout .vivid-navlinks a[aria-current="page"] {
-    color:#e9ffbd!important;
-    background:linear-gradient(100deg,rgba(199,255,85,.16),rgba(199,255,85,.055))!important;
-    border-color:rgba(199,255,85,.2)!important;
-    box-shadow:inset 3px 0 0 #c7ff55,0 8px 22px rgba(0,0,0,.12)!important;
+    color:var(--vivid-color-accent,#c7ff55)!important;
+    background:linear-gradient(100deg,rgba(199,255,85,.13),rgba(199,255,85,.035))!important;
+    border-color:rgba(199,255,85,.18)!important;
+    box-shadow:inset 3px 0 0 var(--vivid-color-accent,#c7ff55)!important;
   }
   body.vivid-sidebar-layout .vivid-nav-tools {
     display:flex!important;
     flex:0 0 auto!important;
     flex-direction:column!important;
     align-items:stretch!important;
-    gap:8px!important;
-    padding:12px 0 0!important;
-    border-top:1px solid rgba(255,255,255,.11)!important;
+    gap:7px!important;
+    margin-top:auto!important;
+    padding:14px 0 0!important;
+    border-top:1px solid rgba(255,255,255,.1)!important;
   }
   body.vivid-sidebar-layout .vivid-nav-tools>* {
     display:flex!important;
     align-items:center!important;
-    justify-content:center!important;
+    justify-content:flex-start!important;
     gap:13px!important;
-    width:48px!important;
-    min-width:48px!important;
-    min-height:46px!important;
-    margin:0 auto!important;
-    padding:0!important;
+    width:100%!important;
+    min-width:0!important;
+    min-height:42px!important;
+    margin:0!important;
+    padding:0 10px!important;
     overflow:hidden!important;
-    border:1px solid rgba(255,255,255,.1)!important;
-    border-radius:14px!important;
-    background:rgba(255,255,255,.045)!important;
-    color:#e4e9f0!important;
+    border:1px solid transparent!important;
+    border-radius:11px!important;
+    background:transparent!important;
+    color:#c3c9d4!important;
     text-decoration:none!important;
   }
   body.vivid-sidebar-layout .vivid-nav-tools i {
-    flex:0 0 22px!important;
-    font-size:1.08rem!important;
+    flex:0 0 19px!important;
+    font-size:1rem!important;
     text-align:center!important;
   }
-  body.vivid-sidebar-layout .vivid-nav-tools span,
+  body.vivid-sidebar-layout .vivid-nav-tools span {
+    display:inline!important;
+  }
   body.vivid-sidebar-layout .vivid-nav-tools kbd,
-  body.vivid-sidebar-layout .vivid-nav-language-slot {
-    display:none!important;
-  }
-  body.vivid-sidebar-layout :is(header.vivid-topbar,header.vivid-unified-header,header.vivid-sidebar-header):hover .vivid-sidebar-toggle,
-  body.vivid-sidebar-layout :is(header.vivid-topbar,header.vivid-unified-header,header.vivid-sidebar-header):focus-within .vivid-sidebar-toggle,
-  body.vivid-sidebar-expanded .vivid-sidebar-toggle {
-    flex-basis:40px!important;
-    width:40px!important;
-    height:40px!important;
-  }
-  body.vivid-sidebar-layout :is(header.vivid-topbar,header.vivid-unified-header,header.vivid-sidebar-header):hover .vivid-brand-icon,
-  body.vivid-sidebar-layout :is(header.vivid-topbar,header.vivid-unified-header,header.vivid-sidebar-header):focus-within .vivid-brand-icon,
-  body.vivid-sidebar-expanded .vivid-brand-icon {
-    width:40px!important;
-    height:40px!important;
-    flex-basis:40px!important;
-  }
-
-  body.vivid-sidebar-layout :is(header.vivid-topbar,header.vivid-unified-header,header.vivid-sidebar-header):hover .vivid-nav-brand-row,
-  body.vivid-sidebar-layout :is(header.vivid-topbar,header.vivid-unified-header,header.vivid-sidebar-header):focus-within .vivid-nav-brand-row,
-  body.vivid-sidebar-expanded .vivid-nav-brand-row {
-    justify-content:flex-start!important;
-  }
-  body.vivid-sidebar-layout :is(header.vivid-topbar,header.vivid-unified-header,header.vivid-sidebar-header):hover .vivid-brand-wordmark,
-  body.vivid-sidebar-layout :is(header.vivid-topbar,header.vivid-unified-header,header.vivid-sidebar-header):focus-within .vivid-brand-wordmark,
-  body.vivid-sidebar-expanded .vivid-brand-wordmark,
-  body.vivid-sidebar-layout :is(header.vivid-topbar,header.vivid-unified-header,header.vivid-sidebar-header):hover .vivid-nav-section-label,
-  body.vivid-sidebar-layout :is(header.vivid-topbar,header.vivid-unified-header,header.vivid-sidebar-header):focus-within .vivid-nav-section-label,
-  body.vivid-sidebar-expanded .vivid-nav-section-label,
-  body.vivid-sidebar-layout :is(header.vivid-topbar,header.vivid-unified-header,header.vivid-sidebar-header):hover .vivid-navlinks a span,
-  body.vivid-sidebar-layout :is(header.vivid-topbar,header.vivid-unified-header,header.vivid-sidebar-header):focus-within .vivid-navlinks a span,
-  body.vivid-sidebar-expanded .vivid-navlinks a span,
-  body.vivid-sidebar-layout :is(header.vivid-topbar,header.vivid-unified-header,header.vivid-sidebar-header):hover .vivid-nav-development,
-  body.vivid-sidebar-layout :is(header.vivid-topbar,header.vivid-unified-header,header.vivid-sidebar-header):focus-within .vivid-nav-development,
-  body.vivid-sidebar-expanded .vivid-nav-development,
-  body.vivid-sidebar-layout :is(header.vivid-topbar,header.vivid-unified-header,header.vivid-sidebar-header):hover .vivid-nav-tools span,
-  body.vivid-sidebar-layout :is(header.vivid-topbar,header.vivid-unified-header,header.vivid-sidebar-header):focus-within .vivid-nav-tools span,
-  body.vivid-sidebar-expanded .vivid-nav-tools span,
-  body.vivid-sidebar-layout :is(header.vivid-topbar,header.vivid-unified-header,header.vivid-sidebar-header):hover .vivid-nav-language-slot,
-  body.vivid-sidebar-layout :is(header.vivid-topbar,header.vivid-unified-header,header.vivid-sidebar-header):focus-within .vivid-nav-language-slot,
-  body.vivid-sidebar-expanded .vivid-nav-language-slot {
-    display:block!important;
-  }
-  body.vivid-sidebar-layout :is(header.vivid-topbar,header.vivid-unified-header,header.vivid-sidebar-header):hover .vivid-navlinks a,
-  body.vivid-sidebar-layout :is(header.vivid-topbar,header.vivid-unified-header,header.vivid-sidebar-header):focus-within .vivid-navlinks a,
-  body.vivid-sidebar-expanded .vivid-navlinks a,
-  body.vivid-sidebar-layout :is(header.vivid-topbar,header.vivid-unified-header,header.vivid-sidebar-header):hover .vivid-nav-tools>*,
-  body.vivid-sidebar-layout :is(header.vivid-topbar,header.vivid-unified-header,header.vivid-sidebar-header):focus-within .vivid-nav-tools>*,
-  body.vivid-sidebar-expanded .vivid-nav-tools>* {
-    justify-content:flex-start!important;
-    width:100%!important;
-    min-width:0!important;
-    margin:0!important;
-    padding:0 12px!important;
-  }
-  body.vivid-sidebar-layout :is(header.vivid-topbar,header.vivid-unified-header,header.vivid-sidebar-header):hover .vivid-navlinks a i,
-  body.vivid-sidebar-layout :is(header.vivid-topbar,header.vivid-unified-header,header.vivid-sidebar-header):focus-within .vivid-navlinks a i,
-  body.vivid-sidebar-expanded .vivid-navlinks a i {
-    margin-left:1px!important;
+  body.vivid-sidebar-layout .vivid-nav-language-slot {display:none!important}
+  body.vivid-sidebar-layout :is(.vivid-sidebar-toggle,.vivid-navlinks a,.vivid-nav-tools a):focus-visible {
+    outline:2px solid var(--vivid-focus-ring,rgba(199,255,85,.8))!important;
+    outline-offset:3px!important;
   }
   html[data-vivid-theme="light"] body.vivid-sidebar-layout :is(header.vivid-topbar,header.vivid-unified-header,header.vivid-sidebar-header) {
-    background:linear-gradient(165deg,#fff 0%,#f2f5fa 100%)!important;
+    background:linear-gradient(180deg,#fff 0%,#f1f4f8 100%)!important;
     border-right-color:rgba(20,30,45,.12)!important;
-    box-shadow:14px 0 38px rgba(25,38,58,.12)!important;
+    box-shadow:12px 0 34px rgba(25,38,58,.1)!important;
   }
-  html[data-vivid-theme="light"] body.vivid-sidebar-layout .vivid-navlinks a {color:#596475!important}
+  html[data-vivid-theme="light"] body.vivid-sidebar-layout .vivid-navlinks a,
+  html[data-vivid-theme="light"] body.vivid-sidebar-layout .vivid-nav-tools>* {color:#596475!important}
   html[data-vivid-theme="light"] body.vivid-sidebar-layout .vivid-navlinks a:hover {color:#17202c!important}
-  html[data-vivid-theme="light"] body.vivid-sidebar-layout .vivid-nav-tools>* {
-    color:#263242!important;
-    border-color:rgba(20,30,45,.12)!important;
-    background:rgba(20,30,45,.045)!important;
-  }
 }
 @media(max-width:640px) {
   body.vivid-sidebar-layout {
@@ -1482,4 +1412,142 @@ body.vivid-app-experience :is(.vivid-title-section,.vivid-watch-recommendations)
   body.vivid-sidebar-layout :is(.vivid-topbar,.vivid-unified-header,.vivid-sidebar-header,.vivid-navlinks a) {
     transition:none!important;
   }
+}
+
+/* Home gets a contextual companion column, built only from existing Vivid destinations. */
+@media(min-width:1280px) {
+  body.vivid-cinema-home.vivid-sidebar-layout {padding-right:292px!important}
+  body.vivid-cinema-home .vivid-home-context-rail {
+    position:fixed!important;
+    z-index:20!important;
+    inset:0 0 0 auto!important;
+    display:flex!important;
+    flex-direction:column!important;
+    gap:24px!important;
+    width:276px!important;
+    height:100vh!important;
+    height:100dvh!important;
+    box-sizing:border-box!important;
+    padding:26px 18px 22px!important;
+    overflow-y:auto!important;
+    overscroll-behavior-y:contain!important;
+    scrollbar-width:thin!important;
+    background:linear-gradient(180deg,#141821 0%,#0d1118 100%)!important;
+    border-left:1px solid rgba(255,255,255,.09)!important;
+  }
+  body.vivid-cinema-home .vivid-home-context-head,
+  body.vivid-cinema-home .vivid-context-section-head {
+    display:flex!important;
+    align-items:center!important;
+    justify-content:space-between!important;
+    gap:12px!important;
+  }
+  body.vivid-cinema-home .vivid-home-context-head>span {
+    color:var(--vivid-color-text-muted,#92939a)!important;
+    font-size:.68rem!important;
+    font-weight:800!important;
+    letter-spacing:.14em!important;
+  }
+  body.vivid-cinema-home .vivid-home-context-head>a,
+  body.vivid-cinema-home .vivid-context-section-head>a {
+    display:grid!important;
+    width:34px!important;
+    height:34px!important;
+    place-items:center!important;
+    border:1px solid var(--vivid-color-border,rgba(255,255,255,.09))!important;
+    border-radius:11px!important;
+    color:var(--vivid-color-text-primary,#f4f2ed)!important;
+    text-decoration:none!important;
+  }
+  body.vivid-cinema-home .vivid-context-section {
+    display:grid!important;
+    gap:12px!important;
+  }
+  body.vivid-cinema-home .vivid-context-section-head h2 {
+    margin:0!important;
+    color:var(--vivid-color-text-primary,#f4f2ed)!important;
+    font-size:.96rem!important;
+    font-weight:800!important;
+    letter-spacing:-.025em!important;
+  }
+  body.vivid-cinema-home .vivid-context-link {
+    display:flex!important;
+    align-items:center!important;
+    gap:12px!important;
+    min-height:58px!important;
+    box-sizing:border-box!important;
+    padding:9px 10px!important;
+    border:1px solid var(--vivid-color-border,rgba(255,255,255,.09))!important;
+    border-radius:14px!important;
+    background:rgba(255,255,255,.035)!important;
+    color:var(--vivid-color-text-primary,#f4f2ed)!important;
+    text-decoration:none!important;
+    transition:background 150ms ease,border-color 150ms ease,transform 150ms ease!important;
+  }
+  body.vivid-cinema-home .vivid-context-link:hover {
+    background:rgba(255,255,255,.075)!important;
+    border-color:var(--vivid-color-border-strong,rgba(255,255,255,.16))!important;
+    transform:translateY(-1px)!important;
+  }
+  body.vivid-cinema-home .vivid-context-link>i {
+    display:grid!important;
+    flex:0 0 36px!important;
+    width:36px!important;
+    height:36px!important;
+    place-items:center!important;
+    border-radius:11px!important;
+    background:rgba(199,255,85,.1)!important;
+    color:var(--vivid-color-accent,#c7ff55)!important;
+    font-size:1.05rem!important;
+  }
+  body.vivid-cinema-home .vivid-context-link span,
+  body.vivid-cinema-home .vivid-context-app-link span {
+    display:flex!important;
+    min-width:0!important;
+    flex-direction:column!important;
+    gap:3px!important;
+  }
+  body.vivid-cinema-home .vivid-context-link strong,
+  body.vivid-cinema-home .vivid-context-app-link strong {
+    color:var(--vivid-color-text-primary,#f4f2ed)!important;
+    font-size:.82rem!important;
+    font-weight:780!important;
+  }
+  body.vivid-cinema-home .vivid-context-link small,
+  body.vivid-cinema-home .vivid-context-app-link small {
+    color:var(--vivid-color-text-muted,#92939a)!important;
+    font-size:.68rem!important;
+    line-height:1.35!important;
+  }
+  body.vivid-cinema-home .vivid-context-link--featured {
+    min-height:76px!important;
+    background:linear-gradient(120deg,rgba(199,255,85,.1),rgba(255,255,255,.035))!important;
+    border-color:rgba(199,255,85,.2)!important;
+  }
+  body.vivid-cinema-home .vivid-context-link--featured>i {
+    width:42px!important;
+    height:42px!important;
+    flex-basis:42px!important;
+    font-size:1.2rem!important;
+  }
+  body.vivid-cinema-home .vivid-context-app-link {
+    display:flex!important;
+    align-items:center!important;
+    gap:11px!important;
+    margin-top:auto!important;
+    padding:14px 12px!important;
+    border:1px solid rgba(199,255,85,.2)!important;
+    border-radius:15px!important;
+    background:rgba(199,255,85,.07)!important;
+    color:var(--vivid-color-accent,#c7ff55)!important;
+    text-decoration:none!important;
+  }
+  body.vivid-cinema-home .vivid-context-app-link>i:first-child {font-size:1.15rem!important}
+  body.vivid-cinema-home .vivid-context-app-link>i:last-child {margin-left:auto!important}
+}
+@media(max-width:1279px) {
+  body.vivid-cinema-home .vivid-home-context-rail {display:none!important}
+}
+@media(prefers-reduced-motion:reduce) {
+  body.vivid-cinema-home .vivid-context-link {transition:none!important}
 }
