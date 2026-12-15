@@ -539,3 +539,83 @@ html[data-vivid-theme="light"] body.vivid-app-experience :is(
     .vivid-legal-main
   ){padding-inline:14px}
 }
+
+/* Core media pages: cinematic hero composition with consistent information and player surfaces. */
+body.vivid-app-experience :is(
+  .vivid-title-info-inner,
+  .vivid-watch-head,
+  .vivid-title-section,
+  .vivid-watch-recommendations,
+  .vivid-person-hero,
+  .vivid-person-grid
+){
+  max-width:var(--vivid-layout-page-max);
+  margin-inline:auto;
+}
+body.vivid-app-experience :is(.vivid-title-info-inner,.vivid-watch-head){
+  padding-inline:var(--vivid-page-gutter);
+}
+body.vivid-app-experience :is(.vivid-title-copy h1,.vivid-watch-copy h1){
+  font-size:clamp(2.25rem,4.6vw,4.75rem);
+  line-height:1.02;
+  letter-spacing:-.055em;
+  font-weight:850;
+}
+body.vivid-app-experience :is(.vivid-title-kicker,.vivid-watch-kicker){
+  color:var(--vivid-color-muted);
+  font-size:.68rem;
+  font-weight:800;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+}
+body.vivid-app-experience :is(
+  .vivid-title-information,
+  .vivid-player-info,
+  .vivid-player-dialog,
+  .vivid-server-panel
+){
+  border:1px solid var(--vivid-ui-border);
+  border-radius:var(--vivid-radius-panel);
+  background:var(--vivid-ui-surface);
+  box-shadow:var(--vivid-ui-shadow);
+}
+body.vivid-app-experience :is(.vivid-title-information,.vivid-player-info){
+  padding:clamp(16px,2.4vw,28px);
+}
+body.vivid-app-experience .vivid-player-frame{
+  overflow:hidden;
+  border:1px solid var(--vivid-ui-border);
+  border-radius:var(--vivid-radius-card);
+  background:#050608;
+}
+body.vivid-app-experience :is(
+  .vivid-watch-rec-card,
+  .vivid-video-card,
+  .vivid-similar-card,
+  .vivid-card--poster,
+  .vivid-person-photo
+){
+  overflow:hidden;
+  border-radius:var(--vivid-radius-card);
+}
+body.vivid-app-experience .vivid-person-bio{
+  max-width:72ch;
+  color:var(--vivid-color-muted);
+  line-height:1.75;
+}
+body.vivid-app-experience :is(.vivid-title-actions,.vivid-watch-actions) .vivid-button{
+  min-height:44px;
+  border-radius:var(--vivid-radius-control);
+  font-weight:750;
+}
+body.vivid-app-experience :is(.vivid-title-section,.vivid-watch-recommendations) .vivid-section-heading{
+  margin-block-end:18px;
+}
+@media(max-width:640px){
+  body.vivid-app-experience :is(.vivid-title-info-inner,.vivid-watch-head){
+    padding-inline:14px;
+  }
+  body.vivid-app-experience :is(.vivid-title-copy h1,.vivid-watch-copy h1){
+    font-size:clamp(2rem,9vw,3.1rem);
+  }
+}
