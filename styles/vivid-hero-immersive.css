@@ -1,0 +1,160 @@
+/* Vivid Cinema — full-bleed immersive home billboard.
+   The featured artwork is the scene itself: edge-to-edge, viewport-led,
+   with restrained layered depth rather than a poster-in-a-panel treatment. */
+body.vivid-cinema-home #hero {
+  position: relative !important;
+  width: 100% !important;
+  height: clamp(560px, calc(100svh - 64px), 1080px) !important;
+  min-height: 560px !important;
+  max-height: none !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  isolation: isolate !important;
+  background: #030509 !important;
+  perspective: 1400px;
+}
+body.vivid-cinema-home .hero-slide {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  transform-style: preserve-3d;
+  background: #030509;
+}
+body.vivid-cinema-home .hero-bg {
+  position: absolute !important;
+  inset: -2.5% !important;
+  width: 105% !important;
+  height: 105% !important;
+  background-size: cover !important;
+  background-position: center 34% !important;
+  transform-origin: 54% 42%;
+  filter: saturate(1.13) contrast(1.045);
+  will-change: transform;
+  backface-visibility: hidden;
+}
+body.vivid-cinema-home .hero-slide.active .hero-bg {
+  animation: vividImmersiveArtwork 28s cubic-bezier(.2,.65,.25,1) both !important;
+}
+@keyframes vividImmersiveArtwork {
+  0% { transform: perspective(1400px) translate3d(-.35%,.25%,0) scale(1.045) rotateY(-.25deg); }
+  100% { transform: perspective(1400px) translate3d(.45%,-.35%,0) scale(1.13) rotateY(.25deg); }
+}
+/* Light and atmosphere sit between the image and copy to create real depth. */
+body.vivid-cinema-home .hero-slide::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 72% 38%, rgba(255,220,160,.12), transparent 38%),
+    linear-gradient(180deg, rgba(2,4,8,.18), transparent 24%, transparent 62%, rgba(2,4,8,.30));
+  transform: translateZ(22px);
+}
+body.vivid-cinema-home .hero-bg::after {
+  background:
+    linear-gradient(90deg, rgba(3,5,9,.84) 0%, rgba(3,5,9,.57) 24%, rgba(3,5,9,.20) 48%, rgba(3,5,9,.015) 78%),
+    linear-gradient(0deg, rgba(3,5,9,.96) 0%, rgba(3,5,9,.42) 18%, rgba(3,5,9,.04) 48%, rgba(3,5,9,.08) 100%),
+    radial-gradient(ellipse at 70% 40%, transparent 24%, rgba(0,0,0,.24) 100%) !important;
+}
+body.vivid-cinema-home .hero-trailer-shade {
+  z-index: 2 !important;
+  background:
+    linear-gradient(90deg, rgba(3,5,9,.56) 0%, rgba(3,5,9,.22) 35%, transparent 72%),
+    linear-gradient(0deg, rgba(3,5,9,.70), transparent 48%) !important;
+}
+body.vivid-cinema-home .hero-content {
+  z-index: 4 !important;
+  left: clamp(28px, 7vw, 112px) !important;
+  bottom: clamp(74px, 11vh, 132px) !important;
+  max-width: min(680px, 48vw) !important;
+  transform: translateZ(48px);
+  text-shadow: 0 8px 38px rgba(0,0,0,.42);
+}
+body.vivid-cinema-home .hero-badge {
+  padding: 9px 14px;
+  border: 1px solid rgba(255,255,255,.22);
+  border-radius: 999px;
+  background: rgba(7,10,15,.34);
+  -webkit-backdrop-filter: blur(14px) saturate(130%);
+  backdrop-filter: blur(14px) saturate(130%);
+}
+body.vivid-cinema-home .hero-title {
+  max-width: 760px;
+  font-size: clamp(3.3rem, 6.4vw, 6.8rem) !important;
+  line-height: .91 !important;
+  letter-spacing: -.065em !important;
+  text-wrap: balance;
+}
+body.vivid-cinema-home .hero-overview {
+  max-width: 560px;
+  text-shadow: 0 3px 22px rgba(0,0,0,.8);
+}
+body.vivid-cinema-home .hero-actions .btn-primary {
+  min-height: 54px;
+  padding-inline: 27px;
+  border-radius: 12px;
+  box-shadow: 0 12px 34px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.5);
+}
+body.vivid-cinema-home .hero-dots {
+  z-index: 5;
+  bottom: clamp(30px, 5vh, 58px);
+}
+body.vivid-cinema-home .vivid-feature-strip {
+  position: relative;
+  z-index: 3;
+}
+@media (min-width: 1500px) {
+  body.vivid-cinema-home .hero-bg { background-position: center 38% !important; }
+  body.vivid-cinema-home .hero-content { max-width: min(720px, 45vw) !important; }
+}
+@media (max-width: 900px) {
+  body.vivid-cinema-home #hero {
+    height: clamp(600px, calc(100svh - 58px), 920px) !important;
+    min-height: 600px !important;
+  }
+  body.vivid-cinema-home .hero-content {
+    left: clamp(22px, 5vw, 48px) !important;
+    bottom: clamp(86px, 12vh, 128px) !important;
+    max-width: min(660px, 76vw) !important;
+  }
+  body.vivid-cinema-home .hero-title { font-size: clamp(3rem, 8vw, 5.4rem) !important; }
+}
+@media (max-width: 640px) {
+  body.vivid-cinema-home #hero {
+    height: clamp(650px, 88svh, 900px) !important;
+    min-height: 650px !important;
+    max-height: none !important;
+  }
+  body.vivid-cinema-home .hero-bg {
+    inset: -1.5% !important;
+    background-position: 58% 28% !important;
+  }
+  body.vivid-cinema-home .hero-bg::after {
+    background:
+      linear-gradient(0deg, rgba(3,5,9,.98) 0%, rgba(3,5,9,.78) 25%, rgba(3,5,9,.18) 62%, rgba(3,5,9,.04) 100%),
+      linear-gradient(90deg, rgba(3,5,9,.30), transparent 78%) !important;
+  }
+  body.vivid-cinema-home .hero-content {
+    left: max(20px, env(safe-area-inset-left, 0px)) !important;
+    right: max(20px, env(safe-area-inset-right, 0px)) !important;
+    bottom: calc(142px + env(safe-area-inset-bottom, 0px)) !important;
+    max-width: none !important;
+    transform: translateZ(24px);
+  }
+  body.vivid-cinema-home .hero-title {
+    max-width: 560px;
+    font-size: clamp(2.7rem, 11vw, 4.35rem) !important;
+    line-height: .94 !important;
+  }
+  body.vivid-cinema-home .hero-dots { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.vivid-cinema-home .hero-bg,
+  body.vivid-cinema-home .hero-slide::before,
+  body.vivid-cinema-home .hero-content {
+    animation: none !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
