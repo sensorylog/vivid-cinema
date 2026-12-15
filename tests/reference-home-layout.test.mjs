@@ -43,7 +43,7 @@ test("website home does not expose Windows or Android download actions", () => {
 
 test("reference home layout loads after the shared shell stylesheet", () => {
   assert.match(shell, /vivid-app-shell\.css\?v=22/);
-  assert.match(shell, /vivid-reference-home\.css\?v=reference-home-2/);
+  assert.match(shell, /vivid-reference-home\.css\?v=reference-home-3/);
   assert.match(shell, /reference composition after the shared shell layer/i);
 });
 
@@ -71,7 +71,7 @@ test("Awards and Celebrities are real pages connected to desktop and mobile navi
 });
 
 test("existing website routes invalidate cached app-shell modules for the new sidebar", () => {
-  assert.match(home, /scripts\/app-shell\.js\?v=reference-sidebar-1/);
+  assert.match(home, /scripts\/app-shell\.js\?v=reference-sidebar-2/);
   assert.match(discoverPage, /scripts\/app-shell\.js\?v=reference-sidebar-1/);
   assert.match(libraryPage, /scripts\/app-shell\.js\?v=reference-sidebar-1/);
 });
@@ -84,4 +84,37 @@ test("Library navigation destinations open the matching saved-title lists", () =
   assert.match(libraryScript, /source\.completed/);
   assert.match(libraryScript, /activeCollection === "completed"/);
   assert.match(libraryScript, /requestedTab/);
+});
+
+
+test("home catalogue tabs contain only Movies, TV Shows and Anime", () => {
+  const start = home.indexOf('class="vivid-home-quick-tabs"');
+  const tabs = home.slice(start, home.indexOf("</nav>", start));
+  assert.match(tabs, /Movies/);
+  assert.match(tabs, /TV Shows/);
+  assert.match(tabs, /Anime/);
+  assert.doesNotMatch(tabs, /Search|vivid-home-quick-search/);
+});
+
+test("home sidebar omits search and notification tool row", () => {
+  assert.match(shell, /if \(page !== "home"\) \{/);
+  assert.match(shell, /keep search and release alerts out of the reference sidebar/);
+});
+
+test("home never receives the generic page Back control", () => {
+  assert.match(shell, /page === "home" \|\| page === "profiles"/);
+  assert.match(shell, /never inject a page-level Back control/);
+});
+
+test("desktop centre column and hero expand fully up to the right rail", () => {
+  assert.match(layout, /\.vivid-home \{[\s\S]*?max-width: none !important/);
+  assert.match(layout, /#home \{[\s\S]*?max-width: none !important/);
+  assert.match(layout, /#hero \{[\s\S]*?width: 100% !important;[\s\S]*?max-width: none !important/);
+  assert.match(layout, /column-gap: 18px !important/);
+});
+
+
+test("home header does not render legacy search or notification controls", () => {
+  assert.doesNotMatch(home, /class="vivid-search-trigger"/);
+  assert.doesNotMatch(home, /id="release-alert-button"/);
 });

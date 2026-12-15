@@ -372,30 +372,34 @@ function syncDesktopNavigation() {
   links.innerHTML = buildPrimaryLinks(page);
   nav.appendChild(links);
 
-  const tools = document.createElement("div");
-  tools.className = "vivid-nav-tools";
-  if (searchControl) tools.appendChild(searchControl);
-  else {
-    const search = document.createElement("a");
-    search.className = "vivid-search-trigger vivid-shell-search-link";
-    search.href = "search.html";
-    search.setAttribute("aria-label", "Search Vivid Cinema");
-    search.title = "Search";
-    search.innerHTML = '<i class="bi bi-search" aria-hidden="true"><\\/i><span>Search</span>';
-    tools.appendChild(search);
+  // On home, keep search and release alerts out of the reference sidebar.
+  if (page !== "home") {
+    const tools = document.createElement("div");
+    tools.className = "vivid-nav-tools";
+    if (searchControl) tools.appendChild(searchControl);
+    else {
+      const search = document.createElement("a");
+      search.className = "vivid-search-trigger vivid-shell-search-link";
+      search.href = "search.html";
+      search.setAttribute("aria-label", "Search Vivid Cinema");
+      search.title = "Search";
+      search.innerHTML = '<i class="bi bi-search" aria-hidden="true"><\\/i><span>Search</span>';
+      tools.appendChild(search);
+    }
+  
+    if (notification) tools.appendChild(notification);
+    else {
+      const alerts = document.createElement("a");
+      alerts.className = "vivid-notification-button vivid-shell-notification-link";
+      alerts.href = "home.html#release-alert-popover";
+      alerts.setAttribute("aria-label", "Open Vivid notifications");
+      alerts.title = "Notifications";
+      alerts.innerHTML = '<i class="bi bi-bell" aria-hidden="true"><\\/i><span>Notifications</span>';
+      tools.appendChild(alerts);
+    }
+    nav.appendChild(tools);
+  
   }
-
-  if (notification) tools.appendChild(notification);
-  else {
-    const alerts = document.createElement("a");
-    alerts.className = "vivid-notification-button vivid-shell-notification-link";
-    alerts.href = "home.html#release-alert-popover";
-    alerts.setAttribute("aria-label", "Open Vivid notifications");
-    alerts.title = "Notifications";
-    alerts.innerHTML = '<i class="bi bi-bell" aria-hidden="true"><\\/i><span>Notifications</span>';
-    tools.appendChild(alerts);
-  }
-  nav.appendChild(tools);
 
   const language = document.createElement("div");
   language.className = "vivid-nav-language-slot";
@@ -1130,13 +1134,14 @@ function ensureBackControl() {
   if (!main) return;
   const page = document.body?.dataset?.vividPage || "";
   let back = document.querySelector("[data-vivid-back]");
-  if (page === "profiles") {
+  // Home is the root cinema destination; never inject a page-level Back control.
+  if (page === "home" || page === "profiles") {
     back?.remove();
     return;
   }
 
   const previous = previousVividRoute();
-  const rootPage = ["home", "landing", "live"].includes(page);
+  const rootPage = ["landing", "live"].includes(page);
   if (rootPage && !previous) {
     back?.remove();
     return;
@@ -1296,7 +1301,7 @@ function ensureAppShellStyles() {
   if (currentPage() === "home" && !document.querySelector('link[data-vivid-reference-home]')) {
     const reference = document.createElement("link");
     reference.rel = "stylesheet";
-    reference.href = "./styles/vivid-reference-home.css?v=reference-home-2";
+    reference.href = "./styles/vivid-reference-home.css?v=reference-home-3";
     reference.dataset.vividReferenceHome = "true";
     document.head.appendChild(reference);
   }
