@@ -44,6 +44,8 @@ jobs:
           cache: npm
       - name: Install locked app dependencies
         run: npm ci --no-audit --no-fund
+      - name: Build the published static site
+        run: npm run build:static
       - name: Install Playwright test runner without changing the lockfile
         run: npm install --no-save --package-lock=false --no-audit --no-fund @playwright/test@1.55.0
       - name: Disable unreachable Microsoft apt feed on hosted runner
