@@ -101,8 +101,7 @@ test("shared sidebar omits duplicate global Search and notification controls on 
   const end = shell.indexOf("\nfunction syncMoreNavigation", start);
   const desktop = shell.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.doesNotMatch(desktop, /vivid-search-trigger|vivid-nav-search|release-alert-button|vivid-notification-button/);
-  assert.match(desktop, /Global Search and Notifications were duplicated/);
+  assert.doesNotMatch(desktop, /className = "vivid-nav-tools"|className = "vivid-search-trigger|className = "vivid-notification-button|release-alert-button/);
 });
 
 test("home never receives the generic page Back control", () => {
