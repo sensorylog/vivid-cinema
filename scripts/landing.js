@@ -106,6 +106,7 @@ function createPosterWall(items) {
   if (!wall) return;
   wall.replaceChildren();
   const artwork = items.filter(item => item.poster_path || item.backdrop_path);
+  if (!artwork.length) return;
   const count = window.matchMedia("(max-width: 640px)").matches ? 3 : 4;
   const rows = Math.min(6, Math.max(3, Math.ceil(artwork.length / count)));
   for (let columnIndex = 0; columnIndex < count; columnIndex += 1) {
@@ -144,7 +145,6 @@ async function loadTrending() {
     const items = (await getFeaturedMovies(20)).filter((item) => item.poster_path || item.backdrop_path);
     if (!items.length) {
       showTrendingMessage(rail, "Trending titles are unavailable right now. You can still browse the full catalogue.");
-      setHeroBackdrops([]);
       return;
     }
 
