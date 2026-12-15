@@ -291,8 +291,9 @@ function buildPrimaryLinks(page) {
   const isAnime = page === "anime" || page === "anime-streaming" || page.startsWith("anime-premium");
   const isNews = page === "news" || page === "news-story";
   const isAfricanStories = page === "african-stories" || page === "african-stories-submit" || page === "african-stories-watch";
-  const isMovies = isCollectionType("movies") || page === "free-movies" || page === "title" || page === "watch";
-  const isSeries = isCollectionType("tv") || page === "tv-shows";
+  const isTvTitleRoute = ["title", "watch"].includes(page) && new URLSearchParams(location.search).get("type") === "tv";
+  const isMovies = isCollectionType("movies") || page === "free-movies" || (["title", "watch"].includes(page) && !isTvTitleRoute);
+  const isSeries = isCollectionType("tv") || page === "tv-shows" || isTvTitleRoute;
   const explore = [
     navLink("home.html", "bi-house-fill", "Home", page === "home"),
     navLink("discover.html", "bi-compass", "Discover", page === "discover"),
@@ -307,7 +308,6 @@ function buildPrimaryLinks(page) {
   ];
   const personal = [
     navLink("library.html", "bi-bookmark-fill", "Library", page === "library"),
-    ...(window.vividDownloads?.available ? [navLink("my-downloads.html", "bi-cloud-download", "Offline", page === "downloads-library" || page === "my-downloads")] : []),
     '<a id="auth-link" title="Account" aria-label="Account" href="account.html"' + (["account","profiles","parent-controls","achievements"].includes(page) ? ' aria-current="page"' : '') + '><i class="bi bi-person-circle" aria-hidden="true"></i><span>Account</span></a>'
   ];
   return navGroup("Explore", explore) + navGroup("Your space", personal);
