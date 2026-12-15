@@ -357,42 +357,54 @@ test("the complete desktop and tablet drawer is one scrollport on every content 
       await expect(panel.locator(".vivid-search-trigger")).toBeVisible();
 
       const metrics = await panel.evaluate(element => ({
-        clientHeight: element.clientHeight,
-        scrollHeight: element.scrollHeight,
         overflowY: getComputedStyle(element).overflowY,
-        touchAction: getComputedStyle(element).touchAction,
-        overscroll: getComputedStyle(element).overscrollBehaviorY,
-        navOverflow: getComputedStyle(element.querySelector(".vivid-v3-sidebar-nav")).overflowY,
+        linksClientHeight: element.querySelector(".vivid-navlinks").clientHeight,
+        linksScrollHeight: element.querySelector(".vivid-navlinks").scrollHeight,
         linksOverflow: getComputedStyle(element.querySelector(".vivid-navlinks")).overflowY,
+        linksTouchAction: getComputedStyle(element.querySelector(".vivid-navlinks")).touchAction,
+        linksOverscroll: getComputedStyle(element.querySelector(".vivid-navlinks")).overscrollBehaviorY,
+        navOverflow: getComputedStyle(element.querySelector(".vivid-v3-sidebar-nav")).overflowY,
         backdropColor: getComputedStyle(document.querySelector(".vivid-navigation-backdrop")).backgroundColor,
         bodyPosition: getComputedStyle(document.body).position,
         bodyOverflow: getComputedStyle(document.body).overflow,
         htmlOverflow: getComputedStyle(document.documentElement).overflow
       }));
-      expect(metrics.overflowY).toBe("auto");
-      expect(metrics.touchAction).toContain("pan-y");
-      expect(metrics.overscroll).toBe("contain");
-      expect(metrics.navOverflow).toBe("visible");
-      expect(metrics.linksOverflow).toBe("visible");
+      expect(metrics.overflowY).toBe("hidden");
+      expect(metrics.linksOverflow).toBe("auto");
+      expect(metrics.linksTouchAction).toContain("pan-y");
+      expect(metrics.linksOverscroll).toBe("contain");
+      expect(metrics.navOverflow).toBe("hidden");
       expect(metrics.backdropColor).toContain("0.24");
       expect(metrics.bodyPosition).toBe("fixed");
       expect(metrics.bodyOverflow).toBe("hidden");
       expect(metrics.htmlOverflow).toBe("hidden");
 
-      if (metrics.scrollHeight > metrics.clientHeight) {
-        // Wheel input over the brand/header and links scrolls the panel itself.
+      if (metrics.linksScrollHeight > metrics.linksClientHeight) {
+        // Wheel input anywhere over the drawer is routed to its actual links scrollport.
         await panel.locator(".vivid-nav-brand-row").hover();
         await page.mouse.wheel(0, 320);
-        await expect.poll(() => panel.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+        await expect.poll(() => links.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
         expect(await page.evaluate(() => window.scrollY)).toBe(0);
 
         // Search/tools are part of that same scroll surface, not a separate
         // fixed footer that leaves the user unable to reach the final entries.
-        await panel.evaluate(element => { element.scrollTop = element.scrollHeight; });
+        await links.evaluate(element => { element.scrollTop = element.scrollHeight; });
         await tools.locator(".vivid-search-trigger").hover();
-        const before = await panel.evaluate(element => element.scrollTop);
+        const before = await links.evaluate(element => element.scrollTop);
         await page.mouse.wheel(0, -180);
-        await expect.poll(() => panel.evaluate(element => element.scrollTop)).toBeLessThan(before);
+        await expect.poll(() => links.evaluate(element => element.scrollTop)).toBeLessThan(before);
+        expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+        // Wheel input at the upper boundary must remain inside the drawer.
+        await links.evaluate(element => { element.scrollTop = 0; });
+        await panel.locator(".vivid-nav-brand-row").hover();
+        await page.mouse.wheel(0, -240);
+        await expect.poll(() => links.evaluate(element => element.scrollTop)).toBe(0);
+        expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      } else {
+        // A panel that fits still must not pass wheel input to the page.
+        await panel.locator(".vivid-nav-brand-row").hover();
+        await page.mouse.wheel(0, 320);
         expect(await page.evaluate(() => window.scrollY)).toBe(0);
       }
 
@@ -401,5 +413,28 @@ test("the complete desktop and tablet drawer is one scrollport on every content 
       expect(await page.evaluate(() => getComputedStyle(document.body).position)).not.toBe("fixed");
       expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflow)).not.toBe("hidden");
     }
+  }
+});
+
+
+test("desktop and tablet drawer links and tools navigate instead of only dismissing the panel", async ({ page }) => {
+  for (const width of [1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/home.html", { waitUntil: "domcontentloaded" });
+
+    await page.locator(".vivid-navigation-trigger").click();
+    const panel = page.locator("header.vivid-sidebar-header");
+    const discover = panel.locator('.vivid-navlinks a[href="discover.html"]');
+    await expect(discover).toBeVisible();
+    await discover.click();
+    await expect.poll(() => page.url()).toContain("/discover.html");
+    await expect(page.locator("body")).not.toHaveClass(/vivid-sidebar-open/);
+
+    await page.locator(".vivid-navigation-trigger").click();
+    const search = page.locator('header.vivid-sidebar-header .vivid-nav-tools a[href="search.html"]');
+    await expect(search).toBeVisible();
+    await search.click();
+    await expect.poll(() => page.url()).toContain("/search.html");
+    await expect(page.locator("body")).not.toHaveClass(/vivid-sidebar-open/);
   }
 });

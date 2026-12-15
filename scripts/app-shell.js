@@ -480,9 +480,12 @@ function syncDesktopNavigation() {
     if (!document.body.classList.contains("vivid-sidebar-open") || !event.deltaY) return;
     event.preventDefault();
     event.stopPropagation();
-    const maxScroll = Math.max(0, header.scrollHeight - header.clientHeight);
-    if (maxScroll <= 0) return;
-    header.scrollTop = Math.max(0, Math.min(maxScroll, header.scrollTop + event.deltaY));
+    // The links list is the CSS scrollport. Keep JS wheel routing aligned
+    // with that element instead of scrolling the clipped outer header.
+    const maxScroll = Math.max(0, links.scrollHeight - links.clientHeight);
+    if (maxScroll > 0) {
+      links.scrollTop = Math.max(0, Math.min(maxScroll, links.scrollTop + event.deltaY));
+    }
   }, { passive: false });
 
   // Capture-phase document guard: if the drawer is open and the wheel target
@@ -493,8 +496,14 @@ function syncDesktopNavigation() {
     if (!header.contains(event.target)) return;
     event.preventDefault();
   }, { passive: false, capture: true });
-  links.addEventListener("click", event => {
-    if (event.target.closest("a[href]")) setExpanded(false);
+  // Handle links across the whole drawer, including Search and utility links.
+  // Dismissal is visual only: do not prevent the browser's native anchor action.
+  nav.addEventListener("click", event => {
+    const target = event.target instanceof Element ? event.target : event.target?.parentElement;
+    const link = target?.closest("a[href]");
+    if (!link || event.defaultPrevented || event.button !== 0 ||
+        event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    setExpanded(false);
   });
   document.addEventListener("keydown", event => {
     if (!document.body.classList.contains("vivid-sidebar-open")) return;
