@@ -1260,12 +1260,22 @@ function initCinematicFocusNavigation() {
 }
 
 function ensureAppShellStyles() {
-  if (document.querySelector('link[data-vivid-app-shell-styles]')) return;
-  const link = document.createElement("link");
-  link.rel = "stylesheet";
-  link.href = "./styles/vivid-app-shell.css?v=22";
-  link.dataset.vividAppShellStyles = "true";
-  document.head.appendChild(link);
+  if (!document.querySelector('link[data-vivid-app-shell-styles]')) {
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = "./styles/vivid-app-shell.css?v=22";
+    link.dataset.vividAppShellStyles = "true";
+    document.head.appendChild(link);
+  }
+  // Load the home-only reference composition after the shared shell layer so
+  // the page layout can intentionally override the shell's compact-rail rules.
+  if (currentPage() === "home" && !document.querySelector('link[data-vivid-reference-home]')) {
+    const reference = document.createElement("link");
+    reference.rel = "stylesheet";
+    reference.href = "./styles/vivid-reference-home.css?v=reference-home-2";
+    reference.dataset.vividReferenceHome = "true";
+    document.head.appendChild(reference);
+  }
 }
 
 function initHeaderScrollBehavior() {
