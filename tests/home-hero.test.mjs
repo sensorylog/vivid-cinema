@@ -116,6 +116,9 @@ test("TFLIX-style hero uses high-resolution TMDB artwork, plays listed trailers,
   assert.match(js, /hero-trailer-active/, "hero copy is removed while the native player is visible");
   assert.match(heroCss, /aspect-ratio:\s*16\s*\/\s*9/, "trailer player preserves its native 16:9 frame");
   assert.match(heroCss, /pointer-events:\s*auto/, "the native player remains interactive");
+   assert.match(heroCss, /\.hero-trailer-frame\s*\{[^}]*width:\s*100%[^}]*height:\s*100%/s, "trailer iframe fills the exact hero artwork bounds");
+   assert.match(heroCss, /\.hero-trailer-layer\s*\{[^}]*width:\s*100%[^}]*height:\s*100%/s, "trailer layer matches the artwork stage dimensions");
+
   assert.match(heroCss, /hero-trailer-playing \.hero-dots/, "carousel controls never cover the YouTube player");
 
   const homeScript = read("../script.js");
