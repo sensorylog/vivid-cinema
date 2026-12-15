@@ -1,10 +1,36 @@
 {
-  "generatedAt": "2026-12-15T05:00:04.141Z",
+  "generatedAt": "2026-12-15T05:25:11.228Z",
   "source": "Google News RSS search feeds",
   "count": 120,
   "failedQueries": 0,
   "feedCount": 21,
   "articles": [
+    {
+      "id": "1mv6woe",
+      "headline": "Japan to Resume Accepting Foreigners for Hospital Meal Services",
+      "publisher": "Nippon.com",
+      "publisherUrl": "https://www.nippon.com",
+      "sourceUrl": "https://www.nippon.com/en/articles/-/58936",
+      "publishedAt": "2026-12-15T05:09:34.000Z",
+      "region": "asia",
+      "category": "anime",
+      "summary": "A multilingual, nonprofit site with content on Japanese culture, destinations, entertainment, and more.",
+      "imageUrl": "./data/news-thumbnails/1mv6woe.jpg",
+      "imageFallbackUrl": "https://nippon.ismcdn.jp/mwimgs/c/6/1200wm/img_c67b4c2c7e692886027bc41de351642a42413.jpg"
+    },
+    {
+      "id": "1jn7ets",
+      "headline": "Cameron Diaz's new Netflix movie is No. 1 despite a 33% Rotten Tomatoes score — I found 3 much better movies you should stream instead",
+      "publisher": "Tom's Guide",
+      "publisherUrl": "https://www.tomsguide.com",
+      "sourceUrl": "https://www.tomsguide.com/entertainment/streaming/cameron-diazs-new-netflix-movie-is-no-1-despite-a-33-percent-rotten-tomatoes-score-i-found-3-much-better-movies-you-should-stream-instead",
+      "publishedAt": "2026-12-15T05:05:06.000Z",
+      "region": "hollywood",
+      "category": "streaming",
+      "summary": "Cameron Diaz's new Netflix movie is No. 1 despite a 33% Rotten Tomatoes score — I found 3 much better movies you should stream instead",
+      "imageUrl": "./data/news-thumbnails/1jn7ets.jpg",
+      "imageFallbackUrl": "https://cdn.mos.cms.futurecdn.net/wot2RzVr2UxhibqhaiyqvD-2000-80.jpg"
+    },
     {
       "id": "d7uifq",
       "headline": "9 Famous People Who Stuck Out Like Sore Thumbs In Popular Movies And Shows",
@@ -49,24 +75,11 @@
       "headline": "Mahesh Babu says Varanasi will be 'five or six times bigger' than SS Rajamouli's RRR, has Indiana Jones vibes | Hindustan Times",
       "publisher": "Hindustan Times",
       "publisherUrl": "https://www.hindustantimes.com",
-      "sourceUrl": "https://www.hindustantimes.com/entertainment/telugu-cinema/mahesh-babu-says-varanasi-will-be-five-or-six-times-bigger-than-ss-rajamouli-rrr-has-indiana-jones-vibes-101797306033972.html",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMikgJBVV95cUxPWmczbDR6YWZMWTdpYVl0MmtZNzlYOFdiM04tTUF3ZXE3NkRnSE1WX19DQXdBYzZlUHozTmtmSVVNcmlQY3VTTlZYRUhNM2pHRHNzSUVyMDFTSUFWN0tEUE5XN3k3R05kTmRoV3ZUa1RDV3NPenB2M0hxdmdRd0VQcHdRZ2dhZGRhM0ZuOHg3RmhhM0tvb25Td3UwdERTa1J6OEVDSzNMckFXYXlKd25MMF9JNEJ2Qnk0MlBSSXh5Q1hiV3BDMHJROENVcXZEZllhV09leC01Mi1iV2RqQ0hwMWpQLUFodGFuV0t3RWdKLVBUd2dUcXR1UWN5eXE3dkV0b3g3bl91a0daeEVMODhWeTdR0gGXAkFVX3lxTE5GTWpZNHJoc1RndTVmSkhvTy1nR09IWGxleUNObTQ5UnBZcDRFRlJUNm9HbTV3R1FFMzNFLTJEZ01qbjUtcGNnVktydkotMWFPTDB6eHFIeEJZUFpkME5hMHZwZ1h2OFpTSVpZZG10YXJGUUg0Q0o4M1hPV2p6Nm9oRkpBNFAweV9BN1U1T1gxbFNtNklrRnRucDdKVkYxLUI3dEd1dUJ0OVZEdGdtSnAwREFfdjk5bDhuQXlMSlpfRV9KaG4xMUtEbllUNVUwVmZyWWRRZm9BYkpNZG5WUUsyUF9CM0JaNmtid2Q5RXhENVFzQmZuNWpFa0tIMGtBNjFyN3JxOURhbkFuOEhjTDFiNjNfTG1fbw?oc=5",
       "publishedAt": "2026-12-15T04:27:26.000Z",
       "region": "india",
       "category": "film",
-      "summary": "Mahesh Babu says SS Rajamouli’s Varanasi will be five or six times bigger in scope than RRR, blending adventure with emotional drama.&nbsp;",
-      "imageUrl": "https://www.hindustantimes.com/static-content/1y/2026/ht/trending_graph-arrow-increase@2x.png",
-      "imageFallbackUrl": "https://www.hindustantimes.com/static-content/1y/2026/ht/trending_graph-arrow-increase@2x.png"
-    },
-    {
-      "id": "1swmsmt",
-      "headline": "The Lord Of The Rings - The Hunt For Gollum Trailer: Kate Winslet, Anya Taylor-Joy Arrive In Middle-Earth",
-      "publisher": "NDTV",
-      "publisherUrl": "https://www.ndtv.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMi5AFBVV95cUxPaExFZnlLbzEya0xYdjhHSG1PNmpVamdKZUFucDQ2RVIwYl9Pams1M1NUd01PRkk3enNiR0NvLUEzNXRxZG55Y1R0M1JWNjVCSXRfb3V2THJnbENnZXgxcDhsS1ZySTNRbzc0Yl9BV1VCWEV6czFuWGRiQUozLTlyUVY3R19QQ3JrN2VjNW9ISFlHSk5UX093VjEzX0IxUjBKdmt4RmV1RnBoZVY1bGlhMVlGLVQyV1BSTlh0UnBreC1WRG5iWGVsa1AxdVN0VEtGYnhxOG1PTXhFbDhuWUkzVDNtNkc?oc=5",
-      "publishedAt": "2026-12-15T04:16:39.000Z",
-      "region": "hollywood",
-      "category": "film",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "summary": "Mahesh Babu says Varanasi will be 'five or six times bigger' than SS Rajamouli's RRR, has Indiana Jones vibes | Hindustan Times",
       "imageUrl": "",
       "imageFallbackUrl": ""
     },
@@ -75,13 +88,39 @@
       "headline": "Marvel Studios shares tribute video honouring Sir Patrick Stewart following star-studded 'Avengers: Dooms",
       "publisher": "The Times of India",
       "publisherUrl": "https://timesofindia.indiatimes.com",
-      "sourceUrl": "https://timesofindia.indiatimes.com/entertainment/english/hollywood/news/marvel-studios-shares-tribute-video-honouring-sir-patrick-stewart-following-star-studded-avengers-doomsday-premiere-watch/articleshow/136745582.cms",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiwgJBVV95cUxPa1c0LWZHUU9qUjlFWVpRMkhZbVpJYWdCam5Jby1NS24wR2J5c2FtQnh0MFduTXdKV3ZTVUhHVVNseFpXRy1LbTRDTTZhMkY5N1hTT2VkZ1FsNldBUXhwUUVBTnRoMzZpQVZRbzRGZ0ZYVXctN01jemgzX3hBTE11Qkt3cklOZ0dhSzBXblNqcTJGZzFRcmN3NnhEcFZVUEVJZFdiZTdBNTd0bDNwWHdMRVpOTmF2VHJuZEhXeS1tdjR1aFVSOWF4M3dZTU9iUGcxMmlxMU95eEctODBXanFKUDlBcjdSVWhYb0E4X0NmWHMzdmdEYmcyVjZicGZ0NWpzZmlIMm5PTk4wdjFVMld6c2NTeVJsLWtmOFJhczRPMGJRZjJDQ1FHZUZkdXlaX1AwQ0JqenpiUFFuNjBJUEpKMm1B0gHHAkFVX3lxTE5HVFh1TWRJdGtEMU11a2FSTEVpeHdnYndVN0F5djYtVXR4UEFwdWJaQ0x5SHJmdVhVQkNiYlF4b2prWERwdmNtRWhqWk5Odmg2anR1NF9sSjVrQWxxb2ludXhFcnJKa2kyM0hfeFcwcHBJTm01STJNenVNVDdYVWdCQnlua0NyZHJJRkpGSjJQekpzVDZWSWpEMWxQYnJ4VWN0bDN1QlRQMnFJVFhJTk5lN0V6RDZHNXduR0NEU0k4OFVobk1IeVktX0FkTVF1aU5oVjlHblRHenluRnZUZjk4NFVSNTE3eDBnRDdBZ0hTTUpoNDlQNnlXNEhwT3V5OUEwTDB3ZDNTWmRjS3JqSlNQMUdmZzMwc1B1a2hyblRZTkVsbTVBQnJLRE00ODdveWZRT1pFMlZkbWsxTjRrUE52ZGFWR2RLaw?oc=5",
       "publishedAt": "2026-12-15T04:15:00.000Z",
       "region": "hollywood",
       "category": "film",
-      "summary": "Marvel Studios has paid an emotional tribute to late actor Sir Patrick Stewart as the excitement surrounding 'Avengers: Doomsday' reached new heights",
-      "imageUrl": "./data/news-thumbnails/1nwcvzx.avif",
-      "imageFallbackUrl": "https://static.toiimg.com/thumb/msid-136746122,width-1280,height-720,resizemode-6,overlay-toi_sw,pt-32,y_pad-600/photo.jpg"
+      "summary": "Marvel Studios shares tribute video honouring Sir Patrick Stewart following star-studded 'Avengers: Dooms",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "1umxirk",
+      "headline": "'Krillion' answers today: 'One in a Krillion' questions, answers for Dec. 14, 2026",
+      "publisher": "Mashable",
+      "publisherUrl": "https://mashable.com",
+      "sourceUrl": "https://mashable.com/entertainment/krillion-game-answers-today-one-in-a-krillion-dec-14-2026",
+      "publishedAt": "2026-12-15T04:07:30.000Z",
+      "region": "global",
+      "category": "gaming",
+      "summary": "The daily Krillion game rewards the rarest answers to questions. See the questions and best answers here.",
+      "imageUrl": "./data/news-thumbnails/1umxirk.webp",
+      "imageFallbackUrl": "https://helios-i.mashable.com/imagery/articles/03dgXDgRKw8XPIytBk2ligm/hero-image.fill.size_1200x675.v1797143015.jpg"
+    },
+    {
+      "id": "jnyjgy",
+      "headline": "Japan's Takaichi Given Tour of Trump's Office at G20 Venue",
+      "publisher": "Nippon.com",
+      "publisherUrl": "https://www.nippon.com",
+      "sourceUrl": "https://www.nippon.com/en/articles/-/58928",
+      "publishedAt": "2026-12-15T03:59:02.000Z",
+      "region": "asia",
+      "category": "anime",
+      "summary": "A multilingual, nonprofit site with content on Japanese culture, destinations, entertainment, and more.",
+      "imageUrl": "./data/news-thumbnails/jnyjgy.png",
+      "imageFallbackUrl": "https://nippon.ismcdn.jp/mwimgs/b/5/1200wm/img_b50b927353617dda2bd05fb99ebb3dc847824.png"
     },
     {
       "id": "619rbh",
@@ -106,7 +145,7 @@
       "region": "hollywood",
       "category": "streaming",
       "summary": "The best movies to stream right now on Netflix, HBO Max, Prime Video, Hulu, and more: 53 picks, six per service, plus what’s new on streaming this week.",
-      "imageUrl": "./data/news-thumbnails/1iirwnz.jpg",
+      "imageUrl": "./data/news-thumbnails/1iirwnz.webp",
       "imageFallbackUrl": "https://silverscreenriot.com/wp-content/uploads/2026/11/top-gun-maverick-2022-cover-still.jpg"
     },
     {
@@ -127,13 +166,13 @@
       "headline": "'Avengers: Doomsday' advance booking crosses Rs 225 crore in India; set for historic Rs 100 crore opening",
       "publisher": "The Times of India",
       "publisherUrl": "https://timesofindia.indiatimes.com",
-      "sourceUrl": "https://timesofindia.indiatimes.com/entertainment/english/hollywood/news/avengers-doomsday-advance-booking-crosses-rs-225-crore-in-india-set-for-historic-rs-100-crore-opening/articleshow/136745187.cms",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMipwJBVV95cUxNNndmR3pyd3RuajRTV2E1aGY5ZzJaS195RHZLUGdYZnU1OGdGa3E0ajN0alFxV3hDanF4NkJ0cUNmQ0ZuS1hwdTFUWXlmOVh0M3FsYUJCbFR6TktYMjVGVGR4WDFKUEZpMEdtT1ZwWnR6ZG5aWUh3cHEzSktubzREVVRiT3Naa3IxdDFnN1hwV3hkNnotUmZYb0dKQWdxNmFFalhkUE1RRDgycmlnb0FRS2E2OVNhdzZoaS1kUXNuMW1ydWRrcHpfZk1fU0M1UnN6X1ZVd1BMOTlvcjFiSnVxSS02VnVDbGFyWEp1ZDk1b056ME45XzdEdGNMcktjVU8zZXZxNUpGTUt6SlFxR1dpYzNvZTRJT2VzQUpWbnF0aWI5YWVLVXhJ0gGsAkFVX3lxTE15VVJsTzB5WFJxT3FweXJfMnBHOS1WZWEycWdqWE9IMzZWUTBPUG1sOUdWOFYyVXh1enVxUlFuOWxLOVZibHBMREFYUUxMT1NMWDhsVXhtMERWencxeFFPTHBTQjUteTdyd3dFZWZvelV3YVFfLXhfUzVrN29rMU5aVmh0MERUVzBlZUNPaEpiN09mYjNYejRQNHgybFVLQjQ2ak5ESHM5RnpnWExmTlgzSlphajFEc0p5WlV1RFFoaWJmdkFOWkRGWlVjTHpaYWFMWUwyd0F0NGM3VUpwYjBuVC0wRXRLbkxBZlgweWtnZDZIRG8teWx2OTAzeTRRR0R4bEpVcEtDWE1OVlZtUVpNMlptYzhiQy1PS1ZaRkx0MHNJbzZoSlZ0Z3VVNQ?oc=5",
       "publishedAt": "2026-12-15T03:25:00.000Z",
       "region": "hollywood",
       "category": "film",
-      "summary": "The box office frenzy surrounding 'Avengers: Doomsday' has reached unprecedented heights, with the Hollywood heavyweight racing towards a historic Rs 100",
-      "imageUrl": "./data/news-thumbnails/1o7sq3d.avif",
-      "imageFallbackUrl": "https://static.toiimg.com/thumb/msid-136745433,width-1280,height-720,resizemode-6,overlay-toi_sw,pt-32,y_pad-600/photo.jpg"
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
     },
     {
       "id": "6ro5b4",
@@ -153,26 +192,26 @@
       "headline": "Japan PM Takaichi Shakes Hands with China's Xi",
       "publisher": "Nippon.com",
       "publisherUrl": "https://www.nippon.com",
-      "sourceUrl": "https://www.nippon.com/en/articles/-/58923",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiVEFVX3lxTFAtdnh5TEhZT1JuRk9CZVBwSGgyblB5eXJWM0JoM1FNb1dvNDZ4Rml2RnhHZm1jLWJrY0JZNFlBU0QwVG5aYU5MVEY3NlVjRkRyV0dNbg?oc=5",
       "publishedAt": "2026-12-15T03:02:59.000Z",
       "region": "asia",
       "category": "anime",
-      "summary": "A multilingual, nonprofit site with content on Japanese culture, destinations, entertainment, and more.",
-      "imageUrl": "./data/news-thumbnails/1vcyh4j.png",
-      "imageFallbackUrl": "https://nippon.ismcdn.jp/mwimgs/b/5/1200wm/img_b50b927353617dda2bd05fb99ebb3dc847824.png"
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
     },
     {
       "id": "12xhptx",
       "headline": "Andhra presents Nandi Awards; Rajamouli, Jagapathi Babu among 725 Telugu film, TV personalities honored",
       "publisher": "NewsMeter",
       "publisherUrl": "https://newsmeter.in",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMi2gFBVV95cUxPQ25zaWVoblhVV015dlNsNVpVS1Z5amhUalE2LW10c0ZaNEloTmtUa3c4LXBndnlFN1FrTmpzME1lLWtpUjZMamd1cUVCdlNJUlFRSHRodVFYem1BdG5KUlZUUms3aC1WRkdaVUNsVUFXOGlVZWxQcEFBbmtZRnc4SDdKOHVrY2YwMUFqWkphY2VYOFFEbElCSVpiZUtwMGtzQ0hfMWo2ZFhCeFIyMWZhdnFlc3JQSUI1ekF4ZTJEZUppVzBIREgtMTFhR3Y1cUNZd2xwQjZfOHZLZw?oc=5",
+      "sourceUrl": "https://newsmeter.in/entertainment/andhra-presents-nandi-awards-rajamouli-jagapathi-babu-among-725-telugu-film-tv-personalities-honored-781305",
       "publishedAt": "2026-12-15T02:58:46.000Z",
       "region": "global",
       "category": "awards",
-      "summary": "Andhra presents Nandi Awards; Rajamouli, Jagapathi Babu among 725 Telugu film, TV personalities honored",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
+      "summary": "The awards, covering the years 2012 to 2016, were presented in the film category on the first day of the two-day celebrations, which brought together prominent actors, directors, producers and technicians",
+      "imageUrl": "./data/news-thumbnails/12xhptx.jpg",
+      "imageFallbackUrl": "https://newsmeter.in/h-upload/2026/12/15/449977-whatsapp-image-2026-12-15-at-082323-3.jpg"
     },
     {
       "id": "17ab3u4",
@@ -183,7 +222,7 @@
       "publishedAt": "2026-12-15T02:53:34.000Z",
       "region": "hollywood",
       "category": "film",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "summary": "RRR production designer Sabu Cyril: ‘If I’m given Rs 10, I’ll give you worth of Rs 100’",
       "imageUrl": "",
       "imageFallbackUrl": ""
     },
@@ -214,6 +253,19 @@
       "imageFallbackUrl": ""
     },
     {
+      "id": "1d5s0e6",
+      "headline": "Vrushakarma Box Office Collection Day 12",
+      "publisher": "Sacnilk",
+      "publisherUrl": "https://www.sacnilk.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMihgFBVV95cUxPRzAzS2FGcFF5Q3ROOUVNeDh3Z0FqY3BnZHRVUVlYaTdqeUVHaTkybjg5OEgyZ0hEampiVGRmODR6TDNjdEdfdGR5c0RvbEJId3hraFpjN1E5VTNlTEFCV0twVXJmRkFDUkpVc29mbmRvNS03TXhRdkc2OS1pOUhHOFpxbEsxZw?oc=5",
+      "publishedAt": "2026-12-15T02:34:46.000Z",
+      "region": "global",
+      "category": "box-office",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
       "id": "k20eix",
       "headline": "Tokyo Comic Con, 10 years on, inhabits a universe of its own",
       "publisher": "The Japan Times",
@@ -227,14 +279,14 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "1iytdn1",
-      "headline": "Gyeonggi Agency Highlights Serious Games’ Role in Bridging Digital Divide",
-      "publisher": "매일경제",
-      "publisherUrl": "https://www.mk.co.kr",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE5aMEViZDRPX2dYSG5VaVdmTllsS3lKXzdva2tOZDRqNk1kSTZRUXAzR2xtVW5XUnVxUWJ5MUFEMWw3aURMM3pscXdSV093VDk4WFE?oc=5",
-      "publishedAt": "2026-12-15T02:10:51.000Z",
-      "region": "global",
-      "category": "gaming",
+      "id": "1dxiu3t",
+      "headline": "Andy Cohen and Anderson Cooper Return to CNN for 2027",
+      "publisher": "KarloBag.eu",
+      "publisherUrl": "https://karlobag.eu",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxOeGdBUnhMTV80VDdRMGZ3emlna2tRMUpLdlJuaWdMTURoWkc4RVprYk0xSmY1UzNydWJBV3UtOG1kQmF6Y2ZEYVhSWmpoVmMzbHYtLTJ4SzFMd3ZNUTdFbkxELWpXbUpZWUxBNG1DXzAxRmxRR245SzVlUnNYY3R6ZV9rLW1jQUxCNU5oNUhTdkpwaDBzME5UQXZWdW1RakRFSHExTjFyQW9VRTNMY2VvSWlXVGhpV3BOXzRhMlppZkF0dw?oc=5",
+      "publishedAt": "2026-12-15T02:11:50.000Z",
+      "region": "hollywood",
+      "category": "television",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -248,19 +300,6 @@
       "publishedAt": "2026-12-15T02:05:10.000Z",
       "region": "global",
       "category": "awards",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "1d5s0e6",
-      "headline": "Vrushakarma Box Office Collection Day 12",
-      "publisher": "Sacnilk",
-      "publisherUrl": "https://www.sacnilk.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMihgFBVV95cUxPRzAzS2FGcFF5Q3ROOUVNeDh3Z0FqY3BnZHRVUVlYaTdqeUVHaTkybjg5OEgyZ0hEampiVGRmODR6TDNjdEdfdGR5c0RvbEJId3hraFpjN1E5VTNlTEFCV0twVXJmRkFDUkpVc29mbmRvNS03TXhRdkc2OS1pOUhHOFpxbEsxZw?oc=5",
-      "publishedAt": "2026-12-15T02:03:21.000Z",
-      "region": "global",
-      "category": "box-office",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -313,7 +352,7 @@
       "publishedAt": "2026-12-15T01:44:48.000Z",
       "region": "global",
       "category": "gaming",
-      "summary": "Games Leaving PlayStation Plus in January 2027 Confirmed",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
     },
@@ -370,6 +409,19 @@
       "imageFallbackUrl": ""
     },
     {
+      "id": "1gus1aw",
+      "headline": "Carrie Coon Can Join a Film Without Getting It Funded",
+      "publisher": "POPTOPIC",
+      "publisherUrl": "https://poptopic.com.au",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMie0FVX3lxTE1VUGZwQXRTUlJnU3N0bjdoaThsUFFXRG1EQXkxcU80Njkyb0ZTdUluczJMOGZmaGZjX1ZZZFE3SXQxbXFGMHNOckFMNEhuMm13VXJBWkhUSFIxRDhfa2pyM1ptRmNnT2lCVl9TWG8tVnItdzlWWkhkVUVVNA?oc=5",
+      "publishedAt": "2026-12-15T01:20:15.000Z",
+      "region": "global",
+      "category": "festivals",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
       "id": "45lhpj",
       "headline": "Shin Min-a Wins Distinguished Actress Award at KALH Honors",
       "publisher": "조선일보",
@@ -391,7 +443,7 @@
       "publishedAt": "2026-12-15T01:15:18.000Z",
       "region": "asia",
       "category": "anime",
-      "summary": "The Walking Dead Franchise Orders 2-Season Anime Series",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
     },
@@ -443,7 +495,7 @@
       "publishedAt": "2026-12-15T00:45:04.000Z",
       "region": "asia",
       "category": "television",
-      "summary": "Kim Yoo-jung and Park Jin-young Battle for APAN Acting Awards for '100 Days of Lies' — So Ji-sub and Kim Moo-yeol Also in the Running",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
     },
@@ -461,6 +513,19 @@
       "imageFallbackUrl": ""
     },
     {
+      "id": "she8oe",
+      "headline": "'Avengers: Doomsday' and 'Dune: Part Three' Could Bring in $1.3 Trillion Won Over Opening Weekend as Theaters Go 24/7",
+      "publisher": "씨네플레이",
+      "publisherUrl": "https://www.cineplay.co.kr",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE56dXZrbWdBaHlCQjhQMFJMTnVCLXBPMUE1VmhZaWdjRHdUQ0l2X1hsR1E4MURsVHM0R1FVMUtpLTFLc2VmQTJGc3dpRjREX1BtaFE5MlotTkJob28?oc=5",
+      "publishedAt": "2026-12-15T00:41:32.000Z",
+      "region": "global",
+      "category": "box-office",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
       "id": "19d730j",
       "headline": "Rapper Yashraj on new mixtape Mayanagri, working with Dropped Out and why artists shouldn't let commercial success dictate their music | Interview | Hindustan Times",
       "publisher": "Hindustan Times",
@@ -469,7 +534,7 @@
       "publishedAt": "2026-12-15T00:37:34.000Z",
       "region": "global",
       "category": "music",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "summary": "Rapper Yashraj on new mixtape Mayanagri, working with Dropped Out and why artists shouldn't let commercial success dictate their music | Interview | Hindustan Times",
       "imageUrl": "",
       "imageFallbackUrl": ""
     },
@@ -500,6 +565,19 @@
       "imageFallbackUrl": ""
     },
     {
+      "id": "4rh95z",
+      "headline": "Epic Games Exec Says AI Could Make a Game Like GTA 6 In Just a Few Months, Upsetting the Internet in the Process",
+      "publisher": "IGN",
+      "publisherUrl": "https://www.ign.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiogFBVV95cUxPZ21yT29oNGtueFJLQllwWERfWnc5cVlwaEQtU1dRMFktX3Q3QjF2RVVTVXU5dVQ1U0w3dW55WkR6SERrSmhaYUx4ajFDbEtDLXJsTlBFaEtNbkE4dFdYUFNiUnhqeGhwRGdHZnZEclBuZTRaWDBOQmpqcFdHUXM2X1A5UzlMR1VVQm1pa25sZWw5dmR0UHBQTkhsMl9wZ0tzMkE?oc=5",
+      "publishedAt": "2026-12-15T00:17:05.000Z",
+      "region": "global",
+      "category": "gaming",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
       "id": "1a3urd1",
       "headline": "World premiere of Bangladeshi director’s film today",
       "publisher": "The Times of India",
@@ -508,7 +586,7 @@
       "publishedAt": "2026-12-15T00:16:00.000Z",
       "region": "global",
       "category": "festivals",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "summary": "World premiere of Bangladeshi director’s film today",
       "imageUrl": "",
       "imageFallbackUrl": ""
     },
@@ -521,7 +599,7 @@
       "publishedAt": "2026-12-15T00:09:54.000Z",
       "region": "global",
       "category": "box-office",
-      "summary": "‘Avengers’ and ‘Dune’ Face Off... Opening Weekend Box Office Expected to Hit the ₩1 Trillion Range",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
     },
@@ -534,19 +612,6 @@
       "publishedAt": "2026-12-15T00:09:44.000Z",
       "region": "europe",
       "category": "film",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "zota9i",
-      "headline": "[Breaking] Actor Shin Min-a Wins Distinguished Actress Award at KALH Honors",
-      "publisher": "스타뉴스",
-      "publisherUrl": "https://www.starnewskorea.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMid0FVX3lxTFBEQ1B2dmxIVWhic2xPX19PYUJFa1RLMHNnbG5HblowdUdnNFlEQ3phbDlLX2VFa2ZadjRtRUtHU1V4WVBJUThxSWxjdk1jS2FGTW9vajRzdkR2WHJnZk1xNXRmVkhKZTItVDI1MEVQY3FoMDZNc0I0?oc=5",
-      "publishedAt": "2026-12-14T23:48:57.000Z",
-      "region": "global",
-      "category": "awards",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -664,6 +729,19 @@
       "publishedAt": "2026-12-14T22:43:29.000Z",
       "region": "europe",
       "category": "film",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "18m6wwc",
+      "headline": "Tetris and Pong could slow down AI cyberattacks, researchers say",
+      "publisher": "Mashable",
+      "publisherUrl": "https://mashable.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMinAFBVV95cUxOVVdRWW5vTkYzR0pScHVnb05TXzE2aEVvb0taN2F1MGl5SWUxRGNyRHdRWUJsY0cyTDlYM2h4eUVENlNoR001WG9Hc3JFZDFPLU04WDNBQlByVktlS0FFWG5OQVZROFREeG9XbWI1QnpBekxZX2N3OUdMaEJheTVENnZIUFJVRUE3aHJKUDZXcFM2SkduNnFFbDFBb2U?oc=5",
+      "publishedAt": "2026-12-14T22:42:45.000Z",
+      "region": "global",
+      "category": "gaming",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -794,7 +872,7 @@
       "publishedAt": "2026-12-14T21:43:14.000Z",
       "region": "global",
       "category": "awards",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "summary": "The Screen Awards Return For 2026 With A Major Expansion",
       "imageUrl": "",
       "imageFallbackUrl": ""
     },
@@ -851,6 +929,19 @@
       "imageFallbackUrl": ""
     },
     {
+      "id": "wo04yr",
+      "headline": "Infinity Ward Co-Studio Head Jack O'Hara Talks Call of Duty Live-Service, Remasters, and Much More",
+      "publisher": "IGN",
+      "publisherUrl": "https://www.ign.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxQSGJ4U3VqYjZ0SWdOa3M2RU1oTExsY2tjV0pyZm5JR1A4NkpucjRyeG92b1JGaEd0Q2FBRzFhQjM4RVpzVWp1aDdpUFhhMElSdmZnMzJabFFJX3BBMVVJX0YzTzBPaWhjQVBNcTJwYlQtR1lhV1JjU3hZWkdYVUVOYVQyMEdlMTZZeTNQaTluRnYydFQ2Z29GblpXbXNSdDNpcnh3WEh2cHFqWVNWRF9lYUNoRG1SVWVJdmRLVHV5bDkwZw?oc=5",
+      "publishedAt": "2026-12-14T21:04:17.000Z",
+      "region": "global",
+      "category": "gaming",
+      "summary": "Infinity Ward Co-Studio Head Jack O'Hara Talks Call of Duty Live-Service, Remasters, and Much More",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
       "id": "y0b9kf",
       "headline": "Southern Minn Scene Editor's Choice: Lots going on this week",
       "publisher": "Southernminn.com",
@@ -877,6 +968,19 @@
       "imageFallbackUrl": ""
     },
     {
+      "id": "tvpgme",
+      "headline": "Gaming demand holds strong as revenue per hour falls",
+      "publisher": "Oyun Günlüğü",
+      "publisherUrl": "https://www.oyungunlugu.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMikgFBVV95cUxOWkVCczhyTVpGb1hDOV9CamFrX2d2LVBNVFIybS1vcHkwZ0taczFONWVqVFgtUUlzUWFtZVhMMVJEdU9XVmZKYUVFcXBwNkpjS0djN0drSGJkZ1VOS19iY3JUWXhsRFV1SFZydm9nT2wwSU1SNnpudGZPS2tjamZvb3RPZExjR3pjMEUxMGVjWkppUQ?oc=5",
+      "publishedAt": "2026-12-14T20:56:31.000Z",
+      "region": "global",
+      "category": "gaming",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
       "id": "s77xpv",
       "headline": "2027 Sundance US Fiction Short Films: 21 Exciting Films",
       "publisher": "FilmGordon",
@@ -898,6 +1002,19 @@
       "publishedAt": "2026-12-14T20:49:09.000Z",
       "region": "hollywood",
       "category": "television",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "1ggy2n2",
+      "headline": "Streamer xQc Is ‘Rage-Prompting’ a Video Game With OpenAI’s Help. He Should Probably Relax",
+      "publisher": "AOL.com",
+      "publisherUrl": "https://www.aol.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMigwFBVV95cUxNZ21abG5Ub3FsTmxYQjZhaVloYmN2QzJiUm1PdWNnbnppcklqbWkzWTUwZjgyWjRnVElhNTMxYnRUUFlLbVA1Q3hhY1RGbjdzQTNLUi1EbmYxWHFSRDk3SmpmYmFRVjdkY2JZcTNHWUFiTHlFREMxYVllc2dWTjg2VlZobw?oc=5",
+      "publishedAt": "2026-12-14T20:46:27.000Z",
+      "region": "global",
+      "category": "gaming",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -976,7 +1093,7 @@
       "publishedAt": "2026-12-14T20:08:19.000Z",
       "region": "hollywood",
       "category": "film",
-      "summary": "Gore Verbinski to Direct ‘The Saint’ Reboot at Paramount",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
     },
@@ -1002,6 +1119,19 @@
       "publishedAt": "2026-12-14T20:03:23.000Z",
       "region": "global",
       "category": "festivals",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "1phh4nt",
+      "headline": "New Grinch Sequel Movie Gets Perfect Filming Update & Release Date Window",
+      "publisher": "ComingSoon.net",
+      "publisherUrl": "https://www.comingsoon.net",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiswFBVV95cUxNUWFNWHQyVVdsenBMNG5Fbi1xQm5ZR1hDOFhicVdNY3VjTUhYWjEydmh5aXRIelFVTktvcVc3M2hCck82c0lPNEQtLXdqcmd2ZDF0dmtPNGtodXljMGN4akNkMnFPekxkX3gzaVRIcnFHaXdrYkl0MEUzc3EyV1NWNFFjSmtNSTRpRGkyTDFQeGliY25kZ0F2alhkdmZFejhuQnh0RG04MFJESkRza3ZMdXkyTdIBuAFBVV95cUxQREdjcXc2SWo3dW8tRjRuRi1WNFRlcW1rNmVjYVhFUVRoTXhpSV9UVDNaYTBNaTJtM3RsRmpoUU9hY0Z1X3dQUGRDR2NxQm93dnlQYjdMNlVjMGZmUFZTSEpYZjI0NUFHUVVTdU45UmV0ZnlibWphWmxmU1RsTHc2a1B6N2EwYUg0N0hRWm5UUmFxb0sxc3B6dTdqZmFIOEdBY01EOEszMkxHMlVreHdfZ0Y1TXBFbjNu?oc=5",
+      "publishedAt": "2026-12-14T20:02:51.000Z",
+      "region": "global",
+      "category": "gaming",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -1067,7 +1197,7 @@
       "publishedAt": "2026-12-14T19:37:42.000Z",
       "region": "europe",
       "category": "television",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "summary": "Some UK defence capabilities will soon be at lowest point, military chief warns",
       "imageUrl": "",
       "imageFallbackUrl": ""
     },
@@ -1111,19 +1241,6 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "1fymlqk",
-      "headline": "Screen & Stage Bhojpuri Cine Awards 2027 Curtain Raiser Unveils A Grand Celebration Of Bhojpuri Cinema.",
-      "publisher": "TRIPURA STAR NEWS",
-      "publisherUrl": "https://www.tripurastarnews.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMizgFBVV95cUxNWnBFZ3ZOT19jODRGNE1yNDZEcEpLN2R3S295RlY3ZXpyTlgyd2VsdkI0cGNSVjNDX3VHeHFWOU5mYURRYkRJUGMzdHRzdUZwUjFKN3pKeFpyWEZGc1NYdUFqa1ctMGFYMTdhb3dBZ3FXY2JzRUZ0UUE5QkZCemdQWVV0X2ZsMWg2LW9VcmkzZWJmTTRRampJZUxWZ21Pcl9UaU84akRqUkQzanU1NXVtX0NUUmNGaGFtRGxRcjliZjN2cU53WWk1N0FsVkpHZw?oc=5",
-      "publishedAt": "2026-12-14T19:24:38.000Z",
-      "region": "global",
-      "category": "awards",
-      "summary": "Screen & Stage Bhojpuri Cine Awards 2027 Curtain Raiser Unveils A Grand Celebration Of Bhojpuri Cinema.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
       "id": "tf4k87",
       "headline": "Sam Loco Was Selfless, Could Do A Movie For N20,000 – Alajemba",
       "publisher": "New Telegraph",
@@ -1133,19 +1250,6 @@
       "region": "africa",
       "category": "film",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "1yyy371",
-      "headline": "Video Game Stocks To Watch Today - December 14th",
-      "publisher": "MarketBeat",
-      "publisherUrl": "https://www.marketbeat.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxPTXdMclhreXV3WFNsSFdPc1NDY0duNm1nWnNvVGFzNC1aSXAyek4xYmZYdUNqb0dUMVludGpoVWtURnk1WGJUTE55WV9oekJLNFR0TnhQa0NNMGJYX2ZJMDNGTV9KYzNGY1FLUHR6VHgwc1JBbFhRckMyOTVKZ1VmcEhFdHJGcHpHdmptNFBFOHU3MkdVOURvYnpnM1RmNlY3aVN2M2Qyajg?oc=5",
-      "publishedAt": "2026-12-14T19:16:54.000Z",
-      "region": "global",
-      "category": "gaming",
-      "summary": "Video Game Stocks To Watch Today - December 14th",
       "imageUrl": "",
       "imageFallbackUrl": ""
     },
@@ -1171,111 +1275,7 @@
       "publishedAt": "2026-12-14T19:11:33.000Z",
       "region": "africa",
       "category": "film",
-      "summary": "10 Nigerian entertainers who took long breaks and returned with a bang",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "55fpz7",
-      "headline": "Jonathan Groff's next 2 movies to premiere at Sundance Film Festival",
-      "publisher": "LancasterOnline",
-      "publisherUrl": "https://lancasteronline.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMi_AFBVV95cUxQT3AtMEhRMElzS0pidldCc0R0TUdLRUc0VWVlVVF0Z2VQZFZmWm42MXJNNGNlZzJxTVJPTGZCSG9fVmNPZHlTX2c3TnRBbkJlS1pvNG92U19vcGVwMWgxZV82UTNyOHdPMVQyWkg3Z0l3MDlNM1VqSjV1ZkNYbThDRWxRR3pFVmhyT1dsS3hkaEZ0S2VpWmZrbm5lY3ZmOWpGT3dDLTViWWo4UnI2aVBHSlhBUTV0T3Fod0x1RmpIZjhmckZELWxhUUdmS3d6cVN3aFVtZWJDS2N0UVZGOGFCb2xvSGJRNldNaVh3b3JVc2E4elZFWmV4R1lnck0?oc=5",
-      "publishedAt": "2026-12-14T19:11:00.000Z",
-      "region": "global",
-      "category": "festivals",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "b42mxn",
-      "headline": "Oakland’s scrappy video game museum announces big plans to level up",
-      "publisher": "48 Hills",
-      "publisherUrl": "https://48hills.org",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMimwFBVV95cUxOZWMtbTdXZDQ1YXlRUVhhUXkzSVNSdllqYjhYVWd5TE5KbDlDZnRiWWNpY0hRM3RBTEs3RlNIS3BNZTlvUjZmdnlZd1hWb1FZajVGZ1Ztek12UjJiTFltOE9ZMzJwencyZ2dqR0g3UVZHbkZmVWx1MGkxNnNMX2s3cmJralRsd1FPSXl0MzVBRDh3dVl5Y3Rzajk4TQ?oc=5",
-      "publishedAt": "2026-12-14T19:06:43.000Z",
-      "region": "global",
-      "category": "gaming",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "4bnun1",
-      "headline": "BRADIO Band Suspend Activities by End of 2027",
-      "publisher": "Anime News Network",
-      "publisherUrl": "https://www.animenewsnetwork.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMipAFBVV95cUxQeTN4Q0NhOGFQamV4QUtEMC1UckNBb1E4ZFZJUWJTVGF1TWJ3RG8zS3NRWHZaRnpreWI2c0JIck9kenFIZTQzTndQdGdRcDJlc1FHZTdqRFZHeU1UdVAwdndqT3FlT1NRN0p5cG5jOGVSdkZ4MUk1dXFQNGhwQTNoVGZhNE83dzFjNE9yLU1xU3BveXNjV2ZZWXhyQWhqbFNlR2ZVXw?oc=5",
-      "publishedAt": "2026-12-14T19:00:00.000Z",
-      "region": "asia",
-      "category": "anime",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "182us4s",
-      "headline": "Vrushakarma Box Office Collection Day 11",
-      "publisher": "Sacnilk",
-      "publisherUrl": "https://www.sacnilk.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMihgFBVV95cUxPUWZfVFBCenN6WTF0VTVJRi1HTENXMG9iekp3RVd2S0N5eV9vVEM4ZnhVbS1aVWhLNWNmZzl0aVE3a2prb2pkSXQxMEN3MFY2U2RHc0FuTHNwdDdwS1dCRlFJdWt6eVJCQ1JxYUc3a2tZZWw0THk4YzlFU0tIRmhvcEVZWjVqQQ?oc=5",
-      "publishedAt": "2026-12-14T18:58:08.000Z",
-      "region": "global",
-      "category": "box-office",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "1hx569s",
-      "headline": "Walmart’s 65-inch Hisense Roku smart TV is back on sale for $228",
-      "publisher": "Cleveland.com",
-      "publisherUrl": "https://www.cleveland.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMirwFBVV95cUxQZm5CcVZDWVAyaEs5cXdPMVRCOFdac1UwZE8waTRmZHJiTDNfejZyQVhrNVZYRUJUNXkyNXViRnVYWDhfUENYdTBjMWMxVU5jWmpHY2kya0NOZUVPdEY5dUVOczNobE1Xa1hycGJvUHpqSVBXTTBMTDliVUc5T1lBTTNRZ3NrcWRfMnloUXFLUnhFV0JQaTRmSVNZN282UlBjcEtwSHQwRFhmQjEyTnhF?oc=5",
-      "publishedAt": "2026-12-14T18:56:00.000Z",
-      "region": "hollywood",
-      "category": "streaming",
-      "summary": "Walmart’s 65-inch Hisense Roku smart TV is back on sale for $228",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "838biq",
-      "headline": "Kelsey Grammer Nearly Spoils Avengers: Doomsday for Fans Ahead of Release",
-      "publisher": "SuperHeroHype",
-      "publisherUrl": "https://www.superherohype.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMikwFBVV95cUxNMHM0Y3Fxa1BZc21ib1FDUVVSMnVvaWszbkZpUTBNVElvcUxDV01BTkVBdlcxcmNNem1LMThXUloxUW1wcDNQdlAycDh5c0JENUthZzBMSjB4Uks0akhBNGVVdkdteF9NZnpCSDVFLXFwMm1BLTU4T3FtOC1lSS1TQ3pfdmpEc3FfWm55ZWhELXpJU0XSAZgBQVVfeXFMUGQ5OUttR1lmRFRHVkZsUlNlUU9VWHZJSDFDZmZ2WHJ0SHJ4QVAzNE1odmdkRXZCQ3JJT2p0ZjBHZTdmQ3NFd3JtTm40NGNsRzJ1S3JNb2htYS0tNmdacFgyT2dBVmI3U2ZHek9ZTkxqSm5fUHkwM2pJTU5zQ2dPZFJ6LUgwSkwyb3NCOE8tNmdOdDJyZGFYZlA?oc=5",
-      "publishedAt": "2026-12-14T18:55:32.000Z",
-      "region": "global",
-      "category": "gaming",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "1eilzvy",
-      "headline": "Hunger Games Prequel Holds Box Office Lead Despite Theater Cuts",
-      "publisher": "Limapagi",
-      "publisherUrl": "https://www.limapagi.id",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiY0FVX3lxTE5DZTlXbUFoX1A0NXJOeWtKbm5KWXBnNDdHSjFmYnJjUGVCdWpaaGMwMmp0Q0RmdzBacFA0M2NLdWh0d2RyZ2VHZERJdm53ek9kV2g1SEpYRjNFU0lQcm1nR1dSRQ?oc=5",
-      "publishedAt": "2026-12-14T18:55:00.000Z",
-      "region": "global",
-      "category": "box-office",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "19dtt6l",
-      "headline": "Tyneside Cinema to Host Tubi FrightFest 2027",
-      "publisher": "Tyneside Cinema Newcastle",
-      "publisherUrl": "https://tynesidecinema.co.uk",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMihgFBVV95cUxNY3QwRXF5amx2NVplVDdIWm9FbGpjRHIyYlJNN2V6dlBWQk5UMHdkWjRDSkk1VFZOa1hNNTVZVHlkREE0UEhUYVhrajNmMlpzcWY2blN5QkJGREdBQU9VMjZCdTd5eXlycTBKYVVGZDk0Mm9SdjhjT2tIZlBwRFg0SmkxbjRpUQ?oc=5",
-      "publishedAt": "2026-12-14T18:54:09.000Z",
-      "region": "global",
-      "category": "festivals",
-      "summary": "Tyneside Cinema to Host Tubi FrightFest 2027",
       "imageUrl": "",
       "imageFallbackUrl": ""
     },
@@ -1301,6 +1301,19 @@
       "publishedAt": "2026-12-14T17:36:00.000Z",
       "region": "europe",
       "category": "film",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "1y9xtg4",
+      "headline": "The top 100 Ghanaian songs of 2026",
+      "publisher": "3News",
+      "publisherUrl": "https://3news.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMia0FVX3lxTE1uOUZGSHZIaENoN3NOZEJEUm90NDhHQ3A3S2V1OGF4bUpaRFZucmJQYTk2UmtLOHp2NkxLUmhQenotUE9JVXF6NlY0VHVrNlBqZm5mMVlRN0tHTGFXQTYzeTFLQjZsVFpNNGFn?oc=5",
+      "publishedAt": "2026-12-14T17:17:52.000Z",
+      "region": "africa",
+      "category": "celebrity",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -1392,7 +1405,7 @@
       "publishedAt": "2026-12-14T16:29:08.000Z",
       "region": "africa",
       "category": "film",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "summary": "Funke Akindele’s ‘The Four’ Breaks Nollywood Record with N279 Million Opening Weekend Grosssing",
       "imageUrl": "",
       "imageFallbackUrl": ""
     },
@@ -1470,20 +1483,20 @@
       "publishedAt": "2026-12-14T15:05:37.000Z",
       "region": "india",
       "category": "music",
-      "summary": "Bad Boys of Bollywood to Make World Premiere at London’s Peacock Theatre",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
     },
     {
-      "id": "1bce27t",
-      "headline": "Blue Ant Media Launches Four Free Streaming Channels on TiVo Across Europe",
-      "publisher": "Media Play News",
-      "publisherUrl": "https://www.mediaplaynews.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxNbFpyWUlQNnJqVmVEc3NQZXZ6bkRrd3E4MUNYbUY0LU52V0VrQldZa2o1bDcxU24wLXdzWGFJVk9HeTFic0hOVUd5THdBcUtXUTRobUs0R3FzeXVRdURSVEFNeEk3d3VQdVdKSWJRMS1GaktSRWVTRk5HLXdkOUVoTW56bWUxaDVyLWxxYXpocllFZHBUNTN5czlZWHVpRG55RlFkNjJqMDU?oc=5",
-      "publishedAt": "2026-12-14T14:38:45.000Z",
+      "id": "14r1507",
+      "headline": "Blue Ant Expanded FAST Channel Lineup on TiVo Across Europe - Señal News",
+      "publisher": "Senal News",
+      "publisherUrl": "https://senalnews.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMinAFBVV95cUxNeTVYYUVlU21WU0MwbXNjbVktQ2M1ZlFMSkxpQjBYUWZlQ0FsNUFfV3NRcnNlOWdtbkY4RHBEXzRjaVV3bWJyNHNtZlN6TE56amRkN2pFQVQ4cjVEMElkM1FIMV9wRUczR2FoaU1hUGp5SzFVRVlEZWZxTkZyMHRXbGNkTkRfTjJGaENIYlZLalpBc0h3cG0xOVlfblnSAZwBQVVfeXFMTXk1WGFFZVNtVlNDMG1zY21ZLUNjNWZRTEpMaUIwWFFmZUNBbDVBX1dzUXJzZTlnbW5GOERwRF80Y2lVd21icjRzbWZTekxOempkZDdqRUFUOHI1RDBJZDNRSDFfcEVHM0dhaGlNYVBqeUsxVUVZRGVmcU5GcjB0V2xjZE5EX04yRmhDSGJWS2paQXNId3BtMTlZX25Z?oc=5",
+      "publishedAt": "2026-12-14T12:56:51.000Z",
       "region": "europe",
       "category": "television",
-      "summary": "Blue Ant Media Launches Four Free Streaming Channels on TiVo Across Europe",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
     },
@@ -1507,19 +1520,6 @@
       "publisherUrl": "https://yen.com.gh",
       "sourceUrl": "https://news.google.com/rss/articles/CBMiugFBVV95cUxNcEtlWE5jN2l6N00xQ0RNWEV2YmUxVFF0R0c5Z29RelRDWFVKUWZSSWU1NktZcV9MVkhqN1dVU1lfTlcxcHF4eXlxaVpuOUJqc0xLLV9iYVJISmFKQlVmaFUtcEx6V0p6TnplOTZycHk1MVBINnBmN0g0WW1JVXFfSEstbGdDYUpqbDdsNkRLeF9tSEhVN2hhbGVoYmVVczVmUFIzRDFtT3RJa0tvYV9fenpHblM0eTBOOUE?oc=5",
       "publishedAt": "2026-12-14T11:02:54.000Z",
-      "region": "africa",
-      "category": "celebrity",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "rbpes6",
-      "headline": "Sarkodie awarded huge sum after winning court battle against a major institution",
-      "publisher": "Yen News",
-      "publisherUrl": "https://yen.com.gh",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxNMkpvUk1DN2liTlYtM3NZOHhaZnFwX0xGamY5MzFZbldDV1lSbVEyZTFTNXRxYWcyekhRMVFLLVlQeXNlQmlBUVBFMkF2Q2ZPMmRlQzEzTFhwZnF5dGJBVXo4SE0wQ1YzeVVYbUUwUVI4Rl81cl9TYTBDVUNQMXhseXZUUzVCd0pGUzBGNHFqdUFWVktjQzlDWExVX1FYN1ZrbktoSGlyWFpURDBYUzlteGJYa3R6VUlBMlVZ?oc=5",
-      "publishedAt": "2026-12-14T10:40:04.000Z",
       "region": "africa",
       "category": "celebrity",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
