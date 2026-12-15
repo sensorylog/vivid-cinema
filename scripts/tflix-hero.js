@@ -218,6 +218,10 @@ function activateCurrentHero() {
         events: {
           onReady: (event) => {
             if (token !== heroRunToken) return;
+            const nativeFrame = event.target.getIframe();
+            nativeFrame.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture; fullscreen");
+            nativeFrame.setAttribute("allowfullscreen", "");
+            nativeFrame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
             event.target.mute();
             event.target.seekTo(5, true);
             event.target.playVideo();
