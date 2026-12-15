@@ -65,5 +65,5 @@ test("Android APK button resolves the latest stable independent Android release"
 test("download page never hardcodes an obsolete Windows installer fallback", async () => {
   assert.doesNotMatch(html, /Vivid-Cinema-(?:Setup|Portable)-1\.0\.\d+\.exe/);
   assert.doesNotMatch(script, /Vivid-Cinema-(?:Setup|Portable)-1\.0\.\d+\.exe/);
-  assert.match(html, /scripts\/downloads\.js\?v=windows-only-website-downloads-v1/);
+  assert.match(html, /scripts\/downloads\.js\?v=windows-android-app-downloads-v2/);
 });
