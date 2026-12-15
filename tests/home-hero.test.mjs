@@ -21,6 +21,12 @@ test("TFLIX-style trending billboard is restored above the unchanged featured-ca
   assert.match(stripCss, /margin:0 auto!important/);
   assert.doesNotMatch(stripCss, /margin:-\d+px/, "featured strip must not overlap the hero");
   assert.match(home, /vivid-home-cinematic-2026\.css\?v=1/);
+  assert.match(home, /vivid-viewport\.css\?v=horizontal-clip-2/);
+  assert.match(read("../styles/vivid-viewport.css"), /overflow-x:\s*clip/);
+  assert.match(read("../styles/vivid-desktop.css"), /html,body\{overflow-x:clip\}/);
+  const sidebarCss = read("../styles/vivid-sidebar-layout.css");
+  assert.match(sidebarCss, /width:min\(320px,calc\(100% - 40px\)\)/);
+  assert.match(sidebarCss, /-webkit-backdrop-filter:none!important/);
   const cinematicHomeCss = stripComments(read("../styles/vivid-home-cinematic-2026.css"));
   assert.match(cinematicHomeCss, /vivid-feature-card img[\s\S]*?object-fit:\s*cover/);
   assert.match(cinematicHomeCss, /vivid-feature-card-scrim/);
