@@ -363,16 +363,6 @@ function syncDesktopNavigation() {
   links.setAttribute("aria-label", "Main destinations");
   links.innerHTML = buildPrimaryLinks(page);
   nav.appendChild(links);
-  // Keep wheel scrolling inside the drawer, even when the pointer is over
-  // its header, footer controls, or empty panel space (not just over links).
-  nav.addEventListener("wheel", event => {
-    if (!document.body.classList.contains("vivid-sidebar-open") ||
-        !window.matchMedia("(min-width: 641px)").matches || event.deltaY === 0) return;
-    event.preventDefault();
-    const multiplier = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? links.clientHeight : 1;
-    links.scrollTop += event.deltaY * multiplier;
-  }, { passive: false });
-
   const tools = document.createElement("div");
   tools.className = "vivid-nav-tools";
   if (searchControl) tools.appendChild(searchControl);
