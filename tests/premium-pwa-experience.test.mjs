@@ -92,8 +92,8 @@ test("canonical design tokens are available to the app shell and public landing 
   const tokenFiles = ["tokens", "typography", "spacing", "motion", "theme"];
   const appShellCss = read("../styles/vivid-app-shell.css");
   assert.match(shell, /function ensureAppShellStyles\(\)/);
-  assert.ok(shell.includes("vivid-app-shell.css?v=19"));
-  assert.ok(worker.includes("vivid-app-shell.css?v=19"));
+  assert.ok(shell.includes("vivid-app-shell.css?v=20"));
+  assert.ok(worker.includes("vivid-app-shell.css?v=20"));
   for (const name of tokenFiles) {
     assert.ok(worker.includes(`styles/${name}.css?v=1`));
     assert.ok(landing.includes(`styles/${name}.css?v=1`));
@@ -151,8 +151,8 @@ test("desktop navigation exposes the complete destination set in grouped section
   assert.match(builder, /navGroup\("Explore"/);
   assert.match(builder, /navGroup\("Your space"/);
   assert.match(shell, /vivid-sidebar-layout/);
-  assert.match(shell, /data-vivid-sidebar-toggle/);
-  assert.match(shell, /aria-controls", "vivid-primary-navigation"/);
+  assert.match(shell, /vivid-navlinks/);
+  assert.doesNotMatch(shell, /data-vivid-sidebar-toggle/);
 });
 
 test("the shared sidebar normalizes legacy Anime, guide and authentication headers", () => {
