@@ -493,8 +493,14 @@ function syncDesktopNavigation() {
     if (!header.contains(event.target)) return;
     event.preventDefault();
   }, { passive: false, capture: true });
-  links.addEventListener("click", event => {
-    if (event.target.closest("a[href]")) setExpanded(false);
+  // Handle links across the whole drawer, including Search and utility links.
+  // Dismissal is visual only: do not prevent the browser's native anchor action.
+  nav.addEventListener("click", event => {
+    const target = event.target instanceof Element ? event.target : event.target?.parentElement;
+    const link = target?.closest("a[href]");
+    if (!link || event.defaultPrevented || event.button !== 0 ||
+        event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    setExpanded(false);
   });
   document.addEventListener("keydown", event => {
     if (!document.body.classList.contains("vivid-sidebar-open")) return;
