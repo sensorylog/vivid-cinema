@@ -469,6 +469,17 @@ function syncDesktopNavigation() {
   trigger.addEventListener("click", () => setExpanded(true));
   toggle.addEventListener("click", () => setExpanded(false, true));
   backdrop.addEventListener("click", () => setExpanded(false, true));
+
+  // Capture wheel/trackpad input across the entire open panel, including its
+  // brand row, empty padding, links, search/tools and language controls.
+  // The header itself is the only scrollport; never hand this gesture to body.
+  header.addEventListener("wheel", event => {
+    if (!document.body.classList.contains("vivid-sidebar-open") || !event.deltaY) return;
+    const maxScroll = header.scrollHeight - header.clientHeight;
+    if (maxScroll <= 0) return;
+    event.preventDefault();
+    header.scrollTop = Math.max(0, Math.min(maxScroll, header.scrollTop + event.deltaY));
+  }, { passive: false });
   links.addEventListener("click", event => {
     if (event.target.closest("a[href]")) setExpanded(false);
   });
@@ -1292,7 +1303,7 @@ function ensureAppShellStyles() {
   if (document.querySelector('link[data-vivid-app-shell-styles]')) return;
   const link = document.createElement("link");
   link.rel = "stylesheet";
-  link.href = "./styles/vivid-app-shell.css?v=16";
+  link.href = "./styles/vivid-app-shell.css?v=17";
   link.dataset.vividAppShellStyles = "true";
   document.head.appendChild(link);
 }

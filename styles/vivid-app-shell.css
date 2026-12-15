@@ -1426,3 +1426,53 @@ html[data-vivid-theme="light"] body.vivid-sidebar-layout .vivid-sidebar-toggle,h
     background:rgba(2,4,8,.24)!important;
   }
 }
+
+/* Vivid Cinema navigation: the complete drawer panel is the only scrollport.
+   Wheel, trackpad and touch input anywhere over the panel stays inside it. */
+@media (min-width: 641px) {
+  body.vivid-sidebar-layout :is(header.vivid-sidebar-header,header.vivid-topbar,header.vivid-unified-header) {
+    height:100vh!important;
+    height:100dvh!important;
+    min-height:0!important;
+    max-height:100dvh!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    overscroll-behavior-y:contain!important;
+    -webkit-overflow-scrolling:touch!important;
+    touch-action:pan-y!important;
+    scrollbar-width:thin!important;
+    scrollbar-gutter:stable;
+    scroll-padding-block:18px;
+  }
+  body.vivid-sidebar-layout .vivid-v3-sidebar-nav {
+    display:flex!important;
+    flex:0 0 auto!important;
+    flex-direction:column!important;
+    align-items:stretch!important;
+    justify-content:flex-start!important;
+    width:100%!important;
+    height:auto!important;
+    min-height:max-content!important;
+    max-height:none!important;
+    overflow:visible!important;
+    overscroll-behavior:initial!important;
+    touch-action:auto!important;
+  }
+  body.vivid-sidebar-layout .vivid-navlinks {
+    display:flex!important;
+    flex:0 0 auto!important;
+    flex-direction:column!important;
+    width:100%!important;
+    height:auto!important;
+    min-height:0!important;
+    max-height:none!important;
+    overflow:visible!important;
+    overscroll-behavior:initial!important;
+    touch-action:auto!important;
+  }
+  body.vivid-sidebar-layout .vivid-nav-tools,
+  body.vivid-sidebar-layout .vivid-nav-language-slot {
+    flex:0 0 auto!important;
+    margin-top:0!important;
+  }
+}
