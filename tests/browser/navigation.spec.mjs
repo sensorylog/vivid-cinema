@@ -159,3 +159,34 @@ test("phone navigation keeps its bottom bar and does not show the desktop drawer
   await expect(page.locator(".vivid-navigation-trigger")).toBeHidden();
   await expect(page.locator(".vivid-mobile-nav")).toBeVisible();
 });
+
+
+test("every published Vivid page receives the shared design foundation", async ({ page }) => {
+  const routes = [
+    "404.html","about.html","accessibility.html","account.html","achievements.html",
+    "african-stories-admin.html","african-stories-submit.html","african-stories-watch.html",
+    "african-stories.html","anime-premium-library.html","anime-premium-title.html",
+    "anime-premium-watch.html","anime-premium.html","anime-streaming.html","anime.html",
+    "auth-diagnostics.html","auth.html","collection.html","community.html","contact.html",
+    "cookies.html","discover.html","donate.html","donation-success.html","downloads.html",
+    "for-you.html","forgot-password.html","free-movies.html","help.html","home.html",
+    "index.html","library.html","live.html","login.html","moderator.html","my-downloads.html",
+    "news-story.html","news.html","offline-downloads.html","offline.html","parent-controls.html",
+    "person.html","privacy.html","profiles.html","search.html","terms.html","title.html",
+    "tv-shows.html","verify-email.html","watch-room-cinema.html","watch-rooms.html","watch.html"
+  ];
+  for (const route of routes) {
+    const response = await page.goto("/" + route, { waitUntil: "domcontentloaded" });
+    expect(response?.status(), route + " should be published").toBe(200);
+    await expect(page.locator("body"), route + " should use the shared Vivid experience class").toHaveClass(/vivid-app-experience/);
+    await page.waitForFunction(() => {
+      const link = document.querySelector('link[href*="vivid-unified-experience.css?v=2"], link[data-vivid-app-shell-styles]');
+      return Boolean(link?.sheet);
+    }, { timeout: 10000 }).catch(() => {});
+    const sharedLayerLoaded = await page.evaluate(() => {
+      const link = document.querySelector('link[href*="vivid-unified-experience.css?v=2"], link[data-vivid-app-shell-styles]');
+      return Boolean(link?.sheet);
+    });
+    expect(sharedLayerLoaded, route + " should load the shared Vivid design layer").toBe(true);
+  }
+});
