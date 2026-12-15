@@ -44,7 +44,7 @@ These counts indicate maintenance/cascade complexity; they do not prove that ind
 
 `scripts/app-shell.js` injects this combined file once during app-shell initialization. The individual token files and `vivid-media-layout.css` remain separately referenced by some HTML pages and by the service worker. Their separate loading can be important for early rendering and cache/update behavior; do not remove those references until render timing, stylesheet precedence, and offline update behavior are tested.
 
-There is no confirmed source generator for the combined stylesheet in the inspected repository paths. Treat it as a maintained runtime asset until its generation/ownership is established.
+At the start of this phase, the combined stylesheet had no reproducible source generator. This PR now establishes that ownership: the sidebar/navigation section lives in `styles/vivid-sidebar-layout.css`, and `automation/build-app-shell-css.mjs` rebuilds the combined file from the eight maintained source stylesheets. `npm run build:static` now runs that generator before assembling the static site.
 
 ### 4. Existing guardrails already cover several duplication hazards
 
@@ -94,6 +94,9 @@ Existing tests cover independently painted home shelves, deferred offscreen sect
 - [x] Representative page stylesheet stacks inspected.
 - [x] Shared app-shell CSS loading and composition inspected.
 - [x] Existing CSS/PWA duplication and performance tests inspected.
+- [x] App-shell sidebar/navigation rules extracted into a maintained source stylesheet without changing the generated bundle.
+- [x] Deterministic app-shell CSS build/check scripts added and wired into the static build.
+- [x] Source composition verified byte-for-byte against the existing 29,947-character app-shell bundle.
 - [ ] Full automated test suite executed against this branch.
 - [ ] Browser visual regression screenshots captured.
 - [ ] Mobile/desktop real-device performance traces captured.
