@@ -295,6 +295,7 @@ function buildPrimaryLinks(page) {
   const isTvTitleRoute = ["title", "watch"].includes(page) && new URLSearchParams(location.search).get("type") === "tv";
   const isMovies = isCollectionType("movies") || page === "free-movies" || (["title", "watch"].includes(page) && !isTvTitleRoute);
   const isSeries = isCollectionType("tv") || page === "tv-shows" || isTvTitleRoute;
+  const libraryTab = page === "library" ? (new URLSearchParams(location.search).get("tab") || "favorites") : "";
   const explore = [
     navLink("home.html", "bi-house-fill", "Home", page === "home"),
     navLink("discover.html", "bi-compass", "Discover", page === "discover"),
@@ -309,11 +310,17 @@ function buildPrimaryLinks(page) {
     navLink("news.html", "bi-newspaper", "News", isNews),
     africanStoriesNavLink(isAfricanStories)
   ];
-  const personal = [
-    navLink("library.html", "bi-bookmark-fill", "Library", page === "library"),
-    '<a id="auth-link" title="Account" aria-label="Account" href="account.html"' + (["account","profiles","parent-controls","achievements"].includes(page) ? ' aria-current="page"' : '') + '><i class="bi bi-person-circle" aria-hidden="true"></i><span>Account</span></a>'
+  const library = [
+    navLink("library.html?tab=history", "bi-clock-history", "Recent", page === "library" && libraryTab === "history"),
+    navLink("collection.html?collection=topRatedMovies", "bi-stars", "Top Rated", isCollectionType("topRatedMovies")),
+    navLink("library.html?tab=watchLater", "bi-bookmark", "Watchlist", page === "library" && libraryTab === "watchLater"),
+    navLink("library.html?tab=completed", "bi-check2-circle", "Completed", page === "library" && libraryTab === "completed"),
+    navLink("library.html", "bi-collection", "My Library", page === "library" && libraryTab === "favorites")
   ];
-  return navGroup("Explore", explore) + navGroup("Your space", personal);
+  const general = [
+    '<a id="auth-link" title="Account" aria-label="Account" href="account.html"' + (["account","profiles","parent-controls","achievements"].includes(page) ? ' aria-current="page"' : '') + '><i class="bi bi-gear" aria-hidden="true"></i><span>Settings</span></a>'
+  ];
+  return navGroup("Explore", explore) + navGroup("Library", library) + navGroup("General", general);
 }
 
 function ensureSidebarNavigation() {
