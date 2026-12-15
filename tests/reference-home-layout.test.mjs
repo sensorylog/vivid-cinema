@@ -71,7 +71,7 @@ test("Awards and Celebrities are real pages connected to desktop and mobile navi
 });
 
 test("existing website routes invalidate cached app-shell modules for the new sidebar", () => {
-  assert.match(home, /scripts\/app-shell\.js\?v=reference-sidebar-1/);
+  assert.match(home, /scripts\/app-shell\.js\?v=reference-sidebar-2/);
   assert.match(discoverPage, /scripts\/app-shell\.js\?v=reference-sidebar-1/);
   assert.match(libraryPage, /scripts\/app-shell\.js\?v=reference-sidebar-1/);
 });
