@@ -47,4 +47,4 @@ No visual screenshot or browser interaction run has been collected for this chec
 - Source-to-app-shell CSS parity was regenerated after the expanded shared design layer.
 - Latest automated workflow results are not yet available; GitHub Actions jobs are still queued on recent commits.
 - The route-wide Playwright coverage is added but has not yet produced a Chromium/WebKit result.
-- No screenshots, CSS Coverage report, or real-device performance traces have been collected. Phase 5 performance claims remain blocked on those measurements.
+- No screenshots, CSS Coverage report, or real-device performance traces have been collected. Phase 3 performance work and any performance claims remain blocked on fresh measurements.
