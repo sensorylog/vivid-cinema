@@ -101,31 +101,40 @@ function showTrendingMessage(rail, text) {
   rail.append(empty);
 }
 
-function setHeroBackdrops(items) {
-  const layer = $("landing-backdrops");
-  if (!layer) return;
-
-  layer.replaceChildren();
-  const backdrops = items.filter((item) => item.backdrop_path).slice(0, 4);
-  backdrops.forEach((item, index) => {
-    const backdrop = document.createElement("div");
-    backdrop.className = "landing-backdrop";
-    backdrop.style.backgroundImage = `url("${getImageUrl(item.backdrop_path, "w1280")}")`;
-    backdrop.setAttribute("aria-hidden", "true");
-    if (index === 0) backdrop.classList.add("is-visible");
-    layer.append(backdrop);
-  });
-
-  if (backdrops.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-  let current = 0;
-  window.setInterval(() => {
-    if (document.hidden) return;
-    const layers = layer.querySelectorAll(".landing-backdrop");
-    layers[current]?.classList.remove("is-visible");
-    current = (current + 1) % layers.length;
-    layers[current]?.classList.add("is-visible");
-  }, 7000);
+function createPosterWall(items) {
+  const wall = $("landing-poster-wall");
+  if (!wall) return;
+  wall.replaceChildren();
+  const artwork = items.filter(item => item.poster_path || item.backdrop_path);
+  if (!artwork.length) return;
+  const count = window.matchMedia("(max-width: 640px)").matches ? 3 : 4;
+  const rows = Math.min(6, Math.max(3, Math.ceil(artwork.length / count)));
+  for (let columnIndex = 0; columnIndex < count; columnIndex += 1) {
+    const column = document.createElement("div");
+    column.className = "landing-poster-wall__column";
+    column.dataset.direction = columnIndex % 2 ? "down" : "up";
+    for (let rowIndex = 0; rowIndex < rows; rowIndex += 1) {
+      const item = artwork[(rowIndex * count + columnIndex) % artwork.length];
+      const card = document.createElement("div");
+      card.className = "landing-poster-wall__card";
+      const image = document.createElement("img");
+      image.src = getImageUrl(item.poster_path || item.backdrop_path, "w342");
+      image.alt = "";
+      image.loading = "lazy";
+      image.decoding = "async";
+      card.append(image);
+      column.append(card);
+    }
+    // Duplicate the sequence so the vertical marquee loops without a visible jump.
+    Array.from(column.children).forEach(card => column.append(card.cloneNode(true)));
+    wall.append(column);
+  }
+  const sync = () => wall.classList.toggle("is-paused", document.hidden);
+  document.addEventListener("visibilitychange", sync);
+  if ("IntersectionObserver" in window) {
+    const observer = new IntersectionObserver(([entry]) => wall.classList.toggle("is-paused", !entry.isIntersecting || document.hidden), { threshold: 0.01 });
+    observer.observe(wall);
+  }
 }
 
 async function loadTrending() {
@@ -133,15 +142,14 @@ async function loadTrending() {
   if (!rail) return;
 
   try {
-    const items = (await getFeaturedMovies(6)).filter((item) => item.poster_path || item.backdrop_path);
+    const items = (await getFeaturedMovies(20)).filter((item) => item.poster_path || item.backdrop_path);
     if (!items.length) {
       showTrendingMessage(rail, "Trending titles are unavailable right now. You can still browse the full catalogue.");
-      setHeroBackdrops([]);
       return;
     }
 
-    rail.replaceChildren(...items.map(createPoster));
-    setHeroBackdrops(items);
+    rail.replaceChildren(...items.slice(0, 6).map(createPoster));
+    createPosterWall(items);
   } catch (error) {
     console.warn("Landing discovery unavailable:", error);
     showTrendingMessage(rail, "We couldn't load trending titles. Please browse the full catalogue instead.");
