@@ -12,6 +12,7 @@ const awardsScript = readFileSync(new URL("../scripts/awards-page.js", import.me
 const celebritiesScript = readFileSync(new URL("../scripts/celebrities-page.js", import.meta.url), "utf8");
 const discoverPage = readFileSync(new URL("../discover.html", import.meta.url), "utf8");
 const libraryPage = readFileSync(new URL("../library.html", import.meta.url), "utf8");
+const libraryScript = readFileSync(new URL("../scripts/library-page.js", import.meta.url), "utf8");
 
 test("home keeps the live catalogue sections in the discovery companion rail", () => {
   const rail = home.slice(home.indexOf('class="vivid-home-context-rail"'));
@@ -59,4 +60,14 @@ test("existing website routes invalidate cached app-shell modules for the new si
   assert.match(home, /scripts\/app-shell\.js\?v=reference-sidebar-1/);
   assert.match(discoverPage, /scripts\/app-shell\.js\?v=reference-sidebar-1/);
   assert.match(libraryPage, /scripts\/app-shell\.js\?v=reference-sidebar-1/);
+});
+
+test("Library navigation destinations open the matching saved-title lists", () => {
+  assert.match(shell, /library\.html\?tab=history/);
+  assert.match(shell, /library\.html\?tab=watchLater/);
+  assert.match(shell, /library\.html\?tab=completed/);
+  assert.match(libraryPage, /data-library-tab="completed"/);
+  assert.match(libraryScript, /source\.completed/);
+  assert.match(libraryScript, /activeCollection === "completed"/);
+  assert.match(libraryScript, /requestedTab/);
 });
