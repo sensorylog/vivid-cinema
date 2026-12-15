@@ -8,7 +8,7 @@ const [shell, styles, bundle] = await Promise.all([
   readFile(new URL("../styles/vivid-app-shell.css", import.meta.url), "utf8")
 ]);
 
-test("desktop navigation is a permanent full-width labeled cinema sidebar", () => {
+test("desktop navigation is a permanent slim icon rail with hover and focus labels", () => {
   const start = shell.indexOf("function syncDesktopNavigation() {");
   const end = shell.indexOf("\nfunction syncMoreNavigation", start);
   const implementation = shell.slice(start, end);
@@ -16,10 +16,12 @@ test("desktop navigation is a permanent full-width labeled cinema sidebar", () =
   assert.match(implementation, /vivid-sidebar-layout/);
   assert.match(implementation, /vivid-navlinks/);
   assert.doesNotMatch(implementation, /vivid-sidebar-expanded|data-vivid-sidebar-toggle|vivid-navigation-backdrop|vivid-navigation-trigger|scrollTo\(|pageScrollLock|lockPageScroll|unlockPageScroll/);
-  assert.match(styles, /--vivid-sidebar-width:clamp\(184px,17vw,236px\)/);
+  assert.match(styles, /--vivid-sidebar-width:76px/);
   assert.match(styles, /padding-left:var\(--vivid-sidebar-width\)!important/);
   assert.match(styles, /overflow-y:auto!important/);
   assert.match(styles, /vivid-navlinks a span/);
+  assert.match(styles, /a:hover span/);
+  assert.match(styles, /a:focus-visible span/);
   assert.match(styles, /@media\(max-width:640px\)/);
   assert.match(styles, /padding-left:0!important/);
 });
