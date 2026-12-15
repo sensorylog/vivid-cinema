@@ -825,13 +825,27 @@ function bindProfileActivity(user, profileId) {
   });
 }
 
+function withAppShellTimeout(promise, timeoutMs, message) {
+  let timeoutId;
+  return Promise.race([
+    Promise.resolve(promise),
+    new Promise((_, reject) => {
+      timeoutId = window.setTimeout(() => reject(new Error(message)), timeoutMs);
+    })
+  ]).finally(() => window.clearTimeout(timeoutId));
+}
+
 const profileEnforcementInFlight = new Map();
 async function enforceProfileSelection(user) {
   const uid=String(user?.uid||"");
   if(!uid)return;
   if(profileEnforcementInFlight.has(uid))return profileEnforcementInFlight.get(uid);
   document.documentElement.dataset.vividProfileGate = "pending";
-  const task=enforceProfileSelectionNow(user).then(() => {
+  const task=enforceProfileSelectionNow(user).catch(error => {
+    console.warn("Vivid could not complete profile verification:", error);
+    document.documentElement.dataset.vividProfileGate = "blocked";
+    showProfileGateNotice();
+  }).then(() => {
     if (document.documentElement.dataset.vividProfileGate !== "blocked") finishVividProfileGate();
   }).finally(() => {
     if(profileEnforcementInFlight.get(uid)===task)profileEnforcementInFlight.delete(uid);
@@ -878,7 +892,11 @@ async function enforceProfileSelectionNow(user) {
 
   let tokenResult;
   try {
-    tokenResult = await activeUser.getIdTokenResult();
+    tokenResult = await withAppShellTimeout(
+      activeUser.getIdTokenResult(),
+      8_000,
+      "Your Vivid sign-in is taking too long to verify. Check your connection and retry."
+    );
   } catch (error) {
     // A temporary token refresh failure must not send a signed-in viewer into
     // a selector loop. The next navigation/auth event can retry validation.
