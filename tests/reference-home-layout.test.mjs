@@ -71,9 +71,9 @@ test("Awards and Celebrities are real pages connected to desktop and mobile navi
 });
 
 test("existing website routes invalidate cached app-shell modules for the new sidebar", () => {
-  assert.match(home, /scripts\/app-shell\.js\?v=reference-sidebar-2/);
-  assert.match(discoverPage, /scripts\/app-shell\.js\?v=reference-sidebar-1/);
-  assert.match(libraryPage, /scripts\/app-shell\.js\?v=reference-sidebar-1/);
+  assert.match(home, /scripts\/app-shell\.js\?v=nav-fix-1/);
+  assert.match(discoverPage, /scripts\/app-shell\.js\?v=nav-fix-1/);
+  assert.match(libraryPage, /scripts\/app-shell\.js\?v=nav-fix-1/);
 });
 
 test("Library navigation destinations open the matching saved-title lists", () => {
@@ -98,7 +98,7 @@ test("home catalogue tabs contain only Movies, TV Shows and Anime", () => {
 
 test("shared sidebar omits duplicate global Search and notification controls on every page", () => {
   const start = shell.indexOf("function syncDesktopNavigation() {");
-  const end = shell.indexOf("\\nfunction syncMoreNavigation", start);
+  const end = shell.indexOf("\nfunction syncMoreNavigation", start);
   const desktop = shell.slice(start, end);
   assert.ok(start >= 0 && end > start);
   assert.doesNotMatch(desktop, /vivid-search-trigger|vivid-nav-search|release-alert-button|vivid-notification-button/);
