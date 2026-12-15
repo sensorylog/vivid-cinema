@@ -28,3 +28,20 @@
 - Check PWA offline loading after the service-worker cache-version update.
 
 No visual screenshot or browser interaction run has been collected for this checkpoint yet.
+
+## Expanded page-family work
+
+- Added shared component geometry across catalogue, library, editorial, live, account, profile, download, anime, parental-controls, achievements, offline, donation, and public-information surfaces.
+- Standardized primary content cards to a 20px radius and raised utility panels to a 22px radius while preserving transparent legal reading surfaces and full-bleed playback compositions.
+- Extended the shared typography, page-width, reading-width, section-heading, form-control, focus, empty-state, and raised-surface rules across secondary page families.
+- Changed browser smoke tests to build and serve the production `dist/` output, then verify the shared design layer on all 52 user-facing HTML routes.
+- Added browser coverage for desktop/tablet drawer behavior, mobile bottom navigation, shared card/panel geometry, and the downloads availability states.
+- Updated the downloads page: Windows links remain available; Android remains listed without an APK action; website movie-download messaging points to the Vivid Cinema Windows app.
+- Updated the title download gate to state clearly that website movie downloads are available only in the Windows app. Native Android and Windows app adapters are unchanged.
+
+## Current verification state
+
+- Source-to-app-shell CSS parity was regenerated after the expanded shared design layer.
+- Latest automated workflow results are not yet available; GitHub Actions jobs are still queued on recent commits.
+- The route-wide Playwright coverage is added but has not yet produced a Chromium/WebKit result.
+- No screenshots, CSS Coverage report, or real-device performance traces have been collected. Phase 5 performance claims remain blocked on those measurements.
