@@ -1378,3 +1378,21 @@ html[data-vivid-theme="light"] body.vivid-sidebar-layout .vivid-sidebar-toggle,h
     filter:none!important;
   }
 }
+
+/* Desktop drawer: constrain the navigation list to the available panel height. */
+@media(min-width:641px){
+  body.vivid-sidebar-layout :is(.vivid-topbar,.vivid-unified-header,.vivid-sidebar-header){
+    height:100vh!important;height:100dvh!important;min-height:0!important;overflow:hidden!important;
+    -webkit-backdrop-filter:none!important;backdrop-filter:none!important;filter:none!important;
+  }
+  body.vivid-sidebar-layout .vivid-v3-sidebar-nav{
+    display:grid!important;grid-template-rows:auto minmax(0,1fr) auto auto!important;
+    height:100%!important;min-height:0!important;overflow:hidden!important;
+  }
+  body.vivid-sidebar-layout .vivid-navlinks{
+    flex:1 1 auto!important;height:100%!important;min-height:0!important;max-height:100%!important;
+    overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;
+    -webkit-overflow-scrolling:touch!important;touch-action:pan-y!important;scrollbar-gutter:stable;
+    filter:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  }
+}
