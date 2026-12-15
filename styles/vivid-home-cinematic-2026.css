@@ -92,7 +92,7 @@ body.vivid-cinema-home .vivid-feature-strip{
   position:relative;
   z-index:3;
   width:min(1540px,100%);
-  margin:-2px auto 0;
+  margin:0 auto;
   padding:18px clamp(20px,4vw,64px) 24px;
   box-sizing:border-box;
 }
