@@ -8,7 +8,8 @@
 - Applied the same shared experience foundation to the public landing page.
 - Updated the static-site build so every published HTML page without the app shell receives the shared stylesheet and experience class; app-shell pages receive the same rules through the generated bundle.
 - Replaced the permanent tablet/desktop sidebar rail with an on-demand overlay drawer and a separate persistent menu trigger.
-- Added backdrop dismissal, Escape dismissal, destination-selection dismissal, and focus restoration.
+- Added backdrop dismissal, Escape dismissal, destination-selection dismissal, focus restoration, and keyboard focus containment.
+- Extended the static build pass to apply the shared foundation to generated SEO title pages as well as source HTML routes.
 - Preserved the existing phone bottom navigation and More destinations menu.
 - Updated the app-shell stylesheet URL and service-worker cache version; precached the standalone shared stylesheet for the landing page.
 - Added regression assertions for the drawer, shared landing-page styling, and offline cache.
