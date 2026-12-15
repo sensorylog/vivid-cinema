@@ -103,35 +103,48 @@ test("retired community routes show a transition notice without social controls"
 });
 
 
-test("tablet and desktop navigation is an on-demand drawer, not a permanent rail", async ({ page }) => {
-  for (const viewport of [{ width: 800, height: 520 }, { width: 1440, height: 900 }]) {
-    const { width, height } = viewport;
+test("tablet and desktop use a permanent full navigation sidebar with independent scrolling", async ({ page }) => {
+  for (const viewport of [{ width: 800, height: 620 }, { width: 1440, height: 900 }]) {
     await page.setViewportSize(viewport);
     await page.goto("/home.html", { waitUntil: "domcontentloaded" });
     await dismissTransientHomeOverlays(page);
-    const trigger = page.locator(".vivid-navigation-trigger");
-    const drawer = page.locator(".vivid-navlinks");
-    const backdrop = page.locator(".vivid-navigation-backdrop");
-    await expect(trigger).toBeVisible();
-    await expect(drawer).toBeHidden();
-    await expect(backdrop).toBeHidden();
-    expect(await page.locator("body").evaluate(element => getComputedStyle(element).paddingLeft)).toBe("0px");
-
-    await trigger.click();
-    await expect(drawer).toBeVisible();
-    await expect(backdrop).toBeVisible();
-    await expect(trigger).toHaveAttribute("aria-expanded", "true");
-    await page.keyboard.press("Escape");
-    await expect(drawer).toBeHidden();
-    await expect(trigger).toHaveAttribute("aria-expanded", "false");
-    await expect(trigger).toBeFocused();
-
-    await trigger.click();
-    await backdrop.click({ position: { x: width - 20, y: 450 } });
-    await expect(drawer).toBeHidden();
+    const panel = page.locator("header.vivid-sidebar-header");
+    const links = panel.locator(".vivid-navlinks a");
+    await expect(panel).toBeVisible();
+    await expect(panel.locator(".vivid-brand-wordmark")).toBeVisible();
+    await expect(panel.locator(".vivid-sidebar-toggle")).toHaveCount(0);
+    await expect(page.locator(".vivid-navigation-trigger,.vivid-navigation-backdrop")).toHaveCount(0);
+    await expect(links.first().locator("span")).toBeVisible();
+    expect(await panel.evaluate(element => getComputedStyle(element).position)).toBe("fixed");
+    expect(await panel.evaluate(element => getComputedStyle(element).overflowY)).toBe("auto");
+    expect(await page.locator("body").evaluate(element => getComputedStyle(element).overflow)).not.toBe("hidden");
+    expect(await page.locator("body").evaluate(element => parseFloat(getComputedStyle(element).paddingLeft))).toBeGreaterThan(160);
+    await expect(links).toHaveCount(9);
+    for (const label of ["Home","Discover","Movies","Series","Anime","Live","News","Library","Account"]) {
+      await expect(panel.getByRole("link",{name:new RegExp(label,"i")}).first()).toBeVisible();
+    }
+    const scrollBefore = await panel.evaluate(element => element.scrollTop);
+    await panel.hover();
+    await page.mouse.wheel(0, 320);
+    if (await panel.evaluate(element => element.scrollHeight > element.clientHeight)) {
+      await expect.poll(() => panel.evaluate(element => element.scrollTop)).toBeGreaterThan(scrollBefore);
+    }
+    await page.mouse.move(viewport.width - 30, viewport.height - 30);
+    await page.mouse.wheel(0, 360);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   }
 });
 
+test("Vivid home companion rail links only to existing catalogue and app destinations", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/home.html", { waitUntil: "domcontentloaded" });
+  const rail = page.locator(".vivid-home-context-rail");
+  await expect(rail).toBeVisible();
+  for (const href of ["#continue-section","#top-rated","#trending","discover.html","for-you.html","live.html","news.html","downloads.html"]) {
+    await expect(rail.locator('a[href="' + href + '"]')).toHaveCount(1);
+  }
+  await expect(rail).not.toContainText(/downloaded|offline library/i);
+});
 test("the primary cards share one premium corner radius across page families", async ({ page }) => {
   const cases = [
     { route: "/home.html", selector: ".vivid-card" },
