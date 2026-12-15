@@ -394,6 +394,18 @@ test("the complete desktop and tablet drawer is one scrollport on every content 
         await page.mouse.wheel(0, -180);
         await expect.poll(() => panel.evaluate(element => element.scrollTop)).toBeLessThan(before);
         expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+        // Wheel input at the upper boundary must remain inside the drawer.
+        await panel.evaluate(element => { element.scrollTop = 0; });
+        await panel.locator(".vivid-nav-brand-row").hover();
+        await page.mouse.wheel(0, -240);
+        await expect.poll(() => panel.evaluate(element => element.scrollTop)).toBe(0);
+        expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      } else {
+        // A panel that fits still must not pass wheel input to the page.
+        await panel.locator(".vivid-nav-brand-row").hover();
+        await page.mouse.wheel(0, 320);
+        expect(await page.evaluate(() => window.scrollY)).toBe(0);
       }
 
       await panel.locator(".vivid-sidebar-toggle").click();
@@ -401,5 +413,28 @@ test("the complete desktop and tablet drawer is one scrollport on every content 
       expect(await page.evaluate(() => getComputedStyle(document.body).position)).not.toBe("fixed");
       expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflow)).not.toBe("hidden");
     }
+  }
+});
+
+
+test("desktop and tablet drawer links and tools navigate instead of only dismissing the panel", async ({ page }) => {
+  for (const width of [1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/home.html", { waitUntil: "domcontentloaded" });
+
+    await page.locator(".vivid-navigation-trigger").click();
+    const panel = page.locator("header.vivid-sidebar-header");
+    const discover = panel.locator('.vivid-navlinks a[href="discover.html"]');
+    await expect(discover).toBeVisible();
+    await discover.click();
+    await expect.poll(() => page.url()).toContain("/discover.html");
+    await expect(page.locator("body")).not.toHaveClass(/vivid-sidebar-open/);
+
+    await page.locator(".vivid-navigation-trigger").click();
+    const search = page.locator('header.vivid-sidebar-header .vivid-nav-tools a[href="search.html"]');
+    await expect(search).toBeVisible();
+    await search.click();
+    await expect.poll(() => page.url()).toContain("/search.html");
+    await expect(page.locator("body")).not.toHaveClass(/vivid-sidebar-open/);
   }
 });
