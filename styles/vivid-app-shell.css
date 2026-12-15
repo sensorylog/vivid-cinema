@@ -620,6 +620,170 @@ body.vivid-app-experience :is(.vivid-section-head h2,.vivid-rail-head h2,.page-s
   body.vivid-app-experience :is(.vivid-button,.button-primary,.btn-primary,[data-vivid-primary-action]):hover{transform:none}
 }
 
+/* Cross-page component contract: distinct page compositions, one Vivid material language. */
+:root{
+  --vivid-radius-card:20px;
+  --vivid-radius-panel:22px;
+  --vivid-radius-control:12px;
+  --vivid-layout-page-max:1500px;
+  --vivid-layout-reading-max:760px;
+}
+body.vivid-app-experience :is(
+  .vivid-collection-card,
+  .vivid-library-card,
+  .vivid-news-card,
+  .vivid-live-channel,
+  .account-card,
+  .download-card,
+  .profile-card,
+  .vap-pillars article
+){
+  border-radius:var(--vivid-radius-card);
+  border-color:var(--vivid-ui-border);
+}
+body.vivid-app-experience :is(
+  .vivid-filter-panel,
+  .vivid-live-guide,
+  .vivid-live-player,
+  .vivid-collection-toolbar,
+  .vivid-search-page-field,
+  .vivid-news-calendar,
+  .account-content-grid .account-card
+){
+  border-color:var(--vivid-ui-border);
+}
+body.vivid-app-experience :is(
+  .vivid-discovery-main,
+  .vivid-collection-main,
+  .vivid-library-main,
+  .vivid-news-main,
+  .vivid-live-main,
+  .vivid-search-main,
+  .account-shell,
+  .vivid-legal-main,
+  .vap-main,
+  .downloads-shell,
+  .profile-stage
+){
+  max-width:var(--vivid-layout-page-max);
+  margin-inline:auto;
+}
+body.vivid-app-experience :is(
+  .vivid-discovery-intro,
+  .vivid-collection-intro,
+  .vivid-library-header,
+  .account-header,
+  .vivid-search-page-head,
+  .vivid-live-hero,
+  .vivid-news-hero,
+  .vap-copy,
+  .downloads-intro,
+  .profile-stage-heading
+) h1{
+  font-size:var(--vivid-type-page-title,clamp(1.875rem,3.6vw,3rem));
+  line-height:var(--vivid-type-leading-heading,1.12);
+  letter-spacing:var(--vivid-type-tracking-display,-.045em);
+  font-weight:800;
+}
+body.vivid-app-experience :is(
+  .vivid-results-head,
+  .vivid-collection-heading,
+  .vivid-library-section-head,
+  .vivid-news-section-head,
+  .vivid-live-guide-head,
+  .vivid-live-player-head,
+  .account-section-heading,
+  .vivid-search-quick-head
+){
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:14px;
+}
+body.vivid-app-experience :is(
+  .vivid-results-head h2,
+  .vivid-collection-heading h2,
+  .vivid-library-section-head h2,
+  .vivid-news-section-head h2,
+  .vivid-live-guide-head h2,
+  .vivid-live-player-head h2,
+  .account-section-heading h2,
+  .vivid-search-quick-head h2
+){
+  margin:0;
+  font-size:var(--vivid-type-section-title,clamp(1.25rem,2vw,1.75rem));
+  font-weight:800;
+  letter-spacing:-.04em;
+}
+body.vivid-app-experience :is(
+  .vivid-filter-panel,
+  .vivid-collection-toolbar,
+  .vivid-library-tabs,
+  .vivid-news-toolbar,
+  .vivid-live-filters,
+  .vivid-search-quick-grid,
+  .account-content-grid .account-field,
+  .downloads-grid
+){
+  min-width:0;
+}
+body.vivid-app-experience :is(
+  .vivid-filter-panel,
+  .vivid-collection-toolbar,
+  .vivid-library-tabs,
+  .vivid-news-toolbar,
+  .vivid-live-filters
+) :is(button,select,input){
+  border-radius:var(--vivid-radius-control);
+}
+body.vivid-app-experience :is(
+  .vivid-discovery-empty,
+  .vivid-discovery-error,
+  .vivid-library-empty,
+  .vivid-news-empty,
+  .vivid-live-empty,
+  .vivid-search-empty-page,
+  .vivid-title-error,
+  .vivid-watch-error
+){
+  border:1px solid var(--vivid-ui-border);
+  border-radius:var(--vivid-radius-panel);
+  background:var(--vivid-ui-surface);
+}
+body.vivid-app-experience :is(
+  .vivid-discovery-copy,
+  .vivid-library-card-copy,
+  .vivid-news-body,
+  .vivid-live-channel-copy,
+  .account-content-grid,
+  .vivid-legal-card
+){
+  min-width:0;
+}
+html[data-vivid-theme="light"] body.vivid-app-experience :is(
+  .vivid-collection-card,
+  .vivid-library-card,
+  .vivid-news-card,
+  .vivid-live-channel,
+  .account-card,
+  .download-card,
+  .profile-card
+){
+  border-color:var(--vivid-ui-border);
+}
+@media(max-width:640px){
+  body.vivid-app-experience :is(
+    .vivid-results-head,
+    .vivid-collection-heading,
+    .vivid-library-section-head,
+    .vivid-news-section-head,
+    .vivid-live-guide-head,
+    .vivid-live-player-head,
+    .account-section-heading,
+    .vivid-search-quick-head
+  ){align-items:flex-start}
+}
+
 /* Canonical Vivid navigation: on-demand drawer for tablet/desktop, bottom tabs on phones. */
 body.vivid-sidebar-layout,
 body.vivid-app-experience.vivid-sidebar-layout{padding-left:0!important}
