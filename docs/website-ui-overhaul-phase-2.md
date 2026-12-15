@@ -6,6 +6,7 @@
 - Added a shared premium experience stylesheet for common typography, page backgrounds, surfaces, form controls, buttons, card boundaries, and focus states.
 - Added the shared experience stylesheet to the generated app-shell bundle and its byte-for-byte parity test.
 - Applied the same shared experience foundation to the public landing page.
+- Updated the static-site build so every published HTML page without the app shell receives the shared stylesheet and experience class; app-shell pages receive the same rules through the generated bundle.
 - Replaced the permanent tablet/desktop sidebar rail with an on-demand overlay drawer and a separate persistent menu trigger.
 - Added backdrop dismissal, Escape dismissal, destination-selection dismissal, and focus restoration.
 - Preserved the existing phone bottom navigation and More destinations menu.
