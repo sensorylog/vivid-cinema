@@ -1,6 +1,6 @@
 // Bump this version whenever the precached app shell changes.
 const HLS_LIBRARY_URL = "https://cdn.jsdelivr.net/npm/hls.js@1.7.3/dist/hls.min.js";
-const CACHE_NAME = "vivid-cinema-shell-v445";
+const CACHE_NAME = "vivid-cinema-shell-v446";
 const APP_SHELL = [
   HLS_LIBRARY_URL,
   "./","./index.html","./home.html","./search.html","./african-stories.html","./downloads.html","./my-downloads.html","./for-you.html",
@@ -16,7 +16,7 @@ const APP_SHELL = [
   "./styles/vivid-library.css","./styles/vivid-library.css?v=library-mobile-fix1","./styles/vivid-library.css?v=library-sync-recovery-2","./styles/vivid-rounded-cards.css?v=round-1","./styles/vivid-discovery.css","./styles/vivid-for-you.css","./styles/vivid-collection.css",
   "./styles/vivid-auth.css","./styles/vivid-account.css","./styles/vivid-parent-controls.css","./styles/vivid-account-cinematic.css?v=phase4-household-1","./styles/vivid-achievements-page.css?v=20261018-cinematic-1","./styles/vivid-pwa.css",
   "./styles/vivid-tflix-hero.css","./styles/vivid-tflix-hero.css?v=hero-native-player-1","./styles/vivid-home-cinematic-2026.css?v=1","./styles/vivid-viewport.css?v=horizontal-clip-2","./styles/vivid-apple-tv-mobile.css?v=apple-tv-mobile-2","./scripts/tflix-hero.js",
-  "./scripts/tflix-hero.js?v=hero-responsive-artwork-1","./styles/vivid-atmosphere.css","./styles/vivid-search-standalone.css","./styles/vivid-desktop.css","./styles/vivid-landing.css","./styles/vivid-landing-final.css","./styles/vivid-advertising.css?v=4",
+  "./scripts/tflix-hero.js?v=hero-responsive-artwork-1","./styles/vivid-atmosphere.css","./styles/vivid-search-standalone.css","./styles/vivid-desktop.css","./styles/vivid-landing.css","./styles/vivid-landing-final.css","./styles/vivid-landing-premium.css?v=2","./styles/vivid-advertising.css?v=4",
   "./styles/vivid-anime-premium.css","./styles/vivid-anime-premium-library.css","./styles/vivid-anime-premium-title.css","./styles/vivid-anime-premium-watch.css","./styles/vivid-viewport.css","./styles/vivid-legal.css","./styles/vivid-live.css","./styles/vivid-audit-fixes.css",
   "./styles/vivid-achievements.css?v=20261018-achievements-1","./scripts/achievements.js","./scripts/achievements-page.js?v=20261018-cinematic-1","./scripts/achievement-catalog.js","./scripts/app-shell.js","./scripts/app-shell.js?v=sidebar-shell-1","./scripts/performance-profile.js","./styles/vivid-performance.css","./scripts/app-shell.js?v=profile-backend-single-source-1","./scripts/app-shell.js?v=kids-mode-paused-1",
   "./scripts/kids-home.js?v=kids-catalogue-6","./script.js?v=home-adult-gate-3","./scripts/advertising.js?v=13","./scripts/adult-advertising.js","./scripts/adult-content-policy.js",
@@ -30,7 +30,7 @@ const APP_SHELL = [
   "./scripts/collection.js","./scripts/library-page.js","./scripts/person.js","./scripts/recommendations.js","./scripts/release-alerts.js","./scripts/cinema-reminders.js",
   "./scripts/push-notifications.js","./scripts/news.js","./scripts/news.js?v=20261018-feedback-sync-4",
   "./scripts/editorial-desk.js","./scripts/title.js?v=title-fast-path-1","./scripts/playback/player-engine.js","./scripts/playback/playback-servers.js","./scripts/playback/server-settings.js",
-  "./scripts/watch.js","./scripts/watch.js?v=watch-room-sync-1","./scripts/watch.js?v=profile-switch-1","./scripts/playback/tflix-secondary-player.js","./scripts/playback/playback-urls.js","./scripts/playback/anime-id-resolver.js","./scripts/playback/anime-premium-providers.js","./scripts/landing.js","./scripts/account.js",
+  "./scripts/watch.js","./scripts/watch.js?v=watch-room-sync-1","./scripts/watch.js?v=profile-switch-1","./scripts/playback/tflix-secondary-player.js","./scripts/playback/playback-urls.js","./scripts/playback/anime-id-resolver.js","./scripts/playback/anime-premium-providers.js","./scripts/landing.js","./scripts/landing.js?v=landing-wall-fix-2","./scripts/account.js",
   "./scripts/account-bootstrap.js","./scripts/account-bootstrap.js?v=20261016-account-bootstrap-1","./scripts/auth.js","./scripts/auth.js?v=20261127-profile-flow-1","./scripts/verify-email.js",
   "./scripts/anime-eligibility.js","./scripts/anime-premium.js","./scripts/anime-premium-discovery.js","./scripts/anime-premium-title.js?v=auth-independent-loader-1","./scripts/anime-premium-watch.js?v=free-anime-watch-v6","./scripts/anime-premium-library.js","./scripts/anime-library.js","./scripts/live.js","./scripts/home-breathe.js","./data/live-channels.json","./script.js",
   "./script.js?v=20261006-2","./scripts/watch.js?v=watch-player-server-scroll-1","./scripts/account.js?v=20261127-profile-foundation-1","./scripts/profile-manager.js","./scripts/profile-manager.js?v=profile-backend-single-source-1","./scripts/profile-selector-watchdog.js?v=1","./scripts/parent-controls.js","./scripts/profile-selector.js?v=phase8-auth-ready-1","./styles/vivid-profile-selector.css?v=profile-backend-single-source-1","./assets/profile-avatars.svg","./scripts/parental-controls.js","./styles/vivid-news.css?v=20261021-this-week-1","./scripts/newsroom.js?v=20261020-newsroom-images-3",
