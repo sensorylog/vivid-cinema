@@ -83,14 +83,34 @@ function writeNavigationStack(stack) {
   catch {}
 }
 
-function recordCurrentRoute() {
-  const route = currentRoute();
+function pushNavigationRoute(route) {
   const stack = readNavigationStack();
-  if (stack.at(-1) === route) return;
   const previousIndex = stack.lastIndexOf(route);
   if (previousIndex >= 0) stack.splice(previousIndex + 1);
   else stack.push(route);
   writeNavigationStack(stack);
+}
+
+function recordCurrentRoute() {
+  const route = currentRoute();
+  const stack = readNavigationStack();
+  if (stack.at(-1) === route) return;
+  pushNavigationRoute(route);
+}
+
+function previousVividRoute() {
+  const current = currentRoute();
+  const stack = readNavigationStack();
+  const currentIndex = stack.lastIndexOf(current);
+  if (currentIndex > 0) return stack[currentIndex - 1];
+  try {
+    const referrer = document.referrer ? new URL(document.referrer, location.href) : null;
+    if (referrer?.origin === location.origin) {
+      const route = referrer.pathname + referrer.search + referrer.hash;
+      if (route !== current) return route;
+    }
+  } catch {}
+  return "";
 }
 
 function trackInternalNavigation(event) {
@@ -103,11 +123,8 @@ function trackInternalNavigation(event) {
   if (destination.origin !== location.origin || !["http:", "https:"].includes(destination.protocol)) return;
   const route = destination.pathname + destination.search + destination.hash;
   if (route === currentRoute()) return;
-  const stack = readNavigationStack();
-  if (stack.at(-1) !== route) {
-    stack.push(route);
-    writeNavigationStack(stack);
-  }
+  // Trim duplicate/forward entries when a user revisits a page.
+  pushNavigationRoute(route);
 }
 
 function navigateToPreviousVividPage(event) {
@@ -116,20 +133,18 @@ function navigateToPreviousVividPage(event) {
   const current = currentRoute();
   const stack = readNavigationStack();
   while (stack.length && stack.at(-1) === current) stack.pop();
-  const previous = stack.at(-1);
-  if (previous) {
-    event.preventDefault();
-    writeNavigationStack(stack);
-    location.assign(new URL(previous, location.origin).href);
-    return;
-  }
+  const previous = stack.at(-1) || previousVividRoute();
+  if (!previous) return;
+  event.preventDefault();
+  writeNavigationStack(stack);
+  let referrerRoute = "";
   try {
     const referrer = document.referrer ? new URL(document.referrer, location.href) : null;
-    if (history.length > 1 && referrer?.origin === location.origin) {
-      event.preventDefault();
-      history.back();
-    }
+    if (referrer?.origin === location.origin) referrerRoute = referrer.pathname + referrer.search + referrer.hash;
   } catch {}
+  // Use the real history entry when it matches, preserving scroll and page state.
+  if (history.length > 1 && referrerRoute === previous) history.back();
+  else location.assign(new URL(previous, location.origin).href);
 }
 
 
@@ -1084,29 +1099,33 @@ function setPageIdentity() {
 
 function ensureBackControl() {
   const main = document.querySelector("main");
-  if (!main || document.querySelector("[data-vivid-back]")) return;
+  if (!main) return;
   const page = document.body?.dataset?.vividPage || "";
-  if (page === "profiles") return;
-  const isWindowsDesktop = window.vividDownloads?.available === true;
-  if (isWindowsDesktop) {
-    if (page === "landing") return;
-    const stack = readNavigationStack();
-    let hasInternalPreviousPage = stack.length > 1 && stack.at(-1) === currentRoute();
-    try {
-      const previous = document.referrer ? new URL(document.referrer, location.href) : null;
-      hasInternalPreviousPage ||= previous?.origin === location.origin &&
-        (previous.pathname + previous.search + previous.hash) !== currentRoute();
-    } catch {}
-    if (page === "home" && !hasInternalPreviousPage) return;
-  } else if (["home", "landing", "live"].includes(page)) {
+  let back = document.querySelector("[data-vivid-back]");
+  if (page === "profiles") {
+    back?.remove();
     return;
   }
-  const back = document.createElement("a");
-  back.className = "vivid-page-back";
-  back.href = "home.html";
-  back.dataset.vividBack = "true";
-  back.innerHTML = '<span aria-hidden="true">‹</span><span>Back</span>';
-  main.prepend(back);
+
+  const previous = previousVividRoute();
+  const rootPage = ["home", "landing", "live"].includes(page);
+  if (rootPage && !previous) {
+    back?.remove();
+    return;
+  }
+
+  if (!back) {
+    back = document.createElement("a");
+    back.className = "vivid-page-back";
+    back.dataset.vividBack = "true";
+    back.innerHTML = '<span aria-hidden="true">‹</span><span>Back</span>';
+    main.prepend(back);
+  }
+  // Keep the anchor useful without JavaScript; the click handler resolves the
+  // same internal route stack and uses browser history when that entry exists.
+  back.href = previous || "home.html";
+  back.setAttribute("aria-label", "Go back to the previous page");
+  back.title = "Back to previous page";
 }
 
 function initNativeBackNavigation() {
@@ -1232,7 +1251,7 @@ function ensureAppShellStyles() {
   if (document.querySelector('link[data-vivid-app-shell-styles]')) return;
   const link = document.createElement("link");
   link.rel = "stylesheet";
-  link.href = "./styles/vivid-app-shell.css?v=13";
+  link.href = "./styles/vivid-app-shell.css?v=14";
   link.dataset.vividAppShellStyles = "true";
   document.head.appendChild(link);
 }
