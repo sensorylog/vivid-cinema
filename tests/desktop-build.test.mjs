@@ -122,10 +122,12 @@ test("desktop navigation uses a permanent full sidebar and never locks page scro
   assert.match(desktop, /vivid-sidebar-layout/);
   assert.match(desktop, /vivid-navlinks/);
   assert.doesNotMatch(desktop, /vivid-sidebar-expanded|data-vivid-sidebar-toggle|addEventListener\("wheel"|pageScrollLock|lockPageScroll|unlockPageScroll|scrollTo\(|vivid-navigation-trigger|vivid-navigation-backdrop/);
-  assert.match(styles, /--vivid-sidebar-width:clamp\(184px,17vw,236px\)/);
+  assert.match(styles, /--vivid-sidebar-width:76px/);
   assert.match(styles, /padding-left:var\(--vivid-sidebar-width\)!important/);
   assert.match(styles, /overflow-y:auto!important/);
   assert.match(styles, /vivid-navlinks a span/);
+  assert.match(styles, /a:hover span/);
+  assert.match(styles, /a:focus-visible span/);
   assert.match(styles, /@media\(max-width:640px\)/);
   assert.match(styles, /padding-left:0!important/);
 });
