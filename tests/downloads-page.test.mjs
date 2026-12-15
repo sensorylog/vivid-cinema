@@ -58,14 +58,10 @@ test("Android remains listed but cannot be downloaded from the website", () => {
   assert.doesNotMatch(html, /Download Android APK/);
   assert.match(html, /Download on Android/);
   assert.match(html, /Download on Windows/);
-  assert.match(script, /android-v/);
-  assert.match(script, /vivid-cinema\.apk/);
-  assert.match(script, /asset\.name === "vivid-cinema\.apk"/);
   assert.match(script, /compareWindowsTags/);
-  assert.match(script, /compareAndroidTags/);
-  assert.match(script, /ANDROID_STABLE_TAG = "android-v3\\.0\\.4"/);
-  assert.match(script, /item\\.tag_name === ANDROID_STABLE_TAG/);
-  assert.doesNotMatch(script, /android-v3\\.0\\.5/);
+  assert.doesNotMatch(script, /loadLatestAndroidRelease/);
+  assert.doesNotMatch(script, /android-v3/);
+  assert.doesNotMatch(script, /vivid-cinema\\.apk/);
 });
 
 
