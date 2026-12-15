@@ -371,3 +371,46 @@ body.vivid-cinema-home .hero-content {
     height: max(100cqh, 56.25cqw);
   }
 }
+
+
+/* Compliant trailer presentation: preserve YouTube's native player controls,
+   branding, attribution and aspect ratio. Never crop or cover the player. */
+body.vivid-cinema-home .hero-trailer-layer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  pointer-events: auto;
+  overflow: hidden;
+  background: #000;
+}
+body.vivid-cinema-home .hero-trailer-frame {
+  position: relative;
+  inset: auto;
+  display: block;
+  width: min(100%, calc(min(78svh, 720px) * 1.7777778));
+  max-width: 100%;
+  max-height: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  transform: none;
+  transform-origin: center;
+  pointer-events: auto;
+}
+body.vivid-cinema-home .hero-slide.hero-trailer-active .hero-content,
+body.vivid-cinema-home .hero-slide.hero-trailer-active .hero-trailer-shade,
+body.vivid-cinema-home #hero.hero-trailer-playing .hero-dots {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+body.vivid-cinema-home .hero-trailer-layer.is-ready {
+  opacity: 1;
+}
+@media (max-width: 560px) {
+  body.vivid-cinema-home .hero-trailer-frame {
+    width: 100%;
+    max-height: 100%;
+  }
+}
