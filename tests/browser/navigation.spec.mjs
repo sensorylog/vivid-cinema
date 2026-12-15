@@ -103,7 +103,7 @@ test("retired community routes show a transition notice without social controls"
 });
 
 
-test("tablet and desktop use a permanent full navigation sidebar with independent scrolling", async ({ page }) => {
+test("tablet and desktop use a permanent slim icon rail with independent scrolling", async ({ page }) => {
   for (const viewport of [{ width: 800, height: 620 }, { width: 1440, height: 900 }]) {
     await page.setViewportSize(viewport);
     await page.goto("/home.html", { waitUntil: "domcontentloaded" });
@@ -111,14 +111,17 @@ test("tablet and desktop use a permanent full navigation sidebar with independen
     const panel = page.locator("header.vivid-sidebar-header");
     const links = panel.locator(".vivid-navlinks a");
     await expect(panel).toBeVisible();
-    await expect(panel.locator(".vivid-brand-wordmark")).toBeVisible();
+    await expect(panel.locator(".vivid-brand-icon")).toBeVisible();
+    await expect(panel.locator(".vivid-brand-wordmark")).toBeHidden();
     await expect(panel.locator(".vivid-sidebar-toggle")).toHaveCount(0);
     await expect(page.locator(".vivid-navigation-trigger,.vivid-navigation-backdrop")).toHaveCount(0);
+    await expect(links.first().locator("span")).toBeHidden();
+    await links.first().hover();
     await expect(links.first().locator("span")).toBeVisible();
     expect(await panel.evaluate(element => getComputedStyle(element).position)).toBe("fixed");
     expect(await panel.evaluate(element => getComputedStyle(element).overflowY)).toBe("auto");
     expect(await page.locator("body").evaluate(element => getComputedStyle(element).overflow)).not.toBe("hidden");
-    expect(await page.locator("body").evaluate(element => parseFloat(getComputedStyle(element).paddingLeft))).toBeGreaterThan(160);
+    expect(await page.locator("body").evaluate(element => parseFloat(getComputedStyle(element).paddingLeft))).toBeGreaterThan(60);
     expect(await links.count()).toBeGreaterThan(8);
     for (const label of ["Home","Discover","Movies","Series","Anime","Live","News","Library","Account"]) {
       await expect(panel.getByRole("link",{name:new RegExp(label,"i")}).first()).toBeVisible();
