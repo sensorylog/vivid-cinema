@@ -96,9 +96,14 @@ test("home catalogue tabs contain only Movies, TV Shows and Anime", () => {
   assert.doesNotMatch(tabs, /Search|vivid-home-quick-search/);
 });
 
-test("home sidebar omits search and notification tool row", () => {
-  assert.match(shell, /if \(page !== "home"\) \{/);
-  assert.match(shell, /keep search and release alerts out of the reference sidebar/);
+test("shared sidebar omits duplicate global Search and notification controls on every page", () => {
+  const start = shell.indexOf("function syncDesktopNavigation() {");
+  const end = shell.indexOf("\\nfunction syncMoreNavigation", start);
+  const desktop = shell.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.doesNotMatch(desktop, /vivid-search-trigger|vivid-nav-search|release-alert-button|vivid-notification-button/);
+  assert.match(desktop, /Global Search and Notifications were duplicated/);
+  assert.match(shell, /navLink\\("search.html", "bi-search", "Search"/);
 });
 
 test("home never receives the generic page Back control", () => {
