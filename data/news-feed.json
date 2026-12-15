@@ -1,10 +1,62 @@
 {
-  "generatedAt": "2026-12-15T17:52:04.742Z",
+  "generatedAt": "2026-12-15T18:23:57.924Z",
   "source": "Google News RSS search feeds",
   "count": 120,
   "failedQueries": 0,
   "feedCount": 21,
   "articles": [
+    {
+      "id": "y6x9ud",
+      "headline": "Keke Palmer to host 2027 Actor Awards, formerly known as the SAG Awards",
+      "publisher": "Audacy",
+      "publisherUrl": "https://www.audacy.com",
+      "sourceUrl": "https://www.audacy.com/wwl/entertainment/actor-awards-keke-palmer-11230628e4714267787722e686c04793",
+      "publishedAt": "2026-12-15T18:14:00.000Z",
+      "region": "global",
+      "category": "awards",
+      "summary": "Keke Palmer will host the Actor Awards for the first time | WWL",
+      "imageUrl": "./data/news-thumbnails/y6x9ud.webp",
+      "imageFallbackUrl": "https://www.audacy.com/media-library/keke-palmer.jpg?id=68935493&width=1200&height=600&coordinates=0%2C416%2C0%2C417"
+    },
+    {
+      "id": "hsp94m",
+      "headline": "Badagry set to come alive with film, culture, sports festival",
+      "publisher": "Vanguard News",
+      "publisherUrl": "https://www.vanguardngr.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMinAFBVV95cUxOQTl0NWV2VEZ6YzZVQl9BdVhMQ2dCMktIakhkLVZJNktZS3phLWhYNy03c3huUFlVbEhuZ21ObklObGdjc2x6Vmx3d1Z3N3VhNVZ2b3hxeTVfb3IzSzJ1Z0N6bS1ubmlOMGRGRUlUOVlkWnFXRHZsTEw2WEE2TkJ1aWJPaGNxUmRpN0tYNkl5bkdNMDJVNGEtQjVLTnbSAaIBQVVfeXFMUHYyTmIxRGJ6TlFBRVd0RC1nQy1vSzF5Z3V6bkx1QjJkOE9pLUtWRkZFQnpLVENKNGh4YnJ5QmxhZzJLOWxremlKOTkyVVlGWUZWdFNOSmZXdlpwRGszc2JwV1NYTkN2XzV4eXY3UzgyM0phOEthTmZpT25oYl9obWUybUMzUzdfbldBN1pkQ2FoYWtHNk92R1oxdTVHRVRLNkR3?oc=5",
+      "publishedAt": "2026-12-15T17:52:12.000Z",
+      "region": "africa",
+      "category": "film",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "u27v43",
+      "headline": "Ekta Kapoor office firing incident: AICWA seeks police protection for Ekta Kapoor, Jeetendra and Tusshar",
+      "publisher": "The Times of India",
+      "publisherUrl": "https://timesofindia.indiatimes.com",
+      "sourceUrl": "https://timesofindia.indiatimes.com/entertainment/hindi/bollywood/news/ekta-kapoor-office-firing-incident-aicwa-seeks-police-protection-for-ekta-kapoor-jeetendra-and-tusshar-kapoor-demands-nia-probe-into-bishnoi-network-and-urges-cm-devendra-fadnavis-to-step-in/articleshow/136767750.cms",
+      "publishedAt": "2026-12-15T17:47:00.000Z",
+      "region": "india",
+      "category": "film",
+      "summary": "The All Indian Cine Workers Association (AICWA) has raised alarm over the firing outside Ekta Kapoor's Balaji Telefilms office in Mumbai, calling it an",
+      "imageUrl": "./data/news-thumbnails/u27v43.avif",
+      "imageFallbackUrl": "https://static.toiimg.com/thumb/msid-136767972,width-1280,height-720,resizemode-6,overlay-toi_sw,pt-32,y_pad-600/photo.jpg"
+    },
+    {
+      "id": "1qn3mpr",
+      "headline": "GKIDS to Screen Chiikawa Anime Film in N. America on April 9",
+      "publisher": "Anime News Network",
+      "publisherUrl": "https://www.animenewsnetwork.com",
+      "sourceUrl": "https://www.animenewsnetwork.com/news/2026-12-15/gkids-to-screen-chiikawa-anime-film-in-n-america-on-april-9/.244815",
+      "publishedAt": "2026-12-15T17:45:32.000Z",
+      "region": "asia",
+      "category": "anime",
+      "summary": "English-subbed trailer streamed for Chiikawa the Movie: The Secret of the Mermaid Island",
+      "imageUrl": "./data/news-thumbnails/1qn3mpr.webp",
+      "imageFallbackUrl": "https://www.animenewsnetwork.com/thumbnails/crop600x315gHH/youtube/W_NVKr9aSTk.jpg"
+    },
     {
       "id": "1g6ln9v",
       "headline": "Entertainment industry mourns as popular actress passes away",
@@ -19,19 +71,6 @@
       "imageFallbackUrl": "https://cdn.legit.ng/images/1200x675/a4ce224802694d85.jpeg?v=1"
     },
     {
-      "id": "m5h5ro",
-      "headline": "NDTV Is India's 'Best News Channel', Wins Top ITA Award For First Time Since 2009",
-      "publisher": "NDTV Profit",
-      "publisherUrl": "https://www.ndtvprofit.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxPdXBCc2lIMzlZa0FCUXZvcXRzOWJUX0VzWlAyWUU3bkZWbVNydU9hbWRqS05KSVlEQkpMMzlhT09ESVlaX3pLdG1GRnZybjVMX0o2dFpjTDNramtDblRqOGpUSzlCV3RTekRvRkx4OWM2Mjd2U3FHaE5HVHNKb3JOYVk1Z1FOdDlHN2VBMXdna2pYdnhxN2h6aGdGZk9GRUVtMzRRdnVyRTdLS2c4dTU2dXdYT3Rvcm92a2Nr?oc=5",
-      "publishedAt": "2026-12-15T17:29:47.000Z",
-      "region": "global",
-      "category": "awards",
-      "summary": "NDTV Is India's 'Best News Channel', Wins Top ITA Award For First Time Since 2009",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
       "id": "12mblos",
       "headline": "WATCH: Kim Chiu's emotional speech at the premiere night of the MMFF movie \"A Perfect Marriage.\" | via MJ Felipe, ABS-CBN News",
       "publisher": "Facebook",
@@ -42,7 +81,7 @@
       "category": "festivals",
       "summary": "WATCH: Kim Chiu's emotional speech at the premiere night of the MMFF movie \"A Perfect Marriage.\" | via MJ Felipe, ABS-CBN News",
       "imageUrl": "./data/news-thumbnails/12mblos.jpg",
-      "imageFallbackUrl": "https://scontent-sea5-1.xx.fbcdn.net/v/t15.5256-10/901344989_1216311557492422_8951748517860134665_n.jpg?_nc_cat=1&ccb=1-7&_nc_sid=596eb7&_nc_ohc=oNSDN2Jl0voQ7kNvwECLBfG&_nc_oc=AdpNBET_eQhcEL7rCkyF8yhvQzSykBl9pvXKDJMTEtEnDy6N77qMwc1MdBgKuSraYfs&_nc_zt=23&_nc_ht=scontent-sea5-1.xx&_nc_gid=cpDrHlWHCzEa3R6QFswrAA&_nc_ss=7c389&oh=00_AQVqR2C9QtVex1ri54Pph9wG5tc_O5ofgo7xrboR2Z_CYA&oe=6B276803"
+      "imageFallbackUrl": "https://scontent-iad3-2.xx.fbcdn.net/v/t15.5256-10/901344989_1216311557492422_8951748517860134665_n.jpg?_nc_cat=1&ccb=1-7&_nc_sid=596eb7&_nc_ohc=oNSDN2Jl0voQ7kNvwHZCrNe&_nc_oc=Ado3pfG0ZU-jUUItZAgvg1yxkYqHew4A7JU1oTsoo7GX2Dyw-z_aKMV9TboaAzhBYdg&_nc_zt=23&_nc_ht=scontent-iad3-2.xx&_nc_gid=nC0yFDm8zVDp6r5WuoJM4A&_nc_ss=7c389&oh=00_AQWZq9bkr5BGC_YpukW2uItaw_3ePcax4fHBRzSNFY8XgA&oe=6B276803"
     },
     {
       "id": "8uew77",
@@ -62,13 +101,13 @@
       "headline": "🕺 The Glasgow Culture Wrap: 15 - 22 December 2026",
       "publisher": "The Glasgow Wrap",
       "publisherUrl": "https://theglasgowwrap.substack.com",
-      "sourceUrl": "https://theglasgowwrap.substack.com/p/the-glasgow-culture-wrap-15-22-december",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMigwFBVV95cUxPOTRwWkkyRjFVV1BZNzJWT3Zqc3AyVG84ckpVQ2pLV3lBN1hCcXh5YjZBTmxhenRDYTJBSWNXbkVMcm83eEdQRGxFYXBpQ3UzOXZib0VDeEt2VHN3SklOTnJ6bXZvZHROVDQ0dlhGVDlkajhyaEdIMWVCZTlOZXRmRDdsUQ?oc=5",
       "publishedAt": "2026-12-15T16:45:17.000Z",
       "region": "global",
       "category": "festivals",
-      "summary": "Glasgow Film Festival premieres, preferred CCA bidder’s plans, IRN-BRU Carnival starts soon, new photo exhibition at GoMA, House Party! at Through the House + more...",
-      "imageUrl": "./data/news-thumbnails/8enoqw.jpg",
-      "imageFallbackUrl": "https://substackcdn.com/image/fetch/$s_!Pi-7!,w_1200,h_675,c_fill,f_jpg,q_auto:good,fl_progressive:steep,g_auto/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fef5ff854-296c-415a-90eb-c2261ca7f0df_5336x4002.png"
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
     },
     {
       "id": "1jod5gg",
@@ -82,6 +121,19 @@
       "summary": "Cinema operators and film distributors will direct part of ticket revenue to help rebuild homes damaged in the Prva Iskra factory explosion in Barič.",
       "imageUrl": "./data/news-thumbnails/1jod5gg.jpg",
       "imageFallbackUrl": "https://karlobag.eu/images/upload/tjc6d.jpg"
+    },
+    {
+      "id": "9h2e0e",
+      "headline": "Karan Johar said he pitched Kabhi Khushi Kabhie Gham to Amitabh Bachchan, Jaya Bachchan, Shah Rukh Khan, Hrithik, Kajol and Kareena on the same day | Bollywood",
+      "publisher": "Hindustan Times",
+      "publisherUrl": "https://www.hindustantimes.com",
+      "sourceUrl": "https://www.hindustantimes.com/entertainment/bollywood/karan-johar-said-he-pitched-kabhi-khushi-kabhie-gham-to-amitabh-bachchan-jaya-bachchan-shah-rukh-khan-hrithik-kajol-and-kareena-on-the-same-day-101797351126859.html",
+      "publishedAt": "2026-12-15T16:36:02.000Z",
+      "region": "india",
+      "category": "film",
+      "summary": "Kabhi Khushi Kabhie Gham completed 25 years since its release in 2001. The film had a memorable ensemble cast playing a family. | Bollywood",
+      "imageUrl": "https://www.hindustantimes.com/static-content/1y/2026/ht/trending_graph-arrow-increase@2x.png",
+      "imageFallbackUrl": "https://www.hindustantimes.com/static-content/1y/2026/ht/trending_graph-arrow-increase@2x.png"
     },
     {
       "id": "utzo5t",
@@ -102,64 +154,77 @@
       "publisher": "GamesBeat",
       "publisherUrl": "https://gamesbeat.com",
       "sourceUrl": "https://gamesbeat.com/how-roblox-is-becoming-a-fixture-of-hollywoods-movie-marketing-playbook-gamesbeat-hollywood-games/",
-      "publishedAt": "2026-12-15T16:32:15.000Z",
+      "publishedAt": "2026-12-15T16:34:26.000Z",
       "region": "hollywood",
       "category": "film",
       "summary": "A panel at GamesBeat Hollywood & Games discussed the growing role of Roblox and user-generated content in the movie marketing media mix.",
-      "imageUrl": "./data/news-thumbnails/1fzkzns.jpg",
+      "imageUrl": "./data/news-thumbnails/1fzkzns.webp",
       "imageFallbackUrl": "https://gamesbeat.com/wp-content/uploads/2026/12/GamesBeat-HollywoodandGames-2550-scaled.jpg"
+    },
+    {
+      "id": "sdwxza",
+      "headline": "Everything to Know About 2027 Actor Awards: Who Is Hosting the Star-Studded Ceremony and More",
+      "publisher": "Us Weekly",
+      "publisherUrl": "https://www.usmagazine.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiowFBVV95cUxPUE5pcEFiWEhIY3RQeWhXM21zWU1RdmtlZS10UW1YR2ZyaVZWZFB3ZS1PLVhteXRzUTBteDU5bWNJOTI3MEVCRWpteGJWdy1kQ0xQVzFEaGdCRUFMQkg2c1U3OWVjMGE0SHdwNUtITkFZQXFPYTkyN0FieVFfbDVyRWZubEliZlZmZmhvNDBmOUd4cW1WUGd2WXZmazVwQmVaY21r?oc=5",
+      "publishedAt": "2026-12-15T16:32:49.000Z",
+      "region": "global",
+      "category": "awards",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
     },
     {
       "id": "9wbxez",
       "headline": "Skydance Beats YouTube in US Television Viewing Share",
       "publisher": "KarloBag.eu",
       "publisherUrl": "https://karlobag.eu",
-      "sourceUrl": "https://karlobag.eu/en/entertainment/skydance-beats-youtube-in-us-tv-viewing-share-as-nfl-and-media-merger-drive-octo-tbhuj/",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxPWXFCY0VabG9FNkxFcFZLYllBVFNzYUlQOE1EQ0RSZTVZV2ZPTHBtSWhXWHUtS1lXak05UWh6REthVW9YS1lvRnU0VjFqZmFMR211TFFGTkZzNWttSDhtWTBYQ2tXcjQwTmVrZC0tb1ljeDR5OWo3WGlQU0lwLTJWbG1pNVc5MWhMRlVZeU9tb0doalZVMEwwMGJCTGdibTc2eldSS2tzelBoRnNweHFUcUdwbGZKUUJEaW9VYkxDUDFQdw?oc=5",
       "publishedAt": "2026-12-15T16:30:08.000Z",
       "region": "hollywood",
       "category": "television",
-      "summary": "Skydance reached 14.4% of US television viewing in October 2026, overtaking YouTube. NFL broadcasts and the Paramount-Warner Bros. merger helped drive the result.",
-      "imageUrl": "./data/news-thumbnails/9wbxez.jpg",
-      "imageFallbackUrl": "https://karlobag.eu/images/upload/quz4d.jpg"
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
     },
     {
       "id": "e0e2xa",
       "headline": "Europe Is Making More Films Than Ever. So Where Have All the Blockbusters Gone?",
       "publisher": "The Hollywood Reporter",
       "publisherUrl": "https://www.hollywoodreporter.com",
-      "sourceUrl": "https://www.hollywoodreporter.com/movies/movie-news/europe-making-more-films-but-fewer-la-bola-negra-level-hits-1236777116/",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxNU0FfbTRmdWFsUFBMaGRrZFpYX3NndDIyT0hiYjFXaXZJME8tNVlkTUQ5VkU1OHlqLUJLbkNsakQ1SndvWWx3YzJkRVJfM3NZdnFmRnR2YWwtM1N4QTVGRURNbHRsV1lyNUZnVzhaUThhUGNueTFWNXZ2Q3RCZmZUUWY4REx5UWh4cDhDMHFEcHR2a0VJYndzelJvTzZvbGNKMDBPWUNFTldTZUJiY1NydDNZaGNQMlhlYmtoUDdxT0c?oc=5",
       "publishedAt": "2026-12-15T16:29:59.000Z",
       "region": "europe",
       "category": "film",
-      "summary": "Europe had more than 3,500 theatrical releases last year but fewer big hits like Spain's La Bola Negra.",
-      "imageUrl": "./data/news-thumbnails/e0e2xa.webp",
-      "imageFallbackUrl": "https://www.hollywoodreporter.com/wp-content/uploads/2026/11/FotoJet-2026-11-04T113956.065.jpg?w=1440&h=810&crop=1"
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
     },
     {
       "id": "1659wnd",
       "headline": "2026 Detty December anthems",
       "publisher": "The Guardian Nigeria News",
       "publisherUrl": "https://guardian.ng",
-      "sourceUrl": "https://guardian.ng/life/life-features/2026-detty-december-anthems/",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMidkFVX3lxTE54b1NrWGttamIxdG5rczFXYXJNeUhqMWprQzV3UWFUdVpHVVhlVk5QUUtXUFhCQnFWeEdHdU9tNExtaGE4X2R4ZXRkQ0VFVnAzVUF3YWVadzZSTkJiU01JdzdwOV8wb1BVbUp2Tk1heDVLZUlTbFE?oc=5",
       "publishedAt": "2026-12-15T16:07:11.000Z",
       "region": "global",
       "category": "music",
-      "summary": "Detty December is incomplete without a good soundtrack. This year's playlist brings together established hitmakers and emerging artists.",
-      "imageUrl": "https://cdn.guardian.ng/wp-content/uploads/2026/12/Inferno-%E2%80%93-Peruzzi-Zlatan-and-Shoday-Sugar-Daddy-%E2%80%93-Mr-Eazi.jpeg",
-      "imageFallbackUrl": "https://cdn.guardian.ng/wp-content/uploads/2026/12/Inferno-%E2%80%93-Peruzzi-Zlatan-and-Shoday-Sugar-Daddy-%E2%80%93-Mr-Eazi.jpeg"
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
     },
     {
       "id": "a5zzwj",
       "headline": "Anime Blockbuster ‘Chiikawa the Movie’ Heading to U.S. Theaters (Exclusive)",
       "publisher": "The Hollywood Reporter",
       "publisherUrl": "https://www.hollywoodreporter.com",
-      "sourceUrl": "https://www.hollywoodreporter.com/movies/movie-news/anime-chiikawa-the-movie-release-date-1236776999/",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiowFBVV95cUxQTkF6NnQ4T0VYNWVBRjZXNlY3OWdTcWJkQzlsajZRRXZnMV91aXdaV2Zsd1FTYVdYMWc5d191Q05VYmtXZGFyclJjcEhyd3c2a3A3VXI4MjNvUWxoWDBycGhrWE5fYms1NHhMZ0psRzVYZnZoNTJCV3ZlUm5WVFNpcWZGXzZHaC1JVHNCN2lNS0dVSGUwcUlxay14MEs2TDF1U0N3?oc=5",
       "publishedAt": "2026-12-15T16:00:25.000Z",
       "region": "hollywood",
       "category": "film",
-      "summary": "GKIDS has picked up North American rights to the pint-sized anime phenomenon’s big-screen debut, which has grossed $121 million in Japan.",
-      "imageUrl": "./data/news-thumbnails/a5zzwj.webp",
-      "imageFallbackUrl": "https://www.hollywoodreporter.com/wp-content/uploads/2026/12/CHIMI_Teaser_2026-12-09.jpg?w=1296&h=730&crop=1"
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
     },
     {
       "id": "ku2wdt",
@@ -266,30 +331,17 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "106u2u8",
-      "headline": "2026 EBONY POWER 100 GALA, HOSTED BY TISHA CAMPBELL, TO AIR SUNDAY, JANUARY 17 EXCLUSIVELY ON EBONY TV BY LIONSGATE",
-      "publisher": "PR Newswire",
-      "publisherUrl": "https://www.prnewswire.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMi_AFBVV95cUxOREh4c3BMTHFDSndySk1lVzByeWVITDM2ZXpGcDJXUWhGNE5INzZUZ3IwUnRpTlVSZDBTRGJqSU9EWGJRU3V3NkE1RExEM1ctWUR2VVU2aWQ3dUE4eWIxT1VqS3NVVEw0djRUbU12WjJKYjZNYnlNR0s3MG0zU0pDalBuQnVmUlliLXNQVVJRSl9KVG9EUjFnbklUQXJnTUhjQVhCOWlmSlFrMDNRUGVBdGpsLTl0Nm9WWWFtb0l4ZDZWN0JsNTBTV3Q4LXVKc2JjVHRSbnZ3OGwtWjdFZlRQMkpLcEpUa1J5OTVVLWdyMWRWQkRUdFlnQWVLcUY?oc=5",
-      "publishedAt": "2026-12-15T15:00:00.000Z",
-      "region": "global",
-      "category": "awards",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
       "id": "10qy7y3",
       "headline": "PTV. . #PTVNewsTonight | ‘Portraits of Delusion’ drops main trailer reuniting lead stars Kim Seon-ho, Bae Suzy",
       "publisher": "Facebook",
       "publisherUrl": "https://www.facebook.com",
-      "sourceUrl": "https://www.facebook.com/PTVph/videos/ptvnewstonight-portraits-of-delusion-drops-main-trailer-reuniting-lead-stars-kim/1587341546160454/",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxPZFVLdjFkVDZ4YnVicktHd2xZWER1NFBHQjZFRnpDOWpTM0Y3c0RrTTc1djZyYjE5MTdJcUp3Q2NLUkRkM2hHWjNMY1dDZE1Ed21ZeUo2Ti1SbXhYSi1qRFItZVQzZTVFVDhMdEFUT0kzTDhTdjRvSTZzVVlsbzlkNUtvQXVrRWtUckdwZEFobnNQOHlqRzY3d0VWaEkyeTBvNlJIVVFjN0J5NlFSUnJicnU4QUVvVkVWd2ZKT0xaVmFXclJKNUl4MXAyMk56b0ZlVkE?oc=5",
       "publishedAt": "2026-12-15T14:48:14.000Z",
       "region": "asia",
       "category": "television",
-      "summary": "#PTVNewsTonight | ‘Portraits of Delusion’ drops main trailer reuniting lead stars Kim Seon-ho, Bae Suzy",
-      "imageUrl": "./data/news-thumbnails/10qy7y3.jpg",
-      "imageFallbackUrl": "https://scontent-sea5-1.xx.fbcdn.net/v/t15.5256-10/951558082_1840079420648432_1034741598662615567_n.jpg?_nc_cat=101&_nc_map=urlgen_bucketless&ccb=1-7&_nc_sid=596eb7&_nc_ohc=VnPTUqnAAPQQ7kNvwEvXLgx&_nc_oc=AdoZh-wDDt2e8cXmuDq3qOvoRaSxfyyYrMkmt82n2IuQVEn28dx_YGwzCEvYdO3g0XA&_nc_zt=23&_nc_ht=scontent-sea5-1.xx&_nc_gid=RYjb9f6XrQvrPxCXbvSA0Q&_nc_ss=7c389&oh=00_AQV3VKr8GuMMlUNfbxIXhnQ47s_5wRL2Fe-m6QNa19Hlfw&oe=6B275A56"
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
     },
     {
       "id": "nxm6mx",
@@ -487,6 +539,19 @@
       "imageFallbackUrl": ""
     },
     {
+      "id": "sj76do",
+      "headline": "\"Heartbreaking loss\": Tragedy hits as popular Ghanaian actress passes away",
+      "publisher": "Yen News",
+      "publisherUrl": "https://yen.com.gh",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxPbnUzUVBFZXk0eGNmek1oN1VnaVh0ZzRGSTZST0RfbFVDZlBhZEpFZERBN3lXOVdFdlNhZmc2c194QzQxVEVzUVVVZDBjQXpKU2NIdTJzdEVFcmJJVmhyS0pHS1lNeXAxTFA0VGZ3bXh0WG5peTdWLS1RYjlUZ25BSHg1RnpYTUQ5MWNiV2VfTjhRcnd1UDAxeDVqRHBSM0cyakdlWjM3YUxvNW1nZXd4WUtBSUwzcUtqbVhzMmNXWVdRaC1EUDU1bQ?oc=5",
+      "publishedAt": "2026-12-15T14:00:09.000Z",
+      "region": "africa",
+      "category": "celebrity",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
       "id": "zoa0kf",
       "headline": "GTA 6 Player Finds Easiest Way to Make Money Without an Exploit",
       "publisher": "PlayStation LifeStyle",
@@ -547,7 +612,7 @@
       "publishedAt": "2026-12-15T13:50:00.000Z",
       "region": "global",
       "category": "awards",
-      "summary": "Chhoti Si Baat fame veteran actress Nandita Thakur passes away; Film industry mourns her loss",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
     },
@@ -573,7 +638,7 @@
       "publishedAt": "2026-12-15T13:35:51.000Z",
       "region": "hollywood",
       "category": "film",
-      "summary": "Jyotika Reveals How Many People She Brings On Set As She Talks About Bollywood's Entourage Culture",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
     },
@@ -617,6 +682,19 @@
       "imageFallbackUrl": ""
     },
     {
+      "id": "1h1o70i",
+      "headline": "Media Deals Slow This Year Amid “Market Hesitation Around AI”",
+      "publisher": "The Hollywood Reporter",
+      "publisherUrl": "https://www.hollywoodreporter.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxPbkIzQnZqZ2x3Z0g5UXU4Rk1UdHpGQ001VE4zUzlaUUVzbHVtaTM5ZXoza0REazZJUUdFWTZQY3BzWHotbVdtTHFTSWRfTmRnYXhsVk9wdWUzdDlGalEtQ2ZVS1JHN0MwbXVGQkNfTlk4UnotMzU1U3p4WjlkSDZnQXNQTURHY1lXODZkeno3eHpIdF9HTS12WjlXTjk1NGt3UVkyS196VjNDaWZnZm00aGFxSm1VSTlMUTJjYnNRUFo?oc=5",
+      "publishedAt": "2026-12-15T12:54:03.000Z",
+      "region": "global",
+      "category": "gaming",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
       "id": "bnssw",
       "headline": "Alex Kurtzman Exits Star Trek Leadership After 15 Years at CBS Studios — What’s Next for the Franchise?",
       "publisher": "The TV Cave",
@@ -625,6 +703,19 @@
       "publishedAt": "2026-12-15T12:53:04.000Z",
       "region": "hollywood",
       "category": "television",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "vvt67u",
+      "headline": "Mzansi Magic renews fan-favourite telenovela 'Inimba' for season 3",
+      "publisher": "IOL",
+      "publisherUrl": "https://iol.co.za",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiugFBVV95cUxOM1UyOVRXRFRYWHJwdmVxRk1RRjRiSTR1OTh2Z3JNcWV0Qk9yekRWRnRIRHA1TjdqcGZXYUhuTXV0bEVJTTNBYmRuTUc0ZmVpalI5TmlGNUNOZ0g5Zi1ZaVBtYXdsNXJnQlY2by1BQlRnaER2R0UxbUM0ZGgwX1pOTlpzLWM4Z3FxSUxmZExKdHJHT0xNNzIwLThiYzNwZEtPbDY3MmUzbHNnNDNYVzVzMW1UaWVDeGdEa3c?oc=5",
+      "publishedAt": "2026-12-15T12:37:55.000Z",
+      "region": "global",
+      "category": "awards",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -736,7 +827,7 @@
     {
       "id": "8vngwu",
       "headline": "StarTimes 12 Days of Christmas films: channels, times",
-      "publisher": "theradar.ng",
+      "publisher": "TheRadar",
       "publisherUrl": "https://theradar.ng",
       "sourceUrl": "https://news.google.com/rss/articles/CBMivwFBVV95cUxNM0xfWjVaN0J6SFR1Q3NwZ3dkU0dUal9nbEd5ZVdWdG1qX3Q4bFlLaW5GaVp4Y1I3alFVTVZOZ1IzLXU3YzN4VVVva2t5ajhfXzdrR0lkMVVFbk1yTmlwYVZtZnBaTjh4VW1VRXpCVlB4bG5Ga2p3dG9iX2JnNmp1VlZaNUJibWNHQWE3LU5jU2E4Z3JwbjMtWUl1S0ItOGY3elB3b21GNndDMkN4akVxQU9hQ3FUWGJxMzE0N1hsTQ?oc=5",
       "publishedAt": "2026-12-15T12:14:04.000Z",
@@ -768,19 +859,6 @@
       "publishedAt": "2026-12-15T12:10:00.000Z",
       "region": "global",
       "category": "festivals",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "vvt67u",
-      "headline": "Mzansi Magic renews fan-favourite telenovela 'Inimba' for season 3",
-      "publisher": "IOL",
-      "publisherUrl": "https://iol.co.za",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiugFBVV95cUxOM1UyOVRXRFRYWHJwdmVxRk1RRjRiSTR1OTh2Z3JNcWV0Qk9yekRWRnRIRHA1TjdqcGZXYUhuTXV0bEVJTTNBYmRuTUc0ZmVpalI5TmlGNUNOZ0g5Zi1ZaVBtYXdsNXJnQlY2by1BQlRnaER2R0UxbUM0ZGgwX1pOTlpzLWM4Z3FxSUxmZExKdHJHT0xNNzIwLThiYzNwZEtPbDY3MmUzbHNnNDNYVzVzMW1UaWVDeGdEa3c?oc=5",
-      "publishedAt": "2026-12-15T12:08:31.000Z",
-      "region": "global",
-      "category": "awards",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -864,19 +942,6 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "1nbmjlz",
-      "headline": "Sky TV Packages: Essential From £15, Ultimate From £25",
-      "publisher": "Digital Boom",
-      "publisherUrl": "https://adigitalboom.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE1SbmNjWXVCMExiZ1FaVzAzTlpWMEtJYWJmSDl6eTA2WUs0ZFFHa3pxdnJtMUdja2J0dFJJcC1sYlJxdklJeEpyS1RhaS03bGNDUmFpUzVHZ2IyRXFS?oc=5",
-      "publishedAt": "2026-12-15T11:56:09.000Z",
-      "region": "hollywood",
-      "category": "streaming",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
       "id": "afm8vp",
       "headline": "The EPIC Company takes seven channels to LG’s free streaming platform",
       "publisher": "Indian Television Dot Com",
@@ -924,7 +989,7 @@
       "publishedAt": "2026-12-15T11:45:05.000Z",
       "region": "europe",
       "category": "film",
-      "summary": "‘La Bola Negra’ Leads Spain’s Goya Nominations With 20 as Oscar Hopeful Equals Record",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
     },
@@ -981,19 +1046,6 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "1h1o70i",
-      "headline": "Media Deals Slow This Year Amid “Market Hesitation Around AI”",
-      "publisher": "The Hollywood Reporter",
-      "publisherUrl": "https://www.hollywoodreporter.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxPbkIzQnZqZ2x3Z0g5UXU4Rk1UdHpGQ001VE4zUzlaUUVzbHVtaTM5ZXoza0REazZJUUdFWTZQY3BzWHotbVdtTHFTSWRfTmRnYXhsVk9wdWUzdDlGalEtQ2ZVS1JHN0MwbXVGQkNfTlk4UnotMzU1U3p4WjlkSDZnQXNQTURHY1lXODZkeno3eHpIdF9HTS12WjlXTjk1NGt3UVkyS196VjNDaWZnZm00aGFxSm1VSTlMUTJjYnNRUFo?oc=5",
-      "publishedAt": "2026-12-15T11:31:15.000Z",
-      "region": "global",
-      "category": "gaming",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
       "id": "7vlb43",
       "headline": "WATCH: Xia Vigor arrives at the red carpet premiere of “Second Miracle in Cell No. 7,” the film she leads with Jodi Sta Maria and Aga Muhlach. Xia played Yesha in the blockbuster hit “Miracle in Cell No. 7.\" | via Anna Cerezo, ABS-CBN News",
       "publisher": "Facebook",
@@ -1002,7 +1054,7 @@
       "publishedAt": "2026-12-15T11:30:41.000Z",
       "region": "global",
       "category": "festivals",
-      "summary": "WATCH: Xia Vigor arrives at the red carpet premiere of “Second Miracle in Cell No. 7,” the film she leads with Jodi Sta Maria and Aga Muhlach. Xia played Yesha in the blockbuster hit “Miracle in Cell No. 7.\" | via Anna Cerezo, ABS-CBN News",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
     },
@@ -1028,7 +1080,7 @@
       "publishedAt": "2026-12-15T11:30:19.000Z",
       "region": "hollywood",
       "category": "streaming",
-      "summary": "5 Best Apple TV Series To Binge-Watch This Week (Dec 14–18, 2026)",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
     },
@@ -1054,7 +1106,7 @@
       "publishedAt": "2026-12-15T11:21:25.000Z",
       "region": "africa",
       "category": "film",
-      "summary": "Ghana's President Mahama Names Only Area Nigeria is Ahead of His Country, Speaks on Jollof Rivalry",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
     },
@@ -1119,7 +1171,7 @@
       "publishedAt": "2026-12-15T11:14:00.000Z",
       "region": "india",
       "category": "film",
-      "summary": "Ram Gopal Varma reviews 'King' trailer, says Shah Rukh Khan, Abhishek Bachchan, Anil Kapoor never looked",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
     },
@@ -1223,7 +1275,7 @@
       "publishedAt": "2026-12-15T10:30:26.000Z",
       "region": "europe",
       "category": "film",
-      "summary": "Cate Blanchett, Penélope Cruz and Fernanda Torres in Todd Haynes' upcoming film adaptation of the play The Maids",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
     },
@@ -1286,6 +1338,19 @@
       "publisherUrl": "https://www.legit.ng",
       "sourceUrl": "https://news.google.com/rss/articles/CBMirAFBVV95cUxOX3c3X2pmRmZDUlBvYkg3b1RGUHdtZFlCTGNlNmg1N0dJNXFKMlhzeVUwWkt2M01ibTFwd00xVzJYRmk4a2dMVVNVNEFPWmJNYllPUWdaRldGbGVNMEwtajNaeHBhSXhBTE1YSVJkdXRrRlVxb0ZlakJHaGd3QmlYenc3V3dDUDdJckthamE3OXI1YXc2c2doVzNudFBmcTVaQ1E5OGp1VGZmb2do?oc=5",
       "publishedAt": "2026-12-15T10:09:09.000Z",
+      "region": "africa",
+      "category": "celebrity",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "1ru0h2e",
+      "headline": "Pastor Bolaji Idowu takes unexpected action after his alleged video goes viral",
+      "publisher": "Yen News",
+      "publisherUrl": "https://yen.com.gh",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMizwFBVV95cUxNbkhRalhLM09KajFpSUVOQlBJWVR3QzZmT3pxSTA0dURaTlRqeVE0NFBYZzNqdFhuUW0wQlZlcDlEWU9tSmdtMUoxYzFPb09xejlUc3hkQlN4TC1iT05kbXRLUTU3UHZOcWZGVktkZXk1NU94MzMxRE1kamRZZFl1SFhmVVd1SkNMYVEtMUQyNEpnaXA3eDh2dGJqM3Uzb1JsUE5GbklMRml3R0RUR2I1YlY4WjlWcktvTWRyNlg5RWliODM1WER4Q2ROeWVjUzQ?oc=5",
+      "publishedAt": "2026-12-15T10:06:06.000Z",
       "region": "africa",
       "category": "celebrity",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
@@ -1444,84 +1509,19 @@
       "publishedAt": "2026-12-15T09:10:52.000Z",
       "region": "global",
       "category": "gaming",
-      "summary": "PS4 Gets Surprise Second System Update for December 2026",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "1x2xarv",
-      "headline": "All the US dramas you can watch on UK services: 19 December-1 January",
-      "publisher": "Yahoo",
-      "publisherUrl": "https://www.yahoo.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMilAFBVV95cUxOSFJORFlmYUR4RmdERHMyNUVRblUyanRVb0lkZWhHT3RoOWd2RFZlX0RDaDdoQ0tFWERoVEg2T3kwTWlrbWViQy1uRzJJMEl0VGNQeV9DUVBWT3NfclNDNXhUQ0cxN1NhVEFVRG1VNlFhOHRRUWpfNGdXVXJPUE05b2swcTV6eFV5eTVlS09qMUhhN2pn?oc=5",
-      "publishedAt": "2026-12-15T09:00:00.000Z",
-      "region": "europe",
-      "category": "television",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
     },
     {
-      "id": "167tne6",
-      "headline": "How Ghanaian celebrities are reacting to Wode Maya’s presence at Mahama-Traoré meeting",
-      "publisher": "GhanaWeb",
-      "publisherUrl": "https://www.ghanaweb.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMi3wFBVV95cUxOdmNnd0kzWlBsbmQtX2hxY0RrRTJteG9XTFBFZmJHWm9Db2IwcGxqVENSbEEzX1dULWhGTGplZHN0V0E0WVNrc0ZZZ3c3YVBHeEctZ2MzYWhVUVZ3bTZlOWJpMzEwdWJDX1ZlMS1BRlBiMVlsQkl3dTNUMWNDVDhaWVZabTNoMlh1UGd6TzFwRVFLNGJUbWpjQ3l5NGs5c0paLVNNUDBWblA1WGJYTC1RZmlmTFpwZm1yRGhkTHBzLXhWbkltODZtS2hycTZydUJtNlhyUi1pWjl3ellxbkh3?oc=5",
-      "publishedAt": "2026-12-15T08:52:16.000Z",
-      "region": "africa",
-      "category": "celebrity",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "142fr7s",
-      "headline": "In December 2026, watch Un Noël sans fin on Netflix for Christmas",
-      "publisher": "Sortir à Paris",
-      "publisherUrl": "https://www.sortiraparis.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiygFBVV95cUxNeXN0cDg1T2ZzU0xBZ1ZvVFdWejExWmRoQUd6bUJqM01ERmNveUhYbXktWVBZTU5LVklEMHdMLUhwZUZ0aW1xSTFFcHVUOXhSQlkweUdQRy1UdFY1M3ZjdWhXUDhzS2JjZHVYTlFWbmlNZ1RFUWh3QUhGSTI2cDQ4UEhSeGZ2ajlFSURCZkw4RWNFOE9BYUhlNWxReXVHc1ZHc01IMDE2OTVHN2tOT2w1WlE1Y21zRHhaS3ROU1NVMm15dDJFc0V5UERn?oc=5",
-      "publishedAt": "2026-12-15T08:49:54.000Z",
-      "region": "hollywood",
-      "category": "streaming",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "1l4t65o",
-      "headline": "Second PS5 System Update for December 2026 Rolling Out Now",
-      "publisher": "PlayStation LifeStyle",
-      "publisherUrl": "https://www.playstationlifestyle.net",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMingFBVV95cUxPWm9ERVVGbWlnckl5WUhTaWJRcDN3NjVURjUwbVFaUUFoY3FJUW5PX0p5NWluT25jSDlLR3JPTUNUeHdlOE0tenIxck9wZVpHN2FabWRLamNfZGtuWGZFc2Yyb2xCOW82ZHB3bWk0dEF0VDhfbDFCb1JTN3drM0lTdjAwQzF6UjdMWjRzZnVPNkJDems4NlIzYkJkR29IUdIBowFBVV95cUxNRzF6bHFRSDlVNFFWbXMzSmU2SFppbU9LUHMwNGNReDM5OURQbnF3TVA3a1hCVUZpR1YyVGp2RTl1cnZQdXV1WDBsSE9hUmJ1Y0ZteFJMYjRIWDRvRmlBdFdkZFBpb1pQUkpkc05kYzllMFZTU3VGUTM2N3poU2dxMWpzWS1RVkZsUG4wdEU5VTZ0bERPTUxSUXhlcE1wdFhKU2t3?oc=5",
-      "publishedAt": "2026-12-15T08:48:13.000Z",
+      "id": "1bb7v9t",
+      "headline": "Canadians have lost $14.3B to private online gambling sites — mostly on casino games",
+      "publisher": "CBC",
+      "publisherUrl": "https://www.cbc.ca",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMihgFBVV95cUxNc21RUWxuWHhpWjQxOFdoZGZZTHR2Nkg5R0UzQVYzdkxtb1ItelM2ZHA0OEgwTU9KRjF0U2sxUFF3WXFoSmYyNl80aUUzdk1uU2xXVTVMMUxpd3M0WkZfdHVRYUlXOUdBR2VWb0M2Y2FYeGRpLXpvU1B3U2hYdVFiX1ZRUW5yQQ?oc=5",
+      "publishedAt": "2026-12-15T09:02:23.000Z",
       "region": "global",
       "category": "gaming",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "1kn3xg6",
-      "headline": "Gospel singer Muhando shares her last message to Agape members before accident",
-      "publisher": "Yen News",
-      "publisherUrl": "https://yen.com.gh",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiygFBVV95cUxOSXRIV0JFblBZeFplTmZVa3U3aGllVWlMMzBUTnMtTnR1d2V6bDJBRTIxRU4xaTM2cGE3NWhseE9pQWRyX0ZmUG44OS14aDVIZXQtZDA5MjB0cWdxZXUzLXZlRDlVdHItRnFZeFVKMFJvbjdvenU5eU5iZ01DQjRoemhILXBQUk52N3I3TGFqTk9tbW5GeFZGa0psd1hrbU9RSnExaEptdnB0SlhkUEhZMUROY1dJMGJxbjdYck5NRHVocDI5SGlhb0NR?oc=5",
-      "publishedAt": "2026-12-15T08:36:21.000Z",
-      "region": "africa",
-      "category": "celebrity",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "ok0wkl",
-      "headline": "'King' trailer social media review: Fans hail Shah Rukh Khan's screen presence, call Anil Kapoor and Abhi",
-      "publisher": "The Times of India",
-      "publisherUrl": "https://timesofindia.indiatimes.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMi2gJBVV95cUxNazhwdHNDQkl3b0dkTnhELXhaQTFnc3pkVjNZc2FSYl9VS29hQ0FMNVcyQlh0OW1HRHdUU0U3MC0yaHBKaVZUM1VqQjZSWXBieVRmR1UyYkVRYVEyV0VnRHRZOU13UHdZWWNmLURjYVFGUDQtQnRhQVVVVnQ0OFJicDljWXpKYzNNNHUzVk5fdzhmZHdSZ3JEdFY2OHVBaEZQNFVMOE1zdjRxUVF5ZEMzalBGQmkxVExEN3l5TmEyUHJWQjY4NWFkS2J3QUprZGNseElHRFhxZUk0WkFtQzhQTEswU2wzcXREV1EtLVdKRkpSQ3ljSHNfSXF3UWNuRldfZ1JnWFpOczY3Ym1zUko0d0ZOR2JNLTd0eE5pYkF6YXJPY3RqckFGQ09Tb2tHdWxQU1JxNmFkdTNQMnNxZ1FJeUF0LWpncW9Cb0VFMWZwdVpVTmtzUWk3X3pR0gHfAkFVX3lxTE0yM05tbVE2YnVZU2dXTGl2MmpoSUZPOXlXbTM1STRIWWNpMzlraTVXVEVhUGpnLTRXREtDUW5kanlaWV9vUnBLbHFVQ0FOZ2d5M2JtOVRDdHhVRFhYalkyNVJGOGJ2UnJ3YU9aRTFZUVgtWHlmOUNIOXp6cTN4U0RIcGFtSGxPZTNzaEhiNkdVU290NU1aMEFBSVpBNjhSNU9iNFU5R2dXLU5BUTgzR3dTQXBlcVc4M0lpYVFqSG9IdEowV3VWcnlaM1FHZFc4OVY4dHVOZXRVX0syX1JiNU1vSjA5eWRxZFJsdHBMQlhGMTlPYjNwZFVqMjQzelhKYVdUODJwVUZ6UURPLTYzVzNoZ3VqRUdEMHVtR3FGdXEwYjBtaGR1ZG9EWGRHc2tKaDBGMElIbldMWUJ6OUc5eWlTZ0N1VVU0MDhnZ0ZnOW5rVENEMURYLW16QWQ1QldMYw?oc=5",
-      "publishedAt": "2026-12-15T08:21:00.000Z",
-      "region": "india",
-      "category": "film",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -1548,7 +1548,7 @@
       "publishedAt": "2026-12-14T10:10:35.000Z",
       "region": "middle-east",
       "category": "film",
-      "summary": "Tunisia: Carthage Film Festival: Spotlight on Italy and Co-productions",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
     },
