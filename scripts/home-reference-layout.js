@@ -27,7 +27,6 @@
 
     // Keep the top navigation minimal and aligned to the reference.
     const quick = main.querySelector(".vivid-home-quick-tabs");
-    quick?.querySelectorAll('a[href*="search.html"]').forEach(node => node.remove());
     if (quick) quick.setAttribute("aria-label", "Browse movies, TV shows and anime");
 
     // Replace generic shortcut tiles with real continue-watching and top-rated catalogue modules.
