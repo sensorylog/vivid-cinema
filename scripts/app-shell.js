@@ -379,19 +379,46 @@ function syncDesktopNavigation() {
   if (languageControl) language.appendChild(languageControl);
   nav.appendChild(language);
 
-  const setExpanded = expanded => {
+  const trigger = document.createElement("button");
+  trigger.className = "vivid-navigation-trigger";
+  trigger.type = "button";
+  trigger.setAttribute("aria-controls", "vivid-primary-navigation");
+  trigger.setAttribute("aria-expanded", "false");
+  trigger.setAttribute("aria-label", "Open navigation");
+  trigger.title = "Open navigation";
+  trigger.innerHTML = '<i class="bi bi-list" aria-hidden="true"></i>';
+
+  const backdrop = document.createElement("button");
+  backdrop.className = "vivid-navigation-backdrop";
+  backdrop.type = "button";
+  backdrop.setAttribute("aria-label", "Close navigation");
+  backdrop.tabIndex = -1;
+
+  document.querySelectorAll(".vivid-navigation-trigger, .vivid-navigation-backdrop").forEach(item => item.remove());
+  document.body.append(backdrop, trigger);
+
+  const setExpanded = (expanded, restoreFocus = false) => {
+    document.body.classList.toggle("vivid-sidebar-open", expanded);
     document.body.classList.toggle("vivid-sidebar-expanded", expanded);
     toggle.setAttribute("aria-expanded", String(expanded));
-    toggle.setAttribute("aria-label", expanded ? "Collapse navigation" : "Expand navigation");
+    toggle.setAttribute("aria-label", expanded ? "Close navigation" : "Open navigation");
+    trigger.setAttribute("aria-expanded", String(expanded));
+    trigger.setAttribute("aria-label", expanded ? "Close navigation" : "Open navigation");
+    trigger.title = expanded ? "Close navigation" : "Open navigation";
+    if (expanded) links.querySelector("a")?.focus({ preventScroll: true });
+    else if (restoreFocus) trigger.focus({ preventScroll: true });
   };
-  toggle.addEventListener("click", () => setExpanded(!document.body.classList.contains("vivid-sidebar-expanded")));
-  document.addEventListener("keydown", event => {
-    if (event.key === "Escape" && document.body.classList.contains("vivid-sidebar-expanded")) setExpanded(false);
+  trigger.addEventListener("click", () => setExpanded(true));
+  toggle.addEventListener("click", () => setExpanded(false, true));
+  backdrop.addEventListener("click", () => setExpanded(false, true));
+  links.addEventListener("click", event => {
+    if (event.target.closest("a[href]")) setExpanded(false);
   });
-  document.addEventListener("click", event => {
-    if (window.matchMedia("(min-width: 641px) and (max-width: 1023px)").matches &&
-        document.body.classList.contains("vivid-sidebar-expanded") &&
-        !nav.contains(event.target)) setExpanded(false);
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && document.body.classList.contains("vivid-sidebar-open")) {
+      event.preventDefault();
+      setExpanded(false, true);
+    }
   });
 
   nav.classList.remove("vivid-v2-nav");
