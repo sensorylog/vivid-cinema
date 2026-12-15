@@ -137,7 +137,9 @@ test("the primary cards share one premium corner radius across page families", a
     { route: "/library.html", selector: ".vivid-library-card" },
     { route: "/news.html", selector: ".vivid-news-card" },
     { route: "/live.html", selector: ".vivid-live-channel" },
-    { route: "/account.html", selector: ".account-card" }
+    { route: "/account.html", selector: ".account-card" },
+    { route: "/downloads.html", selector: ".download-card" },
+    { route: "/profiles.html", selector: ".profile-card" }
   ];
   for (const item of cases) {
     await page.goto(item.route, { waitUntil: "domcontentloaded" });
@@ -189,4 +191,16 @@ test("every published Vivid page receives the shared design foundation", async (
     });
     expect(sharedLayerLoaded, route + " should load the shared Vivid design layer").toBe(true);
   }
+});
+
+
+test("downloads page keeps Windows downloads active and the Android listing disabled", async ({ page }) => {
+  await page.goto("/downloads.html", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#windows-installer")).toBeVisible();
+  await expect(page.locator("#windows-portable")).toBeVisible();
+  await expect(page.locator("#android-app-listing")).toBeVisible();
+  await expect(page.locator("#android-app-listing")).toHaveAttribute("aria-disabled", "true");
+  await expect(page.locator("#android-apk")).toHaveCount(0);
+  await expect(page.locator(".downloads-browser-note")).toContainText("Vivid Cinema Windows app");
+  await expect(page.locator(".downloads-browser-note")).toContainText("website are unavailable");
 });
