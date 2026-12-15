@@ -20,7 +20,9 @@ test("TFLIX-style trending billboard is restored above the unchanged featured-ca
   const stripCss = homeCss.slice(homeCss.indexOf("/* Featured titles sit immediately after"), homeCss.indexOf("/* Home catalogue:"));
   assert.match(stripCss, /margin:0 auto!important/);
   assert.doesNotMatch(stripCss, /margin:-\d+px/, "featured strip must not overlap the hero");
+  assert.match(home, /vivid-tflix-hero\.css\?v=hero-trailer-full-bleed-1/);
   assert.match(home, /vivid-home-cinematic-2026\.css\?v=1/);
+  assert.match(sw, /\.\/scripts\/tflix-hero\.js\?v=hero-cinematic-artwork-2/);
   assert.match(home, /vivid-viewport\.css\?v=horizontal-clip-2/);
   assert.match(read("../styles/vivid-viewport.css"), /overflow-x:\s*clip/);
   assert.match(read("../styles/vivid-desktop.css"), /html,body\{overflow-x:clip\}/);
