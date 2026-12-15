@@ -48,7 +48,7 @@ test("sidebar active states cover real Vivid route families", () => {
 
 test("shared desktop navigation never injects duplicate Search or Notifications controls", () => {
   const start = shell.indexOf("function syncDesktopNavigation() {");
-  const end = shell.indexOf("\\nfunction syncMoreNavigation", start);
+  const end = shell.indexOf("\nfunction syncMoreNavigation", start);
   const desktop = shell.slice(start, end);
   assert.ok(start >= 0 && end > start);
   assert.doesNotMatch(desktop, /vivid-search-trigger|vivid-nav-search|release-alert-button|vivid-notification-button|vivid-shell-notification-link/);
