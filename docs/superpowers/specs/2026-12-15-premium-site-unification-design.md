@@ -34,3 +34,23 @@ Make every Vivid Cinema website page feel like one coherent premium product rath
 - Keep the current vanilla HTML/CSS/JavaScript architecture.
 - Continue work on the existing draft PR #652 and branch feat/website-ui-overhaul.
 - Website-only changes in this PR.
+
+## Cross-page redesign scope
+
+The shared system must cover every published, user-facing HTML route, not only pages that already load the app shell. The repository has 53 HTML files, including a Google Search Console verification document; the shared design layer applies to all actual Vivid pages and excludes only the machine-verification document from visual acceptance checks.
+
+The redesign uses shared primitives while preserving page-family composition:
+- Discovery and catalogue: Home, Discover, For You, Search, Movies/Series collections, title details, person details, Anime, and Live.
+- Playback: Watch, Anime Watch, African Stories Watch, and Watch Rooms transition pages. Player geometry and provider behavior remain unchanged.
+- Personal spaces: Library, Account, Profiles, Achievements, Parent Controls, My Downloads, and Offline.
+- Editorial and public information: News, News Story, About, Contact, Help, Terms, Privacy, Cookies, Accessibility, Community, and support/donation pages.
+- App distribution: Downloads and the public landing page.
+
+Shared rules cover page atmosphere, type scale, page gutters, reading widths, section headings, cards, raised panels, form controls, focus states, empty/loading states, and responsive spacing. Family-specific rules may preserve a distinct hero, rail, player, form, or reading layout; the goal is one recognizable Vivid product, not identical page templates.
+
+## Download availability behavior
+
+- Windows installer and portable downloads remain available from the website.
+- The Android app remains listed, but the website must not expose a direct APK action or APK release URL. The Android card clearly explains that website APK downloads are unavailable.
+- Movie/episode download actions on the website must explain that downloads are currently available only in the Vivid Cinema Windows app.
+- Native Android and Windows app download functionality is outside this website-only policy change and must remain intact.
