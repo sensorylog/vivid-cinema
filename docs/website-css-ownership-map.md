@@ -82,3 +82,10 @@ Counts include external icon CSS and route-specific layers. They are source refe
 - `styles/vivid-unified-experience.css` owns the cross-route visual language for body atmosphere, typography, common surfaces, controls, focus rings, and shared card/panel treatments. It is bundled into `styles/vivid-app-shell.css` for app-shell pages and injected by `automation/build-static-dist.mjs` for standalone published HTML pages.
 - `styles/vivid-sidebar-layout.css` owns the responsive navigation drawer geometry and presentation. Tablet and desktop use an on-demand overlay; phones keep the bottom navigation.
 - `scripts/app-shell.js` owns drawer creation, open/close state, keyboard dismissal, focus restoration, and route-selection dismissal. It does not own route definitions or feature behavior.
+
+
+## Cross-page family styling
+
+- `styles/vivid-unified-experience.css` now also owns common geometry and component treatment for discovery/catalogue, title/watch, personal spaces, editorial/news, live, anime, account/auth, parental controls, achievements, downloads/offline, donations, and legal/public-information pages.
+- The static-site build applies the shared stylesheet and `vivid-app-experience` body class to every published HTML route that does not load the app shell. App-shell pages receive the same rules through `styles/vivid-app-shell.css`.
+- Browser smoke tests serve `dist/` rather than source HTML so standalone-page styling is validated against the production assembly path.
