@@ -348,6 +348,13 @@ function syncDesktopNavigation() {
   links.setAttribute("aria-label", "Main destinations");
   links.innerHTML = buildPrimaryLinks(page);
   nav.appendChild(links);
+  // Route desktop wheel input directly into the sidebar scrollport.
+  links.addEventListener("wheel", event => {
+    if (!window.matchMedia("(min-width: 641px)").matches || event.deltaY === 0) return;
+    event.preventDefault();
+    const multiplier = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? links.clientHeight : 1;
+    links.scrollTop += event.deltaY * multiplier;
+  }, { passive: false });
 
   const tools = document.createElement("div");
   tools.className = "vivid-nav-tools";
@@ -1225,7 +1232,7 @@ function ensureAppShellStyles() {
   if (document.querySelector('link[data-vivid-app-shell-styles]')) return;
   const link = document.createElement("link");
   link.rel = "stylesheet";
-  link.href = "./styles/vivid-app-shell.css?v=10";
+  link.href = "./styles/vivid-app-shell.css?v=11";
   link.dataset.vividAppShellStyles = "true";
   document.head.appendChild(link);
 }
