@@ -537,7 +537,8 @@ function syncMobileNavigation() {
 }
 
 function syncKidsNavigation() {
-  document.body.classList.remove("vivid-sidebar-layout", "vivid-sidebar-expanded");
+  document.body.classList.remove("vivid-sidebar-layout", "vivid-sidebar-expanded", "vivid-sidebar-open");
+  document.querySelectorAll(".vivid-navigation-trigger, .vivid-navigation-backdrop").forEach(item => item.remove());
   const page = currentPage();
   if (!document.querySelector('link[data-vivid-kids-styles]')) {
     const style = document.createElement("link");
