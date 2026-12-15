@@ -338,7 +338,7 @@ function syncDesktopNavigation() {
   nav.innerHTML = "";
   nav.classList.add("vivid-v3-sidebar-nav", "vivid-nav");
   document.body.classList.add("vivid-sidebar-layout");
-  document.body.classList.remove("vivid-sidebar-open", "vivid-sidebar-expanded");
+  document.body.classList.remove("vivid-sidebar-open");
 
   const brandRow = document.createElement("div");
   brandRow.className = "vivid-nav-brand-row";
