@@ -120,11 +120,15 @@ test("desktop navigation contains wheel input and keeps the drawer independently
   assert.ok(shell.includes('document.addEventListener("wheel"'));
   assert.ok(shell.includes("capture: true"));
   assert.ok(shell.includes("nav.addEventListener(\"click\""));
-  assert.ok(shell.includes("links.scrollHeight - links.clientHeight"));
-  assert.ok(shell.includes("links.scrollTop = Math.max(0, Math.min(maxScroll, links.scrollTop + event.deltaY))"));
-  assert.ok(styles.includes("grid-template-rows:auto minmax(0,1fr) auto auto"));
+  assert.ok(shell.includes("header.scrollHeight - header.clientHeight"));
+  assert.ok(shell.includes("header.scrollTop = Math.max(0, Math.min(maxScroll, header.scrollTop + event.deltaY))"));
+  assert.ok(styles.includes("overflow-y:auto!important"));
+  assert.ok(styles.includes("overflow:visible!important"));
+  assert.ok(styles.includes("overscroll-behavior-y:contain!important"));
   assert.ok(styles.includes("overflow-y:auto!important"));
   assert.ok(styles.includes("overscroll-behavior:contain!important"));
+  assert.ok(!styles.includes("Reliable drawer scrolling"));
+  assert.ok(!styles.includes("complete drawer panel is the only scrollport"));
   assert.ok(styles.includes("backdrop-filter:none!important"));
 });
 test("Windows desktop navigation exposes the dedicated Offline library tab", () => {

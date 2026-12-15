@@ -420,24 +420,28 @@ function syncDesktopNavigation() {
     if (pageScrollLock) return;
     const bodyStyle = document.body.style;
     const htmlStyle = document.documentElement.style;
-    const properties = ["position", "top", "left", "right", "width", "overflow"];
+    const properties = ["position", "top", "left", "right", "width", "overflow", "overscroll-behavior"];
     pageScrollLock = {
       x: window.scrollX,
       y: window.scrollY,
       htmlOverflow: htmlStyle.getPropertyValue("overflow"),
       htmlOverflowPriority: htmlStyle.getPropertyPriority("overflow"),
+      htmlOverscrollBehavior: htmlStyle.getPropertyValue("overscroll-behavior"),
+      htmlOverscrollBehaviorPriority: htmlStyle.getPropertyPriority("overscroll-behavior"),
       body: Object.fromEntries(properties.map(property => [
         property,
         [bodyStyle.getPropertyValue(property), bodyStyle.getPropertyPriority(property)]
       ]))
     };
     htmlStyle.setProperty("overflow", "hidden");
+    htmlStyle.setProperty("overscroll-behavior", "none");
     bodyStyle.setProperty("position", "fixed");
     bodyStyle.setProperty("top", `-${pageScrollLock.y}px`);
     bodyStyle.setProperty("left", "0");
     bodyStyle.setProperty("right", "0");
     bodyStyle.setProperty("width", "100%");
     bodyStyle.setProperty("overflow", "hidden");
+    bodyStyle.setProperty("overscroll-behavior", "none");
   };
   const unlockPageScroll = () => {
     if (!pageScrollLock) return;
@@ -451,6 +455,7 @@ function syncDesktopNavigation() {
       restoreProperty(document.body.style, property, value, priority);
     }
     restoreProperty(document.documentElement.style, "overflow", saved.htmlOverflow, saved.htmlOverflowPriority);
+    restoreProperty(document.documentElement.style, "overscroll-behavior", saved.htmlOverscrollBehavior, saved.htmlOverscrollBehaviorPriority);
     window.scrollTo(saved.x, saved.y);
   };
 
@@ -480,11 +485,11 @@ function syncDesktopNavigation() {
     if (!document.body.classList.contains("vivid-sidebar-open") || !event.deltaY) return;
     event.preventDefault();
     event.stopPropagation();
-    // The links list is the CSS scrollport. Keep JS wheel routing aligned
-    // with that element instead of scrolling the clipped outer header.
-    const maxScroll = Math.max(0, links.scrollHeight - links.clientHeight);
+    // The fixed header is the only CSS scrollport. Route wheel and
+    // trackpad deltas to that same element; all its children stay content-sized.
+    const maxScroll = Math.max(0, header.scrollHeight - header.clientHeight);
     if (maxScroll > 0) {
-      links.scrollTop = Math.max(0, Math.min(maxScroll, links.scrollTop + event.deltaY));
+      header.scrollTop = Math.max(0, Math.min(maxScroll, header.scrollTop + event.deltaY));
     }
   }, { passive: false });
 
@@ -1401,7 +1406,7 @@ function ensureAppShellStyles() {
   if (document.querySelector('link[data-vivid-app-shell-styles]')) return;
   const link = document.createElement("link");
   link.rel = "stylesheet";
-  link.href = "./styles/vivid-app-shell.css?v=17";
+  link.href = "./styles/vivid-app-shell.css?v=18";
   link.dataset.vividAppShellStyles = "true";
   document.head.appendChild(link);
 }
