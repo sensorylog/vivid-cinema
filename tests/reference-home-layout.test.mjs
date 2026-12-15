@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const home = readFileSync(new URL("../home.html", import.meta.url), "utf8");
 const shell = readFileSync(new URL("../scripts/app-shell.js", import.meta.url), "utf8");
 const layout = readFileSync(new URL("../styles/vivid-reference-home.css", import.meta.url), "utf8");
+const sidebar = readFileSync(new URL("../styles/vivid-reference-sidebar.css", import.meta.url), "utf8");
 
 test("home keeps the live catalogue sections in the discovery companion rail", () => {
   const rail = home.slice(home.indexOf('class="vivid-home-context-rail"'));
