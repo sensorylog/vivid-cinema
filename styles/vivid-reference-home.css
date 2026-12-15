@@ -517,3 +517,34 @@
     grid-row: 2 !important;
   }
 }
+
+
+/* Final desktop home geometry: use every pixel between the sidebar and companion rail. */
+@media (min-width: 1120px) {
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-home {
+    width: 100% !important;
+    max-width: none !important;
+    padding: 0 !important;
+    grid-template-columns: minmax(0, 1fr) var(--vivid-reference-right) !important;
+    column-gap: 18px !important;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout #home {
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout #hero {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-home-context-rail {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-sidebar-header .vivid-nav-tools {
+    display: none !important;
+  }
+}
