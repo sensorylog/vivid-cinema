@@ -415,9 +415,23 @@ function syncDesktopNavigation() {
     if (event.target.closest("a[href]")) setExpanded(false);
   });
   document.addEventListener("keydown", event => {
-    if (event.key === "Escape" && document.body.classList.contains("vivid-sidebar-open")) {
+    if (!document.body.classList.contains("vivid-sidebar-open")) return;
+    if (event.key === "Escape") {
       event.preventDefault();
       setExpanded(false, true);
+      return;
+    }
+    if (event.key !== "Tab") return;
+    const focusable = [...nav.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')]
+      .filter(element => !element.hidden);
+    if (!focusable.length) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    const activeIsOutside = !nav.contains(document.activeElement);
+    if ((event.shiftKey && (document.activeElement === first || activeIsOutside)) ||
+        (!event.shiftKey && (document.activeElement === last || activeIsOutside))) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus({ preventScroll: true });
     }
   });
 
