@@ -171,18 +171,20 @@ test("the shared sidebar normalizes legacy Anime, guide and authentication heade
   }
 });
 
-test("tablet and desktop navigation uses a responsive vertical sidebar without horizontal overflow", () => {
+test("tablet and desktop navigation opens as an on-demand overlay drawer", () => {
+  const shell = read("../scripts/app-shell.js");
   const css = read("../styles/vivid-app-shell.css");
-  assert.match(css, /body\.vivid-sidebar-layout\s*\{\s*padding-left:\s*256px/s);
-  assert.match(css, /@media\s*\(min-width:\s*641px\)\s*and\s*\(max-width:\s*1023px\)/);
-  assert.match(css, /body\.vivid-sidebar-layout\.vivid-sidebar-expanded/);
-  assert.match(css, /@media\s*\(min-width:\s*1024px\)/);
+  assert.match(shell, /vivid-navigation-trigger/);
+  assert.match(shell, /vivid-navigation-backdrop/);
+  assert.match(shell, /vivid-sidebar-open/);
+  assert.match(shell, /aria-expanded/);
+  assert.match(shell, /event\.key === "Escape"/);
+  assert.match(css, /\.vivid-navigation-trigger/);
+  assert.match(css, /\.vivid-navigation-backdrop/);
+  assert.match(css, /transform:\s*translateX\(-105%\)/);
+  assert.match(css, /body\.vivid-sidebar-open/);
+  assert.doesNotMatch(css, /body\.vivid-sidebar-layout\s*\{\s*padding-left:\s*256px/s);
   assert.match(css, /@media\s*\(max-width:\s*640px\)/);
-  assert.match(css, /overflow-y:\s*auto/);
-  assert.match(css, /height:\s*0\s*!important/);
-  assert.match(css, /overscroll-behavior-y:\s*contain/);
-  assert.match(css, /max-height:\s*700px/);
-  assert.match(css, /padding-bottom:calc\(88px \+ env\(safe-area-inset-bottom,0px\)\)/);
   assert.match(css, /prefers-reduced-motion:\s*reduce/);
 });
 
@@ -205,4 +207,19 @@ test("shared viewport stylesheet owns the home rail pseudo-element reset", () =>
   const reset = /\.vivid-rail::after,\s*\.vivid-cinema-home \.vivid-rail::after\s*\{\s*content:none!important;\s*display:none!important;\s*\}/;
   assert.match(viewport, reset);
   assert.doesNotMatch(home, reset);
+});
+
+
+test("desktop drawer has an accessible external trigger and a dismissible backdrop", () => {
+  const shell = read("../scripts/app-shell.js");
+  const start = shell.indexOf("function syncDesktopNavigation()");
+  const end = shell.indexOf("function syncMoreNavigation(", start);
+  const desktop = shell.slice(start, end);
+  assert.match(desktop, /createElement\("button"\)/);
+  assert.match(desktop, /vivid-navigation-trigger/);
+  assert.match(desktop, /vivid-navigation-backdrop/);
+  assert.match(desktop, /aria-controls/);
+  assert.match(desktop, /aria-expanded/);
+  assert.match(desktop, /focus\(/);
+  assert.match(desktop, /addEventListener\("click"/);
 });
