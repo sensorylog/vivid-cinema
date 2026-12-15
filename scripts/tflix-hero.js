@@ -8,7 +8,7 @@ const ARTWORK_HOLD_MS = 2400;
 const TRAILER_WINDOW_MS = 30000;
 const NO_TRAILER_HOLD_MS = 8000;
 const TRAILER_LOAD_FAILSAFE_MS = 40000;
-const HERO_BACKDROP_SIZE = () => window.matchMedia("(max-width: 767px)").matches ? "w780" : window.matchMedia("(min-width: 1440px)").matches && window.devicePixelRatio >= 1.5 ? "original" : "w1280";
+const HERO_BACKDROP_SIZE = () => window.matchMedia("(max-width: 767px)").matches ? "w780" : (window.matchMedia("(min-width: 1920px)").matches || (window.matchMedia("(min-width: 1440px)").matches && window.devicePixelRatio >= 1.5)) ? "original" : "w1280";
 const trailerCache = new Map();
 const legacyPerformance = document.documentElement.classList.contains("vivid-performance-legacy");
 let heroVisible = true;
@@ -99,6 +99,14 @@ function activateCurrentHero() {
       activeBackdrop.style.backgroundImage = 'url("' + getImageUrl(path, HERO_BACKDROP_SIZE()) + '")';
       activeBackdrop.dataset.artworkLoaded = "true";
     }
+  }
+
+  const nextItem = heroSlides.length > 1 ? heroSlides[(heroIndex + 1) % heroSlides.length] : null;
+  if (nextItem?.backdrop_path) {
+    const nextArtwork = new Image();
+    nextArtwork.decoding = "async";
+    nextArtwork.fetchPriority = "low";
+    nextArtwork.src = getImageUrl(nextItem.backdrop_path, HERO_BACKDROP_SIZE());
   }
 
   // Legacy PCs keep the cinematic artwork carousel but skip background
