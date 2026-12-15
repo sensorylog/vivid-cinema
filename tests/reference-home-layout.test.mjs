@@ -10,6 +10,8 @@ const awardsPage = readFileSync(new URL("../awards.html", import.meta.url), "utf
 const celebritiesPage = readFileSync(new URL("../celebrities.html", import.meta.url), "utf8");
 const awardsScript = readFileSync(new URL("../scripts/awards-page.js", import.meta.url), "utf8");
 const celebritiesScript = readFileSync(new URL("../scripts/celebrities-page.js", import.meta.url), "utf8");
+const discoverPage = readFileSync(new URL("../discover.html", import.meta.url), "utf8");
+const libraryPage = readFileSync(new URL("../library.html", import.meta.url), "utf8");
 
 test("home keeps the live catalogue sections in the discovery companion rail", () => {
   const rail = home.slice(home.indexOf('class="vivid-home-context-rail"'));
@@ -48,4 +50,10 @@ test("Awards and Celebrities are real pages connected to desktop and mobile navi
   assert.match(awardsScript, /tmdbApi\.topRatedTv/);
   assert.match(celebritiesScript, /person\/popular/);
   assert.match(celebritiesScript, /person\.html\?id=/);
+});
+
+test("existing website routes invalidate cached app-shell modules for the new sidebar", () => {
+  assert.match(home, /scripts\/app-shell\.js\?v=reference-sidebar-1/);
+  assert.match(discoverPage, /scripts\/app-shell\.js\?v=reference-sidebar-1/);
+  assert.match(libraryPage, /scripts\/app-shell\.js\?v=reference-sidebar-1/);
 });
