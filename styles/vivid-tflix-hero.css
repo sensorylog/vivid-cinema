@@ -68,8 +68,8 @@ body.vivid-cinema-home .hero-slide.active .hero-bg {
   animation: heroZoom 18s ease-out forwards;
 }
 @keyframes heroZoom {
-  from { transform: scale(1.02); }
-  to { transform: scale(1.035); }
+  from { transform: scale(1.10); }
+  to { transform: scale(1.14); }
 }
 body.vivid-cinema-home .hero-bg::after {
   content: '';

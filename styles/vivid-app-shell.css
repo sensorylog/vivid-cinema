@@ -1149,7 +1149,7 @@ body.vivid-sidebar-layout :is(.vivid-topbar,.vivid-unified-header,.vivid-sidebar
   box-sizing:border-box!important;padding:18px 14px!important;margin:0!important;overflow:hidden!important;
   background:linear-gradient(180deg,rgba(18,21,29,.985),rgba(8,10,15,.985))!important;
   border-right:1px solid rgba(255,255,255,.1)!important;box-shadow:22px 0 70px rgba(0,0,0,.42)!important;
-  -webkit-backdrop-filter:blur(26px) saturate(145%)!important;backdrop-filter:blur(26px) saturate(145%)!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
   transform:translateX(-105%)!important;visibility:hidden!important;pointer-events:none!important;
   transition:transform 240ms cubic-bezier(.2,.75,.25,1),visibility 240ms!important;
 }
@@ -1157,8 +1157,8 @@ body.vivid-sidebar-open :is(.vivid-topbar,.vivid-unified-header,.vivid-sidebar-h
   transform:translateX(0)!important;visibility:visible!important;pointer-events:auto!important;
 }
 body.vivid-sidebar-layout .vivid-v3-sidebar-nav{
-  display:flex!important;flex:1 1 auto!important;flex-direction:column!important;align-items:stretch!important;
-  justify-content:flex-start!important;gap:14px!important;width:100%!important;height:100%!important;min-height:0!important;margin:0!important;
+  display:grid!important;grid-template-rows:auto minmax(0,1fr) auto auto!important;flex:1 1 0!important;min-width:0!important;min-height:0!important;
+  align-items:stretch!important;gap:14px!important;width:100%!important;height:auto!important;overflow:hidden!important;margin:0!important;
 }
 body.vivid-sidebar-layout .vivid-nav-brand-row{display:flex;align-items:center;gap:10px;min-height:46px;flex:0 0 auto}
 body.vivid-sidebar-layout .vivid-brand{display:inline-flex!important;align-items:center;gap:9px;min-width:0;margin:0!important;color:#f6f7f9!important;text-decoration:none!important}
@@ -1170,8 +1170,8 @@ body.vivid-sidebar-layout .vivid-sidebar-toggle{
   border:1px solid rgba(255,255,255,.12);border-radius:12px;background:rgba(255,255,255,.055);color:#e9edf3;cursor:pointer
 }
 body.vivid-sidebar-layout .vivid-navlinks{
-  display:flex!important;flex:1 1 0!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;
-  gap:14px!important;width:100%!important;height:0!important;min-height:0!important;overflow-x:hidden!important;overflow-y:auto!important;
+  display:flex!important;flex:none!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;
+  gap:14px!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;overflow-x:hidden!important;overflow-y:auto!important;
   overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:touch;touch-action:pan-y;
   padding:2px 2px 10px!important;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent
 }
@@ -1205,7 +1205,7 @@ body.vivid-sidebar-layout .vivid-nav-language-slot:empty{display:none}
   display:grid!important;place-items:center;width:44px!important;height:44px!important;padding:0!important;
   border:1px solid rgba(255,255,255,.12)!important;border-radius:14px!important;background:rgba(16,19,26,.86)!important;
   color:#f4f6fa!important;box-shadow:0 8px 28px rgba(0,0,0,.24)!important;
-  -webkit-backdrop-filter:blur(18px)!important;backdrop-filter:blur(18px)!important;cursor:pointer
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;cursor:pointer
 }
 .vivid-navigation-trigger:hover{background:rgba(34,39,50,.96)!important;transform:translateY(-1px)}
 .vivid-navigation-trigger:focus-visible{outline:2px solid var(--vivid-focus-ring,rgba(199,255,85,.8));outline-offset:3px}
@@ -1213,7 +1213,7 @@ body.vivid-sidebar-layout .vivid-nav-language-slot:empty{display:none}
 .vivid-navigation-backdrop{
   position:fixed!important;inset:0!important;z-index:1300!important;width:100%!important;height:100%!important;
   padding:0!important;border:0!important;background:rgba(2,4,8,.58)!important;
-  -webkit-backdrop-filter:blur(3px)!important;backdrop-filter:blur(3px)!important;opacity:0;visibility:hidden;pointer-events:none;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;opacity:0;visibility:hidden;pointer-events:none;
   transition:opacity 220ms ease,visibility 220ms ease
 }
 body.vivid-sidebar-open .vivid-navigation-backdrop{opacity:1;visibility:visible;pointer-events:auto}

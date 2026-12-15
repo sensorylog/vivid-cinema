@@ -9,8 +9,8 @@ body.vivid-cinema-home #hero{
   background:#050608;
 }
 body.vivid-cinema-home .hero-bg{
-  background-position:58% 38%;
-  transform:scale(1.035);
+  background-position:64% 38%;
+  transform:scale(1.12);
   filter:none;
 }
 body.vivid-cinema-home .hero-bg::after{
@@ -216,7 +216,7 @@ body.vivid-cinema-home .vivid-feature-card.is-active::after{
 }
 @media(max-width:640px){
   body.vivid-cinema-home #hero{height:clamp(540px,78svh,700px);min-height:540px}
-  body.vivid-cinema-home .hero-bg{background-position:57% 28%}
+  body.vivid-cinema-home .hero-bg{background-position:61% 28%;transform:scale(1.08)}
   body.vivid-cinema-home .hero-bg::after{
     background:
       linear-gradient(0deg,rgba(3,5,9,.98) 0%,rgba(3,5,9,.82) 28%,rgba(3,5,9,.24) 66%,rgba(3,5,9,.1) 100%),
