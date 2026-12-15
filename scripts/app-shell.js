@@ -297,6 +297,8 @@ function buildPrimaryLinks(page) {
   const explore = [
     navLink("home.html", "bi-house-fill", "Home", page === "home"),
     navLink("discover.html", "bi-compass", "Discover", page === "discover"),
+    navLink("awards.html", "bi-trophy", "Awards", page === "awards"),
+    navLink("celebrities.html", "bi-person-vcard", "Celebrities", page === "celebrities"),
     navLink("for-you.html", "bi-stars", "For You", page === "for-you"),
     navLink("home.html#trending", "bi-fire", "Trending", page === "home" && location.hash === "#trending"),
     navLink("collection.html?collection=movies", "bi-film", "Movies", isMovies),
@@ -407,6 +409,8 @@ function syncMoreNavigation(nav, page) {
   menu.innerHTML = [
     navLink("home.html", "bi-house-fill", "Home", page === "home"),
     navLink("discover.html", "bi-compass", "Discover", page === "discover"),
+    navLink("awards.html", "bi-trophy", "Awards", page === "awards"),
+    navLink("celebrities.html", "bi-person-vcard", "Celebrities", page === "celebrities"),
     navLink("for-you.html", "bi-stars", "For You", page === "for-you"),
     navLink("home.html#trending", "bi-fire", "Trending", page === "home" && location.hash === "#trending"),
     navLink("collection.html?collection=movies", "bi-film", "Movies", (isCollectionType("movies") || page === "free-movies")),
@@ -427,7 +431,7 @@ function syncMoreNavigation(nav, page) {
 
   const more = nav.querySelector("[data-vivid-more-navigation]");
   if (!more) return;
-  const morePages = ["discover", "for-you", "anime", "live", "anime-premium", "library", "downloads-library", "african-stories", "account", "news", "search"];
+  const morePages = ["discover", "awards", "celebrities", "for-you", "anime", "live", "anime-premium", "library", "downloads-library", "african-stories", "account", "news", "search"];
   more.setAttribute("aria-expanded", "false");
   more.setAttribute("aria-haspopup", "menu");
   more.setAttribute("aria-label", "More destinations");
