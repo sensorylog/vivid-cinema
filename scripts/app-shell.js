@@ -1117,7 +1117,7 @@ function ensureBackControl() {
     back = document.createElement("a");
     back.className = "vivid-page-back";
     back.dataset.vividBack = "true";
-    back.innerHTML = '<span aria-hidden="true">â¹</span><span>Back</span>';
+    back.innerHTML = '<span class="vivid-page-back-icon" aria-hidden="true">&#x2039;</span><span>BACK</span>';
     main.prepend(back);
   }
   // Keep the anchor useful without JavaScript; the click handler resolves the
