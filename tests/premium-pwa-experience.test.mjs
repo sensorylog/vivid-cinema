@@ -143,7 +143,7 @@ test("all Vivid top navigation uses one safe-area inset without external top mar
 test("desktop navigation exposes the complete destination set in grouped sections", () => {
   const shell = read("../scripts/app-shell.js");
   const start = shell.indexOf("function buildPrimaryLinks(page)");
-  const end = shell.indexOf("function buildSearchControl()", start);
+  const end = shell.indexOf("\\nfunction ensureSidebarNavigation()", start);
   const builder = shell.slice(start, end);
   for (const destination of ["Home", "Discover", "For You", "Trending", "Movies", "Series", "Anime", "Live", "News", "Library", "Offline", "Account", "African Stories"]) {
     assert.ok(destination === "African Stories" ? builder.includes("africanStoriesNavLink") : builder.includes(destination), "desktop navigation is missing " + destination);
