@@ -74,10 +74,10 @@ async function addNativeEnhancements(directory) {
     if (!usesAppShell && !html.includes("vivid-unified-experience.css?v=1")) {
       html = html.replace("</head>", '<link rel="stylesheet" href="/styles/vivid-unified-experience.css?v=1"></head>');
     }
-    html = html.replace(/<body\\b([^>]*)>/i, (tag, attributes) => {
-      const classAttribute = attributes.match(/\\bclass=(["'])(.*?)\\1/i);
+    html = html.replace(/<body\b([^>]*)>/i, (tag, attributes) => {
+      const classAttribute = attributes.match(/\bclass=(["'])(.*?)\1/i);
       if (!classAttribute) return tag.replace(/>$/, ' class="vivid-app-experience">');
-      const classes = classAttribute[2].split(/\\s+/).filter(Boolean);
+      const classes = classAttribute[2].split(/\s+/).filter(Boolean);
       if (!classes.includes("vivid-app-experience")) classes.push("vivid-app-experience");
       return tag.replace(classAttribute[0], 'class="' + classes.join(" ") + '"');
     });
