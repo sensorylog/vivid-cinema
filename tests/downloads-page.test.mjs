@@ -6,11 +6,13 @@ const html = readFileSync(new URL("../downloads.html", import.meta.url), "utf8")
 const script = readFileSync(new URL("../scripts/downloads.js", import.meta.url), "utf8");
 const styles = readFileSync(new URL("../styles/downloads.css", import.meta.url), "utf8");
 
-test("downloads page exposes Windows downloads and a direct Android APK release link", () => {
+test("downloads page exposes Windows downloads and an Android listing without a website APK action", () => {
   assert.match(html, /id="windows-installer"/);
   assert.match(html, /id="windows-portable"/);
-  assert.match(html, /<a class="download-primary" id="android-apk"/);
-  assert.match(html, /Download Android APK/);
+  assert.match(html, /id="android-app-listing"/);
+  assert.match(html, /Android APK downloads are currently unavailable from this website/);
+  assert.doesNotMatch(html, /id="android-apk"/);
+  assert.doesNotMatch(html, /Download Android APK/);
   assert.match(html, /id="android-release-version"/);
   assert.match(html, /Windows 10 and Windows 11/);
 });
@@ -48,9 +50,12 @@ test("downloads page advertises offline movie and TV downloads on Windows and An
   assert.match(styles, /downloads-offline-grid/);
 });
 
-test("Android APK and offline downloads are available on both native app platforms", () => {
-  assert.match(html, /Download Android APK/);
-  assert.match(html, /official Android release/i);
+test("Android remains listed but cannot be downloaded from the website", () => {
+  assert.match(html, /Vivid for Android/);
+  assert.match(html, /id="android-app-listing"/);
+  assert.match(html, /aria-disabled="true"/);
+  assert.doesNotMatch(html, /releases\/download\/android-v/);
+  assert.doesNotMatch(html, /Download Android APK/);
   assert.match(html, /Download on Android/);
   assert.match(html, /Download on Windows/);
   assert.match(script, /android-v/);
