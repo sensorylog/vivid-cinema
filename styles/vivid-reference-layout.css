@@ -314,3 +314,49 @@
   body.vivid-cinema-home #hero {height:clamp(260px,72vw,360px)!important;min-height:260px!important;aspect-ratio:auto!important}
   body.vivid-cinema-home .vivid-reference-side-section {display:none!important}
 }
+
+
+/* Shared catalogue-page spacing and poster rhythm for Movies, TV, Discover and Anime routes. */
+@media (min-width:1000px) {
+  body.vivid-collection-page .vivid-collection-app,
+  body.vivid-discovery-page .vivid-discovery-app {width:100%!important;max-width:none!important;min-width:0!important;margin:0!important}
+  body.vivid-collection-page .vivid-collection-main,
+  body.vivid-discovery-page .vivid-discovery-main {width:100%!important;max-width:none!important;margin:0!important;padding:30px 30px 48px!important;box-sizing:border-box!important}
+  body.vivid-collection-page .vivid-page-back,
+  body.vivid-discovery-page .vivid-page-back {margin:0 0 18px!important}
+  body.vivid-collection-page .vivid-collection-intro,
+  body.vivid-discovery-page .vivid-discovery-intro {margin-bottom:24px!important;gap:24px!important}
+  body.vivid-collection-page .vivid-collection-intro h1,
+  body.vivid-discovery-page .vivid-discovery-intro h1 {font-size:clamp(2.2rem,4vw,3.5rem)!important;line-height:1!important}
+  body.vivid-collection-page .vivid-collection-explorer {display:none!important}
+  body.vivid-collection-page .vivid-collection-toolbar,
+  body.vivid-discovery-page .vivid-filter-panel {margin-bottom:24px!important;padding:12px!important;border-radius:13px!important}
+  body.vivid-collection-page .vivid-discovery-grid,
+  body.vivid-discovery-page .vivid-discovery-grid {grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:18px 14px!important}
+  body.vivid-collection-page .vivid-discovery-poster,
+  body.vivid-discovery-page .vivid-discovery-poster {aspect-ratio:2/3!important;border-radius:11px!important}
+  body.vivid-collection-page .vivid-discovery-copy,
+  body.vivid-discovery-page .vivid-discovery-copy {padding:8px 1px 3px!important}
+  body.vivid-collection-page .vivid-discovery-copy strong,
+  body.vivid-discovery-page .vivid-discovery-copy strong {font-size:.82rem!important;font-weight:700!important}
+  body.vivid-collection-page .vivid-discovery-copy small,
+  body.vivid-discovery-page .vivid-discovery-copy small {font-size:.68rem!important}
+  body.vivid-cinema-home .vivid-page-back {display:none!important}
+  body.vivid-search-guide .guide-shell {width:100%!important;max-width:none!important;margin:0!important;padding:0 30px 40px 0!important;box-sizing:border-box!important}
+  body.vivid-search-guide main {max-width:none!important;padding:28px 30px!important}
+  body.vivid-search-guide .guide-hero {max-width:780px!important;padding:28px 0 38px!important}
+  body.vivid-search-guide .guide-hero h1 {font-size:clamp(2.2rem,4vw,3.5rem)!important}
+  body.vivid-search-guide .guide-section {padding:22px 0 30px!important}
+}
+@media (min-width:641px) and (max-width:999px) {
+  body.vivid-collection-page .vivid-collection-main,
+  body.vivid-discovery-page .vivid-discovery-main {padding:28px 22px 40px!important}
+  body.vivid-collection-page .vivid-discovery-grid,
+  body.vivid-discovery-page .vivid-discovery-grid {grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:14px!important}
+}
+@media (max-width:640px) {
+  body.vivid-collection-page .vivid-collection-main,
+  body.vivid-discovery-page .vivid-discovery-main {padding:24px 14px 34px!important}
+  body.vivid-collection-page .vivid-discovery-grid,
+  body.vivid-discovery-page .vivid-discovery-grid {grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+}
