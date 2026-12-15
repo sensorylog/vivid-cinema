@@ -37,6 +37,9 @@ test("reference layout is scoped to the desktop Vivid home and preserves tablet/
   assert.match(layout, /@media \(max-width: 1119px\)/);
   assert.match(layout, /@media \(max-width: 640px\)/);
   assert.doesNotMatch(layout, /^\s*\.vivid-navlinks\s*\{/m);
+  assert.match(sidebar, /@media \(min-width: 1120px\)/);
+  assert.match(sidebar, /vivid-nav-section-label/);
+  assert.match(sidebar, /vivid-navlinks a span/);
 });
 
 test("Awards and Celebrities are real pages connected to desktop and mobile navigation", () => {
