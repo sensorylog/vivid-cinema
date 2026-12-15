@@ -1,133 +1,58 @@
-# Vivid Cinema Website Unification Implementation Plan
+# Vivid Cinema Website Unification — Consolidated Delivery Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox syntax for tracking.
+**Repository:** sensorylog/vivid-cinema  
+**Branch:** feat/website-ui-overhaul  
+**Pull request:** #652 (single draft PR)
 
-**Goal:** Deliver a consistent premium visual foundation across Vivid Cinema website pages and replace the permanent tablet/desktop sidebar with an accessible on-demand drawer.
+## Delivery structure
 
-**Architecture:** Keep the vanilla HTML/CSS/JS app shell. Add a shared design layer to the generated app-shell stylesheet, update the app-shell navigation builder to create an overlay drawer and external trigger, and preserve the phone navigation implementation. Add regression tests for shell behavior, CSS geometry, and cache coverage.
+This work is intentionally consolidated into three phases. Phase 1 is complete. Finish Phase 2 before starting Phase 3. Do not create another PR or split the remaining work into additional phases.
 
-**Tech Stack:** HTML, CSS, browser JavaScript, Node.js built-in test runner, existing GitHub Actions.
+1. **Phase 1 — Foundation (complete):** CSS ownership, deterministic app-shell bundle generation, architecture baseline, and static-build foundations.
+2. **Phase 2 — Premium redesign (in progress):** Complete the shared design language and consistent visual redesign across every published user-facing website route, including desktop/tablet drawer navigation and phone navigation preservation.
+3. **Phase 3 — Finalization:** All remaining work in one phase: route-by-route visual refinement, responsive behavior, accessibility and interaction polish, measured performance work, PWA/offline checks, full regression testing, and release readiness.
 
-**Spec:** docs/superpowers/specs/2026-12-15-premium-site-unification-design.md
+## Non-negotiable constraints
 
-## Global Constraints
-- Continue on branch feat/website-ui-overhaul and PR #652.
-- Do not change Android or Windows app source.
-- Preserve all existing route targets and feature/business logic.
-- Respect reduced motion, safe-area insets, and keyboard accessibility.
-- Do not claim performance improvements without measured evidence.
+- Continue only on PR #652 and its existing branch.
+- Website scope only. Do not change Android or Windows application source.
+- Preserve route destinations, streaming providers/players, anime behavior, authentication, profile/Kids Mode gating, backend APIs, and app business logic.
+- Website movie downloads remain unavailable; the notice must direct users to either the Windows or Android app.
+- The website Downloads page must provide working Windows installer/portable and Android APK download actions.
+- Preserve reduced-motion behavior, safe-area insets, keyboard accessibility, and visible focus.
+- Do not claim performance gains without fresh measurements.
+- Keep the PR draft until all three phases are complete and verification is clean.
 
-## Review Focus
-- Escape and outside-click closure must restore or preserve sensible focus behavior.
-- Selecting a route must close the drawer without blocking navigation.
-- Phone widths must not show the desktop trigger or lose the existing bottom navigation.
-- Short desktop heights must allow the drawer links to scroll.
-- Offline service-worker cache must include the new shared stylesheet and use a new cache version.
+## Phase 2 — Premium redesign
 
----
+- [x] Establish shared design tokens and page-family foundations.
+- [x] Add the shared stylesheet to the generated app-shell bundle with deterministic parity checking.
+- [x] Apply the shared foundation to standalone pages and generated SEO title pages in the production static build.
+- [x] Replace the permanent tablet/desktop rail with an on-demand overlay drawer and persistent compact trigger.
+- [x] Preserve phone bottom navigation and More destinations.
+- [x] Add route-wide browser coverage and desktop/phone screenshot capture.
+- [ ] Review actual screenshot artifacts and refine any inconsistent page families.
+- [ ] Verify the complete set of user-facing routes and all navigation states in Chromium and WebKit.
+- [ ] Confirm both app download buttons work, including direct Android APK resolution, and website movie-download messaging names both apps.
+- [ ] Close any Phase 2 visual or responsive gaps identified by browser evidence.
 
-### Task 1: Add shared visual foundations
+**Phase 2 exit criteria:** all user-facing pages share a coherent premium design system; no page family looks like a disconnected legacy interface; desktop/tablet/phone navigation is consistent and usable; download policy matches the requirements above; browser screenshots have been reviewed.
 
-**Files:**
-- Create: styles/vivid-unified-experience.css
-- Modify: automation/build-app-shell-css.mjs
-- Modify: tests/app-shell-css-bundle.test.mjs
-- Modify: styles/vivid-app-shell.css (regenerated from sources)
+## Phase 3 — Finalization
 
-- [ ] Add assertions that the generated bundle includes the shared experience source.
-- [ ] Run the targeted test and confirm it fails before implementation.
-- [ ] Add shared page, surface, type, form, button, card, and focus foundations using existing Vivid tokens.
-- [ ] Regenerate the app-shell bundle and verify exact source parity.
+- [ ] Refine every route/page family based on the Phase 2 screenshot review.
+- [ ] Verify responsive layouts at phone, tablet, desktop, and short-height viewports.
+- [ ] Audit keyboard navigation, focus restoration, Escape/backdrop behavior, labels, contrast, reduced motion, and accessible states.
+- [ ] Verify service-worker cache updates and offline loading for the shared design layer.
+- [ ] Run production static build and inspect the generated output, including SEO-generated title routes.
+- [ ] Run full unit tests, syntax checks, app-shell CSS parity, download tests, and Chromium/WebKit browser tests.
+- [ ] Review all visual artifacts and fix regressions before final verification.
+- [ ] Capture comparable browser performance traces and CSS coverage; optimize only evidence-backed bottlenecks and report measured results without overclaiming.
+- [ ] Verify route integrity, console/network errors, and preservation of streaming, anime, authentication, profile gating, and download behavior.
+- [ ] Update this plan, phase progress documentation, and PR body with actual results and any remaining limitations.
 
-### Task 2: Replace the permanent rail with an overlay drawer
+**Phase 3 exit criteria:** all required checks pass; all route families and responsive states are reviewed; no known release-blocking visual, accessibility, functional, offline, or performance regressions remain; the PR accurately documents evidence.
 
-**Files:**
-- Modify: scripts/app-shell.js
-- Modify: styles/vivid-sidebar-layout.css
-- Modify: tests/premium-pwa-experience.test.mjs
+## Verification record
 
-- [ ] Add tests for a persistent external trigger, overlay backdrop, no permanent body gutter, and accessible open/close state.
-- [ ] Run the targeted test and confirm it fails before implementation.
-- [ ] Build the drawer trigger and backdrop in the shared shell; implement Escape, outside click, route selection, and focus restoration.
-- [ ] Make the drawer hidden by default at tablet and desktop widths and visible only while expanded.
-- [ ] Keep phone bottom navigation unchanged.
-
-### Task 3: Update offline cache and versioning
-
-**Files:**
-- Modify: service-worker.js
-- Modify: tests/premium-pwa-experience.test.mjs
-
-- [ ] Assert the new shared stylesheet is precached and cache version advances.
-- [ ] Run the targeted test and confirm it fails before implementation.
-- [ ] Add the stylesheet to the shell cache and increment the shell cache version.
-
-### Task 4: Verify and document
-
-**Files:**
-- Modify: docs/website-ui-overhaul-phase-1.md
-- Modify: docs/website-css-ownership-map.md
-
-- [ ] Run the full npm test and npm run check:syntax workflows in CI.
-- [ ] Inspect the PR diff and confirm only website/shared-shell files changed.
-- [ ] Record any remaining visual/browser verification gaps honestly.
-
----
-
-### Task 5: Unify shared components across page families
-
-**Files:**
-- Modify: `styles/vivid-unified-experience.css`
-- Modify: `styles/vivid-app-shell.css` (regenerate)
-- Test: `tests/browser/navigation.spec.mjs)
-
-- [ ] Define one shared card radius, raised-panel radius, control radius, page max width, and reading width.
-- [ ] Apply shared geometry to catalogue, library, editorial, live, account, profile, downloads, anime, parental-controls, achievements, offline, donation, and public-information components.
-- [ ] Preserve intentional transparent reading surfaces and full-bleed hero/player compositions.
-- [ ] Add browser assertions that catalogue cards use 20px geometry and raised utility panels use 22px geometry.
-- [ ] Run the browser tests in Chromium and WebKit.
-
-### Task 6: Make the production static build the visual source of truth
-
-**Files:**
-- Modify: `automation/build-static-dist.mjs`
-- Modify: `automation/serve-static-test.mjs`
-- Modify: `.github/workflows/browser-smoke.yml`
-- Test: `tests/browser/navigation.spec.mjs`
-
-- [ ] Serve the generated `dist/` output in browser smoke tests.
-- [ ] Build the static site before Playwright starts.
-- [ ] Cover all 52 user-facing HTML routes and verify each receives the shared body class and either the app-shell bundle or standalone stylesheet.
-- [ ] Keep the Google Search Console verification document outside visual acceptance coverage.
-
-### Task 7: Align website download availability with the requested policy
-
-**Files:**
-- Modify: `downloads.html`
-- Modify: `scripts/downloads.js`
-- Modify: `scripts/downloads/title-download-modal.js`
-- Modify: `scripts/title.js`
-- Modify: `styles/downloads.css`
-- Test: `tests/downloads-page.test.mjs`
-- Test: `tests/title-download-flow.test.mjs`
-- Test: `tests/browser/navigation.spec.mjs`
-
-- [ ] Keep Windows installer and portable download links active.
-- [ ] Keep the Android app card visible but remove its APK link and release lookup.
-- [ ] Explain that website APK downloads are unavailable.
-- [ ] Make website movie/episode download actions state that downloads are available only in the Vivid Cinema Windows app.
-- [ ] Preserve native Android and Windows app download adapters.
-- [ ] Verify the disabled Android state and Windows-only message in browser and unit tests.
-
-### Task 8: Complete route-family visual refinement and regression review
-
-**Files:**
-- Modify: `styles/vivid-unified-experience.css`
-- Modify: `docs/website-ui-overhaul-phase-2.md`
-- Test: `tests/browser/navigation.spec.mjs`
-
-- [ ] Refine discovery/catalogue, playback, personal-space, editorial/public, and utility page families without changing feature logic.
-- [ ] Verify desktop, tablet, and phone behavior for the navigation drawer, page gutters, rails, filters, forms, and player containers.
-- [ ] Review all published route screenshots and record any route that still relies on a visibly conflicting legacy override.
-- [ ] Run the full unit suite, syntax checks, static build, and Chromium/WebKit browser smoke tests.
-- [ ] Record measured browser evidence separately; do not claim performance gains until Phase 5 traces exist.
+Record commit SHA, workflow links, pass/fail status, screenshot artifact review, and performance measurements here only after they exist. Queued or pending jobs are not passes. A previous commit's results do not validate a newer head.
