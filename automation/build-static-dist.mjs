@@ -119,4 +119,6 @@ if (process.env.VIVID_ANDROID_BUILD) {
 }
 await addNativeEnhancements(output);
 const seoResult = await generateSeoAssets(output);
+// SEO-generated title pages are published routes too; apply the same shared shell layer.
+await addNativeEnhancements(output);
 console.log("Prepared static site in dist/ with native-only Capacitor polish and SEO for " + seoResult.indexedPages + " static pages and " + seoResult.mediaPages + " movie/TV title URLs.");
