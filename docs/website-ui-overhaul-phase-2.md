@@ -36,6 +36,7 @@ No visual screenshot or browser interaction run has been collected for this chec
 - Extended the shared typography, page-width, reading-width, section-heading, form-control, focus, empty-state, and raised-surface rules across secondary page families.
 - Changed browser smoke tests to build and serve the production `dist/` output, then verify the shared design layer on all 52 user-facing HTML routes.
 - Added browser coverage for desktop/tablet drawer behavior, mobile bottom navigation, shared card/panel geometry, and the downloads availability states.
+- Added screenshot capture for 14 desktop page-family views and 8 phone views; the browser workflow uploads them with traces as a seven-day visual-review artifact.
 - Updated the downloads page: Windows links remain available; Android remains listed without an APK action; website movie-download messaging points to the Vivid Cinema Windows app.
 - Updated the title download gate to state clearly that website movie downloads are available only in the Windows app. Native Android and Windows app adapters are unchanged.
 
