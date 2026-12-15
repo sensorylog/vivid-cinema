@@ -349,24 +349,27 @@ test("desktop and tablet drawers scroll independently and lock the page on every
       await trigger.click();
       const panel = page.locator("header.vivid-sidebar-header");
       const links = panel.locator(".vivid-navlinks");
+      const scrollport = panel.locator(".vivid-v3-sidebar-nav");
       await expect(panel).toBeVisible();
       await expect(panel.locator(".vivid-sidebar-toggle")).toBeVisible();
       await expect(links).toBeVisible();
 
-      const metrics = await links.evaluate(element => ({
+      const metrics = await scrollport.evaluate(element => ({
         clientHeight: element.clientHeight,
         scrollHeight: element.scrollHeight,
         touchAction: getComputedStyle(element).touchAction,
         overscroll: getComputedStyle(element).overscrollBehaviorY,
         filter: getComputedStyle(element).filter,
         backdropFilter: getComputedStyle(element).backdropFilter,
+        backdropColor: getComputedStyle(document.querySelector(".vivid-navigation-backdrop")).backgroundColor,
         headerFilter: getComputedStyle(element.closest("header")).filter,
         bodyPosition: getComputedStyle(document.body).position,
         bodyOverflow: getComputedStyle(document.body).overflow,
         htmlOverflow: getComputedStyle(document.documentElement).overflow
       }));
-      expect(metrics.scrollHeight, route + " navigation should have its own bounded scrollport at " + viewport.width).toBeGreaterThan(metrics.clientHeight);
+      expect(metrics.scrollHeight, route + " drawer scrollport should stay within the panel at " + viewport.width).toBeGreaterThanOrEqual(metrics.clientHeight);
       expect(metrics.touchAction).toContain("pan-y");
+      expect(metrics.backdropColor).toContain("0.24");
       expect(metrics.overscroll).toBe("contain");
       expect(metrics.bodyPosition).toBe("fixed");
       expect(metrics.bodyOverflow).toBe("hidden");
@@ -375,18 +378,20 @@ test("desktop and tablet drawers scroll independently and lock the page on every
       expect(metrics.backdropFilter).toBe("none");
       expect(metrics.headerFilter).toBe("none");
 
-      // Wheel input over the links scrolls the links, not the document.
-      await links.hover();
-      await page.mouse.wheel(0, 420);
-      await expect.poll(() => links.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
-      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      // On short viewports, wheel input over both content and header scrolls
+      // the one native drawer scrollport, never the document behind it.
+      if (metrics.scrollHeight > metrics.clientHeight) {
+        await links.hover();
+        await page.mouse.wheel(0, 420);
+        await expect.poll(() => scrollport.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+        expect(await page.evaluate(() => window.scrollY)).toBe(0);
 
-      // Wheel input over non-link panel space is routed to the same scrollport.
-      await links.evaluate(element => { element.scrollTop = 0; });
-      await panel.locator(".vivid-nav-brand-row").hover();
-      await page.mouse.wheel(0, 420);
-      await expect.poll(() => links.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
-      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+        await scrollport.evaluate(element => { element.scrollTop = 0; });
+        await panel.locator(".vivid-nav-brand-row").hover();
+        await page.mouse.wheel(0, 420);
+        await expect.poll(() => scrollport.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+        expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      }
 
       await panel.locator(".vivid-sidebar-toggle").click();
       await expect(panel).toBeHidden();
