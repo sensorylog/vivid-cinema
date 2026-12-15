@@ -101,3 +101,61 @@ test("retired community routes show a transition notice without social controls"
     await expect(page.locator("form,textarea,[data-open-dialog]")).toHaveCount(0);
   }
 });
+
+
+test("tablet and desktop navigation is an on-demand drawer, not a permanent rail", async ({ page }) => {
+  for (const width of [800, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/home.html", { waitUntil: "domcontentloaded" });
+    await dismissTransientHomeOverlays(page);
+    const trigger = page.locator(".vivid-navigation-trigger");
+    const drawer = page.locator(".vivid-navlinks");
+    const backdrop = page.locator(".vivid-navigation-backdrop");
+    await expect(trigger).toBeVisible();
+    await expect(drawer).toBeHidden();
+    await expect(backdrop).toBeHidden();
+    expect(await page.locator("body").evaluate(element => getComputedStyle(element).paddingLeft)).toBe("0px");
+
+    await trigger.click();
+    await expect(drawer).toBeVisible();
+    await expect(backdrop).toBeVisible();
+    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+    await page.keyboard.press("Escape");
+    await expect(drawer).toBeHidden();
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+    await expect(trigger).toBeFocused();
+
+    await trigger.click();
+    await backdrop.click({ position: { x: width - 20, y: 450 } });
+    await expect(drawer).toBeHidden();
+  }
+});
+
+test("the primary cards share one premium corner radius across page families", async ({ page }) => {
+  const cases = [
+    { route: "/collection.html?collection=movies", selector: ".vivid-collection-card" },
+    { route: "/library.html", selector: ".vivid-library-card" },
+    { route: "/news.html", selector: ".vivid-news-card" },
+    { route: "/live.html", selector: ".vivid-live-channel" },
+    { route: "/account.html", selector: ".account-card" }
+  ];
+  for (const item of cases) {
+    await page.goto(item.route, { waitUntil: "domcontentloaded" });
+    const radius = await page.evaluate(selector => {
+      const probe = document.createElement("div");
+      probe.className = selector.slice(1);
+      document.body.append(probe);
+      const value = getComputedStyle(probe).borderTopLeftRadius;
+      probe.remove();
+      return value;
+    }, item.selector);
+    expect(radius, item.route + " should use the shared premium card radius").toBe("20px");
+  }
+});
+
+test("phone navigation keeps its bottom bar and does not show the desktop drawer trigger", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/home.html", { waitUntil: "domcontentloaded" });
+  await expect(page.locator(".vivid-navigation-trigger")).toBeHidden();
+  await expect(page.locator(".vivid-mobile-nav")).toBeVisible();
+});
