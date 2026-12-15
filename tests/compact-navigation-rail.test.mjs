@@ -29,3 +29,18 @@ test("desktop navigation is a permanent slim icon rail with hover and focus labe
 test("generated app-shell CSS contains the permanent rail source", () => {
   assert.ok(bundle.endsWith(styles));
 });
+
+test("sidebar active states cover real Vivid route families", () => {
+  const start = shell.indexOf("function buildPrimaryLinks(page) {");
+  const end = shell.indexOf("\nfunction ensureSidebarNavigation()", start);
+  const implementation = shell.slice(start, end);
+  assert.match(implementation, /page === "news-story"/);
+  assert.match(implementation, /page === "african-stories-watch"/);
+  assert.match(implementation, /page === "african-stories-submit"/);
+  assert.match(implementation, /page === "anime-streaming"/);
+  assert.match(implementation, /page === "parent-controls"/);
+  assert.match(implementation, /page === "achievements"/);
+  assert.match(implementation, /page === "downloads-library" \|\| page === "my-downloads"/);
+  assert.match(implementation, /collection\.html\?collection=movies/);
+  assert.match(implementation, /collection\.html\?collection=tv/);
+});
