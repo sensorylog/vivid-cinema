@@ -22,7 +22,7 @@ test("TFLIX-style trending billboard is restored above the unchanged featured-ca
   assert.doesNotMatch(stripCss, /margin:-\d+px/, "featured strip must not overlap the hero");
   assert.match(home, /vivid-tflix-hero\.css\?v=hero-native-player-1/);
   assert.match(home, /vivid-home-cinematic-2026\.css\?v=1/);
-  assert.match(sw, /\.\/scripts\/tflix-hero\.js\?v=hero-cinematic-artwork-2/);
+  assert.match(sw, /\.\/scripts\/tflix-hero\.js\?v=hero-playback-state-3/);
   assert.match(home, /vivid-viewport\.css\?v=horizontal-clip-2/);
   assert.match(read("../styles/vivid-viewport.css"), /overflow-x:\s*clip/);
   assert.match(read("../styles/vivid-desktop.css"), /html,body\{overflow-x:clip\}/);
@@ -36,7 +36,7 @@ test("TFLIX-style trending billboard is restored above the unchanged featured-ca
   assert.match(read("../script.js"), /getImageUrl\(item\.backdrop_path\|\|item\.poster_path,\s*"w780"\)/, "feature shelf artwork uses a sharper source than the old w342 thumbnail");
   assert.match(read("../script.js"), /const imageSize=isContinue\?"w780":"w500"/, "Home poster cards use a sharper source on high-density displays");
   assert.match(read("../scripts/app-shell.js"), /import\("\.\/home-optional-resources\.js"\)/);
-  assert.ok(read("../scripts/home-optional-resources.js").includes('import("./tflix-hero.js?v=hero-cinematic-artwork-2")'));
+  assert.ok(read("../scripts/home-optional-resources.js").includes('import("./tflix-hero.js?v=hero-playback-state-3")'));
   assert.match(home, /fonts\.googleapis\.com/);
 
   const heroCss = read("../styles/vivid-tflix-hero.css");
@@ -108,10 +108,15 @@ test("TFLIX-style hero uses high-resolution TMDB artwork, plays listed trailers,
 
   const api = read("../scripts/tmdb.js");
   assert.match(api, /trending: \(mediaType = "all", timeWindow = "week", page = 1, options = \{\}\) => tmdb\("trending\/" \+ mediaType \+ "\/" \+ timeWindow, \{ page \}, options\)/);
-  assert.match(js, /youtube-nocookie\.com\/embed/, "the active hero may play a listed trailer inline");
-  assert.match(js, /controls:\s*"1"/, "the official YouTube controls remain available");
-  assert.match(js, /fs:\s*"1"/, "the official fullscreen control remains available");
-  assert.doesNotMatch(js, /controls:\s*"0"|disablekb|modestbranding/, "the hero does not disable native player features or rely on deprecated branding parameters");
+  assert.match(js, /youtube-nocookie\.com/, "the player uses YouTube's privacy-enhanced host");
+  assert.match(js, /controls:\s*1/, "the official YouTube controls remain available");
+  assert.match(js, /fs:\s*1/, "the official fullscreen control remains available");
+  assert.match(js, /loadYouTubeIframeApi/, "the official IFrame API observes playback state");
+  assert.match(js, /YT\.PlayerState\.PLAYING/, "the trailer is revealed only after playback actually starts");
+  assert.match(js, /onAutoplayBlocked/, "blocked autoplay falls back to artwork");
+  assert.match(js, /onError:/, "player errors fall back to artwork");
+  assert.doesNotMatch(js, /controls:\s*0|disablekb|modestbranding/, "the hero keeps native player features and branding");
+  assert.doesNotMatch(js, /iframe\.addEventListener\("load"/, "iframe load is not mistaken for actual playback");
   assert.match(js, /hero-trailer-layer/, "trailer playback stays inside the hero layer");
   assert.match(js, /hero-trailer-active/, "hero copy is removed while the native player is visible");
   assert.match(heroCss, /aspect-ratio:\s*16\s*\/\s*9/, "trailer player preserves its native 16:9 frame");

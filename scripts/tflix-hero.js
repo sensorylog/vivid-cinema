@@ -7,7 +7,7 @@ import { getImageUrl, getMediaUrl, normalizeResults } from "./media.js";
 const ARTWORK_HOLD_MS = 2400;
 const TRAILER_WINDOW_MS = 30000;
 const NO_TRAILER_HOLD_MS = 8000;
-const TRAILER_LOAD_FAILSAFE_MS = 40000;
+const TRAILER_LOAD_FAILSAFE_MS = 12000;
 const HERO_BACKDROP_SIZE = () => window.matchMedia("(max-width: 767px)").matches ? "w780" : (window.matchMedia("(min-width: 1920px)").matches || (window.matchMedia("(min-width: 1440px)").matches && window.devicePixelRatio >= 1.5)) ? "original" : "w1280";
 const trailerCache = new Map();
 const legacyPerformance = document.documentElement.classList.contains("vivid-performance-legacy");
@@ -19,6 +19,8 @@ let heroTimer = null;
 let artworkTimer = null;
 let heroRunToken = 0;
 let heroSelectionMade = false;
+let activeHeroPlayer = null;
+let youtubeApiPromise = null;
 
 function matchPct(value) {
   const rating = Number(value || 0);
@@ -42,10 +44,40 @@ function clearPlaybackTimers() {
 
 function removeHeroVideos() {
   const hero = document.getElementById("hero");
+  if (activeHeroPlayer) {
+    try { activeHeroPlayer.destroy(); } catch {}
+    activeHeroPlayer = null;
+  }
   if (!hero) return;
   hero.querySelectorAll(".hero-trailer-layer").forEach((layer) => layer.remove());
   hero.querySelectorAll(".hero-trailer-active").forEach((slide) => slide.classList.remove("hero-trailer-active"));
   hero.classList.remove("hero-trailer-playing");
+}
+
+function loadYouTubeIframeApi() {
+  if (window.YT?.Player) return Promise.resolve(window.YT);
+  if (youtubeApiPromise) return youtubeApiPromise;
+
+  youtubeApiPromise = new Promise((resolve, reject) => {
+    const previousReady = window.onYouTubeIframeAPIReady;
+    const script = document.createElement("script");
+    script.src = "https://www.youtube.com/iframe_api";
+    script.async = true;
+    script.onerror = () => {
+      youtubeApiPromise = null;
+      reject(new Error("YouTube player API failed to load"));
+    };
+    window.onYouTubeIframeAPIReady = () => {
+      try { previousReady?.(); } catch (error) { console.warn("YouTube API callback failed:", error); }
+      if (window.YT?.Player) resolve(window.YT);
+      else {
+        youtubeApiPromise = null;
+        reject(new Error("YouTube player API did not initialize"));
+      }
+    };
+    document.head.append(script);
+  });
+  return youtubeApiPromise;
 }
 
 function advanceHero() {
@@ -136,12 +168,12 @@ function activateCurrentHero() {
 
     const slide = document.querySelectorAll("#hero .hero-slide")[heroIndex];
     if (!slide) return;
+
+    // Keep artwork visible until YouTube confirms that video playback began.
     const layer = document.createElement("div");
     layer.className = "hero-trailer-layer";
     layer.setAttribute("role", "group");
     layer.setAttribute("aria-label", "Trailer playback for " + (item.title || "featured title"));
-    slide.classList.add("hero-trailer-active");
-    document.getElementById("hero")?.classList.add("hero-trailer-playing");
 
     const iframe = document.createElement("iframe");
     iframe.className = "hero-trailer-frame";
@@ -151,30 +183,62 @@ function activateCurrentHero() {
     iframe.allowFullscreen = true;
     iframe.referrerPolicy = "strict-origin-when-cross-origin";
     iframe.tabIndex = 0;
-    const playerParams = new URLSearchParams({
-      autoplay: "1",
-      mute: "1",
-      playsinline: "1",
-      controls: "1",
-      rel: "0",
-      fs: "1",
-      enablejsapi: "1",
-      origin: window.location.origin
-    });
-    iframe.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(trailer.key) +
-      "?" + playerParams.toString();
-    iframe.addEventListener("load", () => {
-      if (token !== heroRunToken || document.hidden || !iframe.isConnected) return;
-      layer.classList.add("is-ready");
-      if (heroTimer !== null) window.clearTimeout(heroTimer);
-      heroTimer = window.setTimeout(advanceHero, TRAILER_WINDOW_MS);
-    }, { once: true });
-
     layer.append(iframe);
     slide.insertBefore(layer, slide.querySelector(".hero-content"));
-    heroTimer = window.setTimeout(() => {
-      if (token === heroRunToken) advanceHero();
-    }, TRAILER_LOAD_FAILSAFE_MS);
+
+    const failPlayback = (reason) => {
+      if (token !== heroRunToken) return;
+      console.warn("Vivid hero trailer could not start:", reason);
+      if (activeHeroPlayer) {
+        try { activeHeroPlayer.destroy(); } catch {}
+        activeHeroPlayer = null;
+      }
+      layer.remove();
+      slide.classList.remove("hero-trailer-active");
+      document.getElementById("hero")?.classList.remove("hero-trailer-playing");
+      if (heroTimer !== null) window.clearTimeout(heroTimer);
+      heroTimer = window.setTimeout(advanceHero, NO_TRAILER_HOLD_MS);
+    };
+
+    heroTimer = window.setTimeout(() => failPlayback("playback start timed out"), TRAILER_LOAD_FAILSAFE_MS);
+    loadYouTubeIframeApi().then((YT) => {
+      if (token !== heroRunToken || document.hidden || !iframe.isConnected) return;
+      activeHeroPlayer = new YT.Player(iframe, {
+        host: "https://www.youtube-nocookie.com",
+        videoId: trailer.key,
+        playerVars: {
+          autoplay: 1,
+          mute: 1,
+          playsinline: 1,
+          controls: 1,
+          rel: 0,
+          fs: 1,
+          enablejsapi: 1,
+          origin: window.location.origin
+        },
+        events: {
+          onReady: (event) => {
+            if (token !== heroRunToken) return;
+            event.target.mute();
+            event.target.playVideo();
+          },
+          onStateChange: (event) => {
+            if (token !== heroRunToken || document.hidden) return;
+            if (event.data === YT.PlayerState.PLAYING) {
+              slide.classList.add("hero-trailer-active");
+              document.getElementById("hero")?.classList.add("hero-trailer-playing");
+              layer.classList.add("is-ready");
+              if (heroTimer !== null) window.clearTimeout(heroTimer);
+              heroTimer = window.setTimeout(advanceHero, TRAILER_WINDOW_MS);
+            } else if (event.data === YT.PlayerState.ENDED) {
+              advanceHero();
+            }
+          },
+          onAutoplayBlocked: () => failPlayback("browser blocked autoplay"),
+          onError: (event) => failPlayback("YouTube player error " + event.data)
+        }
+      });
+    }).catch(failPlayback);
   }, ARTWORK_HOLD_MS);
 }
 
