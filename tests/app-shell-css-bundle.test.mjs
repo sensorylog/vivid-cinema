@@ -12,8 +12,7 @@ const sources = [
   "styles/motion.css",
   "styles/theme.css",
   "styles/vivid-media-layout.css",
-  "styles/vivid-premium-experience.css",
-  "styles/vivid-sidebar-layout.css"
+  "styles/vivid-premium-experience.css"
 ];
 
 test("app-shell CSS bundle exactly matches its maintained source stylesheets", async () => {
@@ -21,7 +20,8 @@ test("app-shell CSS bundle exactly matches its maintained source stylesheets", a
     const content = await readFile(path.join(root, relativePath), "utf8");
     return `/* ===== ${relativePath} ===== */\n${content}`;
   }));
-  const expected = sections.join("\n");
+  const sidebarLayout = await readFile(path.join(root, "styles/vivid-sidebar-layout.css"), "utf8");
+  const expected = [...sections, sidebarLayout].join("\n");
   const actual = await readFile(path.join(root, "styles/vivid-app-shell.css"), "utf8");
   assert.equal(actual, expected, "run npm run build:app-shell-css after changing an app-shell source stylesheet");
 });
