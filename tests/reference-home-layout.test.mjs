@@ -71,9 +71,9 @@ test("Awards and Celebrities are real pages connected to desktop and mobile navi
 });
 
 test("existing website routes invalidate cached app-shell modules for the new sidebar", () => {
-  assert.match(home, /scripts\/app-shell\.js\?v=reference-sidebar-2/);
-  assert.match(discoverPage, /scripts\/app-shell\.js\?v=reference-sidebar-1/);
-  assert.match(libraryPage, /scripts\/app-shell\.js\?v=reference-sidebar-1/);
+  assert.match(home, /scripts\/app-shell\.js\?v=nav-fix-1/);
+  assert.match(discoverPage, /scripts\/app-shell\.js\?v=nav-fix-1/);
+  assert.match(libraryPage, /scripts\/app-shell\.js\?v=nav-fix-1/);
 });
 
 test("Library navigation destinations open the matching saved-title lists", () => {
@@ -96,9 +96,12 @@ test("home catalogue tabs contain only Movies, TV Shows and Anime", () => {
   assert.doesNotMatch(tabs, /Search|vivid-home-quick-search/);
 });
 
-test("home sidebar omits search and notification tool row", () => {
-  assert.match(shell, /if \(page !== "home"\) \{/);
-  assert.match(shell, /keep search and release alerts out of the reference sidebar/);
+test("shared sidebar omits duplicate global Search and notification controls on every page", () => {
+  const start = shell.indexOf("function syncDesktopNavigation() {");
+  const end = shell.indexOf("\nfunction syncMoreNavigation", start);
+  const desktop = shell.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.doesNotMatch(desktop, /className = "vivid-nav-tools"|className = "vivid-search-trigger|className = "vivid-notification-button|release-alert-button/);
 });
 
 test("home never receives the generic page Back control", () => {

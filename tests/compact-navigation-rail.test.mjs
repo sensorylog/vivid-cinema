@@ -44,3 +44,13 @@ test("sidebar active states cover real Vivid route families", () => {
   assert.match(implementation, /collection\.html\?collection=movies/);
   assert.match(implementation, /collection\.html\?collection=tv/);
 });
+
+
+test("shared desktop navigation never injects duplicate Search or Notifications controls", () => {
+  const start = shell.indexOf("function syncDesktopNavigation() {");
+  const end = shell.indexOf("\nfunction syncMoreNavigation", start);
+  const desktop = shell.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.doesNotMatch(desktop, /className = "vivid-nav-tools"|className = "vivid-search-trigger|className = "vivid-notification-button|release-alert-button/);
+  assert.equal(desktop.includes("<\\\\/i>"), false);
+});

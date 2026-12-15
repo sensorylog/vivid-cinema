@@ -339,16 +339,10 @@ function ensureSidebarNavigation() {
   return nav;
 }
 
-function buildSearchControl() {
-  return '<a class="vivid-search-trigger vivid-shell-search-link" href="search.html" aria-label="Search Vivid Cinema" title="Search"><i class="bi bi-search" aria-hidden="true"></i><span>Search</span><kbd>âK</kbd></a>';
-}
-
 function syncDesktopNavigation() {
   const page = currentPage();
   const nav = ensureSidebarNavigation();
 
-  const notification = nav.querySelector("#release-alert-button");
-  const searchControl = nav.querySelector(".vivid-search-trigger, .vivid-nav-search");
   const languageControl = nav.querySelector(".vivid-language, [data-vivid-language], .vivid-language-selector");
   nav.innerHTML = "";
   nav.classList.add("vivid-v3-sidebar-nav", "vivid-nav");
@@ -372,34 +366,6 @@ function syncDesktopNavigation() {
   links.innerHTML = buildPrimaryLinks(page);
   nav.appendChild(links);
 
-  // On home, keep search and release alerts out of the reference sidebar.
-  if (page !== "home") {
-    const tools = document.createElement("div");
-    tools.className = "vivid-nav-tools";
-    if (searchControl) tools.appendChild(searchControl);
-    else {
-      const search = document.createElement("a");
-      search.className = "vivid-search-trigger vivid-shell-search-link";
-      search.href = "search.html";
-      search.setAttribute("aria-label", "Search Vivid Cinema");
-      search.title = "Search";
-      search.innerHTML = '<i class="bi bi-search" aria-hidden="true"><\\/i><span>Search</span>';
-      tools.appendChild(search);
-    }
-  
-    if (notification) tools.appendChild(notification);
-    else {
-      const alerts = document.createElement("a");
-      alerts.className = "vivid-notification-button vivid-shell-notification-link";
-      alerts.href = "home.html#release-alert-popover";
-      alerts.setAttribute("aria-label", "Open Vivid notifications");
-      alerts.title = "Notifications";
-      alerts.innerHTML = '<i class="bi bi-bell" aria-hidden="true"><\\/i><span>Notifications</span>';
-      tools.appendChild(alerts);
-    }
-    nav.appendChild(tools);
-  
-  }
 
   const language = document.createElement("div");
   language.className = "vivid-nav-language-slot";
@@ -1133,34 +1099,37 @@ function ensureBackControl() {
   const main = document.querySelector("main");
   if (!main) return;
   const page = document.body?.dataset?.vividPage || "";
-  let back = document.querySelector("[data-vivid-back]");
-  // Home is the root cinema destination; never inject a page-level Back control.
+  const controls = [...document.querySelectorAll("[data-vivid-back]")];
+  // Home and profile selection are root destinations, not pages with a back action.
   if (page === "home" || page === "profiles") {
-    back?.remove();
+    controls.forEach(control => control.remove());
     return;
   }
 
   const previous = previousVividRoute();
   const rootPage = ["landing", "live"].includes(page);
   if (rootPage && !previous) {
-    back?.remove();
+    controls.forEach(control => control.remove());
     return;
   }
 
+  // Keep one predictable Back control per page, even where legacy markup
+  // included a second one near the footer.
+  let back = controls.shift();
+  controls.forEach(control => control.remove());
   if (!back) {
     back = document.createElement("a");
     back.className = "vivid-page-back";
     back.dataset.vividBack = "true";
-    back.innerHTML = '<span aria-hidden="true">â¹</span><span>Back</span>';
-    main.prepend(back);
   }
-  // Keep the anchor useful without JavaScript; the click handler resolves the
-  // same internal route stack and uses browser history when that entry exists.
+  back.classList.add("vivid-page-back");
+  back.innerHTML = '<span class="vivid-page-back-icon" aria-hidden="true">&#x2039;</span><span>BACK</span>';
   back.href = previous || "home.html";
   back.setAttribute("aria-label", "Go back to the previous page");
   back.title = "Back to previous page";
+  // Place the single control consistently at the start of the page content.
+  if (back.parentElement !== main || main.firstElementChild !== back) main.prepend(back);
 }
-
 function initNativeBackNavigation() {
   let native = false;
   try { native = Boolean(window.Capacitor?.isNativePlatform?.()); } catch {}
