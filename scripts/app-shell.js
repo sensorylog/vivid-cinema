@@ -290,13 +290,17 @@ function navGroup(label, links) {
 function buildPrimaryLinks(page) {
   const isAnime = page === "anime" || page === "anime-streaming" || page.startsWith("anime-premium");
   const isNews = page === "news" || page === "news-story";
+  const isCelebrities = page === "celebrities" || page === "person";
   const isAfricanStories = page === "african-stories" || page === "african-stories-submit" || page === "african-stories-watch";
   const isTvTitleRoute = ["title", "watch"].includes(page) && new URLSearchParams(location.search).get("type") === "tv";
   const isMovies = isCollectionType("movies") || page === "free-movies" || (["title", "watch"].includes(page) && !isTvTitleRoute);
   const isSeries = isCollectionType("tv") || page === "tv-shows" || isTvTitleRoute;
+  const libraryTab = page === "library" ? (new URLSearchParams(location.search).get("tab") || "favorites") : "";
   const explore = [
     navLink("home.html", "bi-house-fill", "Home", page === "home"),
     navLink("discover.html", "bi-compass", "Discover", page === "discover"),
+    navLink("awards.html", "bi-trophy", "Awards", page === "awards"),
+    navLink("celebrities.html", "bi-person-vcard", "Celebrities", isCelebrities),
     navLink("for-you.html", "bi-stars", "For You", page === "for-you"),
     navLink("home.html#trending", "bi-fire", "Trending", page === "home" && location.hash === "#trending"),
     navLink("collection.html?collection=movies", "bi-film", "Movies", isMovies),
@@ -307,13 +311,16 @@ function buildPrimaryLinks(page) {
     africanStoriesNavLink(isAfricanStories)
   ];
   const library = [
-    navLink("library.html", "bi-bookmark-fill", "Library", page === "library"),
-    navLink("achievements.html", "bi-award", "Awards", page === "achievements")
+    navLink("library.html?tab=history", "bi-clock-history", "Recent", page === "library" && libraryTab === "history"),
+    navLink("collection.html?collection=topRatedMovies", "bi-stars", "Top Rated", isCollectionType("topRatedMovies")),
+    navLink("library.html?tab=watchLater", "bi-bookmark", "Watchlist", page === "library" && libraryTab === "watchLater"),
+    navLink("library.html?tab=completed", "bi-check2-circle", "Completed", page === "library" && libraryTab === "completed"),
+    navLink("library.html", "bi-collection", "My Library", page === "library" && libraryTab === "favorites")
   ];
-  const personal = [
-    '<a id="auth-link" title="Account" aria-label="Account" href="account.html"' + (["account","profiles","parent-controls"].includes(page) ? ' aria-current="page"' : '') + '><i class="bi bi-person-circle" aria-hidden="true"></i><span>Account</span></a>'
+  const general = [
+    '<a id="auth-link" title="Account" aria-label="Account" href="account.html"' + (["account","profiles","parent-controls","achievements"].includes(page) ? ' aria-current="page"' : '') + '><i class="bi bi-gear" aria-hidden="true"></i><span>Settings</span></a>'
   ];
-  return navGroup("Menu", explore) + navGroup("Library", library) + navGroup("General", personal);
+  return navGroup("Explore", explore) + navGroup("Library", library) + navGroup("General", general);
 }
 
 function ensureSidebarNavigation() {
@@ -410,6 +417,8 @@ function syncMoreNavigation(nav, page) {
   menu.innerHTML = [
     navLink("home.html", "bi-house-fill", "Home", page === "home"),
     navLink("discover.html", "bi-compass", "Discover", page === "discover"),
+    navLink("awards.html", "bi-trophy", "Awards", page === "awards"),
+    navLink("celebrities.html", "bi-person-vcard", "Celebrities", page === "celebrities" || page === "person"),
     navLink("for-you.html", "bi-stars", "For You", page === "for-you"),
     navLink("home.html#trending", "bi-fire", "Trending", page === "home" && location.hash === "#trending"),
     navLink("collection.html?collection=movies", "bi-film", "Movies", (isCollectionType("movies") || page === "free-movies")),
@@ -417,7 +426,11 @@ function syncMoreNavigation(nav, page) {
     navLink("anime.html", "bi-stars", "Anime", page === "anime" || page.startsWith("anime-premium") || page === "anime-streaming"),
     navLink("live.html", "bi-broadcast-pin", "Live", page === "live"),
     ...(window.vividDownloads?.available ? [navLink("my-downloads.html", "bi-cloud-download", "Offline", page === "downloads-library")] : []),
-    navLink("library.html", "bi-bookmark-fill", "Library", page === "library"),
+    navLink("library.html?tab=history", "bi-clock-history", "Recent", page === "library" && new URLSearchParams(location.search).get("tab") === "history"),
+    navLink("collection.html?collection=topRatedMovies", "bi-stars", "Top Rated", isCollectionType("topRatedMovies")),
+    navLink("library.html?tab=watchLater", "bi-bookmark", "Watchlist", page === "library" && new URLSearchParams(location.search).get("tab") === "watchLater"),
+    navLink("library.html?tab=completed", "bi-check2-circle", "Completed", page === "library" && new URLSearchParams(location.search).get("tab") === "completed"),
+    navLink("library.html", "bi-collection", "My Library", page === "library" && !new URLSearchParams(location.search).get("tab")),
     navLink("news.html", "bi-newspaper", "News", page === "news"),
     africanStoriesNavLink(page === "african-stories"),
     navLink("search.html", "bi-search", "Search", page === "search"),
@@ -430,7 +443,7 @@ function syncMoreNavigation(nav, page) {
 
   const more = nav.querySelector("[data-vivid-more-navigation]");
   if (!more) return;
-  const morePages = ["discover", "for-you", "anime", "live", "anime-premium", "library", "downloads-library", "african-stories", "account", "news", "search"];
+  const morePages = ["discover", "awards", "celebrities", "person", "for-you", "anime", "live", "anime-premium", "library", "downloads-library", "african-stories", "account", "news", "search"];
   more.setAttribute("aria-expanded", "false");
   more.setAttribute("aria-haspopup", "menu");
   more.setAttribute("aria-label", "More destinations");
@@ -554,15 +567,6 @@ function syncKidsNavigation() {
   document.querySelectorAll("#release-alert-button, .vivid-notification-button, [data-vivid-language], .vivid-language-selector").forEach(item => item.remove());
 }
 
-function ensureReferenceLayoutStyles() {
-  if (document.querySelector('link[data-vivid-reference-layout]')) return;
-  const style = document.createElement("link");
-  style.rel = "stylesheet";
-  style.href = "./styles/vivid-reference-layout.css?v=1";
-  style.dataset.vividReferenceLayout = "true";
-  document.head.append(style);
-}
-
 function syncNavigation() {
   if (currentPage() === "profiles") {
     document.querySelectorAll(".vivid-mobile-nav, .vivid-native-more-menu").forEach(item => item.remove());
@@ -572,7 +576,6 @@ function syncNavigation() {
     syncKidsNavigation();
     return;
   }
-  ensureReferenceLayoutStyles();
   syncDesktopNavigation();
   syncMobileNavigation();
 }
@@ -1273,12 +1276,30 @@ function initCinematicFocusNavigation() {
 }
 
 function ensureAppShellStyles() {
-  if (document.querySelector('link[data-vivid-app-shell-styles]')) return;
-  const link = document.createElement("link");
-  link.rel = "stylesheet";
-  link.href = "./styles/vivid-app-shell.css?v=22";
-  link.dataset.vividAppShellStyles = "true";
-  document.head.appendChild(link);
+  if (!document.querySelector('link[data-vivid-app-shell-styles]')) {
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = "./styles/vivid-app-shell.css?v=22";
+    link.dataset.vividAppShellStyles = "true";
+    document.head.appendChild(link);
+  }
+  // Use the same full labelled desktop navigation across Vivid pages.
+  if (!document.querySelector('link[data-vivid-reference-sidebar]')) {
+    const sidebar = document.createElement("link");
+    sidebar.rel = "stylesheet";
+    sidebar.href = "./styles/vivid-reference-sidebar.css?v=reference-sidebar-1";
+    sidebar.dataset.vividReferenceSidebar = "true";
+    document.head.appendChild(sidebar);
+  }
+  // Load the home-only reference composition after the shared shell layer so
+  // the page layout can intentionally override the shell's compact-rail rules.
+  if (currentPage() === "home" && !document.querySelector('link[data-vivid-reference-home]')) {
+    const reference = document.createElement("link");
+    reference.rel = "stylesheet";
+    reference.href = "./styles/vivid-reference-home.css?v=reference-home-2";
+    reference.dataset.vividReferenceHome = "true";
+    document.head.appendChild(reference);
+  }
 }
 
 function initHeaderScrollBehavior() {

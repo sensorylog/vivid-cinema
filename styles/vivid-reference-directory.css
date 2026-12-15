@@ -1,0 +1,27 @@
+body.vivid-directory-page{min-height:100vh;background:#080b12;color:#f3f6fb}
+.vivid-directory-main{width:min(1480px,100%);margin:0 auto;padding:clamp(24px,4vw,54px);box-sizing:border-box}
+.vivid-directory-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin:0 0 28px}
+.vivid-directory-kicker{display:block;margin-bottom:9px;color:#64d8d0;font-size:.68rem;font-weight:850;letter-spacing:.17em;text-transform:uppercase}
+.vivid-directory-head h1{margin:0;color:#f7f9fc;font-size:clamp(2rem,4vw,3.4rem);font-weight:850;letter-spacing:-.055em;line-height:1.02}
+.vivid-directory-head p{max-width:540px;margin:10px 0 0;color:#9ca8b8;font-size:.96rem;line-height:1.6}
+.vivid-directory-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.vivid-directory-tools a{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 13px;border:1px solid rgba(255,255,255,.1);border-radius:9px;background:#121a25;color:#dce4ee;font-size:.8rem;font-weight:750;text-decoration:none}
+.vivid-directory-feature{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(240px,.7fr);gap:24px;align-items:center;margin:0 0 34px;padding:clamp(20px,3vw,34px);border:1px solid rgba(255,255,255,.09);border-radius:18px;background:linear-gradient(125deg,rgba(61,193,188,.13),rgba(17,23,34,.92) 58%,#111722)}
+.vivid-directory-feature h2{margin:0 0 9px;font-size:clamp(1.35rem,2.4vw,2rem);letter-spacing:-.035em}
+.vivid-directory-feature p{max-width:560px;margin:0;color:#a8b4c4;line-height:1.6}
+.vivid-directory-feature-art{min-height:120px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.08);border-radius:14px;background:radial-gradient(circle at 50% 40%,rgba(84,219,209,.2),transparent 55%),#0d131d;color:#70e1d9;font-size:2.6rem}
+.vivid-directory-section{margin:32px 0 0}
+.vivid-directory-section-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 14px}
+.vivid-directory-section-head h2{margin:0;font-size:1.25rem;font-weight:850;letter-spacing:-.025em}
+.vivid-directory-section-head p{margin:0;color:#8592a4;font-size:.78rem}
+.vivid-directory-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:16px}
+.vivid-directory-card{display:block;min-width:0;overflow:hidden;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:#111722;color:inherit;text-decoration:none;transition:transform .18s ease,border-color .18s ease}
+.vivid-directory-card:hover{transform:translateY(-3px);border-color:rgba(89,218,210,.35)}
+.vivid-directory-card img{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;background:#0b1018}
+.vivid-directory-card-copy{padding:10px 11px 12px}
+.vivid-directory-card strong{display:block;overflow:hidden;color:#f0f4fa;font-size:.84rem;font-weight:800;text-overflow:ellipsis;white-space:nowrap}
+.vivid-directory-card small{display:block;margin-top:5px;color:#91a0b2;font-size:.7rem;line-height:1.35}
+.vivid-directory-state{padding:28px;border:1px dashed rgba(255,255,255,.14);border-radius:12px;color:#a9b4c3;text-align:center}
+.vivid-directory-state strong{display:block;margin-bottom:6px;color:#f1f4f8}
+@media(max-width:760px){.vivid-directory-main{padding:22px 16px 100px}.vivid-directory-head{display:block}.vivid-directory-tools{margin-top:16px}.vivid-directory-feature{grid-template-columns:1fr}.vivid-directory-feature-art{min-height:88px}.vivid-directory-grid{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:11px}}
+@media(prefers-reduced-motion:reduce){.vivid-directory-card{transition:none}.vivid-directory-card:hover{transform:none}}

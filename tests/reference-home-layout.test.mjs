@@ -1,57 +1,73 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
 
-const [home, shell, layout, behavior] = await Promise.all([
-  readFile(new URL("../home.html", import.meta.url), "utf8"),
-  readFile(new URL("../scripts/app-shell.js", import.meta.url), "utf8"),
-  readFile(new URL("../styles/vivid-reference-layout.css", import.meta.url), "utf8"),
-  readFile(new URL("../scripts/home-reference-layout.js", import.meta.url), "utf8")
-]);
+const home = readFileSync(new URL("../home.html", import.meta.url), "utf8");
+const shell = readFileSync(new URL("../scripts/app-shell.js", import.meta.url), "utf8");
+const layout = readFileSync(new URL("../styles/vivid-reference-home.css", import.meta.url), "utf8");
+const sidebar = readFileSync(new URL("../styles/vivid-reference-sidebar.css", import.meta.url), "utf8");
+const awardsPage = readFileSync(new URL("../awards.html", import.meta.url), "utf8");
+const celebritiesPage = readFileSync(new URL("../celebrities.html", import.meta.url), "utf8");
+const awardsScript = readFileSync(new URL("../scripts/awards-page.js", import.meta.url), "utf8");
+const celebritiesScript = readFileSync(new URL("../scripts/celebrities-page.js", import.meta.url), "utf8");
+const discoverPage = readFileSync(new URL("../discover.html", import.meta.url), "utf8");
+const libraryPage = readFileSync(new URL("../library.html", import.meta.url), "utf8");
+const libraryScript = readFileSync(new URL("../scripts/library-page.js", import.meta.url), "utf8");
 
-test("home uses the reference three-column streaming composition", () => {
-  assert.match(home, /vivid-reference-layout\.css/);
-  assert.match(layout, /grid-template-columns:\s*minmax\(0,\s*1fr\)\s+258px/);
-  assert.match(layout, /vivid-home-context-rail/);
-  assert.match(layout, /height: clamp\(250px, 34vh, 340px\)/);
-  assert.match(layout, /--vivid-sidebar-width:\s*224px/);
-  assert.match(layout, /vivid-nav-section-label/);
+test("home keeps the live catalogue sections in the discovery companion rail", () => {
+  const rail = home.slice(home.indexOf('class="vivid-home-context-rail"'));
+  assert.match(rail, /id="continue-section"/);
+  assert.match(rail, /id="continue-rail"/);
+  assert.match(rail, /id="top-rated"/);
+  assert.match(rail, /id="top-rated-rail"/);
+  assert.match(rail, /vivid-context-genre-grid/);
 });
 
-test("reference shell overrides the former narrow icon rail across desktop routes", () => {
-  assert.match(shell, /ensureReferenceLayoutStyles\(\)/);
-  assert.match(shell, /vivid-reference-layout\.css/);
-  assert.match(shell, /navGroup\("Menu", explore\) \+ navGroup\("Library", library\) \+ navGroup\("General", personal\)/);
-  assert.match(layout, /padding-left:\s*224px/);
-  assert.match(layout, /width:\s*224px/);
+test("website home does not expose Windows or Android download actions", () => {
+  assert.doesNotMatch(home, /downloads\.html|data-app-download-link/);
+});
+
+test("reference home layout loads after the shared shell stylesheet", () => {
+  assert.match(shell, /vivid-app-shell\.css\?v=22/);
+  assert.match(shell, /vivid-reference-home\.css\?v=reference-home-2/);
+  assert.match(shell, /reference composition after the shared shell layer/i);
+});
+
+test("reference layout is scoped to the desktop Vivid home and preserves tablet/mobile layouts", () => {
+  assert.match(layout, /body\.vivid-cinema-home\.vivid-sidebar-layout/);
+  assert.match(layout, /@media \(max-width: 1119px\)/);
   assert.match(layout, /@media \(max-width: 640px\)/);
+  assert.doesNotMatch(layout, /^\s*\.vivid-navlinks\s*\{/m);
+  assert.match(sidebar, /@media \(min-width: 1120px\)/);
+  assert.match(sidebar, /vivid-nav-section-label/);
+  assert.match(sidebar, /vivid-navlinks a span/);
 });
 
-test("popular movie and TV shelves lead the central catalogue without replacing live data", () => {
-  assert.match(behavior, /\.vivid-section-wrap/);
-  assert.match(behavior, /shelves\.insertBefore\(movies, first\)/);
-  assert.match(behavior, /shelves\.insertBefore\(tv, afterMovies\)/);
-  assert.match(home, /id="trending-rail"/);
-  assert.match(home, /id="movies-rail"/);
-  assert.match(home, /id="tv-rail"/);
-  assert.match(home, /id="continue-rail"/);
+test("Awards and Celebrities are real pages connected to desktop and mobile navigation", () => {
+  assert.match(shell, /awards\.html/);
+  assert.match(shell, /celebrities\.html/);
+  assert.match(shell, /"awards"/);
+  assert.match(shell, /"celebrities"/);
+  assert.match(awardsPage, /data-vivid-page="awards"/);
+  assert.match(celebritiesPage, /data-vivid-page="celebrities"/);
+  assert.match(awardsScript, /tmdbApi\.topRatedMovies/);
+  assert.match(awardsScript, /tmdbApi\.topRatedTv/);
+  assert.match(celebritiesScript, /person\/popular/);
+  assert.match(celebritiesScript, /person\.html\?id=/);
 });
 
-test("home follows the reference composition and removes irrelevant home-only blocks", () => {
-  assert.match(behavior, /continue-section/);
-  assert.match(behavior, /top-rated/);
-  assert.match(behavior, /vivid-catalogue-chips/);
-  assert.match(behavior, /vivid-download-promo/);
-  assert.match(behavior, /data-app-download-link/);
-  assert.match(layout, /aspect-ratio:2\.15\/1/);
-  assert.match(layout, /vivid-reference-side-catalogue/);
+test("existing website routes invalidate cached app-shell modules for the new sidebar", () => {
+  assert.match(home, /scripts\/app-shell\.js\?v=reference-sidebar-1/);
+  assert.match(discoverPage, /scripts\/app-shell\.js\?v=reference-sidebar-1/);
+  assert.match(libraryPage, /scripts\/app-shell\.js\?v=reference-sidebar-1/);
 });
 
-test("website home has no app download CTA, back button or offline media controls", () => {
-  assert.doesNotMatch(behavior, /offline player|media download/i);
-  assert.match(behavior, /data-app-download-link/);
-  assert.match(behavior, /\.vivid-back-button/);
-  assert.match(home, /vivid-mobile-nav/);
-  assert.doesNotMatch(home, /href="downloads\.html"/);
-  assert.doesNotMatch(home, /vivid-download-promo/);
+test("Library navigation destinations open the matching saved-title lists", () => {
+  assert.match(shell, /library\.html\?tab=history/);
+  assert.match(shell, /library\.html\?tab=watchLater/);
+  assert.match(shell, /library\.html\?tab=completed/);
+  assert.match(libraryPage, /data-library-tab="completed"/);
+  assert.match(libraryScript, /source\.completed/);
+  assert.match(libraryScript, /activeCollection === "completed"/);
+  assert.match(libraryScript, /requestedTab/);
 });
