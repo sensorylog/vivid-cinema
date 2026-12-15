@@ -78,9 +78,13 @@ The correct next step is to define a canonical owner for each component and migr
 
 home.html currently links 18 stylesheets. The 18 includes functional page composition and shared presentation layers; it is not a measured transfer-size or render-blocking budget. index.html (the landing route) has a different 15-link stack. Discovery has 13 and watch has 17. This distinction matters: reducing request count by loading a single site-wide file could make every route download CSS it never uses.
 
-### 8. Current CI failure is a policy/test mismatch that must be resolved during the Downloads phase
+### 8. Downloads-page policy is a known follow-up, not a stale test
 
-The latest PR checks run the 950-test suite with 949 passing and one failing test: Android APK and offline downloads are available on both native app platforms in tests/downloads-page.test.mjs. That test still expects the website Downloads page to advertise and expose an Android APK. The agreed website policy is the opposite: keep the Android app listing visible, but disable APK downloads from the website; Windows app downloads remain available. This is a known stale assertion, not evidence that the CSS bundle work broke downloads. Update the test alongside the planned Downloads page implementation, and do not restore an Android APK link just to make this assertion pass.
+The current `downloads.html` still exposes a direct Android APK link and says the current stable APK can be downloaded. The existing `tests/downloads-page.test.mjs` correctly asserts that current implementation. This conflicts with the agreed product policy for the website: keep the Android app listing visible, but disable website APK downloads; Windows app downloads remain available, and movie downloads remain available only inside the native apps. Do not call this test stale or weaken it. Implement the policy and update the test together in the planned Downloads-page redesign phase.
+
+### 9. Latest CI verification
+
+The latest full-suite CI run on the previous branch head reports 949/950 passing. The single failing assertion is the Downloads-page Android APK availability test described above. The new app-shell bundle parity test passes. The dedicated MPV embedded-player validation and Android debug APK build both passed. Browser navigation smoke testing was still in progress at the time of this audit update; do not report it as passed until its run concludes.
 ## Phase 1 implementation order
 
 1. **Ownership map:** document which CSS layer owns tokens, shared primitives, app shell, page composition, visual effects, and temporary compatibility fixes.
@@ -113,6 +117,7 @@ The latest PR checks run the 950-test suite with 949 passing and one failing tes
 - [x] Repository tree and primary website entry points inspected.
 - [x] Representative page stylesheet stacks inspected.
 - [x] Route-scoped selector collision clusters and legacy token overlap documented.
+- [x] Dedicated CSS ownership map and safe migration order documented.
 - [x] Shared app-shell CSS loading and composition inspected.
 - [x] Existing CSS/PWA duplication and performance tests inspected.
 - [x] App-shell sidebar/navigation rules extracted into a maintained source stylesheet without changing the generated bundle.
