@@ -66,6 +66,21 @@ async function addNativeEnhancements(directory) {
     if (!entry.isFile() || !entry.name.endsWith(".html")) continue;
 
     let html = await readFile(target, "utf8");
+
+    // Every published HTML route receives the same visual foundation. Pages
+    // with the app shell get it from the generated bundle; standalone pages
+    // load the source stylesheet directly to avoid duplicate CSS requests.
+    const usesAppShell = html.includes("scripts/app-shell.js");
+    if (!usesAppShell && !html.includes("vivid-unified-experience.css?v=6")) {
+      html = html.replace("</head>", '<link rel="stylesheet" href="/styles/vivid-unified-experience.css?v=6"></head>');
+    }
+    html = html.replace(/<body\b([^>]*)>/i, (tag, attributes) => {
+      const classAttribute = attributes.match(/\bclass=(["'])(.*?)\1/i);
+      if (!classAttribute) return tag.replace(/>$/, ' class="vivid-app-experience">');
+      const classes = classAttribute[2].split(/\s+/).filter(Boolean);
+      if (!classes.includes("vivid-app-experience")) classes.push("vivid-app-experience");
+      return tag.replace(classAttribute[0], 'class="' + classes.join(" ") + '"');
+    });
     if (!html.includes('id="vivid-native-app-enhancements"')) {
       const enhancement = [
         '<script id="vivid-native-app-enhancements">',
@@ -104,4 +119,6 @@ if (process.env.VIVID_ANDROID_BUILD) {
 }
 await addNativeEnhancements(output);
 const seoResult = await generateSeoAssets(output);
+// SEO-generated title pages are published routes too; apply the same shared shell layer.
+await addNativeEnhancements(output);
 console.log("Prepared static site in dist/ with native-only Capacitor polish and SEO for " + seoResult.indexedPages + " static pages and " + seoResult.mediaPages + " movie/TV title URLs.");

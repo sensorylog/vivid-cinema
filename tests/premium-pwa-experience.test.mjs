@@ -44,10 +44,10 @@ test("premium PWA experience styles are loaded globally and respect reduced moti
   const shell = read("../scripts/app-shell.js");
   const worker = read("../service-worker.js");
   const css = read("../styles/vivid-app-shell.css");
-  assert.match(shell, /vivid-app-shell\.css\?v=3/);
+  assert.match(shell, /vivid-app-shell\.css\?v=9/);
   assert.match(shell, /vivid-app-experience/);
   assert.match(worker, /vivid-cinema-shell-v\d+/);
-  assert.match(worker, /vivid-app-shell\.css\?v=3/);
+  assert.match(worker, /vivid-app-shell\.css\?v=9/);
   assert.match(css, /@view-transition\s*\{\s*navigation:\s*auto;/);
   assert.match(css, /grid-template-columns:\s*repeat\(5/);
   assert.match(css, /aria-current="page"/);
@@ -63,9 +63,9 @@ test("installed iOS PWA gets a standalone app shell and safe-area-aware content"
   assert.match(shell, /display-mode:\s*standalone/);
   assert.match(shell, /vivid-ios-standalone/);
   assert.match(shell, /apple-mobile-web-app-status-bar-style/);
-  assert.match(shell, /vivid-app-shell\.css\?v=3/);
+  assert.match(shell, /vivid-app-shell\.css\?v=9/);
   assert.match(worker, /vivid-cinema-shell-v\d+/);
-  assert.match(worker, /vivid-app-shell\.css\?v=3/);
+  assert.match(worker, /vivid-app-shell\.css\?v=9/);
   assert.match(css, /env\(safe-area-inset-bottom/);
   assert.match(css, /overscroll-behavior-y:\s*contain/);
 });
@@ -92,8 +92,8 @@ test("canonical design tokens are available to the app shell and public landing 
   const tokenFiles = ["tokens", "typography", "spacing", "motion", "theme"];
   const appShellCss = read("../styles/vivid-app-shell.css");
   assert.match(shell, /function ensureAppShellStyles\(\)/);
-  assert.ok(shell.includes("vivid-app-shell.css?v=3"));
-  assert.ok(worker.includes("vivid-app-shell.css?v=3"));
+  assert.ok(shell.includes("vivid-app-shell.css?v=9"));
+  assert.ok(worker.includes("vivid-app-shell.css?v=9"));
   for (const name of tokenFiles) {
     assert.ok(worker.includes(`styles/${name}.css?v=1`));
     assert.ok(landing.includes(`styles/${name}.css?v=1`));
@@ -171,18 +171,20 @@ test("the shared sidebar normalizes legacy Anime, guide and authentication heade
   }
 });
 
-test("tablet and desktop navigation uses a responsive vertical sidebar without horizontal overflow", () => {
+test("tablet and desktop navigation opens as an on-demand overlay drawer", () => {
+  const shell = read("../scripts/app-shell.js");
   const css = read("../styles/vivid-app-shell.css");
-  assert.match(css, /body\.vivid-sidebar-layout\s*\{\s*padding-left:\s*256px/s);
-  assert.match(css, /@media\s*\(min-width:\s*641px\)\s*and\s*\(max-width:\s*1023px\)/);
-  assert.match(css, /body\.vivid-sidebar-layout\.vivid-sidebar-expanded/);
-  assert.match(css, /@media\s*\(min-width:\s*1024px\)/);
+  assert.match(shell, /vivid-navigation-trigger/);
+  assert.match(shell, /vivid-navigation-backdrop/);
+  assert.match(shell, /vivid-sidebar-open/);
+  assert.match(shell, /aria-expanded/);
+  assert.match(shell, /event\.key === "Escape"/);
+  assert.match(css, /\.vivid-navigation-trigger/);
+  assert.match(css, /\.vivid-navigation-backdrop/);
+  assert.match(css, /transform:\s*translateX\(-105%\)/);
+  assert.match(css, /body\.vivid-sidebar-open/);
+  assert.doesNotMatch(css, /body\.vivid-sidebar-layout\s*\{\s*padding-left:\s*256px/s);
   assert.match(css, /@media\s*\(max-width:\s*640px\)/);
-  assert.match(css, /overflow-y:\s*auto/);
-  assert.match(css, /height:\s*0\s*!important/);
-  assert.match(css, /overscroll-behavior-y:\s*contain/);
-  assert.match(css, /max-height:\s*700px/);
-  assert.match(css, /padding-bottom:calc\(88px \+ env\(safe-area-inset-bottom,0px\)\)/);
   assert.match(css, /prefers-reduced-motion:\s*reduce/);
 });
 
@@ -196,4 +198,47 @@ test("mobile More menu keeps all primary destinations reachable", () => {
   }
   assert.match(more, /window\.vividDownloads\?\.available/);
   assert.match(more, /event\.key === "Escape"/);
+});
+
+
+test("shared viewport stylesheet owns the home rail pseudo-element reset", () => {
+  const home = read("../styles/vivid-home.css");
+  const viewport = read("../styles/vivid-viewport.css");
+  const reset = /\.vivid-rail::after,\s*\.vivid-cinema-home \.vivid-rail::after\s*\{\s*content:none!important;\s*display:none!important;\s*\}/;
+  assert.match(viewport, reset);
+  assert.doesNotMatch(home, reset);
+});
+
+
+test("desktop drawer has an accessible external trigger and a dismissible backdrop", () => {
+  const shell = read("../scripts/app-shell.js");
+  const start = shell.indexOf("function syncDesktopNavigation()");
+  const end = shell.indexOf("function syncMoreNavigation(", start);
+  const desktop = shell.slice(start, end);
+  assert.match(desktop, /createElement\("button"\)/);
+  assert.match(desktop, /vivid-navigation-trigger/);
+  assert.match(desktop, /vivid-navigation-backdrop/);
+  assert.match(desktop, /aria-controls/);
+  assert.match(desktop, /aria-expanded/);
+  assert.match(desktop, /focus\(/);
+  assert.match(desktop, /event\.key !== "Tab"/);
+  assert.match(desktop, /event\.shiftKey/);
+  assert.match(desktop, /addEventListener\("click"/);
+});
+
+test("public landing page shares the canonical visual foundation and offline cache", () => {
+  const landing = read("../index.html");
+  const worker = read("../service-worker.js");
+  assert.match(landing, /class="vivid-landing vivid-app-experience"/);
+  assert.match(landing, /styles\/vivid-unified-experience\.css\?v=6/);
+  assert.match(worker, /vivid-unified-experience\.css\?v=6/);
+  assert.match(worker, /vivid-cinema-shell-v441/);
+});
+
+test("static build applies the shared design layer to every non-app-shell page", () => {
+  const build = read("../automation/build-static-dist.mjs");
+  assert.match(build, /vivid-unified-experience\.css\?v=6/);
+  assert.match(build, /vivid-app-experience/);
+  assert.match(build, /scripts\/app-shell\.js/);
+  assert.ok(build.indexOf("generateSeoAssets(output)") < build.lastIndexOf("addNativeEnhancements(output)"));
 });

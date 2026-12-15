@@ -101,3 +101,195 @@ test("retired community routes show a transition notice without social controls"
     await expect(page.locator("form,textarea,[data-open-dialog]")).toHaveCount(0);
   }
 });
+
+
+test("tablet and desktop navigation is an on-demand drawer, not a permanent rail", async ({ page }) => {
+  for (const width of [800, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/home.html", { waitUntil: "domcontentloaded" });
+    await dismissTransientHomeOverlays(page);
+    const trigger = page.locator(".vivid-navigation-trigger");
+    const drawer = page.locator(".vivid-navlinks");
+    const backdrop = page.locator(".vivid-navigation-backdrop");
+    await expect(trigger).toBeVisible();
+    await expect(drawer).toBeHidden();
+    await expect(backdrop).toBeHidden();
+    expect(await page.locator("body").evaluate(element => getComputedStyle(element).paddingLeft)).toBe("0px");
+
+    await trigger.click();
+    await expect(drawer).toBeVisible();
+    await expect(backdrop).toBeVisible();
+    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+    await page.keyboard.press("Escape");
+    await expect(drawer).toBeHidden();
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+    await expect(trigger).toBeFocused();
+
+    await trigger.click();
+    await backdrop.click({ position: { x: width - 20, y: 450 } });
+    await expect(drawer).toBeHidden();
+  }
+});
+
+test("the primary cards share one premium corner radius across page families", async ({ page }) => {
+  const cases = [
+    { route: "/home.html", selector: ".vivid-card" },
+    { route: "/home.html", selector: ".vivid-feature-card" },
+    { route: "/collection.html?collection=movies", selector: ".vivid-collection-card" },
+    { route: "/library.html", selector: ".vivid-library-card" },
+    { route: "/news.html", selector: ".vivid-news-card" },
+    { route: "/live.html", selector: ".vivid-live-channel" },
+    { route: "/account.html", selector: ".account-card" },
+    { route: "/downloads.html", selector: ".download-card" },
+    { route: "/profiles.html", selector: ".profile-card" }
+  ];
+  for (const item of cases) {
+    await page.goto(item.route, { waitUntil: "domcontentloaded" });
+    const radius = await page.evaluate(selector => {
+      const probe = document.createElement("div");
+      probe.className = selector.slice(1);
+      document.body.append(probe);
+      const value = getComputedStyle(probe).borderTopLeftRadius;
+      probe.remove();
+      return value;
+    }, item.selector);
+    expect(radius, item.route + " should use the shared premium card radius").toBe("20px");
+  }
+});
+
+test("phone navigation keeps its bottom bar and does not show the desktop drawer trigger", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/home.html", { waitUntil: "domcontentloaded" });
+  await expect(page.locator(".vivid-navigation-trigger")).toBeHidden();
+  await expect(page.locator(".vivid-mobile-nav")).toBeVisible();
+});
+
+
+test("every published Vivid page receives the shared design foundation", async ({ page }) => {
+  const routes = [
+    "404.html","about.html","accessibility.html","account.html","achievements.html",
+    "african-stories-admin.html","african-stories-submit.html","african-stories-watch.html",
+    "african-stories.html","anime-premium-library.html","anime-premium-title.html",
+    "anime-premium-watch.html","anime-premium.html","anime-streaming.html","anime.html",
+    "auth-diagnostics.html","auth.html","collection.html","community.html","contact.html",
+    "cookies.html","discover.html","donate.html","donation-success.html","downloads.html",
+    "for-you.html","forgot-password.html","free-movies.html","help.html","home.html",
+    "index.html","library.html","live.html","login.html","moderator.html","my-downloads.html",
+    "news-story.html","news.html","offline-downloads.html","offline.html","parent-controls.html",
+    "person.html","privacy.html","profiles.html","search.html","terms.html","title.html",
+    "tv-shows.html","verify-email.html","watch-room-cinema.html","watch-rooms.html","watch.html"
+  ];
+  for (const route of routes) {
+    const response = await page.goto("/" + route, { waitUntil: "domcontentloaded" });
+    expect(response?.status(), route + " should be published").toBe(200);
+    await expect(page.locator("body"), route + " should use the shared Vivid experience class").toHaveClass(/vivid-app-experience/);
+    await page.waitForFunction(() => {
+      const link = document.querySelector('link[href*="vivid-unified-experience.css?v=6"], link[data-vivid-app-shell-styles]');
+      return Boolean(link?.sheet);
+    }, undefined, { timeout: 10000 });
+    const sharedLayerLoaded = await page.evaluate(() => {
+      const link = document.querySelector('link[href*="vivid-unified-experience.css?v=6"], link[data-vivid-app-shell-styles]');
+      return Boolean(link?.sheet);
+    });
+    expect(sharedLayerLoaded, route + " should load the shared Vivid design layer").toBe(true);
+    const designTokens = await page.evaluate(() => {
+      const styles = getComputedStyle(document.documentElement);
+      return {
+        border: styles.getPropertyValue("--vivid-ui-border").trim(),
+        surface: styles.getPropertyValue("--vivid-ui-surface").trim(),
+        pageTitle: styles.getPropertyValue("--vivid-type-page-title").trim()
+      };
+    });
+    expect(designTokens.border, route + " should define the shared border token").not.toBe("");
+    expect(designTokens.surface, route + " should define the shared surface token").not.toBe("");
+    expect(designTokens.pageTitle, route + " should define the shared page-title token").not.toBe("");
+  }
+});
+
+
+test("downloads page keeps Windows downloads active and the Android listing disabled", async ({ page }) => {
+  await page.goto("/downloads.html", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#windows-installer")).toBeVisible();
+  await expect(page.locator("#windows-portable")).toBeVisible();
+  await expect(page.locator("#android-app-listing")).toBeVisible();
+  await expect(page.locator("#android-app-listing")).toHaveAttribute("aria-disabled", "true");
+  await expect(page.locator("#android-apk")).toHaveCount(0);
+  await expect(page.locator(".downloads-browser-note")).toContainText("Vivid Cinema Windows app");
+  await expect(page.locator(".downloads-browser-note")).toContainText("website are unavailable");
+});
+
+
+test("dashboard and utility panels share the same raised surface geometry", async ({ page }) => {
+  const cases = [
+    { route: "/parent-controls.html", selector: ".parent-controls-card" },
+    { route: "/achievements.html", selector: ".achievement-summary-stat" },
+    { route: "/for-you.html", selector: ".recall-chat-panel" },
+    { route: "/donate.html", selector: ".donate-payment-card" },
+    { route: "/offline.html", selector: ".vivid-pwa-offline-card" },
+    { route: "/anime-premium-library.html", selector: ".vap-library-section" }
+  ];
+  for (const item of cases) {
+    await page.goto(item.route, { waitUntil: "domcontentloaded" });
+    const radius = await page.evaluate(selector => {
+      const probe = document.createElement("div");
+      probe.className = selector.slice(1);
+      document.body.append(probe);
+      const value = getComputedStyle(probe).borderTopLeftRadius;
+      probe.remove();
+      return value;
+    }, item.selector);
+    expect(radius, item.route + " should use the shared raised-panel radius").toBe("22px");
+  }
+});
+
+
+test("captures desktop and phone visual review baselines for every major page family", async ({ page }, testInfo) => {
+  const families = [
+    ["home", "/home.html"],
+    ["discover", "/discover.html"],
+    ["title", "/title.html?id=550"],
+    ["watch", "/watch.html?id=550&type=movie"],
+    ["anime", "/anime.html"],
+    ["library", "/library.html"],
+    ["account", "/account.html"],
+    ["news", "/news.html"],
+    ["live", "/live.html"],
+    ["downloads", "/downloads.html"],
+    ["auth", "/auth.html"],
+    ["donate", "/donate.html"],
+    ["help", "/help.html"],
+    ["profiles", "/profiles.html"]
+  ];
+  await page.setViewportSize({ width: 1440, height: 960 });
+  for (const [name, route] of families) {
+    const response = await page.goto(route, { waitUntil: "domcontentloaded" });
+    expect(response?.status(), name + " desktop screenshot route").toBe(200);
+    await page.screenshot({ path: testInfo.outputPath(name + "-desktop.png") });
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const [name, route] of families.slice(0, 8)) {
+    const response = await page.goto(route, { waitUntil: "domcontentloaded" });
+    expect(response?.status(), name + " phone screenshot route").toBe(200);
+    await page.screenshot({ path: testInfo.outputPath(name + "-phone.png") });
+  }
+});
+
+
+test("title and watch pages use the same premium media frame and information surfaces", async ({ page }) => {
+  const cases = [
+    { route: "/title.html?id=550", selector: ".vivid-title-information", radius: "22px" },
+    { route: "/watch.html?id=550&type=movie", selector: ".vivid-player-frame", radius: "20px" }
+  ];
+  for (const item of cases) {
+    await page.goto(item.route, { waitUntil: "domcontentloaded" });
+    const radius = await page.evaluate(selector => {
+      const probe = document.createElement("div");
+      probe.className = selector.slice(1);
+      document.body.append(probe);
+      const value = getComputedStyle(probe).borderTopLeftRadius;
+      probe.remove();
+      return value;
+    }, item.selector);
+    expect(radius, item.route + " should use the shared media surface geometry").toBe(item.radius);
+  }
+});

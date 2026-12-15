@@ -443,7 +443,7 @@ function render(details, externalCertification = "", externalCertificationNote =
 
 function openTitleDownload() {
   if (!media) return;
-  void import("./downloads/title-download-modal.js?v=android-availability-v2")
+  void import("./downloads/title-download-modal.js?v=website-app-download-policy-v2")
     .then(({ openTitleDownloadModal }) => openTitleDownloadModal({
       media: {
         ...media,

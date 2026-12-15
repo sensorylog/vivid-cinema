@@ -3,7 +3,7 @@ const REPO = "vivid-cinema";
 const RELEASE_API = `https://api.github.com/repos/${OWNER}/${REPO}/releases/latest`;
 const RELEASE_PAGE = `https://github.com/${OWNER}/${REPO}/releases/latest`;
 const RELEASES_API = `https://api.github.com/repos/${OWNER}/${REPO}/releases?per_page=100`;
-const ANDROID_STABLE_TAG = "android-v3.0.4";
+const ANDROID_TAG = /^android-v(\d+)\.(\d+)\.(\d+)$/i;
 const byId = id => document.getElementById(id);
 
 function setDownload(id, url, filename) {
@@ -45,9 +45,8 @@ function setReleaseFallback() {
 }
 
 function compareAndroidTags(left, right) {
-  const parse = value => /^android-v(\d+)\.(\d+)\.(\d+)$/i.exec(value || "");
-  const a = parse(left.tag_name);
-  const b = parse(right.tag_name);
+  const a = ANDROID_TAG.exec(String(left?.tag_name || ""));
+  const b = ANDROID_TAG.exec(String(right?.tag_name || ""));
   if (!a) return 1;
   if (!b) return -1;
   for (let i = 1; i <= 3; i += 1) {
@@ -57,20 +56,6 @@ function compareAndroidTags(left, right) {
   return String(right.published_at || "").localeCompare(String(left.published_at || ""));
 }
 
-async function loadLatestAndroidRelease() {
-  const releases = await fetchJson(RELEASES_API);
-  const release = (Array.isArray(releases) ? releases : [])
-    .filter(item => !item.draft && !item.prerelease && item.tag_name === ANDROID_STABLE_TAG)[0];
-  const apk = release?.assets?.find(asset => asset.name === "vivid-cinema.apk");
-  if (!apk?.browser_download_url) throw new Error("No published Android APK release asset was found");
-  setDownload("android-apk", apk.browser_download_url, apk.name || "vivid-cinema.apk");
-  const small = byId("android-apk")?.querySelector("small");
-  const version = String(release.tag_name).replace(/^android-v/i, "");
-  if (small) small.textContent = "Android " + version + " · " + (humanSize(apk.size) || "APK");
-  const versionLabel = byId("android-release-version");
-  if (versionLabel) versionLabel.textContent = "Android " + version;
-  return release;
-}
 function compareWindowsTags(left, right) {
   const parse = value => /^v(\d+)\.(\d+)\.(\d+)$/i.exec(value || "");
   const a = parse(left.tag_name);
@@ -93,6 +78,19 @@ async function loadLatestReleases() {
       .filter(item => !item.draft && !item.prerelease && /^v\d+\.\d+\.\d+$/i.test(item.tag_name || ""))
       .filter(item => (item.assets || []).some(asset => /^Vivid-Cinema-Setup-\d+(?:\.\d+){1,3}\.exe$/i.test(asset.name || "")))
       .sort(compareWindowsTags)[0];
+    const androidRelease = releases
+      .filter(item => !item.draft && !item.prerelease && ANDROID_TAG.test(String(item.tag_name || "")))
+      .sort(compareAndroidTags)[0];
+    const androidApk = androidRelease?.assets?.find(asset => asset.name === "Vivid-Cinema-Android.apk");
+    if (androidApk?.browser_download_url) {
+      setDownload("android-apk", androidApk.browser_download_url, androidApk.name);
+      setAssetSize("android-apk", androidApk, "Android " + androidRelease.tag_name.replace(/^android-v/i, ""));
+      byId("android-release-version").textContent = "Android " + androidRelease.tag_name.replace(/^android-v/i, "");
+    } else {
+      setDownload("android-apk", `https://github.com/${OWNER}/${REPO}/releases`, "View official Android releases");
+      missing.push("Android APK");
+    }
+
     const assets = windowsRelease?.assets || [];
     const installer = assets.find(asset => /^Vivid-Cinema-Setup-\d+(?:\.\d+){1,3}\.exe$/i.test(asset.name || ""));
     const portable = assets.find(asset => /^Vivid-Cinema-Portable-\d+(?:\.\d+){1,3}\.exe$/i.test(asset.name || ""));
@@ -121,20 +119,12 @@ async function loadLatestReleases() {
     missing.push("Windows release information");
   }
 
-  try {
-    await loadLatestAndroidRelease();
-  } catch (error) {
-    missing.push("Android APK release");
-    const androidLink = byId("android-apk");
-    if (androidLink) androidLink.href = RELEASE_PAGE + "?q=android";
-  }
-
   byId("downloads-status").textContent = missing.length
-    ? "Some downloads are unavailable: " + missing.join(", ") + ". Open the relevant release page for details."
-    : "Windows and Android downloads are listed separately with their own latest versions.";
+    ? "Some app downloads are unavailable: " + missing.join(", ") + ". Open the official releases page for details."
+    : "Latest Windows and Android app downloads are ready.";
 }
 const releaseReady = loadLatestReleases().catch(() => {
-  byId("downloads-status").textContent = "Using official release pages. If a direct download is unavailable, open release notes to see the latest builds.";
+  byId("downloads-status").textContent = "Using official release pages. If a direct download is unavailable, open the matching app release.";
 });
 for (const id of ["windows-installer", "windows-portable", "android-apk"]) {
   const link = byId(id);

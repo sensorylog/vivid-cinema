@@ -10,6 +10,8 @@ on:
       - "service-worker.js"
       - "manifest.json"
       - "automation/serve-static-test.mjs"
+      - "automation/build-static-dist.mjs"
+      - "automation/build-app-shell-css.mjs"
       - "playwright.config.mjs"
       - "tests/browser/**"
       - "package.json"
@@ -23,6 +25,8 @@ on:
       - "service-worker.js"
       - "manifest.json"
       - "automation/serve-static-test.mjs"
+      - "automation/build-static-dist.mjs"
+      - "automation/build-app-shell-css.mjs"
       - "playwright.config.mjs"
       - "tests/browser/**"
       - "package.json"
@@ -44,6 +48,8 @@ jobs:
           cache: npm
       - name: Install locked app dependencies
         run: npm ci --no-audit --no-fund
+      - name: Build the published static site
+        run: npm run build:static
       - name: Install Playwright test runner without changing the lockfile
         run: npm install --no-save --package-lock=false --no-audit --no-fund @playwright/test@1.55.0
       - name: Disable unreachable Microsoft apt feed on hosted runner
@@ -53,3 +59,11 @@ jobs:
         run: npx playwright install --with-deps chromium webkit
       - name: Test navigation in Chromium and WebKit
         run: npx playwright test
+      - name: Upload visual review screenshots and traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vivid-website-visual-review
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
