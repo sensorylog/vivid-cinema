@@ -46,7 +46,7 @@ test("downloads page advertises offline movie and TV downloads on Windows and An
   assert.match(html, /Take your downloads with you\./);
   assert.match(html, /Download on Windows/);
   assert.match(html, /Download on Android/);
-  assert.match(html, /Downloads directly from the website are not available yet/);
+  assert.match(html, /Downloads directly from this website are unavailable/);
   assert.match(styles, /downloads-offline-grid/);
 });
 
