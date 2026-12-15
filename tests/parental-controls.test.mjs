@@ -244,4 +244,7 @@ test("home profile gate does not wait twice for Firebase auth and recovers from 
   assert.match(home, /z-index:2147483000/);
   assert.match(home, /vivid:profile-gate-ready/);
   assert.match(home, /vivid:profile-gate-blocked/);
+  assert.match(home, /ordinary mobile browsers too/);
+  assert.match(home, /vivid-startup-recovery/);
+  assert.match(home, /Retry loading/);
 });
