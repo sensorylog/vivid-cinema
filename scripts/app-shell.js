@@ -290,6 +290,7 @@ function navGroup(label, links) {
 function buildPrimaryLinks(page) {
   const isAnime = page === "anime" || page === "anime-streaming" || page.startsWith("anime-premium");
   const isNews = page === "news" || page === "news-story";
+  const isCelebrities = page === "celebrities" || page === "person";
   const isAfricanStories = page === "african-stories" || page === "african-stories-submit" || page === "african-stories-watch";
   const isTvTitleRoute = ["title", "watch"].includes(page) && new URLSearchParams(location.search).get("type") === "tv";
   const isMovies = isCollectionType("movies") || page === "free-movies" || (["title", "watch"].includes(page) && !isTvTitleRoute);
@@ -298,7 +299,7 @@ function buildPrimaryLinks(page) {
     navLink("home.html", "bi-house-fill", "Home", page === "home"),
     navLink("discover.html", "bi-compass", "Discover", page === "discover"),
     navLink("awards.html", "bi-trophy", "Awards", page === "awards"),
-    navLink("celebrities.html", "bi-person-vcard", "Celebrities", page === "celebrities"),
+    navLink("celebrities.html", "bi-person-vcard", "Celebrities", isCelebrities),
     navLink("for-you.html", "bi-stars", "For You", page === "for-you"),
     navLink("home.html#trending", "bi-fire", "Trending", page === "home" && location.hash === "#trending"),
     navLink("collection.html?collection=movies", "bi-film", "Movies", isMovies),
@@ -410,7 +411,7 @@ function syncMoreNavigation(nav, page) {
     navLink("home.html", "bi-house-fill", "Home", page === "home"),
     navLink("discover.html", "bi-compass", "Discover", page === "discover"),
     navLink("awards.html", "bi-trophy", "Awards", page === "awards"),
-    navLink("celebrities.html", "bi-person-vcard", "Celebrities", page === "celebrities"),
+    navLink("celebrities.html", "bi-person-vcard", "Celebrities", page === "celebrities" || page === "person"),
     navLink("for-you.html", "bi-stars", "For You", page === "for-you"),
     navLink("home.html#trending", "bi-fire", "Trending", page === "home" && location.hash === "#trending"),
     navLink("collection.html?collection=movies", "bi-film", "Movies", (isCollectionType("movies") || page === "free-movies")),
@@ -431,7 +432,7 @@ function syncMoreNavigation(nav, page) {
 
   const more = nav.querySelector("[data-vivid-more-navigation]");
   if (!more) return;
-  const morePages = ["discover", "awards", "celebrities", "for-you", "anime", "live", "anime-premium", "library", "downloads-library", "african-stories", "account", "news", "search"];
+  const morePages = ["discover", "awards", "celebrities", "person", "for-you", "anime", "live", "anime-premium", "library", "downloads-library", "african-stories", "account", "news", "search"];
   more.setAttribute("aria-expanded", "false");
   more.setAttribute("aria-haspopup", "menu");
   more.setAttribute("aria-label", "More destinations");
