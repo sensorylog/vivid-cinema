@@ -24,7 +24,66 @@ html.vivid-standalone #vivid-first-paint{display:grid}#vivid-first-paint.is-hidd
 @media(prefers-reduced-motion:reduce){#vivid-first-paint img,#vivid-first-paint .vivid-first-paint-loader:after{animation:none}#vivid-first-paint{transition:none}}
 </style>
 <script>
-(()=>{if(!(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)&&navigator.standalone!==true)return;document.documentElement.classList.add("vivid-standalone");let hidden=false;const hide=()=>{if(hidden)return;hidden=true;const splash=document.getElementById("vivid-first-paint");if(!splash)return;splash.classList.add("is-hidden");window.setTimeout(()=>splash.remove(),380)};window.addEventListener("vivid:profile-gate-ready",()=>window.setTimeout(hide,180),{once:true});window.addEventListener("vivid:profile-gate-blocked",hide,{once:true});window.addEventListener("load",()=>window.setTimeout(hide,450),{once:true});window.setTimeout(hide,10000)})();
+(()=>{
+  const standalone = Boolean(
+    (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+    navigator.standalone === true
+  );
+  if (standalone) document.documentElement.classList.add("vivid-standalone");
+
+  let hidden = false;
+  const hide = () => {
+    if (hidden) return;
+    hidden = true;
+    const splash = document.getElementById("vivid-first-paint");
+    if (!splash) return;
+    splash.classList.add("is-hidden");
+    window.setTimeout(() => splash.remove(), 380);
+  };
+
+  // These listeners must run in ordinary mobile browsers too. The old
+  // standalone-only early return left the pending-profile splash visible
+  // forever in Safari/Chrome when auth bootstrap stalled.
+  window.addEventListener("vivid:profile-gate-ready", hide, { once: true });
+  window.addEventListener("vivid:profile-gate-blocked", hide, { once: true });
+
+  // If the app-shell module itself cannot initialize, never leave a user
+  // staring at the logo indefinitely without an explanation or recovery path.
+  window.setTimeout(() => {
+    if (document.documentElement.dataset.vividProfileGate !== "pending" ||
+        document.getElementById("vivid-auth-bootstrap-recovery") ||
+        document.getElementById("vivid-startup-recovery")) return;
+    const notice = document.createElement("div");
+    notice.id = "vivid-startup-recovery";
+    notice.setAttribute("role", "alert");
+    Object.assign(notice.style, {
+      position: "fixed", inset: "0", zIndex: "2147483002", display: "grid",
+      placeItems: "center", padding: "24px", background: "rgba(5, 7, 12, .97)",
+      color: "#fff", textAlign: "center", font: "600 16px/1.5 system-ui, sans-serif"
+    });
+    const panel = document.createElement("div");
+    Object.assign(panel.style, {
+      width: "min(100%, 420px)", padding: "28px", borderRadius: "20px",
+      background: "#151923", border: "1px solid rgba(255,255,255,.12)"
+    });
+    const heading = document.createElement("h2");
+    heading.textContent = "Vivid is taking longer than expected";
+    const message = document.createElement("p");
+    message.textContent = "Vivid couldn't finish starting. Check your connection and try again.";
+    const retry = document.createElement("button");
+    retry.type = "button";
+    retry.textContent = "Retry loading";
+    Object.assign(retry.style, {
+      marginTop: "12px", minHeight: "46px", padding: "0 20px", border: "0",
+      borderRadius: "999px", background: "#fff", color: "#10131a",
+      font: "700 14px system-ui, sans-serif", cursor: "pointer"
+    });
+    retry.addEventListener("click", () => window.location.reload(), { once: true });
+    panel.append(heading, message, retry);
+    notice.append(panel);
+    document.body.append(notice);
+  }, 10000);
+})();
 </script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#06070a"><meta name="description" content="Vivid Cinema — discover movies and series in a premium cinematic experience.">
 <title>Vivid Cinema</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preload" as="style" fetchpriority="low" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap"><link rel="preload" as="style" fetchpriority="low" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.9.1/font/bootstrap-icons.css"><link rel="preconnect" href="https://api.themoviedb.org"><link rel="preconnect" href="https://image.tmdb.org"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="icon" href="icons/vivid-icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" sizes="180x180" href="icons/vivid-icon-180.png">
