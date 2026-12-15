@@ -445,3 +445,84 @@ body :is(h1,h2,h3,.vivid-page-title,.vivid-hero-title,.vivid-brand-wordmark) {
 body :is(h4,h5,h6,strong,b,th,legend,label,button,[role="button"]) {
   font-weight: 700 !important;
 }
+
+
+/* VIVID VISUAL REFINEMENT — QUIET MONOCHROME + BOLD UPPERCASE UI.
+   Shared across pages; presentation-only overrides, no component behavior changes. */
+:root{
+  --vivid-bg:#08090b;
+  --vivid-bg-elevated:#101114;
+  --vivid-surface-solid:#141518;
+  --vivid-surface:rgba(20,21,24,.94);
+  --vivid-surface-soft:rgba(255,255,255,.035);
+  --vivid-surface-strong:rgba(255,255,255,.075);
+  --vivid-text:#f5f5f4;
+  --vivid-text-muted:#c2c2c0;
+  --vivid-text-subtle:#929291;
+  --vivid-accent:#f2f2f0;
+  --vivid-danger:#d0d0ce;
+  --vivid-success:#d0d0ce;
+  --vivid-border:rgba(255,255,255,.085);
+  --vivid-border-strong:rgba(255,255,255,.15);
+  --vivid-font-sans:Arial,Helvetica,sans-serif;
+  --vivid-font-text:Arial,Helvetica,sans-serif;
+  --vivid-font-display:Arial,Helvetica,sans-serif;
+  --vivid-focus:rgba(255,255,255,.72);
+}
+html,body,button,input,textarea,select{
+  font-family:Arial,Helvetica,sans-serif!important;
+}
+body{
+  background-color:#08090b;
+  color:#f5f5f4;
+}
+body :is(h1,h2,h3,h4,h5,h6,p,a,button,label,small,strong,span,li,summary,dt,dd,th,td,figcaption,legend){
+  text-transform:uppercase;
+}
+body :is(h1,h2,h3,h4,h5,h6,a,button,label,strong,summary,th,legend){
+  font-weight:800!important;
+}
+body :is(p,small,li,dt,dd,td,figcaption){
+  font-weight:700;
+}
+body :is(input,textarea,select){
+  font-weight:700!important;
+  text-transform:uppercase;
+}
+::placeholder{
+  color:#858585!important;
+  opacity:1;
+}
+/* Replace saturated UI accents with restrained white/grey states. */
+body :is(.vivid-navlinks a[aria-current="page"],.vivid-navlinks a:hover,
+.vivid-home-quick-tabs a:first-child,.vivid-context-link>i,
+.vivid-context-genre-grid a:hover,.vivid-card-signal,.vivid-kicker,
+.vivid-section-kicker,.vivid-active,.is-active){
+  color:#f5f5f4;
+}
+body :is(.vivid-navlinks a[aria-current="page"],.vivid-home-quick-tabs a:first-child,
+.vivid-context-link>i,.vivid-context-genre-grid a:hover){
+  border-color:rgba(255,255,255,.22)!important;
+  background:rgba(255,255,255,.075)!important;
+}
+body :is(.vivid-home-quick-tabs a:first-child,.vivid-context-link>i){
+  color:#f5f5f4!important;
+}
+body :is(.vivid-feature-card:hover,.vivid-feature-card.is-active,.vivid-card:hover){
+  border-color:rgba(255,255,255,.28)!important;
+}
+body :is(.vivid-card-progress span,.vivid-rail-load,.vivid-rail-see-all){
+  background-color:#e8e8e6;
+  color:#090a0c;
+}
+body :is(.vivid-card-progress span){
+  background:#e8e8e6!important;
+}
+body :is(.vivid-button--primary,.hero-actions .btn-primary){
+  background:#f1f1ef!important;
+  color:#090a0c!important;
+  border-color:#f1f1ef!important;
+}
+body :is(.vivid-button--secondary,.vivid-button--ghost,.vivid-icon-button){
+  border-color:rgba(255,255,255,.14);
+}
