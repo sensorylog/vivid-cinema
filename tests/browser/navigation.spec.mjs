@@ -190,6 +190,17 @@ test("every published Vivid page receives the shared design foundation", async (
       return Boolean(link?.sheet);
     });
     expect(sharedLayerLoaded, route + " should load the shared Vivid design layer").toBe(true);
+    const designTokens = await page.evaluate(() => {
+      const styles = getComputedStyle(document.documentElement);
+      return {
+        border: styles.getPropertyValue("--vivid-ui-border").trim(),
+        surface: styles.getPropertyValue("--vivid-ui-surface").trim(),
+        pageTitle: styles.getPropertyValue("--vivid-type-page-title").trim()
+      };
+    });
+    expect(designTokens.border, route + " should define the shared border token").not.toBe("");
+    expect(designTokens.surface, route + " should define the shared surface token").not.toBe("");
+    expect(designTokens.pageTitle, route + " should define the shared page-title token").not.toBe("");
   }
 });
 
