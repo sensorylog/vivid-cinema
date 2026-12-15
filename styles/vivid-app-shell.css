@@ -1143,7 +1143,7 @@ body.vivid-app-experience :is(.vivid-title-section,.vivid-watch-recommendations)
 @media (min-width:641px) {
   body.vivid-sidebar-layout,
   body.vivid-app-experience.vivid-sidebar-layout {
-    --vivid-sidebar-width:clamp(184px,17vw,236px);
+    --vivid-sidebar-width:76px;
     padding-left:var(--vivid-sidebar-width)!important;
   }
   body.vivid-sidebar-layout :is(header.vivid-topbar,header.vivid-unified-header,header.vivid-sidebar-header) {
