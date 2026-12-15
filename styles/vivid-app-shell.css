@@ -1348,7 +1348,7 @@ html[data-vivid-theme="light"] body.vivid-sidebar-layout .vivid-sidebar-toggle,h
     flex-direction:column!important;
     flex:1 1 auto!important;
     width:100%!important;
-    height:100%!important;
+    height:auto!important;
     min-height:0!important;
     max-height:100%!important;
     overflow-x:hidden!important;
