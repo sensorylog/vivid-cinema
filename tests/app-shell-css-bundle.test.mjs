@@ -12,7 +12,8 @@ const sources = [
   "styles/motion.css",
   "styles/theme.css",
   "styles/vivid-media-layout.css",
-  "styles/vivid-premium-experience.css"
+  "styles/vivid-premium-experience.css",
+  "styles/vivid-unified-experience.css"
 ];
 
 test("app-shell CSS bundle exactly matches its maintained source stylesheets", async () => {
