@@ -61,6 +61,26 @@ Keep these tests and extend them rather than duplicating their assertions.
 
 Existing tests cover independently painted home shelves, deferred offscreen sections, lazy loading of search and optional modules, reduced-motion behavior, low-end Windows effects, watch-page blur reductions, and download-row updates without full-grid rerenders. These are compatibility requirements for the redesign.
 
+### 6. Selector collision clusters are real, but not yet safe to flatten
+
+A route-aware source pass confirms several high-overlap clusters:
+
+| Component family | Stylesheets on affected routes | Why it needs deliberate migration |
+|---|---|---|
+| Header / navigation (.vivid-topbar, .vivid-nav, .vivid-navlinks) | vivid-shell.css, vivid-cinematic.css, vivid-liquid-glass.css, vivid-audit-fixes.css | The same shell geometry and controls are redefined by the structural shell, legacy cinematic styles, visual-material layer, and final audit overrides. Desktop search visibility and mobile navigation are explicit later compatibility fixes. |
+| Home rails / cards (.vivid-rail, .vivid-card) | vivid-cinematic.css, vivid-viewport.css, vivid-home.css, vivid-audit-fixes.css, vivid-liquid-glass.css | Rail scrolling, card geometry, hover/focus, expanded catalogue state, and pseudo-element removal are handled in separate layers. These are behavior-sensitive, not simple duplicates. |
+| Mobile navigation (.vivid-mobile-nav) | vivid-shell.css, vivid-cinematic.css, vivid-liquid-glass.css, vivid-audit-fixes.css | Legacy anchors, the V2 mixed anchor/button navigation, active states, reduced motion, and safe-area offsets coexist. A blind selector merge could break keyboard and touch behavior. |
+| Design tokens | vivid-foundation.css, vivid-system.css, tokens.css, typography.css, spacing.css, theme.css | There are overlapping generations of semantic colors, typography, spacing, and layout tokens. The new token files are additive; existing legacy variable names are still referenced throughout page styles. |
+
+The correct next step is to define a canonical owner for each component and migrate declarations in small, route-scoped steps. Do not delete legacy selectors until their remaining consumers and computed-style outcomes are verified.
+
+### 7. The current homepage stack is 18 stylesheets, not 18 proof-of-waste requests
+
+home.html currently links 18 stylesheets. The 18 includes functional page composition and shared presentation layers; it is not a measured transfer-size or render-blocking budget. index.html (the landing route) has a different 15-link stack. Discovery has 13 and watch has 17. This distinction matters: reducing request count by loading a single site-wide file could make every route download CSS it never uses.
+
+### 8. Current CI failure is a policy/test mismatch that must be resolved during the Downloads phase
+
+The latest PR checks run the 950-test suite with 949 passing and one failing test: Android APK and offline downloads are available on both native app platforms in tests/downloads-page.test.mjs. That test still expects the website Downloads page to advertise and expose an Android APK. The agreed website policy is the opposite: keep the Android app listing visible, but disable APK downloads from the website; Windows app downloads remain available. This is a known stale assertion, not evidence that the CSS bundle work broke downloads. Update the test alongside the planned Downloads page implementation, and do not restore an Android APK link just to make this assertion pass.
 ## Phase 1 implementation order
 
 1. **Ownership map:** document which CSS layer owns tokens, shared primitives, app shell, page composition, visual effects, and temporary compatibility fixes.
@@ -92,12 +112,13 @@ Existing tests cover independently painted home shelves, deferred offscreen sect
 
 - [x] Repository tree and primary website entry points inspected.
 - [x] Representative page stylesheet stacks inspected.
+- [x] Route-scoped selector collision clusters and legacy token overlap documented.
 - [x] Shared app-shell CSS loading and composition inspected.
 - [x] Existing CSS/PWA duplication and performance tests inspected.
 - [x] App-shell sidebar/navigation rules extracted into a maintained source stylesheet without changing the generated bundle.
 - [x] Deterministic app-shell CSS build/check scripts added and wired into the static build.
 - [x] Source composition verified byte-for-byte against the existing 29,947-character app-shell bundle.
-- [ ] Full automated test suite executed against this branch.
+- [x] Full automated test suite executed by PR CI: 949/950 passed; the remaining failure is the stale Android APK availability assertion documented above.
 - [ ] Browser visual regression screenshots captured.
 - [ ] Mobile/desktop real-device performance traces captured.
 - [ ] CSS Coverage captured on representative routes.
