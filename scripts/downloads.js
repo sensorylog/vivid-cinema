@@ -142,7 +142,7 @@ for (const id of ["windows-installer", "windows-portable", "android-apk"]) {
   });
 }
 releaseReady.then(() => {
-  for (const id of ["windows-installer", "windows-portable"]) {
+  for (const id of ["windows-installer", "windows-portable", "android-apk"]) {
     const link = byId(id);
     if (link) link.dataset.releaseReady = "true";
   }
