@@ -271,3 +271,246 @@ html[data-vivid-theme="light"] body.vivid-app-experience :is(
     .vivid-search-quick-head
   ){align-items:flex-start}
 }
+
+/* Secondary route families: personal spaces, editorial, account, utility and public pages. */
+body.vivid-app-experience :is(
+  .parent-controls-card,
+  .parent-controls-summary,
+  .achievement-summary-stat,
+  .achievement-collection,
+  .achievement-featured-art,
+  .recall-chat-panel,
+  .vivid-for-you-controls,
+  .vivid-for-you-results-section,
+  .offline-notice,
+  .offline-desktop-search,
+  .offline-batch-queue,
+  .vivid-pwa-offline-card,
+  .donate-purpose-grid article,
+  .donate-payment-card,
+  .success-card,
+  .african-development-gate-card,
+  .vap-library-section,
+  .vap-title-facts,
+  .vap-title-section,
+  .vivid-contact-grid>div,
+  .vivid-contact-form
+){
+  border-color:var(--vivid-ui-border);
+  border-radius:var(--vivid-radius-panel);
+}
+body.vivid-app-experience :is(
+  .parent-controls-card,
+  .parent-controls-summary,
+  .achievement-summary-stat,
+  .achievement-collection,
+  .recall-chat-panel,
+  .vivid-for-you-controls,
+  .vivid-for-you-results-section,
+  .offline-notice,
+  .offline-desktop-search,
+  .offline-batch-queue,
+  .vivid-pwa-offline-card,
+  .donate-payment-card,
+  .success-card,
+  .african-development-gate-card,
+  .vap-library-section,
+  .vap-title-facts,
+  .vap-title-section,
+  .vivid-contact-grid>div,
+  .vivid-contact-form
+){
+  box-shadow:var(--vivid-ui-shadow);
+}
+body.vivid-app-experience :is(
+  .auth-container,
+  .parent-controls-shell,
+  .achievements-shell,
+  .vivid-for-you-main,
+  .offline-library,
+  .donate-shell,
+  .success-shell,
+  .downloads-shell,
+  .vap-library-main,
+  .vap-title-content,
+  .vivid-story-main,
+  .person-content
+){
+  box-sizing:border-box;
+  max-width:var(--vivid-layout-page-max);
+  margin-inline:auto;
+  min-width:0;
+}
+body.vivid-app-experience :is(.vivid-legal-main,.vivid-story-main){
+  max-width:var(--vivid-layout-reading-max);
+}
+body.vivid-app-experience :is(
+  .auth-container,
+  .parent-controls-shell,
+  .achievements-shell,
+  .vivid-for-you-main,
+  .offline-library,
+  .donate-shell,
+  .success-shell,
+  .downloads-shell,
+  .vap-library-main,
+  .vap-title-content,
+  .vivid-story-main,
+  .person-content,
+  .vivid-legal-main
+){
+  padding-inline:var(--vivid-page-gutter);
+}
+body.vivid-app-experience :is(
+  .auth-container,
+  .parent-controls-card,
+  .parent-controls-summary,
+  .achievement-summary-stat,
+  .achievement-collection,
+  .recall-chat-panel,
+  .vivid-for-you-controls,
+  .offline-notice,
+  .offline-desktop-search,
+  .offline-batch-queue,
+  .vivid-pwa-offline-card,
+  .donate-payment-card,
+  .success-card,
+  .african-development-gate-card,
+  .vap-library-section,
+  .vap-title-facts,
+  .vap-title-section,
+  .vivid-contact-form
+){
+  background:var(--vivid-ui-surface);
+}
+body.vivid-app-experience :is(
+  .auth-container,
+  .parent-controls-shell,
+  .achievements-shell,
+  .vivid-for-you-main,
+  .offline-library,
+  .donate-shell,
+  .success-shell,
+  .downloads-shell,
+  .vap-library-main,
+  .vap-title-content,
+  .vivid-story-main,
+  .person-content,
+  .vivid-legal-main
+) h1{
+  font-size:var(--vivid-type-page-title);
+  line-height:var(--vivid-type-leading-heading);
+  letter-spacing:var(--vivid-type-tracking-display);
+  font-weight:800;
+}
+body.vivid-app-experience :is(
+  .auth-container input,
+  .auth-container select,
+  .auth-container textarea,
+  .parent-controls-card input,
+  .parent-controls-card select,
+  .parent-controls-card textarea,
+  .donate-shell input,
+  .donate-shell select,
+  .donate-shell textarea,
+  .vivid-contact-form input,
+  .vivid-contact-form select,
+  .vivid-contact-form textarea,
+  .offline-search-field input,
+  .offline-quality-field select
+){
+  border:1px solid var(--vivid-ui-border-strong);
+  border-radius:var(--vivid-radius-control);
+  background:rgba(255,255,255,.045);
+  color:inherit;
+}
+body.vivid-app-experience :is(
+  .auth-container input,
+  .auth-container select,
+  .auth-container textarea,
+  .parent-controls-card input,
+  .parent-controls-card select,
+  .parent-controls-card textarea,
+  .donate-shell input,
+  .donate-shell select,
+  .donate-shell textarea,
+  .vivid-contact-form input,
+  .vivid-contact-form select,
+  .vivid-contact-form textarea,
+  .offline-search-field input,
+  .offline-quality-field select
+):focus-visible{
+  outline:2px solid var(--vivid-focus-ring,rgba(199,255,85,.72));
+  outline-offset:2px;
+}
+body.vivid-app-experience :is(
+  .vivid-title-section,
+  .vivid-watch-recommendations,
+  .vap-title-section,
+  .vap-library-section,
+  .achievement-collection,
+  .vivid-for-you-results-section
+){
+  scroll-margin-top:calc(76px + env(safe-area-inset-top,0px));
+}
+body.vivid-app-experience :is(
+  .vivid-title-section .vivid-section-heading h2,
+  .vivid-watch-recommendations .vivid-section-heading h2,
+  .vap-title-section-head h2,
+  .vap-library-heading h2,
+  .achievement-collection h2,
+  .vivid-for-you-section-head h2
+){
+  font-size:var(--vivid-type-section-title);
+  font-weight:800;
+  letter-spacing:-.04em;
+}
+body.vivid-app-experience :is(.vivid-legal-main,.vivid-story-main) :is(p,li){
+  max-width:72ch;
+  line-height:1.75;
+}
+body.vivid-app-experience .vivid-legal-main .vivid-legal-card{
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+}
+body.vivid-app-experience :is(.download-unavailable,.vivid-search-empty-page,.vivid-library-empty,.vivid-news-empty,.vivid-live-empty){
+  border-color:var(--vivid-ui-border);
+}
+html[data-vivid-theme="light"] body.vivid-app-experience :is(
+  .parent-controls-card,
+  .parent-controls-summary,
+  .achievement-summary-stat,
+  .achievement-collection,
+  .recall-chat-panel,
+  .vivid-for-you-controls,
+  .offline-notice,
+  .offline-desktop-search,
+  .offline-batch-queue,
+  .vivid-pwa-offline-card,
+  .donate-payment-card,
+  .success-card,
+  .african-development-gate-card,
+  .vap-library-section,
+  .vap-title-facts,
+  .vap-title-section,
+  .vivid-contact-form
+){background:var(--vivid-ui-surface)}
+@media(max-width:640px){
+  body.vivid-app-experience :is(
+    .auth-container,
+    .parent-controls-shell,
+    .achievements-shell,
+    .vivid-for-you-main,
+    .offline-library,
+    .donate-shell,
+    .success-shell,
+    .downloads-shell,
+    .vap-library-main,
+    .vap-title-content,
+    .vivid-story-main,
+    .person-content,
+    .vivid-legal-main
+  ){padding-inline:14px}
+}
