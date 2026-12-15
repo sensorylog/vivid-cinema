@@ -171,25 +171,21 @@ test("the shared sidebar normalizes legacy Anime, guide and authentication heade
   }
 });
 
-test("tablet and desktop navigation uses a permanent compact rail", () => {
+test("tablet and desktop navigation uses a full permanent sidebar", () => {
   const shell = read("../scripts/app-shell.js");
   const start = shell.indexOf("function syncDesktopNavigation()");
   const end = shell.indexOf("function syncMoreNavigation(", start);
   const desktop = shell.slice(start, end);
   const css = read("../styles/vivid-app-shell.css");
-  assert.match(desktop, /vivid-sidebar-expanded/);
-  assert.match(desktop, /aria-pressed/);
-  assert.match(desktop, /data-vivid-sidebar-toggle/);
-  assert.doesNotMatch(desktop, /vivid-navigation-trigger|vivid-navigation-backdrop|pageScrollLock|lockPageScroll|unlockPageScroll|scrollTo\(/);
-  assert.match(css, /width:76px!important/);
-  assert.match(css, /padding-left:88px!important/);
-  assert.match(css, /:hover/);
+  assert.match(desktop, /vivid-sidebar-layout/);
+  assert.match(desktop, /vivid-navlinks/);
+  assert.doesNotMatch(desktop, /vivid-sidebar-expanded|data-vivid-sidebar-toggle|vivid-navigation-trigger|vivid-navigation-backdrop/);
+  assert.match(css, /--vivid-sidebar-width:clamp\(184px,17vw,236px\)/);
+  assert.match(css, /padding-left:var\(--vivid-sidebar-width\)!important/);
   assert.match(css, /overflow-y:auto!important/);
-  assert.doesNotMatch(css, /vivid-navigation-trigger|vivid-navigation-backdrop|body\.vivid-sidebar-open/);
+  assert.match(css, /vivid-navlinks a span/);
   assert.match(css, /@media\s*\(max-width:\s*640px\)/);
-  assert.match(css, /prefers-reduced-motion:\s*reduce/);
 });
-
 test("mobile More menu keeps all primary destinations reachable", () => {
   const shell = read("../scripts/app-shell.js");
   const start = shell.indexOf("function syncMoreNavigation(");
@@ -212,21 +208,18 @@ test("shared viewport stylesheet owns the home rail pseudo-element reset", () =>
 });
 
 
-test("desktop compact rail has an accessible pin toggle and no external drawer trigger", () => {
+test("desktop sidebar keeps navigation labels visible without an overlay toggle", () => {
   const shell = read("../scripts/app-shell.js");
   const start = shell.indexOf("function syncDesktopNavigation()");
   const end = shell.indexOf("function syncMoreNavigation(", start);
   const desktop = shell.slice(start, end);
-  assert.match(desktop, /data-vivid-sidebar-toggle/);
-  assert.match(desktop, /aria-controls/);
-  assert.match(desktop, /aria-expanded/);
-  assert.match(desktop, /aria-pressed/);
-  assert.match(desktop, /Expand navigation/);
-  assert.match(desktop, /Collapse navigation/);
-  assert.match(desktop, /addEventListener\("click"/);
-  assert.doesNotMatch(desktop, /vivid-navigation-trigger|vivid-navigation-backdrop|event\.key !== "Tab"/);
+  const css = read("../styles/vivid-app-shell.css");
+  assert.match(desktop, /vivid-navlinks/);
+  assert.doesNotMatch(desktop, /data-vivid-sidebar-toggle|aria-pressed|Expand navigation|Collapse navigation/);
+  assert.match(css, /vivid-navlinks a span/);
+  assert.match(css, /width:var\(--vivid-sidebar-width\)!important/);
+  assert.doesNotMatch(css, /vivid-navigation-trigger|vivid-navigation-backdrop|body\.vivid-sidebar-open/);
 });
-
 test("public landing page shares the canonical visual foundation and offline cache", () => {
   const landing = read("../index.html");
   const worker = read("../service-worker.js");
