@@ -11,7 +11,7 @@ body.vivid-cinema-home #hero{
 body.vivid-cinema-home .hero-bg{
   background-position:58% 38%;
   transform:scale(1.035);
-  filter:saturate(1.035) contrast(1.035);
+  filter:none;
 }
 body.vivid-cinema-home .hero-bg::after{
   background:
