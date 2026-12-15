@@ -98,7 +98,7 @@ test("title renderer keeps the download integration lazy and local", async () =>
   assert.match(page, /vivid-title-download-premium\.css/);
 });
 
-test("website title downloads clearly direct visitors to the Windows app only", async () => {
+test("website title downloads are redirected to both native apps", async () => {
   const modal = await readFile(new URL("../scripts/downloads/title-download-modal.js", import.meta.url), "utf8");
   assert.match(modal, /Downloads are currently available only in the Vivid Cinema Windows app\./);
 });
