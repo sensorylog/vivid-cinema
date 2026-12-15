@@ -61,6 +61,12 @@
       if (firstShelf) firstShelf.remove();
       const ratedShelf = shelves.querySelector("#top-rated");
       if (ratedShelf) ratedShelf.remove();
+      const movies = shelves.querySelector("#movies");
+      const tv = shelves.querySelector("#tv");
+      const first = shelves.querySelector(".vivid-rails");
+      if (movies) shelves.insertBefore(movies, first);
+      const afterMovies = movies?.nextElementSibling || first;
+      if (tv) shelves.insertBefore(tv, afterMovies);
     }
     const footer = document.querySelector(".vivid-footer");
     footer?.querySelectorAll('a[href="downloads.html"]').forEach(node => node.remove());
