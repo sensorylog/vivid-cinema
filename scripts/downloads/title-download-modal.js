@@ -163,7 +163,7 @@ export async function openTitleDownloadModal({ media, details, returnFocus = doc
   if (!media || !["movie", "tv"].includes(media.media_type)) return;
   const nativeAndroid = isNativeAndroidDownloads();
   if (!nativeAndroid && !window.vividDownloads?.available) {
-    window.alert("Downloads are currently available only in the Vivid Cinema app.");
+    window.alert("Downloads are currently available only in the Vivid Cinema Windows app.");
     return;
   }
   if (!await isTitleAllowed(media)) {
