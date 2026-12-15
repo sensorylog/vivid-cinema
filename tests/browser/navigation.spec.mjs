@@ -416,13 +416,13 @@ test("desktop drawer links and tools navigate instead of only dismissing the pan
   const discover = panel.locator('.vivid-navlinks a[href="discover.html"]');
   await expect(discover).toBeVisible();
   await discover.click();
-  await expect(page).toHaveURL(/\\/discover\\.html$/);
+  await expect.poll(() => page.url()).toContain("/discover.html");
   await expect(page.locator("body")).not.toHaveClass(/vivid-sidebar-open/);
 
   await page.locator(".vivid-navigation-trigger").click();
   const search = page.locator("header.vivid-sidebar-header .vivid-nav-tools a[href=\"search.html\"]");
   await expect(search).toBeVisible();
   await search.click();
-  await expect(page).toHaveURL(/\\/search\\.html$/);
+  await expect.poll(() => page.url()).toContain("/search.html");
   await expect(page.locator("body")).not.toHaveClass(/vivid-sidebar-open/);
 });
