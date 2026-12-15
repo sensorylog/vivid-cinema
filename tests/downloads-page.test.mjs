@@ -17,3 +17,53 @@ test("downloads page exposes direct Windows and Android app downloads", () => {
   assert.doesNotMatch(html, /Android APK downloads are currently unavailable/);
 });
 
+test("downloads page resolves current assets from the latest GitHub release", () => {
+  assert.match(script, /api\.github\.com\/repos/);
+  assert.match(script, /Vivid-Cinema-Setup-/);
+  assert.match(script, /Vivid-Cinema-Portable-/);
+  assert.match(script, /browser_download_url/);
+  assert.match(script, /setReleaseFallback\(\)/);
+  assert.match(script, /RELEASE_PAGE/);
+});
+
+test("download buttons have safe latest-release fallbacks and wait for release lookup before navigating", () => {
+  assert.match(script, /View the latest official Vivid Cinema Windows installer/);
+  assert.match(script, /View the latest official Vivid Cinema portable build/);
+  assert.match(script, /await releaseReady/);
+  assert.match(script, /window\.location\.assign\(link\.href\)/);
+  assert.match(script, /Using official release pages/);
+});
+
+test("downloads page has responsive and keyboard-focus styles", () => {
+  assert.match(styles, /@media\(max-width:700px\)/);
+  assert.match(styles, /:focus-visible/);
+  assert.match(styles, /prefers-reduced-motion/);
+});
+
+
+test("downloads page advertises offline movie and TV downloads on Windows and Android", () => {
+  assert.match(html, /OFFLINE VIEWING/);
+  assert.match(html, /Take your downloads with you\./);
+  assert.match(html, /Download on Windows/);
+  assert.match(html, /Download on Android/);
+  assert.match(html, /Downloads directly from this website are unavailable/);
+  assert.match(styles, /downloads-offline-grid/);
+});
+
+test("Android APK button resolves the latest stable independent Android release", () => {
+  assert.match(html, /Vivid for Android/);
+  assert.match(html, /id="android-apk"/);
+  assert.match(html, /Download Android APK/);
+  assert.match(script, /ANDROID_TAG/);
+  assert.match(script, /Vivid-Cinema-Android\\.apk/);
+  assert.match(script, /compareAndroidTags/);
+  assert.match(html, /Download on Android/);
+  assert.match(html, /Download on Windows/);
+});
+
+
+test("download page never hardcodes an obsolete Windows installer fallback", async () => {
+  assert.doesNotMatch(html, /Vivid-Cinema-(?:Setup|Portable)-1\.0\.\d+\.exe/);
+  assert.doesNotMatch(script, /Vivid-Cinema-(?:Setup|Portable)-1\.0\.\d+\.exe/);
+  assert.match(html, /scripts\/downloads\.js\?v=windows-only-website-downloads-v1/);
+});
