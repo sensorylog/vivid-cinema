@@ -85,3 +85,30 @@ test("Library navigation destinations open the matching saved-title lists", () =
   assert.match(libraryScript, /activeCollection === "completed"/);
   assert.match(libraryScript, /requestedTab/);
 });
+
+
+test("home catalogue tabs contain only Movies, TV Shows and Anime", () => {
+  const start = home.indexOf('class="vivid-home-quick-tabs"');
+  const tabs = home.slice(start, home.indexOf("</nav>", start));
+  assert.match(tabs, /Movies/);
+  assert.match(tabs, /TV Shows/);
+  assert.match(tabs, /Anime/);
+  assert.doesNotMatch(tabs, /Search|vivid-home-quick-search/);
+});
+
+test("home sidebar omits search and notification tool row", () => {
+  assert.match(shell, /if \(page !== "home"\) \{/);
+  assert.match(shell, /keep search and release alerts out of the reference sidebar/);
+});
+
+test("home never receives the generic page Back control", () => {
+  assert.match(shell, /page === "home" \|\| page === "profiles"/);
+  assert.match(shell, /never inject a page-level Back control/);
+});
+
+test("desktop centre column and hero expand fully up to the right rail", () => {
+  assert.match(layout, /\.vivid-home \{[\s\S]*?max-width: none !important/);
+  assert.match(layout, /#home \{[\s\S]*?max-width: none !important/);
+  assert.match(layout, /#hero \{[\s\S]*?width: 100% !important;[\s\S]*?max-width: none !important/);
+  assert.match(layout, /column-gap: 18px !important/);
+});
