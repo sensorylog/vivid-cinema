@@ -223,3 +223,12 @@ test("desktop drawer has an accessible external trigger and a dismissible backdr
   assert.match(desktop, /focus\(/);
   assert.match(desktop, /addEventListener\("click"/);
 });
+
+test("public landing page shares the canonical visual foundation and offline cache", () => {
+  const landing = read("../index.html");
+  const worker = read("../service-worker.js");
+  assert.match(landing, /class="vivid-landing vivid-app-experience"/);
+  assert.match(landing, /styles\/vivid-unified-experience\.css\?v=1/);
+  assert.match(worker, /vivid-unified-experience\.css\?v=1/);
+  assert.match(worker, /vivid-cinema-shell-v436/);
+});
