@@ -5,7 +5,7 @@
 */
 
 @media (min-width:901px){
-  html,body{overflow-x:hidden}
+  html,body{overflow-x:clip}
   body.vivid-cinema-home{background:#000}
 
   /* HEADER — use the classes that actually exist in home.html. */
