@@ -1,3 +1,28 @@
+/* Self-contained shared tokens: standalone pages do not load the full app-shell source stack. */
+:root{
+  --vivid-ui-surface:rgba(255,255,255,.045);
+  --vivid-ui-border:rgba(255,255,255,.10);
+  --vivid-ui-border-strong:rgba(255,255,255,.17);
+  --vivid-ui-shadow:0 16px 42px rgba(0,0,0,.20);
+  --vivid-page-gutter:clamp(16px,3.2vw,48px);
+  --vivid-type-page-title:clamp(1.875rem,3.6vw,3rem);
+  --vivid-type-leading-heading:1.12;
+  --vivid-type-tracking-display:-.045em;
+  --vivid-type-section-title:clamp(1.25rem,2vw,1.75rem);
+  --vivid-color-text:#f4f6fb;
+  --vivid-color-muted:#9ca4b2;
+  --vivid-font-sans:"Hanken Grotesk",Inter,system-ui,sans-serif;
+  --vivid-focus-ring:rgba(199,255,85,.72);
+}
+html[data-vivid-theme="light"]{
+  --vivid-ui-surface:rgba(255,255,255,.78);
+  --vivid-ui-border:rgba(27,37,50,.10);
+  --vivid-ui-border-strong:rgba(27,37,50,.18);
+  --vivid-ui-shadow:0 16px 42px rgba(28,39,56,.08);
+  --vivid-color-text:#1e2632;
+  --vivid-color-muted:#637084;
+  --vivid-focus-ring:rgba(102,145,28,.72);
+}
 /* Vivid Cinema unified experience layer.
    Shared, additive foundations for every route using the canonical app shell. */
 :root{
