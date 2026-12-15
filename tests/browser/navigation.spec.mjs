@@ -293,3 +293,41 @@ test("title and watch pages use the same premium media frame and information sur
     expect(radius, item.route + " should use the shared media surface geometry").toBe(item.radius);
   }
 });
+
+
+test("Back returns to the actual previous internal page", async ({ page }) => {
+  await page.goto("/home.html", { waitUntil: "domcontentloaded" });
+  await page.evaluate(() => {
+    const link = document.createElement("a");
+    link.href = "/downloads.html";
+    link.id = "test-open-downloads";
+    link.textContent = "Open downloads";
+    document.body.append(link);
+  });
+  await page.locator("#test-open-downloads").click();
+  await expect(page).toHaveURL(/\/downloads\.html$/);
+  const back = page.locator("[data-vivid-back]").first();
+  await expect(back).toBeVisible();
+  await expect(back).toHaveAttribute("href", /home\.html/);
+  await back.click();
+  await expect(page).toHaveURL(/\/home\.html$/);
+
+  await page.evaluate(() => {
+    const link = document.createElement("a");
+    link.href = "/library.html";
+    link.id = "test-open-library";
+    link.textContent = "Open library";
+    document.body.append(link);
+  });
+  await page.locator("#test-open-library").click();
+  await expect(page).toHaveURL(/\/library\.html$/);
+  await page.locator("[data-vivid-back]").first().click();
+  await expect(page).toHaveURL(/\/home\.html$/);
+});
+
+test("deep-linked title pages expose a safe Back control", async ({ page }) => {
+  await page.goto("/title.html?id=550", { waitUntil: "domcontentloaded" });
+  const back = page.locator("[data-vivid-back]").first();
+  await expect(back).toBeVisible();
+  await expect(back).toHaveAttribute("href", /home\.html/);
+});
