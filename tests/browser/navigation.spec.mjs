@@ -394,6 +394,19 @@ test("the complete desktop and tablet drawer is one scrollport on every content 
         await page.mouse.wheel(0, -180);
         await expect.poll(() => panel.evaluate(element => element.scrollTop)).toBeLessThan(before);
         expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+        // At the upper boundary, the gesture remains contained as well.
+        await panel.evaluate(element => { element.scrollTop = 0; });
+        await panel.locator(".vivid-nav-brand-row").hover();
+        await page.mouse.wheel(0, -240);
+        await expect.poll(() => panel.evaluate(element => element.scrollTop)).toBe(0);
+        expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      } else {
+        // Even when no overflow is needed, wheel input over the drawer must
+        // never leak through to the document behind it.
+        await panel.locator(".vivid-nav-brand-row").hover();
+        await page.mouse.wheel(0, 320);
+        expect(await page.evaluate(() => window.scrollY)).toBe(0);
       }
 
       await panel.locator(".vivid-sidebar-toggle").click();
