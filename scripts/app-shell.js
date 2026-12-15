@@ -342,18 +342,6 @@ function syncDesktopNavigation() {
 
   const brandRow = document.createElement("div");
   brandRow.className = "vivid-nav-brand-row";
-  const toggle = document.createElement("button");
-  toggle.className = "vivid-sidebar-toggle";
-  toggle.type = "button";
-  toggle.setAttribute("data-vivid-sidebar-toggle", "");
-  toggle.setAttribute("aria-controls", "vivid-primary-navigation");
-  toggle.setAttribute("aria-expanded", "false");
-  toggle.setAttribute("aria-pressed", "false");
-  toggle.setAttribute("aria-label", "Expand navigation");
-  toggle.title = "Expand navigation";
-  toggle.innerHTML = '<i class="bi bi-layout-sidebar-inset" aria-hidden="true"></i>';
-  brandRow.appendChild(toggle);
-
   const brand = document.createElement("a");
   brand.className = "vivid-brand";
   brand.href = "home.html";
@@ -378,7 +366,7 @@ function syncDesktopNavigation() {
     search.href = "search.html";
     search.setAttribute("aria-label", "Search Vivid Cinema");
     search.title = "Search";
-    search.innerHTML = '<i class="bi bi-search" aria-hidden="true"><\/i><span>Search</span>';
+    search.innerHTML = '<i class="bi bi-search" aria-hidden="true"><\\/i><span>Search</span>';
     tools.appendChild(search);
   }
 
@@ -389,7 +377,7 @@ function syncDesktopNavigation() {
     alerts.href = "home.html#release-alert-popover";
     alerts.setAttribute("aria-label", "Open Vivid notifications");
     alerts.title = "Notifications";
-    alerts.innerHTML = '<i class="bi bi-bell" aria-hidden="true"><\/i><span>Notifications</span>';
+    alerts.innerHTML = '<i class="bi bi-bell" aria-hidden="true"><\\/i><span>Notifications</span>';
     tools.appendChild(alerts);
   }
   nav.appendChild(tools);
@@ -399,20 +387,8 @@ function syncDesktopNavigation() {
   if (languageControl) language.appendChild(languageControl);
   nav.appendChild(language);
 
-  const setPinnedExpanded = expanded => {
-    document.body.classList.toggle("vivid-sidebar-expanded", expanded);
-    toggle.setAttribute("aria-expanded", String(expanded));
-    toggle.setAttribute("aria-pressed", String(expanded));
-    toggle.setAttribute("aria-label", expanded ? "Collapse navigation" : "Expand navigation");
-    toggle.title = expanded ? "Collapse navigation" : "Expand navigation";
-  };
-  toggle.addEventListener("click", () => {
-    setPinnedExpanded(!document.body.classList.contains("vivid-sidebar-expanded"));
-  });
-
-  // Desktop navigation is a permanent rail. Hover/focus expands it visually;
-  // the button pins the expanded width. It never overlays the page as a drawer.
   nav.classList.remove("vivid-v2-nav");
+
 }
 
 function syncMoreNavigation(nav, page) {
