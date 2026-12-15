@@ -1,22 +1,48 @@
 {
-  "generatedAt": "2026-12-15T18:23:57.924Z",
+  "generatedAt": "2026-12-15T18:43:25.562Z",
   "source": "Google News RSS search feeds",
   "count": 120,
   "failedQueries": 0,
   "feedCount": 21,
   "articles": [
     {
-      "id": "y6x9ud",
+      "id": "sc2ee0",
+      "headline": "'Mr. Unknown': AI-Realized Faith-Based Movie Lands Theatrical Release",
+      "publisher": "The Hollywood Reporter",
+      "publisherUrl": "https://www.hollywoodreporter.com",
+      "sourceUrl": "https://www.hollywoodreporter.com/movies/movie-news/mr-unknown-ai-realized-faith-based-tga-productions-release-1236776842/",
+      "publishedAt": "2026-12-15T18:41:42.000Z",
+      "region": "europe",
+      "category": "film",
+      "summary": "'Mr. Unknown': AI-Realized Faith-Based Movie Lands Theatrical Release",
+      "imageUrl": "./data/news-thumbnails/sc2ee0.webp",
+      "imageFallbackUrl": "https://www.hollywoodreporter.com/wp-content/uploads/2026/12/Mr-Unknown-Movie-Poster-and-Dr.-Sam-Mayhugh-Split-Publicity-H-2026.jpg?w=1296&h=730&crop=1"
+    },
+    {
+      "id": "74lc06",
       "headline": "Keke Palmer to host 2027 Actor Awards, formerly known as the SAG Awards",
       "publisher": "Audacy",
       "publisherUrl": "https://www.audacy.com",
-      "sourceUrl": "https://www.audacy.com/wwl/entertainment/actor-awards-keke-palmer-11230628e4714267787722e686c04793",
+      "sourceUrl": "https://www.audacy.com/wwjnewsradio/entertainment/actor-awards-keke-palmer-11230628e4714267787722e686c04793",
       "publishedAt": "2026-12-15T18:14:00.000Z",
       "region": "global",
       "category": "awards",
-      "summary": "Keke Palmer will host the Actor Awards for the first time | WWL",
-      "imageUrl": "./data/news-thumbnails/y6x9ud.webp",
+      "summary": "Keke Palmer will host the Actor Awards for the first time | WWJ Newsradio 950",
+      "imageUrl": "./data/news-thumbnails/74lc06.webp",
       "imageFallbackUrl": "https://www.audacy.com/media-library/keke-palmer.jpg?id=68935493&width=1200&height=600&coordinates=0%2C416%2C0%2C417"
+    },
+    {
+      "id": "14zy348",
+      "headline": "Experience The New Hindi ​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​",
+      "publisher": "The Times of India",
+      "publisherUrl": "https://timesofindia.indiatimes.com",
+      "sourceUrl": "https://timesofindia.indiatimes.com/videos/entertainment/music/hindi/experience-the-new-hindi-music-video-banno-by-moziki/videoshow/136768445.cms",
+      "publishedAt": "2026-12-15T17:58:50.000Z",
+      "region": "india",
+      "category": "music",
+      "summary": "Get ready to be swept away by the latest hindi ​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​ track 'Banno' beautifully sung by Moziki. This captivating tr",
+      "imageUrl": "./data/news-thumbnails/14zy348.avif",
+      "imageFallbackUrl": "https://static.toiimg.com/thumb/msid-136768445,width-1280,height-720,imgsize-28964,resizemode-6,overlay-toi_sw,pt-32,y_pad-600/photo.jpg"
     },
     {
       "id": "hsp94m",
@@ -71,6 +97,19 @@
       "imageFallbackUrl": "https://cdn.legit.ng/images/1200x675/a4ce224802694d85.jpeg?v=1"
     },
     {
+      "id": "19sbbnn",
+      "headline": "Inde Navarrette To Star In Paul Feig Film Pretend For Lionsgate – QNC News",
+      "publisher": "Howl.Link",
+      "publisherUrl": "https://t.co",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiO0FVX3lxTE5KeU9vQTBzaGJLOWo3cE05WWxFQ0I2TG9VTkczeUloLW9wNm5tdm1haTVDam9HTWVCdXpB?oc=5",
+      "publishedAt": "2026-12-15T17:26:10.000Z",
+      "region": "africa",
+      "category": "film",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
       "id": "12mblos",
       "headline": "WATCH: Kim Chiu's emotional speech at the premiere night of the MMFF movie \"A Perfect Marriage.\" | via MJ Felipe, ABS-CBN News",
       "publisher": "Facebook",
@@ -81,7 +120,33 @@
       "category": "festivals",
       "summary": "WATCH: Kim Chiu's emotional speech at the premiere night of the MMFF movie \"A Perfect Marriage.\" | via MJ Felipe, ABS-CBN News",
       "imageUrl": "./data/news-thumbnails/12mblos.jpg",
-      "imageFallbackUrl": "https://scontent-iad3-2.xx.fbcdn.net/v/t15.5256-10/901344989_1216311557492422_8951748517860134665_n.jpg?_nc_cat=1&ccb=1-7&_nc_sid=596eb7&_nc_ohc=oNSDN2Jl0voQ7kNvwHZCrNe&_nc_oc=Ado3pfG0ZU-jUUItZAgvg1yxkYqHew4A7JU1oTsoo7GX2Dyw-z_aKMV9TboaAzhBYdg&_nc_zt=23&_nc_ht=scontent-iad3-2.xx&_nc_gid=nC0yFDm8zVDp6r5WuoJM4A&_nc_ss=7c389&oh=00_AQWZq9bkr5BGC_YpukW2uItaw_3ePcax4fHBRzSNFY8XgA&oe=6B276803"
+      "imageFallbackUrl": "https://scontent-iad6-1.xx.fbcdn.net/v/t15.5256-10/901344989_1216311557492422_8951748517860134665_n.jpg?_nc_cat=1&ccb=1-7&_nc_sid=596eb7&_nc_ohc=oNSDN2Jl0voQ7kNvwGl0Yxm&_nc_oc=AdphRPEDkwAtajVX6TAPRoevGvvPfL4JdtCqI4AHNKA3HPcXuE1m_4S4FVxf2mZRHMc&_nc_zt=23&_nc_ht=scontent-iad6-1.xx&_nc_gid=cH0M2eMKRhXNAWQW1jr8Kg&_nc_ss=7c389&oh=00_AQVHxrdBz51wh1EU8qErmm4Nw8JNo_p0NmGKm-s17aBtvA&oe=6B276803"
+    },
+    {
+      "id": "s1hjfg",
+      "headline": "Washington Post Highlights Its Favorite TV Shows of 2026",
+      "publisher": "cwibc.co.id",
+      "publisherUrl": "https://cwibc.co.id",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE0tdFZFRnVSaU5JS1FBNkl4cmRWNWRjaGJKdjE3Zk9JNmFGTUU1b0x3c0RlcDRyVFZLTU03X19nN3pvWkYtOGtnVVZiT2k4dnlweVFJalZTSG94TEpQS0tiRjR1UjZZM0k?oc=5",
+      "publishedAt": "2026-12-15T17:21:00.000Z",
+      "region": "hollywood",
+      "category": "television",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "10uk0gb",
+      "headline": "NYT Connections hints today: Meanings for each word for Dec. 15, 2026",
+      "publisher": "Mashable",
+      "publisherUrl": "https://mashable.com",
+      "sourceUrl": "https://mashable.com/entertainment/nyt-connections-hints-meanings-december-15-2026",
+      "publishedAt": "2026-12-15T17:11:16.000Z",
+      "region": "global",
+      "category": "gaming",
+      "summary": "Why is NYT Connections trending today? Explaining the meanings behind the clues for NYT Connections #1283.",
+      "imageUrl": "./data/news-thumbnails/10uk0gb.webp",
+      "imageFallbackUrl": "https://helios-i.mashable.com/imagery/articles/0589sJrIthdNOzvI0SH2nUS/hero-image.fill.size_1200x675.v1797011223.jpg"
     },
     {
       "id": "8uew77",
@@ -114,62 +179,49 @@
       "headline": "Serbian cinemas donate ticket revenue to Barič families",
       "publisher": "KarloBag.eu",
       "publisherUrl": "https://karlobag.eu",
-      "sourceUrl": "https://karlobag.eu/en/entertainment/cinemas-in-serbia-to-donate-part-of-ticket-revenue-to-families-affected-by-the-b-jgr2i/",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxQUHlueXdIT2kxUG5zd1lUTzJ4MExKdzZNeEppTWVfNHlmMTlIaFZKSU1GV2l3WnJGYkxERmpLUVY2VHdUTm5LVWJyMDRVS2FZYmVMb3Y1WVgxSHF2RHNfR0pXQ0ZRRGdQTlUzbUlWWkpHM0NSOTJjdmRnUHVGbEtSNkZ4N3kxU2hWNFVXUEJGLW9kWGVLbS01VDBNUUY4cU5mRXAwaVJRblBjbzUwamY5dGoyeGFtS0xfemF3NnpNeUlaZw?oc=5",
       "publishedAt": "2026-12-15T16:43:11.000Z",
       "region": "europe",
       "category": "film",
-      "summary": "Cinema operators and film distributors will direct part of ticket revenue to help rebuild homes damaged in the Prva Iskra factory explosion in Barič.",
-      "imageUrl": "./data/news-thumbnails/1jod5gg.jpg",
-      "imageFallbackUrl": "https://karlobag.eu/images/upload/tjc6d.jpg"
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
     },
     {
       "id": "9h2e0e",
       "headline": "Karan Johar said he pitched Kabhi Khushi Kabhie Gham to Amitabh Bachchan, Jaya Bachchan, Shah Rukh Khan, Hrithik, Kajol and Kareena on the same day | Bollywood",
       "publisher": "Hindustan Times",
       "publisherUrl": "https://www.hindustantimes.com",
-      "sourceUrl": "https://www.hindustantimes.com/entertainment/bollywood/karan-johar-said-he-pitched-kabhi-khushi-kabhie-gham-to-amitabh-bachchan-jaya-bachchan-shah-rukh-khan-hrithik-kajol-and-kareena-on-the-same-day-101797351126859.html",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiwAJBVV95cUxOSmFWNnFuaWZpOFFJRmV2WXdQX2hINDdQM3FXT2lXMDd4T0dsb2cyNDVnZFhmNUlia0U2TWlUMERwVHNuQU5ReUwtTWRMUWpVWnZhVzdrZVA1VXdtcS1yOXgzRTVnYVNKa0lYMzZ2eGgxS0pJYUgwYXVwSm10NzNHVkVYQ0JtWGhYVERpUGRVcVMtRFMwMVhPbXVBVzB6ZmIxekNTQ2w0WV9lTzJfSC0xOXVsbjV4OWlZRl9XaEhBb2Z1RnNtbzU4TjVBdm5HX2FGYWFCV1QxdFVGREZCWjRsRVh3UkxkazNwTzZoemdWRDFSRV9TR3NfWXR0V0M2QkM4emVyUHdoRmhKdHo0dHpaNk5fdnhJeHNNbGZMMmJzdEVlZkNXTUF4OTlsaFNtb2Z1aHhDemx5X0J6NFp2U1RsX9IBxgJBVV95cUxPX0FiTlNYSUVhTGhLWHFtV1lTcmFsY2JhSHZKOXhNTnF0VlpTY1dlcGVQSTEtTlRHdDM1ZWVkdFM0YjdnR2hoa1Ruc2lHbzlCelN2STJ6b08tOVRXMTFpVUw2eVF3WVY2SkdjTWJvdUN3RmJ3WGo1WHhVaEtWNUFLWXRjb3E4a01YTHZHd2s3SVlDYmVzLWlfMVJqUlpVUlJud21ON3JFdnY2d25sTERCa1lHWW92a3RTZG55bkNvc1RrSzhDNUV3V1FFNXo5WTRaLVBTRmRZM0lULTNrR2JQb0N1ay1DQUNHQ055LWFsY0JnMUFfMmNLWU5ickFiMmZCeTZRNXdLeXF3RmZNMWNMcFM2Tlc5ZE5Ham1fYmNHaW9xT0RPWVlteWdSWUQ1bUprUGZiQWp2Q0NJSkkzRnA2TkxBM0Mtdw?oc=5",
       "publishedAt": "2026-12-15T16:36:02.000Z",
       "region": "india",
       "category": "film",
-      "summary": "Kabhi Khushi Kabhie Gham completed 25 years since its release in 2001. The film had a memorable ensemble cast playing a family. | Bollywood",
-      "imageUrl": "https://www.hindustantimes.com/static-content/1y/2026/ht/trending_graph-arrow-increase@2x.png",
-      "imageFallbackUrl": "https://www.hindustantimes.com/static-content/1y/2026/ht/trending_graph-arrow-increase@2x.png"
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
     },
     {
       "id": "utzo5t",
       "headline": "OTT.X Summit: Microdrama Executives Eye Audience Retention, Hollywood Partnerships",
       "publisher": "Media Play News",
       "publisherUrl": "https://www.mediaplaynews.com",
-      "sourceUrl": "https://www.mediaplaynews.com/ott-x-summit-microdrama-executives-eye-audience-retention-hollywood-partnerships/",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMisAFBVV95cUxPQUJNa244SlJ6RWVDWFFhNUpkaVF2Z3ZwellQVU9nTWFUT1V1TkRNdlE5UzZLMlo4WFRqcUxkZnk0WFpwUGRLcExXUWU3NGJESmx0YUxhcXV1N1Y2MTF2TC1uWVFPSjJiZFI3RlQwLVE2T2VBcXI4eHYyemp3SUgzOVhPOEhfNXV3Q0l1aHRsdXl5ZS04bXNvc19wM2hsX0JZd0dNaTREcWtpNXBfSkM4dg?oc=5",
       "publishedAt": "2026-12-15T16:35:44.000Z",
       "region": "global",
       "category": "business",
-      "summary": "CULVER CITY, Calif. — As competition in the microdrama business intensifies, executives are shifting their focus from generating hits and driving app downloads to retaining audiences, developing sustainable revenue models and exploring distribution partnerships with traditional Hollywood studios and streaming services. Those were among the topics discussed during a panel, “The Microdrama Business,” Dec. 14 &hellip; Continue reading \"OTT.X Summit: Microdrama Executives Eye Audience Retention, Hollywood Partnerships\"",
-      "imageUrl": "./data/news-thumbnails/utzo5t.jpg",
-      "imageFallbackUrl": "https://cdn.mediaplaynews.com/wp-content/uploads/2026/12/OTTX-Dec.14-2026-275-edited.jpg"
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
     },
     {
       "id": "1fzkzns",
       "headline": "How Roblox is becoming a fixture of Hollywood's movie marketing playbook | GamesBeat Hollywood & Games",
       "publisher": "GamesBeat",
       "publisherUrl": "https://gamesbeat.com",
-      "sourceUrl": "https://gamesbeat.com/how-roblox-is-becoming-a-fixture-of-hollywoods-movie-marketing-playbook-gamesbeat-hollywood-games/",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMivAFBVV95cUxNUl9RampqYzRsQmtPOWl0UjBkUTFnd3VqWkZNY2pwd3JZZ1NLMnlTeC02UDZXSl92VDVFcDdvaWFDdEZOR29ldVpVN0JDSGh0aFNfVmJEOEMyN0U4dExudWNMOEZ6UmIzOXdhWjNMZmVEemN5NlZSWE5BOVFSdnA5cDRfcDZkWkw5RFp1TERVM3g1SHl1X1ZPV1doWEZsT1pJX2hTa2RoNHVMaGRVTHgtcERqdElXNDhQQ1Z0SA?oc=5",
       "publishedAt": "2026-12-15T16:34:26.000Z",
       "region": "hollywood",
       "category": "film",
-      "summary": "A panel at GamesBeat Hollywood & Games discussed the growing role of Roblox and user-generated content in the movie marketing media mix.",
-      "imageUrl": "./data/news-thumbnails/1fzkzns.webp",
-      "imageFallbackUrl": "https://gamesbeat.com/wp-content/uploads/2026/12/GamesBeat-HollywoodandGames-2550-scaled.jpg"
-    },
-    {
-      "id": "sdwxza",
-      "headline": "Everything to Know About 2027 Actor Awards: Who Is Hosting the Star-Studded Ceremony and More",
-      "publisher": "Us Weekly",
-      "publisherUrl": "https://www.usmagazine.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiowFBVV95cUxPUE5pcEFiWEhIY3RQeWhXM21zWU1RdmtlZS10UW1YR2ZyaVZWZFB3ZS1PLVhteXRzUTBteDU5bWNJOTI3MEVCRWpteGJWdy1kQ0xQVzFEaGdCRUFMQkg2c1U3OWVjMGE0SHdwNUtITkFZQXFPYTkyN0FieVFfbDVyRWZubEliZlZmZmhvNDBmOUd4cW1WUGd2WXZmazVwQmVaY21r?oc=5",
-      "publishedAt": "2026-12-15T16:32:49.000Z",
-      "region": "global",
-      "category": "awards",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -196,6 +248,19 @@
       "publishedAt": "2026-12-15T16:29:59.000Z",
       "region": "europe",
       "category": "film",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "1nck2iq",
+      "headline": "Auditor: Tighter controls needed for film grant program",
+      "publisher": "The Johnstonian News",
+      "publisherUrl": "https://www.johnstoniannews.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiogFBVV95cUxOaHkwVjNNMklDbHNwOUpSSDFUdlpwNkZ3UkFlek5jOVFaNE9IWDZhMkhReDBqRVRRNDYtcG5Pc0IwSlViTTQ1QVEzQk10Nk5hWVJrN1VkMkgtMXB5Tk9HaU1sS2Y2RkN5QkFPMVpzWFJGVmxfdWR2bTQxWVhmZkJYTktPSXVhMnZvWE5IYUh6ODYxeWJ3Ym5sVkY5aWRPZi1KVnc?oc=5",
+      "publishedAt": "2026-12-15T16:16:24.000Z",
+      "region": "global",
+      "category": "awards",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -352,6 +417,19 @@
       "publishedAt": "2026-12-15T14:48:08.000Z",
       "region": "global",
       "category": "festivals",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "1msqso1",
+      "headline": "Gujarat Film Awards Season 4 Sets 42 Awards - Newz Daddy",
+      "publisher": "Newz Daddy",
+      "publisherUrl": "https://www.newzdaddy.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiekFVX3lxTE5oa19fSHEwRUx4aFVqbk0zMVNXLW1fNFZSNWpJOGM1YVd3dVJXYVhFTW0yX1VEZlNYUER4ZUNQUzJkRm1JUFJsa0NQVWx1OXZVcHpkYmFrN1ZqRTV5cDIyd3VieWNpZWVFVUdMRTJiUzgzZjVsc0IzNkJn0gGCAUFVX3lxTE5WeHdmUkZwQzNQVHRlYm43M1BKNEhrcWRUUGNDeHBBSjJOdU5nTTNrZmdJeDJQRGZ2dmc0eHZ3eUUtdjB4Y3cyX3lzdUQ2LUpjWVYxSlhhTVNoV0EzOWNmOVB6aWw3N0xEb0tUUzJYQnZsT0hScmdOclB4UHpxVm1OYlE?oc=5",
+      "publishedAt": "2026-12-15T14:43:18.000Z",
+      "region": "global",
+      "category": "awards",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -638,19 +716,6 @@
       "publishedAt": "2026-12-15T13:35:51.000Z",
       "region": "hollywood",
       "category": "film",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "12dd55c",
-      "headline": "Games for Change’s Games & SDG Summit will take place in Rome in April",
-      "publisher": "GamesBeat",
-      "publisherUrl": "https://gamesbeat.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMilAFBVV95cUxNaXpWQzdRWGF4MGVNMnI1ZHM4aTl1aENLbFB5N2xicl95Z29oQnA5cndTeS1PSHhMUWM1ZTRvSHMwMGtxaVJMUjZteG9neHptSTY5eUZiS2htXzQ3NFpzVXBoUWRLZkNZY2hPT2ZicHlXalhRV0NDVEp5UnNNRVcxTS1QdnZvZDZBTTRjMGk0eWJVclcz?oc=5",
-      "publishedAt": "2026-12-15T13:34:26.000Z",
-      "region": "global",
-      "category": "gaming",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -1293,19 +1358,6 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "15gcflw",
-      "headline": "Trump says 'it takes two to tango' to end war in Ukraine after Putin addresses G20",
-      "publisher": "BBC",
-      "publisherUrl": "https://www.bbc.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE9fd09KdGlZX0p4QmJJLUMzOHFkQ1E2VEpsdlVjVU1EQ21pTEdSbzQ0YkIxaFpXNEpMbDk1bkQzYXFwMWo2TlROcU14c3FNWU1VTzJlRXVZSlYyYlk?oc=5",
-      "publishedAt": "2026-12-15T10:24:52.000Z",
-      "region": "europe",
-      "category": "television",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
       "id": "ysfyl0",
       "headline": "Toyin Abraham Bestie premiere honours late Pete Edochie",
       "publisher": "Geeky Nigeria",
@@ -1423,19 +1475,6 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "o9mebl",
-      "headline": "Shemaroo Entertainment Strengthens Music Business with Original Content and Classic Revivals",
-      "publisher": "MediaNews4U",
-      "publisherUrl": "https://www.medianews4u.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMivgFBVV95cUxNbnRRZGE0dzZDbE01RlJuWkdXdHA0SHhDeThzYmZBZzZTcE5fUVV1aXVIRi1RQTBIUDRCaHRUOW92UG90VDJEcGxvYWJLNEkyaVJxd0F6YkhMdm9lTnpZdFF4VjVoUUxUbkd0aVhiSzRtbDlIMHNXSnI1d0E5TGJqYVJqZWR3aWVYOU10NmVXS1ZnOGdzcWUxZFpqOHl6T2ZFdkJkSnpVaXl4bnBkSE0xSkhOVjRURVdPVFgyTjVB?oc=5",
-      "publishedAt": "2026-12-15T09:26:05.000Z",
-      "region": "global",
-      "category": "music",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
       "id": "3nkui6",
       "headline": "5 Best Paramount+ Series To Binge-Watch This Week (Dec 14–18, 2026)",
       "publisher": "ScreenRant",
@@ -1488,40 +1527,14 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "av214i",
-      "headline": "RFT Films Secures European Theatrical Distribution for Shah Rukh Khans King Ahead of December 24 Release",
-      "publisher": "The Tribune",
-      "publisherUrl": "https://www.tribuneindia.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMi5wFBVV95cUxQbmF0ZEt5cVRLWFFuUkZ1cVVJOEQwMmpYLURoOVduaGhGQzNuTDljTkVRQmJPTkhpU3JqbVJMNmlWd1k1V1ZzNC0zQVZsVWs5cWVJNnNQNmRZXzR0S0EycEZNbjhzLU9Wdl9YNEZYeE9RMHNLRWNhX0dIYUpHYzJZV2ZWaHduZlZKclVGZ1VFZVlmYnZkR2VqcDJiM2QzSDNLM0lQbEk2clh0RDVCNmJuekUxYjctakQybnk3NXp2TFM3VFc4RXM0a3p1cjgwTTdqeHJLc0FRajloZlp5S0VpZDFORGpRTjjSAesBQVVfeXFMT3lBWHVfb0xtVzl3cHJLN25CLWk1Q3IzV3VEeGFvbFBwLXc2WmMwb3lSdzNOaWVmODhCRmN5MGtMUEFyWW1EcWFCSVZlMDB1SXI1RkNxYUFQU1AxSE1HNXdDdy10TE9GVHVEcXhMLXJnZ2J4YzR1X2NtTzZaX3R6eUdMM04yOUphOFR3d19ESDAwT0ZIUDN5cmtDVm5WOHRYSmI0Ykg4ODRiWGJvbXptODRTVWRWcU5MQWVDMVZnQTlPM2F3Z2YydWdTZ2FCWHJvRVdHS0hxQzZ4Z0NMRVlYMVJzdDdZLXVjQlZtaw?oc=5",
-      "publishedAt": "2026-12-15T09:10:53.000Z",
-      "region": "europe",
-      "category": "film",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "107ukb8",
-      "headline": "PS4 Gets Surprise Second System Update for December 2026",
-      "publisher": "PlayStation LifeStyle",
-      "publisherUrl": "https://www.playstationlifestyle.net",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMinwFBVV95cUxPbGpOZW9DRlQ5QVJzcEI4SVA0b1d0amV4M2hzUEUwOUQwTW1JMFVkc05IQlFUNzM2VGw5ZGdVdlJsVUhLWWFTT2lKUVRzYVlETzIwMFpsNzQ3Tnp5WWFseTRPcGhvbUZaM0hrOFEtcWJpYXAtQ1ZaNDllQ0NVajlhTndRSVBqNVlTajVERmpkQXNkTFRWNldJUE1jVHRINW_SAaQBQVVfeXFMT3RpOTJiNWx6QTBoWmdkdFVZUVlwMURCUzRPTk1QRGRFS1ZKckZKWm9xSHBuNDV6c1Y4N1diQ0lRYTVrcHlUQUtwUkE3QTNHNzhoSjhudVpqWFpwVlY5Qm55bFBEdE5vNGh3d2dzS1FvU3R2eG10a1FvTDV6NmU0cDYzOC1iTUVma3JhUDFIUGU2cWI5dFBOc3laRVAyV1NTaEZJRUw?oc=5",
-      "publishedAt": "2026-12-15T09:10:52.000Z",
+      "id": "970d44",
+      "headline": "Jamie Foxx birthday post: ‘My heart is full’, thanks fans",
+      "publisher": "Howl.Link",
+      "publisherUrl": "https://t.co",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiO0FVX3lxTE9GRWRFaDAwY3NGTjhtb3dLTTh0LVVzT1A3RTZlR1VkZUJ1eFk1MkVESWl1eFZOTmVYRzhB?oc=5",
+      "publishedAt": "2026-12-15T08:28:42.000Z",
       "region": "global",
-      "category": "gaming",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "1bb7v9t",
-      "headline": "Canadians have lost $14.3B to private online gambling sites — mostly on casino games",
-      "publisher": "CBC",
-      "publisherUrl": "https://www.cbc.ca",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMihgFBVV95cUxNc21RUWxuWHhpWjQxOFdoZGZZTHR2Nkg5R0UzQVYzdkxtb1ItelM2ZHA0OEgwTU9KRjF0U2sxUFF3WXFoSmYyNl80aUUzdk1uU2xXVTVMMUxpd3M0WkZfdHVRYUlXOUdBR2VWb0M2Y2FYeGRpLXpvU1B3U2hYdVFiX1ZRUW5yQQ?oc=5",
-      "publishedAt": "2026-12-15T09:02:23.000Z",
-      "region": "global",
-      "category": "gaming",
+      "category": "music",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -1535,19 +1548,6 @@
       "publishedAt": "2026-12-14T19:47:06.000Z",
       "region": "global",
       "category": "business",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "1dhjbru",
-      "headline": "Tunisia: Carthage Film Festival: Spotlight on Italy and Co-productions",
-      "publisher": "Agenzia Nova",
-      "publisherUrl": "https://www.agenzianova.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxOR3lMQ05PQm11d3pHZzRrQTJ5S1dzckpZRFBZYU80NzhfVVQyLWtMTGpDdFp3b3BzZU84RmFfdnM1YkxOU2JaU2xNUkotanlCdUVNaXdXeXJiaWsxWnhrVUlLNmZqYjAwODV1UEQ2VzR1STlYckV3QTR6dzJsUEdCTDVEZ2hfdWRZeEcxbTJWMXVtLUl5emxUNlZRMnlGNXhDQzNybmpVT2hiVzA?oc=5",
-      "publishedAt": "2026-12-14T10:10:35.000Z",
-      "region": "middle-east",
-      "category": "film",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
