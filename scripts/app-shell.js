@@ -366,10 +366,6 @@ function syncDesktopNavigation() {
   links.innerHTML = buildPrimaryLinks(page);
   nav.appendChild(links);
 
-  // Global Search and Notifications were duplicated against page-level controls
-  // and rendered as malformed text on legacy headers. Keep page-owned search UI.
-  nav.querySelectorAll(".vivid-nav-tools, .vivid-search-trigger, .vivid-nav-search, #release-alert-button, .vivid-notification-button")
-    .forEach(control => control.remove());
 
   const language = document.createElement("div");
   language.className = "vivid-nav-language-slot";
