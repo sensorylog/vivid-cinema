@@ -2,7 +2,7 @@ const OWNER = "sensorylog";
 const REPO = "vivid-cinema";
 const RELEASE_API = `https://api.github.com/repos/${OWNER}/${REPO}/releases/latest`;
 const RELEASE_PAGE = `https://github.com/${OWNER}/${REPO}/releases/latest`;
-const RELEASES_API = `https://api.github.com/repos/${OWNER}/${REPO}/releases?per_page=100`;
+const RELEASES_API = `https://api.github.com/repos/${OWNER}/${REPO}/releases?per_page=100`;\nconst ANDROID_TAG = /^android-v(\\d+)\\.(\\d+)\\.(\\d+)$/i;
 const byId = id => document.getElementById(id);
 
 function setDownload(id, url, filename) {
@@ -43,7 +43,7 @@ function setReleaseFallback() {
   setDownload("windows-portable", RELEASE_PAGE, "View the latest official Vivid Cinema portable build");
 }
 
-function compareWindowsTags(left, right) {
+function compareAndroidTags(left, right) {\n  const a = ANDROID_TAG.exec(String(left?.tag_name || ""));\n  const b = ANDROID_TAG.exec(String(right?.tag_name || ""));\n  if (!a) return 1;\n  if (!b) return -1;\n  for (let i = 1; i <= 3; i += 1) {\n    const delta = Number(b[i]) - Number(a[i]);\n    if (delta) return delta;\n  }\n  return String(right.published_at || "").localeCompare(String(left.published_at || ""));\n}\n\nfunction compareWindowsTags(left, right) {
   const parse = value => /^v(\d+)\.(\d+)\.(\d+)$/i.exec(value || "");
   const a = parse(left.tag_name);
   const b = parse(right.tag_name);
@@ -65,7 +65,7 @@ async function loadLatestReleases() {
       .filter(item => !item.draft && !item.prerelease && /^v\d+\.\d+\.\d+$/i.test(item.tag_name || ""))
       .filter(item => (item.assets || []).some(asset => /^Vivid-Cinema-Setup-\d+(?:\.\d+){1,3}\.exe$/i.test(asset.name || "")))
       .sort(compareWindowsTags)[0];
-    const assets = windowsRelease?.assets || [];
+    const androidRelease = releases\n      .filter(item => !item.draft && !item.prerelease && ANDROID_TAG.test(String(item.tag_name || "")))\n      .sort(compareAndroidTags)[0];\n    const androidApk = androidRelease?.assets?.find(asset => asset.name === "Vivid-Cinema-Android.apk");\n    if (androidApk?.browser_download_url) {\n      setDownload("android-apk", androidApk.browser_download_url, androidApk.name);\n      setAssetSize("android-apk", androidApk, "Android " + androidRelease.tag_name.replace(/^android-v/i, ""));\n      byId("android-release-version").textContent = "Android " + androidRelease.tag_name.replace(/^android-v/i, "");\n    } else {\n      setDownload("android-apk", `https://github.com/${OWNER}/${REPO}/releases`, "View official Android releases");\n      missing.push("Android APK");\n    }\n\n    const assets = windowsRelease?.assets || [];
     const installer = assets.find(asset => /^Vivid-Cinema-Setup-\d+(?:\.\d+){1,3}\.exe$/i.test(asset.name || ""));
     const portable = assets.find(asset => /^Vivid-Cinema-Portable-\d+(?:\.\d+){1,3}\.exe$/i.test(asset.name || ""));
 
@@ -94,13 +94,13 @@ async function loadLatestReleases() {
   }
 
   byId("downloads-status").textContent = missing.length
-    ? "Some Windows downloads are unavailable: " + missing.join(", ") + ". Open the Windows release page for details. Android APK downloads are unavailable from this website."
-    : "Windows downloads are listed separately. Android APK downloads are unavailable from this website.";
+    ? "Some app downloads are unavailable: " + missing.join(", ") + ". Open the official releases page for details."
+    : "Latest Windows and Android app downloads are ready.";
 }
 const releaseReady = loadLatestReleases().catch(() => {
-  byId("downloads-status").textContent = "Using official Windows release pages. Android APK downloads are unavailable from this website.";
+  byId("downloads-status").textContent = "Using official release pages. If a direct download is unavailable, open the matching app release.";
 });
-for (const id of ["windows-installer", "windows-portable"]) {
+for (const id of ["windows-installer", "windows-portable", "android-apk"]) {
   const link = byId(id);
   link?.addEventListener("click", async event => {
     if (link.dataset.releaseReady === "true") return;
@@ -116,7 +116,7 @@ for (const id of ["windows-installer", "windows-portable"]) {
   });
 }
 releaseReady.then(() => {
-  for (const id of ["windows-installer", "windows-portable"]) {
+  for (const id of ["windows-installer", "windows-portable", "android-apk"]) {
     const link = byId(id);
     if (link) link.dataset.releaseReady = "true";
   }
