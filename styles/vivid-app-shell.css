@@ -1308,12 +1308,3 @@ html[data-vivid-theme="light"] body.vivid-sidebar-layout .vivid-sidebar-toggle,h
     box-shadow:24px 0 70px rgba(25,38,58,.16)!important;
   }
 }
-
-
-/* Hard-bound the desktop drawer with a grid track for the menu. Flex-basis
-   alone was not reliably constraining the scroll region on desktop browsers. */
-@media (min-width:641px){
-  body.vivid-sidebar-layout :is(.vivid-topbar,.vivid-unified-header,.vivid-sidebar-header){display:flex!important;flex-direction:column!important;align-items:stretch!important;min-height:0!important;overflow:hidden!important}
-  body.vivid-sidebar-layout .vivid-v3-sidebar-nav{display:grid!important;grid-template-rows:auto minmax(0,1fr) auto auto!important;flex:1 1 0!important;width:100%!important;height:auto!important;min-height:0!important;overflow:hidden!important;gap:14px!important}
-  body.vivid-sidebar-layout .vivid-navlinks{display:block!important;flex:none!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;overflow-x:hidden!important;overflow-y:scroll!important;overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-y!important;scrollbar-gutter:stable;pointer-events:auto!important}
-}
