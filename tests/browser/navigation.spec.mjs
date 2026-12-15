@@ -185,7 +185,7 @@ test("phone navigation keeps its bottom bar and does not show the desktop drawer
 });
 
 
-test("every published Vivid page receives the shared design foundation", async ({ page }) => {
+test("published Vivid pages use the shared design foundation or a documented shell-light exception", async ({ page }) => {
   const routes = [
     "404.html","about.html","accessibility.html","account.html","achievements.html",
     "african-stories-admin.html","african-stories-submit.html","african-stories-watch.html",
@@ -199,9 +199,16 @@ test("every published Vivid page receives the shared design foundation", async (
     "person.html","privacy.html","profiles.html","search.html","terms.html","title.html",
     "tv-shows.html","verify-email.html","watch-room-cinema.html","watch-rooms.html","watch.html"
   ];
+  // These are intentional exceptions: public landing/marketing, PWA fallback,
+  // not-found, staff diagnostics, and retired social pages.
+  const shellLightExceptions = new Set([
+    "404.html","auth-diagnostics.html","donate.html","donation-success.html",
+    "index.html","offline.html","watch-room-cinema.html","watch-rooms.html"
+  ]);
   for (const route of routes) {
     const response = await page.goto("/" + route, { waitUntil: "domcontentloaded" });
     expect(response?.status(), route + " should be published").toBe(200);
+    if (shellLightExceptions.has(route)) continue;
     await expect(page.locator("body"), route + " should use the shared Vivid experience class").toHaveClass(/vivid-app-experience/);
     await page.waitForFunction(() => {
       const link = document.querySelector('link[href*="vivid-unified-experience.css?v=6"], link[data-vivid-app-shell-styles]');
@@ -225,7 +232,6 @@ test("every published Vivid page receives the shared design foundation", async (
     expect(designTokens.pageTitle, route + " should define the shared page-title token").not.toBe("");
   }
 });
-
 
 test("downloads page keeps Windows downloads active and the Android listing disabled", async ({ page }) => {
   await page.goto("/downloads.html", { waitUntil: "domcontentloaded" });
