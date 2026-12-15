@@ -363,9 +363,11 @@ function syncDesktopNavigation() {
   links.setAttribute("aria-label", "Main destinations");
   links.innerHTML = buildPrimaryLinks(page);
   nav.appendChild(links);
-  // Route desktop wheel input directly into the sidebar scrollport.
-  links.addEventListener("wheel", event => {
-    if (!window.matchMedia("(min-width: 641px)").matches || event.deltaY === 0) return;
+  // Keep wheel scrolling inside the drawer, even when the pointer is over
+  // its header, footer controls, or empty panel space (not just over links).
+  nav.addEventListener("wheel", event => {
+    if (!document.body.classList.contains("vivid-sidebar-open") ||
+        !window.matchMedia("(min-width: 641px)").matches || event.deltaY === 0) return;
     event.preventDefault();
     const multiplier = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? links.clientHeight : 1;
     links.scrollTop += event.deltaY * multiplier;
@@ -419,9 +421,53 @@ function syncDesktopNavigation() {
   document.querySelectorAll(".vivid-navigation-trigger, .vivid-navigation-backdrop").forEach(item => item.remove());
   document.body.append(backdrop, trigger);
 
+  // iOS/iPadOS Safari can continue scrolling the document behind an
+  // overflow-hidden overlay. Freeze the body at its current position while
+  // the drawer is open, then restore the exact inline styles and scroll offset.
+  let pageScrollLock = null;
+  const lockPageScroll = () => {
+    if (pageScrollLock) return;
+    const bodyStyle = document.body.style;
+    const htmlStyle = document.documentElement.style;
+    const properties = ["position", "top", "left", "right", "width", "overflow"];
+    pageScrollLock = {
+      x: window.scrollX,
+      y: window.scrollY,
+      htmlOverflow: htmlStyle.getPropertyValue("overflow"),
+      htmlOverflowPriority: htmlStyle.getPropertyPriority("overflow"),
+      body: Object.fromEntries(properties.map(property => [
+        property,
+        [bodyStyle.getPropertyValue(property), bodyStyle.getPropertyPriority(property)]
+      ]))
+    };
+    htmlStyle.setProperty("overflow", "hidden");
+    bodyStyle.setProperty("position", "fixed");
+    bodyStyle.setProperty("top", `-${pageScrollLock.y}px`);
+    bodyStyle.setProperty("left", "0");
+    bodyStyle.setProperty("right", "0");
+    bodyStyle.setProperty("width", "100%");
+    bodyStyle.setProperty("overflow", "hidden");
+  };
+  const unlockPageScroll = () => {
+    if (!pageScrollLock) return;
+    const saved = pageScrollLock;
+    pageScrollLock = null;
+    const restoreProperty = (style, property, value, priority) => {
+      if (value) style.setProperty(property, value, priority);
+      else style.removeProperty(property);
+    };
+    for (const [property, [value, priority]] of Object.entries(saved.body)) {
+      restoreProperty(document.body.style, property, value, priority);
+    }
+    restoreProperty(document.documentElement.style, "overflow", saved.htmlOverflow, saved.htmlOverflowPriority);
+    window.scrollTo(saved.x, saved.y);
+  };
+
   const setExpanded = (expanded, restoreFocus = false) => {
+    if (expanded) lockPageScroll();
     document.body.classList.toggle("vivid-sidebar-open", expanded);
     document.body.classList.toggle("vivid-sidebar-expanded", expanded);
+    if (!expanded) unlockPageScroll();
     toggle.setAttribute("aria-expanded", String(expanded));
     toggle.setAttribute("aria-label", expanded ? "Close navigation" : "Open navigation");
     trigger.setAttribute("aria-expanded", String(expanded));
@@ -455,6 +501,11 @@ function syncDesktopNavigation() {
       event.preventDefault();
       (event.shiftKey ? last : first).focus({ preventScroll: true });
     }
+  });
+
+  const desktopDrawerQuery = window.matchMedia("(min-width: 641px)");
+  desktopDrawerQuery.addEventListener?.("change", event => {
+    if (!event.matches && document.body.classList.contains("vivid-sidebar-open")) setExpanded(false);
   });
 
   nav.classList.remove("vivid-v2-nav");
