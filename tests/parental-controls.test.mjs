@@ -237,6 +237,12 @@ test("home profile gate does not wait twice for Firebase auth and recovers from 
   ]);
   assert.match(shell, /onAuthStateChanged\(auth, \(user\) =>/);
   assert.doesNotMatch(shell, /await auth\.authStateReady\(\)/);
+  const initStart = shell.indexOf("function initAppShell()");
+  const authStart = shell.indexOf("if (isHomePage) syncAccountNavigation();", initStart);
+  const navigationStart = shell.indexOf("syncNavigation();", initStart);
+  assert.ok(authStart > initStart && navigationStart > authStart,
+    "home auth/profile gate must start before navigation enhancements");
+  assert.match(shell, /enhanced navigation could not initialize; keeping page navigation available/);
   assert.match(shell, /showAuthBootstrapRecoveryNotice\(\)/);
   assert.match(shell, /Retry connection/);
   assert.match(shell, /}, 9000\)/);
