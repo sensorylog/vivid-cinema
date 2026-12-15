@@ -1,0 +1,84 @@
+/* Vivid Cinema unified experience layer.
+   Shared, additive foundations for every route using the canonical app shell. */
+:root{
+  --vivid-page-gutter:clamp(16px,2.4vw,42px);
+  --vivid-section-gap:clamp(28px,4vw,56px);
+  --vivid-content-width:1480px;
+  --vivid-ui-border:rgba(255,255,255,.085);
+  --vivid-ui-border-strong:rgba(255,255,255,.14);
+  --vivid-ui-surface:rgba(18,21,28,.78);
+  --vivid-ui-surface-raised:rgba(25,29,38,.9);
+  --vivid-ui-shadow:0 18px 56px rgba(0,0,0,.24);
+}
+html[data-vivid-theme="light"]{
+  --vivid-ui-border:rgba(22,31,44,.1);
+  --vivid-ui-border-strong:rgba(22,31,44,.16);
+  --vivid-ui-surface:rgba(255,255,255,.82);
+  --vivid-ui-surface-raised:rgba(255,255,255,.96);
+  --vivid-ui-shadow:0 18px 56px rgba(22,31,44,.1);
+}
+body.vivid-app-experience{
+  color:var(--vivid-color-text,#f4f6fb);
+  font-family:var(--vivid-font-sans,"Hanken Grotesk",system-ui,sans-serif);
+  text-rendering:optimizeLegibility;
+  -webkit-font-smoothing:antialiased;
+}
+body.vivid-app-experience :is(main,.vivid-page,.vivid-page-shell,.vivid-content,.vivid-section-wrap,.vivid-discovery-main,.vivid-collection-main){
+  min-width:0;
+}
+body.vivid-app-experience :is(h1,h2,h3,h4){
+  color:var(--vivid-color-text,#f4f6fb);
+  letter-spacing:-.035em;
+  text-wrap:balance;
+}
+body.vivid-app-experience :is(h1,.page-title,.vivid-page-title){font-weight:800;letter-spacing:-.045em}
+body.vivid-app-experience :is(p,.page-description,.vivid-page-description){line-height:1.65}
+body.vivid-app-experience :is(button,input,select,textarea){font:inherit}
+body.vivid-app-experience :is(input,select,textarea,.vivid-input,.vivid-select){
+  border:1px solid var(--vivid-ui-border-strong);
+  border-radius:13px;
+  background:rgba(255,255,255,.045);
+  color:inherit;
+  accent-color:var(--vivid-color-accent,#c7ff55);
+}
+html[data-vivid-theme="light"] body.vivid-app-experience :is(input,select,textarea,.vivid-input,.vivid-select){background:rgba(20,30,45,.035)}
+body.vivid-app-experience :is(input,select,textarea):focus-visible{
+  outline:2px solid var(--vivid-focus-ring,rgba(199,255,85,.72));
+  outline-offset:2px;
+}
+body.vivid-app-experience :is(.vivid-button,.button-primary,.btn-primary,[data-vivid-primary-action]){
+  border-radius:13px;
+  font-weight:750;
+  letter-spacing:-.015em;
+  transition:transform .18s ease,filter .18s ease,box-shadow .18s ease;
+}
+body.vivid-app-experience :is(.vivid-button,.button-primary,.btn-primary,[data-vivid-primary-action]):hover{
+  filter:brightness(1.08);
+  transform:translateY(-1px);
+}
+body.vivid-app-experience :is(.vivid-card,.vivid-feature-card,.vivid-panel,.vivid-surface,.vivid-empty-state,.vivid-settings-card){
+  border-color:var(--vivid-ui-border);
+}
+body.vivid-app-experience :is(.vivid-panel,.vivid-surface,.vivid-settings-card){
+  border-radius:18px;
+  box-shadow:var(--vivid-ui-shadow);
+}
+body.vivid-app-experience :is(.vivid-card,.vivid-feature-card){overflow:clip}
+body.vivid-app-experience :is(a,button,[role="button"]):focus-visible{
+  outline:2px solid var(--vivid-focus-ring,rgba(199,255,85,.72));
+  outline-offset:3px;
+}
+body.vivid-app-experience :is(.vivid-section-head,.vivid-rail-head,.page-section-heading){
+  align-items:end;
+}
+body.vivid-app-experience :is(.vivid-section-head h2,.vivid-rail-head h2,.page-section-heading h2){
+  letter-spacing:-.04em;
+}
+@media(max-width:640px){
+  :root{--vivid-page-gutter:14px;--vivid-section-gap:28px}
+  body.vivid-app-experience :is(.vivid-panel,.vivid-surface,.vivid-settings-card){border-radius:15px}
+}
+@media(prefers-reduced-motion:reduce){
+  body.vivid-app-experience :is(.vivid-button,.button-primary,.btn-primary,[data-vivid-primary-action]){transition:none}
+  body.vivid-app-experience :is(.vivid-button,.button-primary,.btn-primary,[data-vivid-primary-action]):hover{transform:none}
+}
