@@ -22,7 +22,7 @@ test("TFLIX-style trending billboard is restored above the unchanged featured-ca
   assert.doesNotMatch(stripCss, /margin:-\d+px/, "featured strip must not overlap the hero");
   assert.match(home, /vivid-tflix-hero\.css\?v=hero-native-player-1/);
   assert.match(home, /vivid-home-cinematic-2026\.css\?v=1/);
-  assert.match(sw, /\.\/scripts\/tflix-hero\.js\?v=hero-playback-state-3/);
+  assert.match(sw, /\.\/scripts\/tflix-hero\.js\?v=hero-player-reliability-4/);
   assert.match(home, /vivid-viewport\.css\?v=horizontal-clip-2/);
   assert.match(read("../styles/vivid-viewport.css"), /overflow-x:\s*clip/);
   assert.match(read("../styles/vivid-desktop.css"), /html,body\{overflow-x:clip\}/);
@@ -36,7 +36,7 @@ test("TFLIX-style trending billboard is restored above the unchanged featured-ca
   assert.match(read("../script.js"), /getImageUrl\(item\.backdrop_path\|\|item\.poster_path,\s*"w780"\)/, "feature shelf artwork uses a sharper source than the old w342 thumbnail");
   assert.match(read("../script.js"), /const imageSize=isContinue\?"w780":"w500"/, "Home poster cards use a sharper source on high-density displays");
   assert.match(read("../scripts/app-shell.js"), /import\("\.\/home-optional-resources\.js"\)/);
-  assert.ok(read("../scripts/home-optional-resources.js").includes('import("./tflix-hero.js?v=hero-playback-state-3")'));
+  assert.ok(read("../scripts/home-optional-resources.js").includes('import("./tflix-hero.js?v=hero-player-reliability-4")'));
   assert.match(home, /fonts\.googleapis\.com/);
 
   const heroCss = read("../styles/vivid-tflix-hero.css");
@@ -95,7 +95,11 @@ test("TFLIX-style hero uses high-resolution TMDB artwork, plays listed trailers,
   assert.match(js, /activeBackdrop\.dataset\.artworkLoaded/, "each slide assigns its artwork only once");
   assert.match(js, /getImageUrl\(items\[0\]\.backdrop_path,\s*HERO_BACKDROP_SIZE\(\)\)/, "the first hero still receives a high-priority preload");
   assert.match(js, /getMediaUrl\(item\)/);
-  assert.match(js, /TRAILER_WINDOW_MS = 30000/);
+  assert.match(js, /TRAILER_WINDOW_MS = 20000/, "each trailer gets a 20-second viewing window");
+  assert.match(js, /start: 5/, "trailers start a few seconds into the video");
+  assert.match(js, /end: 25/, "the YouTube clip window ends 20 seconds after its start offset");
+  assert.match(js, /new YT\.Player\(playerMount/, "the official API receives a mount element instead of a blank iframe");
+  assert.match(js, /event\.target\.seekTo\(5, true\)/, "the player seeks to the five-second offset before playback");
   assert.match(js, /aria-hidden", "true"/);
   assert.match(js, /\.inert = true/);
   assert.match(js, /tmdbApi\.trending\("movie", "day", 1, \{ timeoutMs: HERO_REQUEST_TIMEOUT_MS \}\)/, "a bounded fallback feed is available");

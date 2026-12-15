@@ -5,9 +5,9 @@ import { tmdbApi } from "./tmdb.js";
 import { getImageUrl, getMediaUrl, normalizeResults } from "./media.js";
 
 const ARTWORK_HOLD_MS = 2400;
-const TRAILER_WINDOW_MS = 30000;
+const TRAILER_WINDOW_MS = 20000;
 const NO_TRAILER_HOLD_MS = 8000;
-const TRAILER_LOAD_FAILSAFE_MS = 12000;
+const TRAILER_LOAD_FAILSAFE_MS = 25000;
 const HERO_BACKDROP_SIZE = () => window.matchMedia("(max-width: 767px)").matches ? "w780" : (window.matchMedia("(min-width: 1920px)").matches || (window.matchMedia("(min-width: 1440px)").matches && window.devicePixelRatio >= 1.5)) ? "original" : "w1280";
 const trailerCache = new Map();
 const legacyPerformance = document.documentElement.classList.contains("vivid-performance-legacy");
@@ -175,15 +175,13 @@ function activateCurrentHero() {
     layer.setAttribute("role", "group");
     layer.setAttribute("aria-label", "Trailer playback for " + (item.title || "featured title"));
 
-    const iframe = document.createElement("iframe");
-    iframe.className = "hero-trailer-frame";
-    iframe.title = "YouTube trailer for " + (item.title || "featured title");
-    iframe.loading = "eager";
-    iframe.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
-    iframe.allowFullscreen = true;
-    iframe.referrerPolicy = "strict-origin-when-cross-origin";
-    iframe.tabIndex = 0;
-    layer.append(iframe);
+    // The IFrame API expects a mount element; it creates and owns the
+    // actual iframe inside this node. Passing a blank iframe here can leave
+    // the player uninitialized on some browsers.
+    const playerMount = document.createElement("div");
+    playerMount.className = "hero-trailer-frame";
+    playerMount.setAttribute("aria-label", "YouTube trailer for " + (item.title || "featured title"));
+    layer.append(playerMount);
     slide.insertBefore(layer, slide.querySelector(".hero-content"));
 
     const failPlayback = (reason) => {
@@ -202,14 +200,15 @@ function activateCurrentHero() {
 
     heroTimer = window.setTimeout(() => failPlayback("playback start timed out"), TRAILER_LOAD_FAILSAFE_MS);
     loadYouTubeIframeApi().then((YT) => {
-      if (token !== heroRunToken || document.hidden || !iframe.isConnected) return;
-      activeHeroPlayer = new YT.Player(iframe, {
+      if (token !== heroRunToken || document.hidden || !playerMount.isConnected) return;
+      activeHeroPlayer = new YT.Player(playerMount, {
         host: "https://www.youtube-nocookie.com",
         videoId: trailer.key,
         playerVars: {
           autoplay: 1,
-          mute: 1,
           playsinline: 1,
+          start: 5,
+          end: 25,
           controls: 1,
           rel: 0,
           fs: 1,
@@ -219,7 +218,12 @@ function activateCurrentHero() {
         events: {
           onReady: (event) => {
             if (token !== heroRunToken) return;
+            const nativeFrame = event.target.getIframe();
+            nativeFrame.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture; fullscreen");
+            nativeFrame.setAttribute("allowfullscreen", "");
+            nativeFrame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
             event.target.mute();
+            event.target.seekTo(5, true);
             event.target.playVideo();
           },
           onStateChange: (event) => {
