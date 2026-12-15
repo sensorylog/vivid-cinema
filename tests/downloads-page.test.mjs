@@ -61,7 +61,7 @@ test("Android remains listed but cannot be downloaded from the website", () => {
   assert.match(script, /compareWindowsTags/);
   assert.doesNotMatch(script, /loadLatestAndroidRelease/);
   assert.doesNotMatch(script, /android-v3/);
-  assert.doesNotMatch(script, /vivid-cinema\\.apk/);
+  assert.doesNotMatch(script, /vivid-cinema\.apk/);
 });
 
 
