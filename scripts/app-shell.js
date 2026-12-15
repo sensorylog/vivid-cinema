@@ -1099,34 +1099,37 @@ function ensureBackControl() {
   const main = document.querySelector("main");
   if (!main) return;
   const page = document.body?.dataset?.vividPage || "";
-  let back = document.querySelector("[data-vivid-back]");
-  // Home is the root cinema destination; never inject a page-level Back control.
+  const controls = [...document.querySelectorAll("[data-vivid-back]")];
+  // Home and profile selection are root destinations, not pages with a back action.
   if (page === "home" || page === "profiles") {
-    back?.remove();
+    controls.forEach(control => control.remove());
     return;
   }
 
   const previous = previousVividRoute();
   const rootPage = ["landing", "live"].includes(page);
   if (rootPage && !previous) {
-    back?.remove();
+    controls.forEach(control => control.remove());
     return;
   }
 
+  // Keep one predictable Back control per page, even where legacy markup
+  // included a second one near the footer.
+  let back = controls.shift();
+  controls.forEach(control => control.remove());
   if (!back) {
     back = document.createElement("a");
     back.className = "vivid-page-back";
     back.dataset.vividBack = "true";
-    back.innerHTML = '<span class="vivid-page-back-icon" aria-hidden="true">&#x2039;</span><span>BACK</span>';
-    main.prepend(back);
   }
-  // Keep the anchor useful without JavaScript; the click handler resolves the
-  // same internal route stack and uses browser history when that entry exists.
+  back.classList.add("vivid-page-back");
+  back.innerHTML = '<span class="vivid-page-back-icon" aria-hidden="true">&#x2039;</span><span>BACK</span>';
   back.href = previous || "home.html";
   back.setAttribute("aria-label", "Go back to the previous page");
   back.title = "Back to previous page";
+  // Place the single control consistently at the start of the page content.
+  if (back.parentElement !== main || main.firstElementChild !== back) main.prepend(back);
 }
-
 function initNativeBackNavigation() {
   let native = false;
   try { native = Boolean(window.Capacitor?.isNativePlatform?.()); } catch {}
