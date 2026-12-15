@@ -104,8 +104,9 @@ test("retired community routes show a transition notice without social controls"
 
 
 test("tablet and desktop navigation is an on-demand drawer, not a permanent rail", async ({ page }) => {
-  for (const width of [800, 1440]) {
-    await page.setViewportSize({ width, height: 900 });
+  for (const viewport of [{ width: 800, height: 520 }, { width: 1440, height: 900 }]) {
+    const { width, height } = viewport;
+    await page.setViewportSize(viewport);
     await page.goto("/home.html", { waitUntil: "domcontentloaded" });
     await dismissTransientHomeOverlays(page);
     const trigger = page.locator(".vivid-navigation-trigger");
@@ -383,6 +384,9 @@ test("desktop and tablet navigation is a permanent compact icon rail", async ({ 
       await page.mouse.wheel(0, 260);
       await expect.poll(() => panel.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
     }
+    await page.mouse.move(width - 30, height - 24);
+    await page.mouse.wheel(0, 280);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   }
 });
 
