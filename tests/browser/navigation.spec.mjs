@@ -182,7 +182,7 @@ test("every published Vivid page receives the shared design foundation", async (
     await page.waitForFunction(() => {
       const link = document.querySelector('link[href*="vivid-unified-experience.css?v=2"], link[data-vivid-app-shell-styles]');
       return Boolean(link?.sheet);
-    }, { timeout: 10000 }).catch(() => {});
+    }, undefined, { timeout: 10000 });
     const sharedLayerLoaded = await page.evaluate(() => {
       const link = document.querySelector('link[href*="vivid-unified-experience.css?v=2"], link[data-vivid-app-shell-styles]');
       return Boolean(link?.sheet);
