@@ -232,3 +232,10 @@ test("public landing page shares the canonical visual foundation and offline cac
   assert.match(worker, /vivid-unified-experience\.css\?v=1/);
   assert.match(worker, /vivid-cinema-shell-v436/);
 });
+
+test("static build applies the shared design layer to every non-app-shell page", () => {
+  const build = read("../automation/build-static-dist.mjs");
+  assert.match(build, /vivid-unified-experience\.css\?v=1/);
+  assert.match(build, /vivid-app-experience/);
+  assert.match(build, /scripts\/app-shell\.js/);
+});
