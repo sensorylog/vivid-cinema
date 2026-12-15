@@ -1,0 +1,519 @@
+/* Reference-matched Vivid home composition.
+   This stylesheet is deliberately home-scoped; shared route navigation and page
+   components remain owned by app-shell.js and their existing page modules. */
+@media (min-width: 1120px) {
+  body.vivid-cinema-home.vivid-sidebar-layout {
+    --vivid-reference-left: 232px;
+    --vivid-reference-right: 286px;
+    --vivid-reference-gap: 22px;
+    background: #080b12;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-home {
+    display: grid !important;
+    grid-template-columns: var(--vivid-reference-left) minmax(0, 1fr) var(--vivid-reference-right);
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 0 var(--vivid-reference-gap);
+    width: 100%;
+    max-width: 1800px;
+    min-height: 100vh;
+    margin: 0 auto;
+    padding: 0 22px 0 0;
+    box-sizing: border-box;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-sidebar-header {
+    position: sticky !important;
+    inset: 0 auto auto 0 !important;
+    z-index: 40;
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    width: 100% !important;
+    height: 100vh;
+    min-height: 680px;
+    margin: 0 !important;
+    padding: 20px 14px 24px;
+    box-sizing: border-box;
+    overflow: hidden;
+    border: 0 !important;
+    border-right: 1px solid rgba(255,255,255,.075) !important;
+    border-radius: 0 !important;
+    background: #10141d !important;
+    box-shadow: none !important;
+    transform: none !important;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-sidebar-header .vivid-nav {
+    display: flex !important;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 26px;
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255,255,255,.16) transparent;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-nav-brand-row {
+    padding: 2px 8px 12px;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-nav-brand-row .vivid-brand {
+    gap: 9px !important;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-brand-icon {
+    width: 34px;
+    height: 34px;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-brand-wordmark {
+    font-size: 1.18rem;
+    letter-spacing: -.045em;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-navlinks {
+    display: flex !important;
+    flex-direction: column;
+    gap: 22px;
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-nav-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-nav-section-label {
+    display: block !important;
+    padding: 0 11px 5px;
+    color: #7f8999;
+    font-size: .64rem;
+    font-weight: 800;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-nav-group-links {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-navlinks a {
+    display: flex !important;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 42px;
+    padding: 0 11px;
+    box-sizing: border-box;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    color: #c3cad5;
+    font-size: .88rem;
+    font-weight: 650;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background .16s ease, color .16s ease, border-color .16s ease;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-navlinks a i {
+    width: 19px;
+    flex: 0 0 19px;
+    color: #aab4c4;
+    font-size: 1rem;
+    text-align: center;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-navlinks a:hover,
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-navlinks a[aria-current="page"] {
+    border-color: rgba(83,214,207,.16);
+    background: rgba(65,202,195,.105);
+    color: #f5ffff;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-navlinks a[aria-current="page"] i {
+    color: #58d9d0;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-nav-tools {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: auto;
+    padding: 12px 6px 0;
+    border-top: 1px solid rgba(255,255,255,.075);
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-nav-tools :is(.vivid-search-trigger,.vivid-notification-button) {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-height: 40px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: #c3cad5;
+    font-size: .84rem;
+    text-decoration: none;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-nav-tools kbd { display:none; }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-nav-language-slot { display:none; }
+
+  body.vivid-cinema-home.vivid-sidebar-layout > .vivid-navigation-trigger,
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-navigation-trigger,
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-navigation-backdrop { display:none !important; }
+
+  body.vivid-cinema-home.vivid-sidebar-layout #home {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 24px 0 56px;
+    overflow: visible;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-home-quick-tabs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    margin: 0 0 17px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-home-quick-tabs a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 38px;
+    padding: 0 13px;
+    border: 1px solid rgba(255,255,255,.09);
+    border-radius: 9px;
+    background: #121822;
+    color: #dce3ed;
+    font-size: .82rem;
+    font-weight: 750;
+    text-decoration: none;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-home-quick-tabs a:first-child {
+    border-color: rgba(72,211,202,.32);
+    background: rgba(72,211,202,.13);
+    color: #8ff0e9;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-home-quick-tabs .vivid-home-quick-search {
+    margin-left: auto;
+    min-width: min(260px, 38%);
+    justify-content: flex-start;
+    color: #8f9bad;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout #hero {
+    height: clamp(185px, 20vw, 250px) !important;
+    min-height: 185px !important;
+    max-height: 250px;
+    margin: 0 0 16px;
+    border: 1px solid rgba(255,255,255,.1);
+    border-radius: 15px;
+    overflow: hidden;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout #hero .hero-bg {
+    background-position: center 38%;
+    transform: none;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout #hero .hero-bg::after {
+    background: linear-gradient(90deg,rgba(4,7,12,.9),rgba(4,7,12,.38) 56%,rgba(4,7,12,.05)),
+                linear-gradient(0deg,rgba(4,7,12,.56),transparent 65%);
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout #hero .hero-content {
+    left: 25px;
+    right: 20px;
+    bottom: 20px;
+    max-width: 62%;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout #hero .hero-badge {
+    margin-bottom: 8px;
+    padding: 5px 8px;
+    font-size: .56rem;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout #hero .hero-title {
+    max-width: 540px;
+    margin: 0 0 7px;
+    font-size: clamp(1.65rem, 2.6vw, 2.45rem);
+    line-height: 1.02;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout #hero .hero-meta { margin-bottom: 5px; font-size: .72rem; }
+  body.vivid-cinema-home.vivid-sidebar-layout #hero .hero-overview {
+    max-width: 420px;
+    margin: 0 0 10px;
+    font-size: .78rem;
+    line-height: 1.4;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout #hero .hero-actions .btn {
+    min-height: 34px;
+    padding: 0 14px;
+    border-radius: 8px;
+    font-size: .76rem;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-feature-strip {
+    width: 100%;
+    margin: 0 0 22px;
+    padding: 0;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-feature-card {
+    flex-basis: clamp(160px, 16vw, 218px);
+    width: clamp(160px, 16vw, 218px);
+    border-radius: 10px;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-download-promo,
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-catalogue-explore,
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-news-home-card,
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-home-breathe,
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-support-feature { display:none !important; }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-section-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-rails {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-rail-head {
+    margin: 0 0 9px;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-rail-head h2 {
+    margin: 0;
+    font-size: 1.04rem;
+    letter-spacing: -.025em;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-rail-head p { display:none; }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-rail {
+    gap: 10px;
+    padding: 0 0 5px;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-rail > * {
+    flex: 0 0 clamp(105px, 11vw, 142px);
+    width: clamp(105px, 11vw, 142px);
+  }
+
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-home-context-rail {
+    position: sticky !important;
+    top: 0;
+    grid-column: 3;
+    grid-row: 1;
+    display: flex !important;
+    flex-direction: column;
+    gap: 20px;
+    width: 100%;
+    max-height: 100vh;
+    min-height: 100vh;
+    margin: 0;
+    padding: 25px 0 30px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    box-sizing: border-box;
+    border: 0;
+    border-left: 1px solid rgba(255,255,255,.075);
+    border-radius: 0;
+    background: transparent;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255,255,255,.16) transparent;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-home-context-head {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:0 2px 14px;
+    border-bottom:1px solid rgba(255,255,255,.08);
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-context-section {
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    padding:0 2px;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-context-section-head h2 {
+    font-size:.9rem;
+    line-height:1.25;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-context-link {
+    min-height:48px;
+    padding:8px 9px;
+    border:1px solid rgba(255,255,255,.07);
+    border-radius:10px;
+    background:#111722;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-context-link > i {
+    width:26px;
+    height:26px;
+    display:grid;
+    place-items:center;
+    border-radius:7px;
+    background:rgba(72,211,202,.11);
+    color:#72e0d8;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-context-link strong { font-size:.76rem; }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-context-link small { font-size:.65rem; }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-context-app-link { display:none !important; }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-footer {
+    grid-column:2;
+    grid-row:2;
+    margin:0;
+    padding:12px 0 24px;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-footer-links a[href*="downloads"] { display:none !important; }
+}
+@media (min-width: 1120px) and (max-width: 1320px) {
+  body.vivid-cinema-home.vivid-sidebar-layout {
+    --vivid-reference-left: 208px;
+    --vivid-reference-right: 250px;
+    --vivid-reference-gap: 17px;
+  }
+}
+@media (max-width: 1119px) {
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-home-context-rail { display:none !important; }
+}
+@media (max-width: 640px) {
+  body.vivid-cinema-home #home { padding-bottom: 94px; }
+  body.vivid-cinema-home .vivid-home-quick-tabs { overflow-x:auto; }
+  body.vivid-cinema-home .vivid-home-quick-tabs .vivid-home-quick-search { min-width: 150px; }
+}
+
+@media (min-width: 1120px) {
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-home-context-rail > .vivid-rails {
+    display: block;
+    min-width: 0;
+    margin: 0;
+    padding: 0 2px;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-home-context-rail .vivid-rail-head {
+    margin: 0 0 9px;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-home-context-rail .vivid-rail-head h2 {
+    margin: 0;
+    color: #eef2f8;
+    font-size: .9rem;
+    font-weight: 800;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-home-context-rail .vivid-rail-head p,
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-home-context-rail .vivid-rail-controls,
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-home-context-rail .vivid-rail-footer {
+    display: none !important;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-home-context-rail .vivid-rail {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    overflow: visible;
+    padding: 0;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-home-context-rail .vivid-rail > .vivid-card {
+    display: grid;
+    grid-template-columns: 82px minmax(0,1fr);
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    min-width: 0;
+    min-height: 58px;
+    padding: 6px;
+    border: 1px solid rgba(255,255,255,.07);
+    border-radius: 10px;
+    background: #111722;
+    text-align: left;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout #continue-rail .vivid-card-media {
+    width: 82px;
+    height: 54px;
+    aspect-ratio: 16 / 9;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout #top-rated-rail .vivid-card-media {
+    width: 82px;
+    height: 72px;
+    aspect-ratio: 5 / 4;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-home-context-rail .vivid-card-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover !important;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-home-context-rail .vivid-card-info {
+    min-width: 0;
+    padding: 0;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-home-context-rail .vivid-card-title {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    color: #eef2f8;
+    font-size: .72rem;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-home-context-rail .vivid-card-sub {
+    margin-top: 4px;
+    color: #929cad;
+    font-size: .62rem;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-home-context-rail .vivid-card-progress {
+    height: 3px;
+    margin-top: 5px;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-context-genre-grid {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 7px;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-context-genre-grid a {
+    display: flex;
+    align-items: center;
+    min-height: 32px;
+    padding: 0 9px;
+    border: 1px solid rgba(255,255,255,.075);
+    border-radius: 8px;
+    background: #111722;
+    color: #cbd4e0;
+    font-size: .68rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-context-genre-grid a:hover {
+    border-color: rgba(83,214,207,.3);
+    color: #8ff0e9;
+  }
+}
+
+/* The shared app shell pins the navigation header to the viewport. Keep it
+   as the single left column and let the home grid manage only content + rail. */
+@media (min-width: 1120px) {
+  body.vivid-cinema-home.vivid-sidebar-layout {
+    padding-left: var(--vivid-reference-left) !important;
+    padding-right: 0 !important;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-home {
+    grid-template-columns: minmax(0,1fr) var(--vivid-reference-right) !important;
+    padding-left: 0 !important;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-sidebar-header {
+    position: fixed !important;
+    inset: 0 auto 0 0 !important;
+    width: var(--vivid-reference-left) !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+    max-height: 100dvh !important;
+    padding: 20px 14px 24px !important;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout #home {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-home-context-rail {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+  }
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-footer {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+  }
+}
