@@ -14,7 +14,7 @@
     "cap:open:android": "cap open android",
     "desktop:publish": "node desktop/make-windows-icon.cjs && electron-builder --win nsis --publish onTagOrDraft",
     "desktop:release": "node desktop/make-windows-icon.cjs && electron-builder --win nsis portable --publish onTagOrDraft",
-    "build:static": "node automation/build-static-dist.mjs",
+    "build:static": "npm run build:app-shell-css && node automation/build-static-dist.mjs",
     "build:app-shell-css": "node automation/build-app-shell-css.mjs",
     "check:app-shell-css": "node automation/build-app-shell-css.mjs --check"
   },
