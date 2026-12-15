@@ -535,6 +535,31 @@ body.vivid-app-experience{
   text-rendering:optimizeLegibility;
   -webkit-font-smoothing:antialiased;
 }
+body.vivid-app-experience{
+  background-color:#080a10;
+  background-image:radial-gradient(ellipse at 12% -8%,rgba(70,91,150,.16),transparent 34rem),radial-gradient(ellipse at 92% 8%,rgba(119,77,48,.09),transparent 30rem);
+  background-attachment:fixed;
+}
+html[data-vivid-theme="light"] body.vivid-app-experience{
+  background-color:#f5f6f8;
+  background-image:radial-gradient(ellipse at 12% -8%,rgba(95,124,190,.11),transparent 34rem),radial-gradient(ellipse at 92% 8%,rgba(186,139,93,.07),transparent 30rem);
+}
+body.vivid-app-experience :is(.vivid-panel,.vivid-surface,.vivid-settings-card,.vivid-empty-state){
+  background:var(--vivid-ui-surface);
+  border:1px solid var(--vivid-ui-border);
+  box-shadow:var(--vivid-ui-shadow);
+}
+body.vivid-app-experience :is(.vivid-card,.vivid-feature-card){
+  border:1px solid var(--vivid-ui-border);
+  background-color:rgba(255,255,255,.035);
+}
+body.vivid-app-experience :is(.vivid-section-head,.vivid-rail-head,.page-section-heading) h2{
+  font-size:clamp(1.18rem,1.7vw,1.55rem);
+  font-weight:800;
+}
+body.vivid-app-experience :is(.vivid-section-head,.page-section-heading) p{
+  color:var(--vivid-color-muted,#9ca4b2);
+}
 body.vivid-app-experience :is(main,.vivid-page,.vivid-page-shell,.vivid-content,.vivid-section-wrap,.vivid-discovery-main,.vivid-collection-main){
   min-width:0;
 }
