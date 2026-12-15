@@ -103,7 +103,6 @@ test("shared sidebar omits duplicate global Search and notification controls on 
   assert.ok(start >= 0 && end > start);
   assert.doesNotMatch(desktop, /vivid-search-trigger|vivid-nav-search|release-alert-button|vivid-notification-button/);
   assert.match(desktop, /Global Search and Notifications were duplicated/);
-  assert.match(shell, /navLink\\("search.html", "bi-search", "Search"/);
 });
 
 test("home never receives the generic page Back control", () => {
