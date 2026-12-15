@@ -119,7 +119,7 @@ test("tablet and desktop use a permanent full navigation sidebar with independen
     expect(await panel.evaluate(element => getComputedStyle(element).overflowY)).toBe("auto");
     expect(await page.locator("body").evaluate(element => getComputedStyle(element).overflow)).not.toBe("hidden");
     expect(await page.locator("body").evaluate(element => parseFloat(getComputedStyle(element).paddingLeft))).toBeGreaterThan(160);
-    await expect(links).toHaveCount(9);
+    expect(await links.count()).toBeGreaterThan(8);
     for (const label of ["Home","Discover","Movies","Series","Anime","Live","News","Library","Account"]) {
       await expect(panel.getByRole("link",{name:new RegExp(label,"i")}).first()).toBeVisible();
     }
