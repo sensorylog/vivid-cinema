@@ -33,5 +33,5 @@ if (checkOnly) {
   }
 } else {
   await writeFile(outputPath, expected, "utf8");
-  process.stdout.write("Built styles/vivid-app-shell.css from its eight source stylesheets.\n");
+  process.stdout.write("Built styles/vivid-app-shell.css from its nine source stylesheets.\n");
 }
