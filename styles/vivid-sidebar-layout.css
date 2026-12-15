@@ -167,3 +167,33 @@ html[data-vivid-theme="light"] body.vivid-sidebar-layout .vivid-sidebar-toggle,h
     box-shadow:24px 0 70px rgba(25,38,58,.16)!important;
   }
 }
+
+
+/* Keep the desktop drawer's destination list as its own scroll container.
+   Explicitly constrain every flex ancestor so the list can shrink below its
+   content height instead of extending the page behind the fixed drawer. */
+@media (min-width:641px){
+  body.vivid-sidebar-layout :is(.vivid-topbar,.vivid-unified-header,.vivid-sidebar-header){
+    min-height:0!important;
+    overflow:hidden!important;
+  }
+  body.vivid-sidebar-layout .vivid-v3-sidebar-nav{
+    flex:1 1 auto!important;
+    height:auto!important;
+    min-height:0!important;
+    overflow:hidden!important;
+  }
+  body.vivid-sidebar-layout .vivid-navlinks{
+    flex:1 1 0!important;
+    height:auto!important;
+    min-height:0!important;
+    max-height:100%!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    overscroll-behavior:contain!important;
+    -webkit-overflow-scrolling:touch!important;
+    touch-action:pan-y!important;
+    scrollbar-gutter:stable;
+    pointer-events:auto!important;
+  }
+}
