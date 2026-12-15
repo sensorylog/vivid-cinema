@@ -306,14 +306,11 @@ function buildPrimaryLinks(page) {
     navLink("news.html", "bi-newspaper", "News", isNews),
     africanStoriesNavLink(isAfricanStories)
   ];
-  const library = [
-    navLink("library.html", "bi-bookmark-fill", "Library", page === "library"),
-    navLink("achievements.html", "bi-award", "Awards", page === "achievements")
-  ];
   const personal = [
-    '<a id="auth-link" title="Account" aria-label="Account" href="account.html"' + (["account","profiles","parent-controls"].includes(page) ? ' aria-current="page"' : '') + '><i class="bi bi-person-circle" aria-hidden="true"></i><span>Account</span></a>'
+    navLink("library.html", "bi-bookmark-fill", "Library", page === "library"),
+    '<a id="auth-link" title="Account" aria-label="Account" href="account.html"' + (["account","profiles","parent-controls","achievements"].includes(page) ? ' aria-current="page"' : '') + '><i class="bi bi-person-circle" aria-hidden="true"></i><span>Account</span></a>'
   ];
-  return navGroup("Menu", explore) + navGroup("Library", library) + navGroup("General", personal);
+  return navGroup("Explore", explore) + navGroup("Your space", personal);
 }
 
 function ensureSidebarNavigation() {
@@ -554,15 +551,6 @@ function syncKidsNavigation() {
   document.querySelectorAll("#release-alert-button, .vivid-notification-button, [data-vivid-language], .vivid-language-selector").forEach(item => item.remove());
 }
 
-function ensureReferenceLayoutStyles() {
-  if (document.querySelector('link[data-vivid-reference-layout]')) return;
-  const style = document.createElement("link");
-  style.rel = "stylesheet";
-  style.href = "./styles/vivid-reference-layout.css?v=1";
-  style.dataset.vividReferenceLayout = "true";
-  document.head.append(style);
-}
-
 function syncNavigation() {
   if (currentPage() === "profiles") {
     document.querySelectorAll(".vivid-mobile-nav, .vivid-native-more-menu").forEach(item => item.remove());
@@ -572,7 +560,6 @@ function syncNavigation() {
     syncKidsNavigation();
     return;
   }
-  ensureReferenceLayoutStyles();
   syncDesktopNavigation();
   syncMobileNavigation();
 }
@@ -1273,12 +1260,22 @@ function initCinematicFocusNavigation() {
 }
 
 function ensureAppShellStyles() {
-  if (document.querySelector('link[data-vivid-app-shell-styles]')) return;
-  const link = document.createElement("link");
-  link.rel = "stylesheet";
-  link.href = "./styles/vivid-app-shell.css?v=22";
-  link.dataset.vividAppShellStyles = "true";
-  document.head.appendChild(link);
+  if (!document.querySelector('link[data-vivid-app-shell-styles]')) {
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = "./styles/vivid-app-shell.css?v=22";
+    link.dataset.vividAppShellStyles = "true";
+    document.head.appendChild(link);
+  }
+  // Load the home-only reference composition after the shared shell layer so
+  // the page layout can intentionally override the shell's compact-rail rules.
+  if (currentPage() === "home" && !document.querySelector('link[data-vivid-reference-home]')) {
+    const reference = document.createElement("link");
+    reference.rel = "stylesheet";
+    reference.href = "./styles/vivid-reference-home.css?v=reference-home-2";
+    reference.dataset.vividReferenceHome = "true";
+    document.head.appendChild(reference);
+  }
 }
 
 function initHeaderScrollBehavior() {
