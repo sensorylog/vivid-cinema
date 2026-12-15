@@ -4,7 +4,8 @@ import { escapeHtml } from "./utils.js";
 import { getContinueWatching, formatProgress } from "./recommendations.js";
 import { filterAllowedTitles } from "./parental-controls.js";
 
-let activeCollection = "favorites"; // Library shelf state
+const requestedTab = new URLSearchParams(location.search).get("tab");
+let activeCollection = ["favorites", "watchLater", "history", "completed"].includes(requestedTab) ? requestedTab : "favorites"; // Library shelf state
 let renderRevision = 0;
 const $ = (id) => document.getElementById(id);
 
@@ -37,16 +38,17 @@ async function render() {
   const revision = ++renderRevision;
   const source = getLocalLibrary();
   try {
-    const [favorites, watchLater, history, continueItems] = await Promise.all([
+    const [favorites, watchLater, history, completed, continueItems] = await Promise.all([
       filterAllowedTitles(source.favorites || []),
       filterAllowedTitles(source.watchLater || []),
       filterAllowedTitles(source.history || []),
+      filterAllowedTitles(source.completed || []),
       filterAllowedTitles(getContinueWatching(8))
     ]);
     if (revision !== renderRevision) return;
-    const library = { favorites, watchLater, history };
+    const library = { favorites, watchLater, history, completed };
     renderContinueWatching(continueItems);
-    ["favorites","watchLater","history"].forEach((key) => {
+    ["favorites","watchLater","history","completed"].forEach((key) => {
       const count = document.querySelector("[data-count=\"" + key + "\"]");
       if (count) count.textContent = String(library[key].length);
     });
@@ -56,14 +58,18 @@ async function render() {
       ? ["LIKES", "Your favorites.", "Titles you have saved to your library."]
       : activeCollection === "watchLater"
         ? ["WATCH LATER", "Your watchlist.", "Keep the titles you want to come back to."]
-        : ["HISTORY", "Recently watched.", "Your latest Vivid Cinema activity."];
+        : activeCollection === "completed"
+          ? ["COMPLETED", "Finished titles.", "Movies and series you have marked as completed."]
+          : ["HISTORY", "Recently watched.", "Your latest Vivid Cinema activity."];
 
     if (!items.length) {
       const copy = activeCollection === "favorites"
         ? ["No likes yet","Like titles from their detail page and they will appear here.","Discover titles","bi-heart"]
         : activeCollection === "watchLater"
-          ? ["Your watch-later list is empty","Save something you want to come back to.","Browse movies & TV","bi-clock"]
-          : ["No recent history","Titles you open will appear here for quick access.","Start browsing","bi-play-circle"];
+          ? ["Your watchlist is empty","Save something you want to come back to.","Browse movies & TV","bi-clock"]
+          : activeCollection === "completed"
+            ? ["Nothing completed yet","Mark a movie or series as completed and it will appear here.","Browse movies & TV","bi-check2-circle"]
+            : ["No recent history","Titles you open will appear here for quick access.","Start browsing","bi-play-circle"];
       list.innerHTML = '<div class="vivid-library-shelf-head"><div><span class="vivid-library-kicker">'+sectionCopy[0]+'</span><h2>'+sectionCopy[1]+'</h2><p>'+sectionCopy[2]+'</p></div></div><div class="vivid-library-empty"><i class="bi '+copy[3]+'"></i><h2>'+copy[0]+'</h2><p>'+copy[1]+'</p><a class="vivid-button vivid-button--primary" href="discover.html">'+copy[2]+'</a></div>';
       return;
     }
@@ -79,7 +85,7 @@ async function render() {
     if (revision !== renderRevision) return;
     console.warn("Vivid library viewing limits could not be verified:", error);
     renderContinueWatching([]);
-    ["favorites","watchLater","history"].forEach(key => {
+    ["favorites","watchLater","history","completed"].forEach(key => {
       const count = document.querySelector("[data-count=\"" + key + "\"]");
       if (count) count.textContent = "0";
     });
@@ -93,6 +99,12 @@ document.addEventListener("DOMContentLoaded",()=>{
   const syncStatus=document.getElementById("library-sync-status");
   const syncDot=document.getElementById("library-sync-dot");
   const setSync=(message,state)=>{if(syncStatus)syncStatus.textContent=message;if(syncDot)syncDot.dataset.state=state;};
+
+  document.querySelectorAll("[data-library-tab]").forEach(tab => {
+    const active = tab.dataset.libraryTab === activeCollection;
+    tab.classList.toggle("is-active", active);
+    tab.setAttribute("aria-selected", String(active));
+  });
 
   // Paint device-saved titles immediately; never hold the library UI behind a
   // Firebase Auth/Firestore round trip.
