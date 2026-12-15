@@ -1267,6 +1267,14 @@ function ensureAppShellStyles() {
     link.dataset.vividAppShellStyles = "true";
     document.head.appendChild(link);
   }
+  // Use the same full labelled desktop navigation across Vivid pages.
+  if (!document.querySelector('link[data-vivid-reference-sidebar]')) {
+    const sidebar = document.createElement("link");
+    sidebar.rel = "stylesheet";
+    sidebar.href = "./styles/vivid-reference-sidebar.css?v=reference-sidebar-1";
+    sidebar.dataset.vividReferenceSidebar = "true";
+    document.head.appendChild(sidebar);
+  }
   // Load the home-only reference composition after the shared shell layer so
   // the page layout can intentionally override the shell's compact-rail rules.
   if (currentPage() === "home" && !document.querySelector('link[data-vivid-reference-home]')) {
