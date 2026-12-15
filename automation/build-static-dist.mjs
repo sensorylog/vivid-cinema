@@ -66,6 +66,21 @@ async function addNativeEnhancements(directory) {
     if (!entry.isFile() || !entry.name.endsWith(".html")) continue;
 
     let html = await readFile(target, "utf8");
+
+    // Every published HTML route receives the same visual foundation. Pages
+    // with the app shell get it from the generated bundle; standalone pages
+    // load the source stylesheet directly to avoid duplicate CSS requests.
+    const usesAppShell = html.includes("scripts/app-shell.js");
+    if (!usesAppShell && !html.includes("vivid-unified-experience.css?v=1")) {
+      html = html.replace("</head>", '<link rel="stylesheet" href="/styles/vivid-unified-experience.css?v=1"></head>');
+    }
+    html = html.replace(/<body\\b([^>]*)>/i, (tag, attributes) => {
+      const classAttribute = attributes.match(/\\bclass=(["'])(.*?)\\1/i);
+      if (!classAttribute) return tag.replace(/>$/, ' class="vivid-app-experience">');
+      const classes = classAttribute[2].split(/\\s+/).filter(Boolean);
+      if (!classes.includes("vivid-app-experience")) classes.push("vivid-app-experience");
+      return tag.replace(classAttribute[0], 'class="' + classes.join(" ") + '"');
+    });
     if (!html.includes('id="vivid-native-app-enhancements"')) {
       const enhancement = [
         '<script id="vivid-native-app-enhancements">',
