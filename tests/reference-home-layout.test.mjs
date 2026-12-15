@@ -35,6 +35,19 @@ test("catalogue shelves move ahead of secondary promotional blocks without repla
   assert.match(home, /id="continue-rail"/);
 });
 
-test("website reference layout does not introduce offline media or website download controls", () => {
-  assert.doesNotMatch(layout, /offline player|media download/i);
+test("home follows the reference composition and removes irrelevant home-only blocks", () => {
+  assert.match(behavior, /continue-section/);
+  assert.match(behavior, /top-rated/);
+  assert.match(behavior, /vivid-catalogue-chips/);
+  assert.match(behavior, /vivid-download-promo/);
+  assert.match(behavior, /data-app-download-link/);
+  assert.match(layout, /aspect-ratio:2\.15\/1/);
+  assert.match(layout, /vivid-reference-side-catalogue/);
+});
+
+test("website home has no app download CTA, back button or offline media controls", () => {
+  assert.doesNotMatch(behavior, /offline player|media download/i);
+  assert.match(behavior, /data-app-download-link/);
+  assert.match(behavior, /\.vivid-back-button/);
+  assert.match(home, /vivid-mobile-nav/);
 });
