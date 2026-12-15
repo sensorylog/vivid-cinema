@@ -34,6 +34,8 @@ No visual screenshot or browser interaction run has been collected for this chec
 - Added shared component geometry across catalogue, library, editorial, live, account, profile, download, anime, parental-controls, achievements, offline, donation, and public-information surfaces.
 - Standardized primary content cards to a 20px radius and raised utility panels to a 22px radius while preserving transparent legal reading surfaces and full-bleed playback compositions.
 - Extended the shared typography, page-width, reading-width, section-heading, form-control, focus, empty-state, and raised-surface rules across secondary page families.
+- Made the design tokens self-contained so standalone pages that do not load the full app-shell CSS stack still receive the same surface, border, type, spacing, and focus tokens.
+- Refined the home rail/feature-card geometry and the title/watch hero, information panels, player frame, and recommendation-card treatments.
 - Changed browser smoke tests to build and serve the production `dist/` output, then verify the shared design layer on all 52 user-facing HTML routes.
 - Added browser coverage for desktop/tablet drawer behavior, mobile bottom navigation, shared card/panel geometry, and the downloads availability states.
 - Added screenshot capture for 14 desktop page-family views and 8 phone views; the browser workflow uploads them with traces as a seven-day visual-review artifact.
