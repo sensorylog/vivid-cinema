@@ -8,7 +8,7 @@ const ARTWORK_HOLD_MS = 2400;
 const TRAILER_WINDOW_MS = 30000;
 const NO_TRAILER_HOLD_MS = 8000;
 const TRAILER_LOAD_FAILSAFE_MS = 40000;
-const HERO_BACKDROP_SIZE = () => window.matchMedia("(max-width: 767px)").matches ? "w780" : "w1280";
+const HERO_BACKDROP_SIZE = () => window.matchMedia("(max-width: 767px)").matches ? "w780" : window.matchMedia("(min-width: 1440px)").matches && window.devicePixelRatio >= 1.5 ? "original" : "w1280";
 const trailerCache = new Map();
 const legacyPerformance = document.documentElement.classList.contains("vivid-performance-legacy");
 let heroVisible = true;
@@ -88,6 +88,18 @@ function activateCurrentHero() {
   const token = ++heroRunToken;
   const item = heroSlides[heroIndex];
   if (!item || document.hidden || !heroVisible) return;
+
+  // Only the active slide requests its full-resolution artwork. Assigning
+  // background URLs to every hidden slide eagerly downloads the whole carousel.
+  const activeSlide = document.querySelectorAll("#hero .hero-slide")[heroIndex];
+  const activeBackdrop = activeSlide?.querySelector(".hero-bg");
+  if (activeBackdrop && !activeBackdrop.dataset.artworkLoaded) {
+    const path = activeBackdrop.dataset.backdropPath;
+    if (path) {
+      activeBackdrop.style.backgroundImage = 'url("' + getImageUrl(path, HERO_BACKDROP_SIZE()) + '")';
+      activeBackdrop.dataset.artworkLoaded = "true";
+    }
+  }
 
   // Legacy PCs keep the cinematic artwork carousel but skip background
   // trailer lookups and remote iframe decoding while the user is browsing.
@@ -191,7 +203,7 @@ function createSlide(item, index) {
 
   const backdrop = document.createElement("div");
   backdrop.className = "hero-bg";
-  backdrop.style.backgroundImage = "url(\"" + getImageUrl(item.backdrop_path, HERO_BACKDROP_SIZE()) + "\")";
+  backdrop.dataset.backdropPath = item.backdrop_path || "";
   backdrop.setAttribute("aria-hidden", "true");
 
   const shade = document.createElement("div");
