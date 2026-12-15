@@ -204,3 +204,27 @@ test("downloads page keeps Windows downloads active and the Android listing disa
   await expect(page.locator(".downloads-browser-note")).toContainText("Vivid Cinema Windows app");
   await expect(page.locator(".downloads-browser-note")).toContainText("website are unavailable");
 });
+
+
+test("dashboard and utility panels share the same raised surface geometry", async ({ page }) => {
+  const cases = [
+    { route: "/parent-controls.html", selector: ".parent-controls-card" },
+    { route: "/achievements.html", selector: ".achievement-summary-stat" },
+    { route: "/for-you.html", selector: ".recall-chat-panel" },
+    { route: "/donate.html", selector: ".donate-payment-card" },
+    { route: "/offline.html", selector: ".vivid-pwa-offline-card" },
+    { route: "/anime-premium-library.html", selector: ".vap-library-section" }
+  ];
+  for (const item of cases) {
+    await page.goto(item.route, { waitUntil: "domcontentloaded" });
+    const radius = await page.evaluate(selector => {
+      const probe = document.createElement("div");
+      probe.className = selector.slice(1);
+      document.body.append(probe);
+      const value = getComputedStyle(probe).borderTopLeftRadius;
+      probe.remove();
+      return value;
+    }, item.selector);
+    expect(radius, item.route + " should use the shared raised-panel radius").toBe("22px");
+  }
+});
