@@ -124,6 +124,8 @@ function createPosterWall(items) {
       card.append(image);
       column.append(card);
     }
+    // Duplicate the sequence so the vertical marquee loops without a visible jump.
+    Array.from(column.children).forEach(card => column.append(card.cloneNode(true)));
     wall.append(column);
   }
   const sync = () => wall.classList.toggle("is-paused", document.hidden);
