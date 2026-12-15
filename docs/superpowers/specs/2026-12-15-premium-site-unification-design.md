@@ -51,6 +51,6 @@ Shared rules cover page atmosphere, type scale, page gutters, reading widths, se
 ## Download availability behavior
 
 - Windows installer and portable downloads remain available from the website.
-- The Android app remains listed, but the website must not expose a direct APK action or APK release URL. The Android card clearly explains that website APK downloads are unavailable.
-- Movie/episode download actions on the website must explain that downloads are currently available only in the Vivid Cinema Windows app.
-- Native Android and Windows app download functionality is outside this website-only policy change and must remain intact.
+- The Android APK download remains available from the website Downloads page as a working direct-download action, resolved from the latest stable Android release.
+- Movie/episode downloads initiated on the website are unavailable; the notice directs users to either the Vivid Cinema Windows app or Android app.
+- Native Android and Windows app download functionality remains intact.
