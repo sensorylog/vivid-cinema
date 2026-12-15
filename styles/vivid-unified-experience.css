@@ -142,6 +142,9 @@ body.vivid-app-experience :is(.vivid-section-head h2,.vivid-rail-head h2,.page-s
   --vivid-layout-reading-max:760px;
 }
 body.vivid-app-experience :is(
+  .vivid-card,
+  .vivid-feature-card,
+  .vivid-rail-card,
   .vivid-collection-card,
   .vivid-library-card,
   .vivid-news-card,
@@ -199,6 +202,8 @@ body.vivid-app-experience :is(
   font-weight:800;
 }
 body.vivid-app-experience :is(
+  .vivid-rail-head,
+  .vivid-section-head,
   .vivid-results-head,
   .vivid-collection-heading,
   .vivid-library-section-head,
@@ -214,6 +219,8 @@ body.vivid-app-experience :is(
   gap:14px;
 }
 body.vivid-app-experience :is(
+  .vivid-rail-head h2,
+  .vivid-section-head h2,
   .vivid-results-head h2,
   .vivid-collection-heading h2,
   .vivid-library-section-head h2,
