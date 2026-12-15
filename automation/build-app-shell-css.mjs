@@ -10,7 +10,8 @@ const sources = [
   "styles/motion.css",
   "styles/theme.css",
   "styles/vivid-media-layout.css",
-  "styles/vivid-premium-experience.css"
+  "styles/vivid-premium-experience.css",
+  "styles/vivid-unified-experience.css"
 ];
 
 const sections = await Promise.all(sources.map(async relativePath => {
