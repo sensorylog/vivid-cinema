@@ -138,6 +138,9 @@ test("tablet and desktop use a permanent full navigation sidebar with independen
 test("Vivid home companion rail links only to existing catalogue and app destinations", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/home.html", { waitUntil: "domcontentloaded" });
+  const tabs = page.locator(".vivid-home-quick-tabs");
+  await expect(tabs).toBeVisible();
+  for (const href of ["collection.html?collection=popularMovies","collection.html?collection=popularTv","anime.html","search.html"]) await expect(tabs.locator('a[href="' + href + '"]')).toHaveCount(1);
   const rail = page.locator(".vivid-home-context-rail");
   await expect(rail).toBeVisible();
   for (const href of ["#continue-section","#top-rated","#trending","discover.html","for-you.html","live.html","news.html","downloads.html"]) {
