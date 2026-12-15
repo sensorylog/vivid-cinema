@@ -238,4 +238,5 @@ test("static build applies the shared design layer to every non-app-shell page",
   assert.match(build, /vivid-unified-experience\.css\?v=1/);
   assert.match(build, /vivid-app-experience/);
   assert.match(build, /scripts\/app-shell\.js/);
+  assert.ok(build.indexOf("generateSeoAssets(output)") < build.lastIndexOf("addNativeEnhancements(output)"));
 });
