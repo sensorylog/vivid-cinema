@@ -405,24 +405,24 @@ test("the complete desktop and tablet drawer is one scrollport on every content 
 });
 
 
-test("desktop drawer links and tools navigate instead of only dismissing the panel", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/home.html", { waitUntil: "domcontentloaded" });
+test("desktop and tablet drawer links and tools navigate instead of only dismissing the panel", async ({ page }) => {
+  for (const width of [1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/home.html", { waitUntil: "domcontentloaded" });
 
-  const trigger = page.locator(".vivid-navigation-trigger");
-  await expect(trigger).toBeVisible();
-  await trigger.click();
-  const panel = page.locator("header.vivid-sidebar-header");
-  const discover = panel.locator('.vivid-navlinks a[href="discover.html"]');
-  await expect(discover).toBeVisible();
-  await discover.click();
-  await expect.poll(() => page.url()).toContain("/discover.html");
-  await expect(page.locator("body")).not.toHaveClass(/vivid-sidebar-open/);
+    await page.locator(".vivid-navigation-trigger").click();
+    const panel = page.locator("header.vivid-sidebar-header");
+    const discover = panel.locator('.vivid-navlinks a[href="discover.html"]');
+    await expect(discover).toBeVisible();
+    await discover.click();
+    await expect.poll(() => page.url()).toContain("/discover.html");
+    await expect(page.locator("body")).not.toHaveClass(/vivid-sidebar-open/);
 
-  await page.locator(".vivid-navigation-trigger").click();
-  const search = page.locator("header.vivid-sidebar-header .vivid-nav-tools a[href=\"search.html\"]");
-  await expect(search).toBeVisible();
-  await search.click();
-  await expect.poll(() => page.url()).toContain("/search.html");
-  await expect(page.locator("body")).not.toHaveClass(/vivid-sidebar-open/);
+    await page.locator(".vivid-navigation-trigger").click();
+    const search = page.locator('header.vivid-sidebar-header .vivid-nav-tools a[href="search.html"]');
+    await expect(search).toBeVisible();
+    await search.click();
+    await expect.poll(() => page.url()).toContain("/search.html");
+    await expect(page.locator("body")).not.toHaveClass(/vivid-sidebar-open/);
+  }
 });
