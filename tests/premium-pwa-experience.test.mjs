@@ -221,7 +221,7 @@ test("desktop drawer has an accessible external trigger and a dismissible backdr
   assert.match(desktop, /aria-controls/);
   assert.match(desktop, /aria-expanded/);
   assert.match(desktop, /focus\(/);
-  assert.match(desktop, /event\.key === "Tab"/);
+  assert.match(desktop, /event\.key !== "Tab"/);
   assert.match(desktop, /event\.shiftKey/);
   assert.match(desktop, /addEventListener\("click"/);
 });
