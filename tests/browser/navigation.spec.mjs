@@ -331,3 +331,39 @@ test("deep-linked title pages expose a safe Back control", async ({ page }) => {
   await expect(back).toBeVisible();
   await expect(back).toHaveAttribute("href", /home\.html/);
 });
+
+
+test("desktop drawer stays compact, scrolls independently, and remains crisp on every content page", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 640 });
+  for (const route of ["/home.html", "/title.html?id=550", "/downloads.html", "/news.html"]) {
+    await page.goto(route, { waitUntil: "domcontentloaded" });
+    const trigger = page.locator(".vivid-navigation-trigger");
+    await expect(trigger).toBeVisible();
+    await trigger.click();
+    const panel = page.locator("header.vivid-sidebar-header");
+    const links = panel.locator(".vivid-navlinks");
+    await expect(panel).toBeVisible();
+    await expect(panel.locator(".vivid-sidebar-toggle")).toBeVisible();
+    await expect(links).toBeVisible();
+
+    const metrics = await links.evaluate(element => ({
+      clientHeight: element.clientHeight,
+      scrollHeight: element.scrollHeight,
+      filter: getComputedStyle(element).filter,
+      backdropFilter: getComputedStyle(element).backdropFilter,
+      headerFilter: getComputedStyle(element.closest("header")).filter
+    }));
+    expect(metrics.scrollHeight, route + " navigation should have its own scrollable viewport").toBeGreaterThan(metrics.clientHeight);
+    expect(metrics.filter).toBe("none");
+    expect(metrics.backdropFilter).toBe("none");
+    expect(metrics.headerFilter).toBe("none");
+
+    const pageScrollBefore = await page.evaluate(() => window.scrollY);
+    await links.hover();
+    await page.mouse.wheel(0, 420);
+    await expect.poll(() => links.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+    expect(await page.evaluate(() => window.scrollY)).toBe(pageScrollBefore);
+    await panel.locator(".vivid-sidebar-toggle").click();
+    await expect(panel).toBeHidden();
+  }
+});
