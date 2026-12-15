@@ -197,3 +197,12 @@ test("mobile More menu keeps all primary destinations reachable", () => {
   assert.match(more, /window\.vividDownloads\?\.available/);
   assert.match(more, /event\.key === "Escape"/);
 });
+
+
+test("shared viewport stylesheet owns the home rail pseudo-element reset", () => {
+  const home = read("../styles/vivid-home.css");
+  const viewport = read("../styles/vivid-viewport.css");
+  const reset = /\.vivid-rail::after,\s*\.vivid-cinema-home \.vivid-rail::after\s*\{\s*content:none!important;\s*display:none!important;\s*\}/;
+  assert.match(viewport, reset);
+  assert.doesNotMatch(home, reset);
+});
