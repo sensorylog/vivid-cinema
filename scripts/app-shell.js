@@ -480,9 +480,12 @@ function syncDesktopNavigation() {
     if (!document.body.classList.contains("vivid-sidebar-open") || !event.deltaY) return;
     event.preventDefault();
     event.stopPropagation();
-    const maxScroll = Math.max(0, header.scrollHeight - header.clientHeight);
-    if (maxScroll <= 0) return;
-    header.scrollTop = Math.max(0, Math.min(maxScroll, header.scrollTop + event.deltaY));
+    // The links list is the CSS scrollport. Keep JS wheel routing aligned
+    // with that element instead of scrolling the clipped outer header.
+    const maxScroll = Math.max(0, links.scrollHeight - links.clientHeight);
+    if (maxScroll > 0) {
+      links.scrollTop = Math.max(0, Math.min(maxScroll, links.scrollTop + event.deltaY));
+    }
   }, { passive: false });
 
   // Capture-phase document guard: if the drawer is open and the wheel target
