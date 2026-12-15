@@ -228,3 +228,35 @@ test("dashboard and utility panels share the same raised surface geometry", asyn
     expect(radius, item.route + " should use the shared raised-panel radius").toBe("22px");
   }
 });
+
+
+test("captures desktop and phone visual review baselines for every major page family", async ({ page }, testInfo) => {
+  const families = [
+    ["home", "/home.html"],
+    ["discover", "/discover.html"],
+    ["title", "/title.html?id=550"],
+    ["watch", "/watch.html?id=550&type=movie"],
+    ["anime", "/anime.html"],
+    ["library", "/library.html"],
+    ["account", "/account.html"],
+    ["news", "/news.html"],
+    ["live", "/live.html"],
+    ["downloads", "/downloads.html"],
+    ["auth", "/auth.html"],
+    ["donate", "/donate.html"],
+    ["help", "/help.html"],
+    ["profiles", "/profiles.html"]
+  ];
+  await page.setViewportSize({ width: 1440, height: 960 });
+  for (const [name, route] of families) {
+    const response = await page.goto(route, { waitUntil: "domcontentloaded" });
+    expect(response?.status(), name + " desktop screenshot route").toBe(200);
+    await page.screenshot({ path: testInfo.outputPath(name + "-desktop.png") });
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const [name, route] of families.slice(0, 8)) {
+    const response = await page.goto(route, { waitUntil: "domcontentloaded" });
+    expect(response?.status(), name + " phone screenshot route").toBe(200);
+    await page.screenshot({ path: testInfo.outputPath(name + "-phone.png") });
+  }
+});
