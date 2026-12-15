@@ -288,24 +288,29 @@ function navGroup(label, links) {
 }
 
 function buildPrimaryLinks(page) {
-  const discover = [
+  const isAnime = page === "anime" || page === "anime-streaming" || page.startsWith("anime-premium");
+  const isNews = page === "news" || page === "news-story";
+  const isAfricanStories = page === "african-stories" || page === "african-stories-submit" || page === "african-stories-watch";
+  const isMovies = isCollectionType("movies") || page === "free-movies" || page === "title" || page === "watch";
+  const isSeries = isCollectionType("tv") || page === "tv-shows";
+  const explore = [
     navLink("home.html", "bi-house-fill", "Home", page === "home"),
     navLink("discover.html", "bi-compass", "Discover", page === "discover"),
     navLink("for-you.html", "bi-stars", "For You", page === "for-you"),
     navLink("home.html#trending", "bi-fire", "Trending", page === "home" && location.hash === "#trending"),
-    navLink("collection.html?collection=movies", "bi-film", "Movies", (isCollectionType("movies") || page === "free-movies")),
-    navLink("collection.html?collection=tv", "bi-tv", "Series", (isCollectionType("tv") || page === "tv-shows")),
-    navLink("anime.html", "bi-stars", "Anime", page === "anime" || page.startsWith("anime-premium") || page === "anime-streaming"),
+    navLink("collection.html?collection=movies", "bi-film", "Movies", isMovies),
+    navLink("collection.html?collection=tv", "bi-tv", "Series", isSeries),
+    navLink("anime.html", "bi-stars", "Anime", isAnime),
     navLink("live.html", "bi-broadcast-pin", "Live", page === "live"),
-    navLink("news.html", "bi-newspaper", "News", page === "news"),
-    africanStoriesNavLink(page === "african-stories")
+    navLink("news.html", "bi-newspaper", "News", isNews),
+    africanStoriesNavLink(isAfricanStories)
   ];
   const personal = [
     navLink("library.html", "bi-bookmark-fill", "Library", page === "library"),
-    ...(window.vividDownloads?.available ? [navLink("my-downloads.html", "bi-cloud-download", "Offline", page === "downloads-library")] : []),
-    '<a id="auth-link" title="Account" aria-label="Account" href="account.html"' + (page === "account" ? ' aria-current="page"' : '') + '><i class="bi bi-person-circle" aria-hidden="true"></i><span>Account</span></a>'
+    ...(window.vividDownloads?.available ? [navLink("my-downloads.html", "bi-cloud-download", "Offline", page === "downloads-library" || page === "my-downloads")] : []),
+    '<a id="auth-link" title="Account" aria-label="Account" href="account.html"' + (["account","profiles","parent-controls","achievements"].includes(page) ? ' aria-current="page"' : '') + '><i class="bi bi-person-circle" aria-hidden="true"></i><span>Account</span></a>'
   ];
-  return navGroup("Explore", discover) + navGroup("Your space", personal);
+  return navGroup("Explore", explore) + navGroup("Your space", personal);
 }
 
 function ensureSidebarNavigation() {
