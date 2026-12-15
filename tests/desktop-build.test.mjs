@@ -113,23 +113,22 @@ test("Windows installer and portable executable targets use Vivid branding", () 
   assert.ok(fs.existsSync(path.join(root, "icons", "vivid-icon.svg")));
   assert.ok(fs.existsSync(path.join(root, "icons", "vivid-icon-180.png")));
 });
-test("desktop navigation contains wheel input and keeps the drawer independently scrollable", () => {
+test("desktop navigation uses a permanent compact rail and never locks page scrolling", () => {
   const shell = fs.readFileSync(path.join(root, "scripts", "app-shell.js"), "utf8");
   const styles = fs.readFileSync(path.join(root, "styles", "vivid-app-shell.css"), "utf8");
-  assert.ok(shell.includes('header.addEventListener("wheel"'));
-  assert.ok(shell.includes('document.addEventListener("wheel"'));
-  assert.ok(shell.includes("capture: true"));
-  assert.ok(shell.includes("nav.addEventListener(\"click\""));
-  assert.ok(shell.includes("header.scrollHeight - header.clientHeight"));
-  assert.ok(shell.includes("header.scrollTop = Math.max(0, Math.min(maxScroll, header.scrollTop + event.deltaY))"));
-  assert.ok(styles.includes("overflow-y:auto!important"));
-  assert.ok(styles.includes("overflow:visible!important"));
-  assert.ok(styles.includes("overscroll-behavior-y:contain!important"));
-  assert.ok(styles.includes("overflow-y:auto!important"));
-  assert.ok(styles.includes("overscroll-behavior:contain!important"));
-  assert.ok(!styles.includes("Reliable drawer scrolling"));
-  assert.ok(!styles.includes("complete drawer panel is the only scrollport"));
-  assert.ok(styles.includes("backdrop-filter:none!important"));
+  const start = shell.indexOf("function syncDesktopNavigation()");
+  const end = shell.indexOf("function syncMoreNavigation(", start);
+  const desktop = shell.slice(start, end);
+  assert.match(desktop, /vivid-sidebar-expanded/);
+  assert.match(desktop, /aria-pressed/);
+  assert.match(desktop, /data-vivid-sidebar-toggle/);
+  assert.doesNotMatch(desktop, /addEventListener\("wheel"|pageScrollLock|lockPageScroll|unlockPageScroll|scrollTo\(|vivid-navigation-trigger|vivid-navigation-backdrop/);
+  assert.match(styles, /width:76px!important/);
+  assert.match(styles, /padding-left:88px!important/);
+  assert.match(styles, /overflow-y:auto!important/);
+  assert.match(styles, /:hover/);
+  assert.match(styles, /@media\(max-width:640px\)/);
+  assert.match(styles, /padding-left:0!important/);
 });
 test("Windows desktop navigation exposes the dedicated Offline library tab", () => {
   const shell = fs.readFileSync(path.join(root, "scripts", "app-shell.js"), "utf8");
