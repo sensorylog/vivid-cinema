@@ -235,11 +235,11 @@ test("home profile gate does not wait twice for Firebase auth and recovers from 
     read("../scripts/app-shell.js"),
     read("../home.html")
   ]);
-  assert.match(shell, /onAuthStateChanged\\(auth, \\(user\\) =>/);
-  assert.doesNotMatch(shell, /await auth\\.authStateReady\\(\\)/);
-  assert.match(shell, /showAuthBootstrapRecoveryNotice\\(\\)/);
+  assert.match(shell, /onAuthStateChanged\(auth, \(user\) =>/);
+  assert.doesNotMatch(shell, /await auth\.authStateReady\(\)/);
+  assert.match(shell, /showAuthBootstrapRecoveryNotice\(\)/);
   assert.match(shell, /Retry connection/);
-  assert.match(shell, /}, 9000\\)/);
+  assert.match(shell, /}, 9000\)/);
   assert.match(shell, /vivid-profile-gate-blocked/);
   assert.match(home, /z-index:2147483000/);
   assert.match(home, /vivid:profile-gate-ready/);
