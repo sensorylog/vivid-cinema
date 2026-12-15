@@ -1415,6 +1415,12 @@ function initAppShell() {
   if (initialized) return;
   initialized = true;
 
+  // Start the home profile/auth gate before any navigation enhancement runs.
+  // Navigation is progressive UI: a drawer error must never prevent the
+  // catalogue from starting or leave the first-paint screen covering the app.
+  const isHomePage = document.body?.dataset?.vividPage === "home";
+  if (isHomePage) syncAccountNavigation();
+
   ensureAppShellStyles();
   setStandaloneExperience();
   document.body.classList.add("vivid-app-experience");
@@ -1429,7 +1435,13 @@ function initAppShell() {
   }
   syncVividBranding();
   showPostAuthNotice();
-  syncNavigation();
+  try {
+    syncNavigation();
+  } catch (error) {
+    // Keep the original page navigation usable if the enhanced drawer fails.
+    // The authentication/profile gate has already started above.
+    console.warn("Vivid enhanced navigation could not initialize; keeping page navigation available:", error);
+  }
   initHeaderScrollBehavior();
   initThemeToggle();
   recordCurrentRoute();
@@ -1446,11 +1458,7 @@ function initAppShell() {
   document.addEventListener("click", trackInternalNavigation, true);
   document.addEventListener("click", navigateToPreviousVividPage);
 
-  // Home keeps its main content behind the profile gate. Start Firebase auth
-  // restoration immediately there so the gate does not wait for an idle slot.
-  const isHomePage = document.body.dataset.vividPage === "home";
-  if (isHomePage) syncAccountNavigation();
-
+  // Authentication has already started before navigation enhancements.
   requestAnimationFrame(() => {
     document.documentElement.dataset.vividReady = "true";
     // Third-party icon glyphs are decorative: preload them at low priority,
