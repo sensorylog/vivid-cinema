@@ -414,3 +414,30 @@ body.vivid-cinema-home .hero-trailer-layer.is-ready {
     max-height: 100%;
   }
 }
+
+
+/* Exact artwork-to-player handoff: the iframe occupies the complete hero
+   stage on every viewport. YouTube keeps the trailer's native video ratio
+   inside its own player surface (letterboxing when needed); Vivid never crops,
+   zooms, stretches, or overlays the native controls. */
+body.vivid-cinema-home .hero-trailer-layer {
+  display: block;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+}
+body.vivid-cinema-home .hero-trailer-frame {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  aspect-ratio: auto;
+  margin: 0;
+  border: 0;
+  transform: none;
+  pointer-events: auto;
+}
