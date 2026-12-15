@@ -29,9 +29,10 @@ body.vivid-sidebar-layout .vivid-sidebar-toggle{
   border:1px solid rgba(255,255,255,.12);border-radius:12px;background:rgba(255,255,255,.055);color:#e9edf3;cursor:pointer
 }
 body.vivid-sidebar-layout .vivid-navlinks{
-  display:flex!important;flex:none!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;
-  gap:14px!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;overflow-x:hidden!important;overflow-y:auto!important;
-  overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:touch;touch-action:pan-y;
+  display:flex!important;flex:1 1 auto!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;
+  gap:14px!important;width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important;align-self:stretch!important;
+  overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:contain!important;
+  -webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-gutter:stable;
   padding:2px 2px 10px!important;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent
 }
 body.vivid-sidebar-layout .vivid-nav-group{display:flex;flex:0 0 auto;flex-direction:column;gap:5px;min-width:0}
