@@ -193,13 +193,6 @@ body[data-vivid-page="home"] .vivid-rail.is-expanded{
 }
 
 
-
-.vivid-rail::after,
-.vivid-cinema-home .vivid-rail::after{
-  content:none!important;
-  display:none!important;
-}
-
 /* Home-only rules extracted from the shared audit layer. */
 
 html[data-vivid-theme="light"] body.vivid-cinema-home .vivid-rails + .vivid-rails{
