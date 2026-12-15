@@ -74,36 +74,36 @@ test("TFLIX-style trending billboard is restored above the unchanged featured-ca
 
 test("TFLIX-style hero uses high-resolution TMDB artwork, plays listed trailers, and routes to Vivid title details", () => {
   const js = read("../scripts/tflix-hero.js");
-  assert.match(js, /tmdbApi\\.trending\\("all",\\s*"day",\\s*1,\\s*\\{ timeoutMs: HERO_REQUEST_TIMEOUT_MS \\}\\)/);
-  assert.match(js, /HERO_BACKDROP_SIZE\\s*=\\s*\\(\\)\\s*=>\\s*window\\.matchMedia\\("\\(max-width: 767px\\)"\\)\\.matches\\s*\\?\\s*"w780"\\s*:\\s*window\\.matchMedia\\("\\(min-width: 1440px\\)"\\)\\.matches\\s*&&\\s*window\\.devicePixelRatio\\s*>=\\s*1\\.5\\s*\\?\\s*"original"\\s*:\\s*"w1280"/);
-  assert.match(js, /backdrop\\.dataset\\.backdropPath\\s*=\\s*item\\.backdrop_path/);
-  assert.match(js, /getImageUrl\\(path,\\s*HERO_BACKDROP_SIZE\\(\\)\\)/, "only the active slide loads full-resolution artwork");
-  assert.match(js, /activeBackdrop\\.dataset\\.artworkLoaded/, "each slide assigns its artwork only once");
-  assert.match(js, /getImageUrl\\(items\\[0\\]\\.backdrop_path,\\s*HERO_BACKDROP_SIZE\\(\\)\\)/, "the first hero still receives a high-priority preload");
-  assert.match(js, /getMediaUrl\\(item\\)/);
+  assert.match(js, /tmdbApi\.trending\("all",\s*"day",\s*1,\s*\{ timeoutMs: HERO_REQUEST_TIMEOUT_MS \}\)/);
+  assert.match(js, /HERO_BACKDROP_SIZE\s*=\s*\(\)\s*=>\s*window\.matchMedia\("\(max-width: 767px\)"\)\.matches\s*\?\s*"w780"\s*:\s*window\.matchMedia\("\(min-width: 1440px\)"\)\.matches\s*&&\s*window\.devicePixelRatio\s*>=\s*1\.5\s*\?\s*"original"\s*:\s*"w1280"/);
+  assert.match(js, /backdrop\.dataset\.backdropPath\s*=\s*item\.backdrop_path/);
+  assert.match(js, /getImageUrl\(path,\s*HERO_BACKDROP_SIZE\(\)\)/, "only the active slide loads full-resolution artwork");
+  assert.match(js, /activeBackdrop\.dataset\.artworkLoaded/, "each slide assigns its artwork only once");
+  assert.match(js, /getImageUrl\(items\[0\]\.backdrop_path,\s*HERO_BACKDROP_SIZE\(\)\)/, "the first hero still receives a high-priority preload");
+  assert.match(js, /getMediaUrl\(item\)/);
   assert.match(js, /TRAILER_WINDOW_MS = 30000/);
   assert.match(js, /aria-hidden", "true"/);
-  assert.match(js, /\\.inert = true/);
-  assert.match(js, /tmdbApi\\.trending\\("movie", "day", 1, \\{ timeoutMs: HERO_REQUEST_TIMEOUT_MS \\}\\)/, "a bounded fallback feed is available");
-  assert.doesNotMatch(js, /cache:\\s*false/, "hero trending requests should use the shared TMDB cache");
-  assert.match(js, /slide\\.inert = index !== 0/);
-  assert.match(js, /window\\.vividCinemaSelectHero = selectHeroItem/);
-  assert.match(js, /new CustomEvent\\("vivid:hero-change"/);
+  assert.match(js, /\.inert = true/);
+  assert.match(js, /tmdbApi\.trending\("movie", "day", 1, \{ timeoutMs: HERO_REQUEST_TIMEOUT_MS \}\)/, "a bounded fallback feed is available");
+  assert.doesNotMatch(js, /cache:\s*false/, "hero trending requests should use the shared TMDB cache");
+  assert.match(js, /slide\.inert = index !== 0/);
+  assert.match(js, /window\.vividCinemaSelectHero = selectHeroItem/);
+  assert.match(js, /new CustomEvent\("vivid:hero-change"/);
   assert.match(js, /trending_rank/);
   assert.match(js, /Featured on Vivid/);
 
   const api = read("../scripts/tmdb.js");
-  assert.match(api, /trending: \\(mediaType = "all", timeWindow = "week", page = 1, options = \\{\\}\\) => tmdb\\("trending\\/" \\+ mediaType \\+ "\\/" \\+ timeWindow, \\{ page \\}, options\\)/);
-  assert.match(js, /youtube-nocookie\\.com\\/embed/, "the active hero may play a listed trailer inline");
+  assert.match(api, /trending: \(mediaType = "all", timeWindow = "week", page = 1, options = \{\}\) => tmdb\("trending\/" \+ mediaType \+ "\/" \+ timeWindow, \{ page \}, options\)/);
+  assert.match(js, /youtube-nocookie\.com\/embed/, "the active hero may play a listed trailer inline");
   assert.match(js, /hero-trailer-layer/, "trailer playback stays inside the hero layer");
 
   const homeScript = read("../script.js");
-  assert.match(homeScript, /function renderFeatureStrip\\(\\)/);
-  assert.match(homeScript, /function initFeatureStrip\\(items=\\[\\]\\)/);
-  assert.match(homeScript, /getImageUrl\\(item\\.backdrop_path\\|\\|item\\.poster_path,\\s*"w780"\\)/, "feature shelf images use a sharper responsive source");
+  assert.match(homeScript, /function renderFeatureStrip\(\)/);
+  assert.match(homeScript, /function initFeatureStrip\(items=\[\]\)/);
+  assert.match(homeScript, /getImageUrl\(item\.backdrop_path\|\|item\.poster_path,\s*"w780"\)/, "feature shelf images use a sharper responsive source");
   assert.match(homeScript, /vivid:home-trending-ready/);
-  assert.match(homeScript, /window\\.vividCinemaSelectHero/);
-  assert.match(homeScript, /addEventListener\\("vivid:hero-change"/);
+  assert.match(homeScript, /window\.vividCinemaSelectHero/);
+  assert.match(homeScript, /addEventListener\("vivid:hero-change"/);
 });
 test("service worker shell cache includes the new hero assets", () => {
   const sw = read("../service-worker.js");
