@@ -1,0 +1,36 @@
+import { readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const sources = [
+  "styles/tokens.css",
+  "styles/typography.css",
+  "styles/spacing.css",
+  "styles/motion.css",
+  "styles/theme.css",
+  "styles/vivid-media-layout.css",
+  "styles/vivid-premium-experience.css",
+  "styles/vivid-sidebar-layout.css"
+];
+
+const sections = await Promise.all(sources.map(async relativePath => {
+  const content = await readFile(path.join(root, relativePath), "utf8");
+  return `/* ===== ${relativePath} ===== */\n${content}`;
+}));
+const expected = sections.join("\n");
+const outputPath = path.join(root, "styles/vivid-app-shell.css");
+const checkOnly = process.argv.includes("--check");
+
+if (checkOnly) {
+  const current = await readFile(outputPath, "utf8");
+  if (current !== expected) {
+    process.stderr.write("styles/vivid-app-shell.css is out of sync. Run npm run build:app-shell-css.\n");
+    process.exitCode = 1;
+  } else {
+    process.stdout.write("App-shell CSS bundle is up to date.\n");
+  }
+} else {
+  await writeFile(outputPath, expected, "utf8");
+  process.stdout.write("Built styles/vivid-app-shell.css from its eight source stylesheets.\n");
+}
