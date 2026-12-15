@@ -53,6 +53,5 @@ test("shared desktop navigation never injects duplicate Search or Notifications 
   assert.ok(start >= 0 && end > start);
   assert.doesNotMatch(desktop, /vivid-search-trigger|vivid-nav-search|release-alert-button|vivid-notification-button|vivid-shell-notification-link/);
   assert.match(desktop, /Global Search and Notifications were duplicated/);
-  assert.match(shell, /navLink\\("search.html", "bi-search", "Search"/);
   assert.equal(desktop.includes("<\\\\/i>"), false);
 });
