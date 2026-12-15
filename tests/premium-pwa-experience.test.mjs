@@ -44,10 +44,10 @@ test("premium PWA experience styles are loaded globally and respect reduced moti
   const shell = read("../scripts/app-shell.js");
   const worker = read("../service-worker.js");
   const css = read("../styles/vivid-app-shell.css");
-  assert.match(shell, /vivid-app-shell\.css\?v=3/);
+  assert.match(shell, /vivid-app-shell\.css\?v=5/);
   assert.match(shell, /vivid-app-experience/);
   assert.match(worker, /vivid-cinema-shell-v\d+/);
-  assert.match(worker, /vivid-app-shell\.css\?v=3/);
+  assert.match(worker, /vivid-app-shell\.css\?v=5/);
   assert.match(css, /@view-transition\s*\{\s*navigation:\s*auto;/);
   assert.match(css, /grid-template-columns:\s*repeat\(5/);
   assert.match(css, /aria-current="page"/);
@@ -63,9 +63,9 @@ test("installed iOS PWA gets a standalone app shell and safe-area-aware content"
   assert.match(shell, /display-mode:\s*standalone/);
   assert.match(shell, /vivid-ios-standalone/);
   assert.match(shell, /apple-mobile-web-app-status-bar-style/);
-  assert.match(shell, /vivid-app-shell\.css\?v=3/);
+  assert.match(shell, /vivid-app-shell\.css\?v=5/);
   assert.match(worker, /vivid-cinema-shell-v\d+/);
-  assert.match(worker, /vivid-app-shell\.css\?v=3/);
+  assert.match(worker, /vivid-app-shell\.css\?v=5/);
   assert.match(css, /env\(safe-area-inset-bottom/);
   assert.match(css, /overscroll-behavior-y:\s*contain/);
 });
@@ -92,8 +92,8 @@ test("canonical design tokens are available to the app shell and public landing 
   const tokenFiles = ["tokens", "typography", "spacing", "motion", "theme"];
   const appShellCss = read("../styles/vivid-app-shell.css");
   assert.match(shell, /function ensureAppShellStyles\(\)/);
-  assert.ok(shell.includes("vivid-app-shell.css?v=4"));
-  assert.ok(worker.includes("vivid-app-shell.css?v=4"));
+  assert.ok(shell.includes("vivid-app-shell.css?v=5"));
+  assert.ok(worker.includes("vivid-app-shell.css?v=5"));
   for (const name of tokenFiles) {
     assert.ok(worker.includes(`styles/${name}.css?v=1`));
     assert.ok(landing.includes(`styles/${name}.css?v=1`));
@@ -230,14 +230,14 @@ test("public landing page shares the canonical visual foundation and offline cac
   const landing = read("../index.html");
   const worker = read("../service-worker.js");
   assert.match(landing, /class="vivid-landing vivid-app-experience"/);
-  assert.match(landing, /styles\/vivid-unified-experience\.css\?v=1/);
-  assert.match(worker, /vivid-unified-experience\.css\?v=1/);
-  assert.match(worker, /vivid-cinema-shell-v436/);
+  assert.match(landing, /styles\/vivid-unified-experience\.css\?v=2/);
+  assert.match(worker, /vivid-unified-experience\.css\?v=2/);
+  assert.match(worker, /vivid-cinema-shell-v437/);
 });
 
 test("static build applies the shared design layer to every non-app-shell page", () => {
   const build = read("../automation/build-static-dist.mjs");
-  assert.match(build, /vivid-unified-experience\.css\?v=1/);
+  assert.match(build, /vivid-unified-experience\.css\?v=2/);
   assert.match(build, /vivid-app-experience/);
   assert.match(build, /scripts\/app-shell\.js/);
   assert.ok(build.indexOf("generateSeoAssets(output)") < build.lastIndexOf("addNativeEnhancements(output)"));
