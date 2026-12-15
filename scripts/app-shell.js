@@ -276,11 +276,11 @@ function isCollectionType(type) {
 }
 
 function africanStoriesNavLink(active = false) {
-  return '<a class="vivid-african-stories-link" href="african-stories.html"' + (active ? ' aria-current="page"' : '') + '><i class="bi bi-globe2" aria-hidden="true"></i><span>African Stories</span><small class="vivid-nav-development">In Development</small></a>';
+  return '<a class="vivid-african-stories-link" href="african-stories.html" title="African Stories" aria-label="African Stories"' + (active ? ' aria-current="page"' : '') + '><i class="bi bi-globe2" aria-hidden="true"></i><span>African Stories</span><small class="vivid-nav-development">In Development</small></a>';
 }
 
 function navLink(href, icon, label, active = false) {
-  return '<a href="' + href + '" title="' + label + '"' + (active ? ' aria-current="page"' : '') + '><i class="bi ' + icon + '" aria-hidden="true"></i><span>' + label + '</span></a>';
+  return '<a href="' + href + '" title="' + label + '" aria-label="' + label + '"' + (active ? ' aria-current="page"' : '') + '><i class="bi ' + icon + '" aria-hidden="true"></i><span>' + label + '</span></a>';
 }
 
 function navGroup(label, links) {
@@ -288,24 +288,29 @@ function navGroup(label, links) {
 }
 
 function buildPrimaryLinks(page) {
-  const discover = [
+  const isAnime = page === "anime" || page === "anime-streaming" || page.startsWith("anime-premium");
+  const isNews = page === "news" || page === "news-story";
+  const isAfricanStories = page === "african-stories" || page === "african-stories-submit" || page === "african-stories-watch";
+  const isTvTitleRoute = ["title", "watch"].includes(page) && new URLSearchParams(location.search).get("type") === "tv";
+  const isMovies = isCollectionType("movies") || page === "free-movies" || (["title", "watch"].includes(page) && !isTvTitleRoute);
+  const isSeries = isCollectionType("tv") || page === "tv-shows" || isTvTitleRoute;
+  const explore = [
     navLink("home.html", "bi-house-fill", "Home", page === "home"),
     navLink("discover.html", "bi-compass", "Discover", page === "discover"),
     navLink("for-you.html", "bi-stars", "For You", page === "for-you"),
     navLink("home.html#trending", "bi-fire", "Trending", page === "home" && location.hash === "#trending"),
-    navLink("collection.html?collection=movies", "bi-film", "Movies", (isCollectionType("movies") || page === "free-movies")),
-    navLink("collection.html?collection=tv", "bi-tv", "Series", (isCollectionType("tv") || page === "tv-shows")),
-    navLink("anime.html", "bi-stars", "Anime", page === "anime" || page.startsWith("anime-premium") || page === "anime-streaming"),
+    navLink("collection.html?collection=movies", "bi-film", "Movies", isMovies),
+    navLink("collection.html?collection=tv", "bi-tv", "Series", isSeries),
+    navLink("anime.html", "bi-stars", "Anime", isAnime),
     navLink("live.html", "bi-broadcast-pin", "Live", page === "live"),
-    navLink("news.html", "bi-newspaper", "News", page === "news"),
-    africanStoriesNavLink(page === "african-stories")
+    navLink("news.html", "bi-newspaper", "News", isNews),
+    africanStoriesNavLink(isAfricanStories)
   ];
   const personal = [
     navLink("library.html", "bi-bookmark-fill", "Library", page === "library"),
-    ...(window.vividDownloads?.available ? [navLink("my-downloads.html", "bi-cloud-download", "Offline", page === "downloads-library")] : []),
-    '<a id="auth-link" title="Account" href="account.html"' + (page === "account" ? ' aria-current="page"' : '') + '><i class="bi bi-person-circle" aria-hidden="true"></i><span>Account</span></a>'
+    '<a id="auth-link" title="Account" aria-label="Account" href="account.html"' + (["account","profiles","parent-controls","achievements"].includes(page) ? ' aria-current="page"' : '') + '><i class="bi bi-person-circle" aria-hidden="true"></i><span>Account</span></a>'
   ];
-  return navGroup("Explore", discover) + navGroup("Your space", personal);
+  return navGroup("Explore", explore) + navGroup("Your space", personal);
 }
 
 function ensureSidebarNavigation() {
@@ -338,22 +343,14 @@ function syncDesktopNavigation() {
   nav.innerHTML = "";
   nav.classList.add("vivid-v3-sidebar-nav", "vivid-nav");
   document.body.classList.add("vivid-sidebar-layout");
+  document.body.classList.remove("vivid-sidebar-open");
 
   const brandRow = document.createElement("div");
   brandRow.className = "vivid-nav-brand-row";
-  const toggle = document.createElement("button");
-  toggle.className = "vivid-sidebar-toggle";
-  toggle.type = "button";
-  toggle.setAttribute("data-vivid-sidebar-toggle", "");
-  toggle.setAttribute("aria-controls", "vivid-primary-navigation");
-  toggle.setAttribute("aria-expanded", "false");
-  toggle.setAttribute("aria-label", "Expand navigation");
-  toggle.innerHTML = '<i class="bi bi-layout-sidebar-inset" aria-hidden="true"></i>';
-  brandRow.appendChild(toggle);
-
   const brand = document.createElement("a");
   brand.className = "vivid-brand";
   brand.href = "home.html";
+  brand.setAttribute("aria-label", "Vivid Cinema home");
   brand.innerHTML = '<img class="vivid-brand-icon" src="./icons/vivid-icon.svg" alt="" aria-hidden="true" decoding="async"><span class="vivid-brand-wordmark">Vivid<span>Cinema</span></span>';
   brandRow.appendChild(brand);
   nav.appendChild(brandRow);
@@ -364,6 +361,7 @@ function syncDesktopNavigation() {
   links.setAttribute("aria-label", "Main destinations");
   links.innerHTML = buildPrimaryLinks(page);
   nav.appendChild(links);
+
   const tools = document.createElement("div");
   tools.className = "vivid-nav-tools";
   if (searchControl) tools.appendChild(searchControl);
@@ -373,7 +371,7 @@ function syncDesktopNavigation() {
     search.href = "search.html";
     search.setAttribute("aria-label", "Search Vivid Cinema");
     search.title = "Search";
-    search.innerHTML = '<i class="bi bi-search" aria-hidden="true"></i><span>Search</span>';
+    search.innerHTML = '<i class="bi bi-search" aria-hidden="true"><\\/i><span>Search</span>';
     tools.appendChild(search);
   }
 
@@ -384,7 +382,7 @@ function syncDesktopNavigation() {
     alerts.href = "home.html#release-alert-popover";
     alerts.setAttribute("aria-label", "Open Vivid notifications");
     alerts.title = "Notifications";
-    alerts.innerHTML = '<i class="bi bi-bell" aria-hidden="true"></i>';
+    alerts.innerHTML = '<i class="bi bi-bell" aria-hidden="true"><\\/i><span>Notifications</span>';
     tools.appendChild(alerts);
   }
   nav.appendChild(tools);
@@ -394,149 +392,8 @@ function syncDesktopNavigation() {
   if (languageControl) language.appendChild(languageControl);
   nav.appendChild(language);
 
-  const trigger = document.createElement("button");
-  trigger.className = "vivid-navigation-trigger";
-  trigger.type = "button";
-  trigger.setAttribute("aria-controls", "vivid-primary-navigation");
-  trigger.setAttribute("aria-expanded", "false");
-  trigger.setAttribute("aria-label", "Open navigation");
-  trigger.title = "Open navigation";
-  trigger.innerHTML = '<i class="bi bi-list" aria-hidden="true"></i>';
-
-  const backdrop = document.createElement("button");
-  backdrop.className = "vivid-navigation-backdrop";
-  backdrop.type = "button";
-  backdrop.setAttribute("aria-label", "Close navigation");
-  backdrop.tabIndex = -1;
-
-  document.querySelectorAll(".vivid-navigation-trigger, .vivid-navigation-backdrop").forEach(item => item.remove());
-  document.body.append(backdrop, trigger);
-
-  // iOS/iPadOS Safari can continue scrolling the document behind an
-  // overflow-hidden overlay. Freeze the body at its current position while
-  // the drawer is open, then restore the exact inline styles and scroll offset.
-  let pageScrollLock = null;
-  const lockPageScroll = () => {
-    if (pageScrollLock) return;
-    const bodyStyle = document.body.style;
-    const htmlStyle = document.documentElement.style;
-    const properties = ["position", "top", "left", "right", "width", "overflow", "overscroll-behavior"];
-    pageScrollLock = {
-      x: window.scrollX,
-      y: window.scrollY,
-      htmlOverflow: htmlStyle.getPropertyValue("overflow"),
-      htmlOverflowPriority: htmlStyle.getPropertyPriority("overflow"),
-      htmlOverscrollBehavior: htmlStyle.getPropertyValue("overscroll-behavior"),
-      htmlOverscrollBehaviorPriority: htmlStyle.getPropertyPriority("overscroll-behavior"),
-      body: Object.fromEntries(properties.map(property => [
-        property,
-        [bodyStyle.getPropertyValue(property), bodyStyle.getPropertyPriority(property)]
-      ]))
-    };
-    htmlStyle.setProperty("overflow", "hidden");
-    htmlStyle.setProperty("overscroll-behavior", "none");
-    bodyStyle.setProperty("position", "fixed");
-    bodyStyle.setProperty("top", `-${pageScrollLock.y}px`);
-    bodyStyle.setProperty("left", "0");
-    bodyStyle.setProperty("right", "0");
-    bodyStyle.setProperty("width", "100%");
-    bodyStyle.setProperty("overflow", "hidden");
-    bodyStyle.setProperty("overscroll-behavior", "none");
-  };
-  const unlockPageScroll = () => {
-    if (!pageScrollLock) return;
-    const saved = pageScrollLock;
-    pageScrollLock = null;
-    const restoreProperty = (style, property, value, priority) => {
-      if (value) style.setProperty(property, value, priority);
-      else style.removeProperty(property);
-    };
-    for (const [property, [value, priority]] of Object.entries(saved.body)) {
-      restoreProperty(document.body.style, property, value, priority);
-    }
-    restoreProperty(document.documentElement.style, "overflow", saved.htmlOverflow, saved.htmlOverflowPriority);
-    restoreProperty(document.documentElement.style, "overscroll-behavior", saved.htmlOverscrollBehavior, saved.htmlOverscrollBehaviorPriority);
-    window.scrollTo(saved.x, saved.y);
-  };
-
-  const setExpanded = (expanded, restoreFocus = false) => {
-    if (expanded) lockPageScroll();
-    document.body.classList.toggle("vivid-sidebar-open", expanded);
-    document.body.classList.toggle("vivid-sidebar-expanded", expanded);
-    if (!expanded) unlockPageScroll();
-    toggle.setAttribute("aria-expanded", String(expanded));
-    toggle.setAttribute("aria-label", expanded ? "Close navigation" : "Open navigation");
-    trigger.setAttribute("aria-expanded", String(expanded));
-    trigger.setAttribute("aria-label", expanded ? "Close navigation" : "Open navigation");
-    trigger.title = expanded ? "Close navigation" : "Open navigation";
-    if (expanded) links.querySelector("a")?.focus({ preventScroll: true });
-    else if (restoreFocus) trigger.focus({ preventScroll: true });
-  };
-  trigger.addEventListener("click", () => setExpanded(true));
-  toggle.addEventListener("click", () => setExpanded(false, true));
-  backdrop.addEventListener("click", () => setExpanded(false, true));
-
-  // Capture wheel/trackpad input across the entire open panel, including its
-  // brand row, empty padding, links, search/tools and language controls.
-  // Always preventDefault while the pointer is over the drawer so the page
-  // never scrolls underneath â even when the panel content fits (maxScroll=0).
-  // The header is the only scrollport; never hand this gesture to body.
-  header.addEventListener("wheel", event => {
-    if (!document.body.classList.contains("vivid-sidebar-open") || !event.deltaY) return;
-    event.preventDefault();
-    event.stopPropagation();
-    // The fixed header is the only CSS scrollport. Route wheel and
-    // trackpad deltas to that same element; all its children stay content-sized.
-    const maxScroll = Math.max(0, header.scrollHeight - header.clientHeight);
-    if (maxScroll > 0) {
-      header.scrollTop = Math.max(0, Math.min(maxScroll, header.scrollTop + event.deltaY));
-    }
-  }, { passive: false });
-
-  // Capture-phase document guard: if the drawer is open and the wheel target
-  // is inside the panel (or its children), keep the page locked even if a
-  // child stopped bubbling or the header listener missed the event.
-  document.addEventListener("wheel", event => {
-    if (!document.body.classList.contains("vivid-sidebar-open") || !event.deltaY) return;
-    if (!header.contains(event.target)) return;
-    event.preventDefault();
-  }, { passive: false, capture: true });
-  // Handle links across the whole drawer, including Search and utility links.
-  // Dismissal is visual only: do not prevent the browser's native anchor action.
-  nav.addEventListener("click", event => {
-    const target = event.target instanceof Element ? event.target : event.target?.parentElement;
-    const link = target?.closest("a[href]");
-    if (!link || event.defaultPrevented || event.button !== 0 ||
-        event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    setExpanded(false);
-  });
-  document.addEventListener("keydown", event => {
-    if (!document.body.classList.contains("vivid-sidebar-open")) return;
-    if (event.key === "Escape") {
-      event.preventDefault();
-      setExpanded(false, true);
-      return;
-    }
-    if (event.key !== "Tab") return;
-    const focusable = [...nav.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')]
-      .filter(element => !element.hidden);
-    if (!focusable.length) return;
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    const activeIsOutside = !nav.contains(document.activeElement);
-    if ((event.shiftKey && (document.activeElement === first || activeIsOutside)) ||
-        (!event.shiftKey && (document.activeElement === last || activeIsOutside))) {
-      event.preventDefault();
-      (event.shiftKey ? last : first).focus({ preventScroll: true });
-    }
-  });
-
-  const desktopDrawerQuery = window.matchMedia("(min-width: 641px)");
-  desktopDrawerQuery.addEventListener?.("change", event => {
-    if (!event.matches && document.body.classList.contains("vivid-sidebar-open")) setExpanded(false);
-  });
-
   nav.classList.remove("vivid-v2-nav");
+
 }
 
 function syncMoreNavigation(nav, page) {
@@ -1406,7 +1263,7 @@ function ensureAppShellStyles() {
   if (document.querySelector('link[data-vivid-app-shell-styles]')) return;
   const link = document.createElement("link");
   link.rel = "stylesheet";
-  link.href = "./styles/vivid-app-shell.css?v=18";
+  link.href = "./styles/vivid-app-shell.css?v=22";
   link.dataset.vividAppShellStyles = "true";
   document.head.appendChild(link);
 }

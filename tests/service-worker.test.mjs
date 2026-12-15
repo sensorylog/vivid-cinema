@@ -212,6 +212,7 @@ test("app shell includes current versioned assets without dropping existing cach
     "./scripts/tflix-hero.js?v=hero-cinematic-artwork-2",
     "./scripts/mascot-autoplay.js?v=2",
     "./scripts/app-shell.js?v=kids-mode-paused-1",
+    "./scripts/app-shell.js?v=shared-sidebar-10",
     "./scripts/kids-home.js?v=kids-catalogue-6",
     "./script.js?v=home-adult-gate-3",
     "./scripts/advertising.js?v=13",
