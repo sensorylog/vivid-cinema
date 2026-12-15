@@ -57,15 +57,15 @@
     flex:0 0 48px!important;
     align-items:center!important;
     justify-content:center!important;
-    gap:12px!important;
+    gap:4px!important;
     min-height:48px!important;
     white-space:nowrap!important;
   }
   body.vivid-sidebar-layout .vivid-sidebar-toggle {
     display:grid!important;
-    flex:0 0 44px!important;
-    width:44px!important;
-    height:44px!important;
+    flex:0 0 24px!important;
+    width:24px!important;
+    height:24px!important;
     place-items:center!important;
     border:1px solid rgba(255,255,255,.13)!important;
     border-radius:14px!important;
@@ -90,9 +90,9 @@
   }
   body.vivid-sidebar-layout .vivid-brand-icon {
     display:block!important;
-    width:42px!important;
-    height:42px!important;
-    flex:0 0 42px!important;
+    width:28px!important;
+    height:28px!important;
+    flex:0 0 28px!important;
     border-radius:13px!important;
   }
   body.vivid-sidebar-layout .vivid-brand-wordmark {
@@ -216,6 +216,21 @@
   body.vivid-sidebar-layout .vivid-nav-language-slot {
     display:none!important;
   }
+  body.vivid-sidebar-layout :is(header.vivid-topbar,header.vivid-unified-header,header.vivid-sidebar-header):hover .vivid-sidebar-toggle,
+  body.vivid-sidebar-layout :is(header.vivid-topbar,header.vivid-unified-header,header.vivid-sidebar-header):focus-within .vivid-sidebar-toggle,
+  body.vivid-sidebar-expanded .vivid-sidebar-toggle {
+    flex-basis:40px!important;
+    width:40px!important;
+    height:40px!important;
+  }
+  body.vivid-sidebar-layout :is(header.vivid-topbar,header.vivid-unified-header,header.vivid-sidebar-header):hover .vivid-brand-icon,
+  body.vivid-sidebar-layout :is(header.vivid-topbar,header.vivid-unified-header,header.vivid-sidebar-header):focus-within .vivid-brand-icon,
+  body.vivid-sidebar-expanded .vivid-brand-icon {
+    width:40px!important;
+    height:40px!important;
+    flex-basis:40px!important;
+  }
+
   body.vivid-sidebar-layout :is(header.vivid-topbar,header.vivid-unified-header,header.vivid-sidebar-header):hover .vivid-nav-brand-row,
   body.vivid-sidebar-layout :is(header.vivid-topbar,header.vivid-unified-header,header.vivid-sidebar-header):focus-within .vivid-nav-brand-row,
   body.vivid-sidebar-expanded .vivid-nav-brand-row {
