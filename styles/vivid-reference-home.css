@@ -202,9 +202,9 @@
     color: #8f9bad;
   }
   body.vivid-cinema-home.vivid-sidebar-layout #hero {
-    height: clamp(185px, 20vw, 250px) !important;
-    min-height: 185px !important;
-    max-height: 250px;
+    height: clamp(560px, calc(100svh - 64px), 760px) !important;
+    min-height: 560px !important;
+    max-height: 760px;
     margin: 0 0 16px;
     border: 1px solid rgba(255,255,255,.1);
     border-radius: 15px;
