@@ -21,7 +21,7 @@
     document.body.dataset.vividReferenceHome = "true";
 
     // The home page is not a detail page: remove stray back controls and all app-download CTAs.
-    main.querySelectorAll('.vivid-back-button,[data-back],.back-button,a[aria-label="Back"],button[aria-label="Back"]').forEach(node => node.remove());
+    main.querySelectorAll('.vivid-back-button,.vivid-page-back,.vivid-browse-results-back,[data-back],.back-button,a[aria-label="Back"],button[aria-label="Back"]').forEach(node => node.remove());
     document.querySelectorAll('[data-app-download-link],a[href="downloads.html"]').forEach(node => node.remove());
     main.querySelectorAll(".vivid-download-promo,.vivid-feature-strip,.vivid-breathe,.vivid-home-breathe,.vivid-support-feature").forEach(node => node.remove());
 
