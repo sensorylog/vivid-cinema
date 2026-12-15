@@ -25,6 +25,8 @@ on:
       - "service-worker.js"
       - "manifest.json"
       - "automation/serve-static-test.mjs"
+      - "automation/build-static-dist.mjs"
+      - "automation/build-app-shell-css.mjs"
       - "playwright.config.mjs"
       - "tests/browser/**"
       - "package.json"
