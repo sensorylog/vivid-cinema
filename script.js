@@ -224,7 +224,7 @@ function syncFeatureStripSelection(activeHero=window.vividCinemaActiveHero){
 
 function renderFeatureStrip(){
  const track=$("feature-track");if(!track)return;
- track.innerHTML=featured.map((item,i)=>'<button class="vivid-feature-card '+(i===activeIndex?"is-active":"")+'" data-index="'+i+'" type="button" aria-label="Feature '+escapeHtml(item.title)+'"><img src="'+getImageUrl(item.backdrop_path||item.poster_path,"w342")+'" alt="" loading="lazy"><strong>'+escapeHtml(item.title)+'</strong></button>').join("");
+ track.innerHTML=featured.map((item,i)=>'<button class="vivid-feature-card '+(i===activeIndex?"is-active":"")+'" data-index="'+i+'" type="button" aria-label="Feature '+escapeHtml(item.title)+'"><img src="'+getImageUrl(item.backdrop_path||item.poster_path,"w780")+'" alt="" loading="lazy" decoding="async"><span class="vivid-feature-card-scrim" aria-hidden="true"></span><strong>'+escapeHtml(item.title)+'</strong><span class="vivid-feature-card-index" aria-hidden="true">'+String(i+1).padStart(2,"0")+'</span></button>').join("");
  track.querySelectorAll(".vivid-feature-card").forEach(button=>button.addEventListener("click",()=>{
    const item=featured[Number(button.dataset.index)];
    if(!item)return;
@@ -240,7 +240,7 @@ window.addEventListener("vivid:hero-change",event=>syncFeatureStripSelection(eve
 function initFeatureStrip(items=[]){
  try{
    featured=(Array.isArray(items)?items:[]).filter(item=>item?.backdrop_path||item?.poster_path).slice(0,8);
-   if(featured[0]?.backdrop_path){const preload=new Image();preload.decoding="async";preload.fetchPriority="high";preload.src=getImageUrl(featured[0].backdrop_path,"w1280");}
+   if(featured[0]?.backdrop_path){const preload=new Image();preload.decoding="async";preload.fetchPriority="high";preload.src=getImageUrl(featured[0].backdrop_path,"w780");}
    renderFeatureStrip();
  }catch(error){
    console.warn("Featured strip unavailable:",error);
