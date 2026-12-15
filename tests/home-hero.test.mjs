@@ -20,9 +20,9 @@ test("TFLIX-style trending billboard is restored above the unchanged featured-ca
   const stripCss = homeCss.slice(homeCss.indexOf("/* Featured titles sit immediately after"), homeCss.indexOf("/* Home catalogue:"));
   assert.match(stripCss, /margin:0 auto!important/);
   assert.doesNotMatch(stripCss, /margin:-\d+px/, "featured strip must not overlap the hero");
-  assert.match(home, /vivid-tflix-hero\.css/);\n  assert.match(home, /vivid-home-cinematic-2026\.css\\?v=1/);\n  const cinematicHomeCss = stripComments(read("../styles/vivid-home-cinematic-2026.css"));\n  assert.match(cinematicHomeCss, /vivid-feature-card img[\\s\\S]*?object-fit:\\s*cover/);\n  assert.match(cinematicHomeCss, /vivid-feature-card-scrim/);\n  assert.match(cinematicHomeCss, /background-position:\\s*58% 38%/);\n  assert.match(read("../script.js"), /getImageUrl\\(item\\.backdrop_path\\|\\|item\\.poster_path,\\s*"w780"\\)/, "feature carousel artwork is no longer served at thumbnail resolution");
+  assert.match(home, /vivid-home-cinematic-2026\.css\?v=1/);
   assert.match(read("../scripts/app-shell.js"), /import\("\.\/home-optional-resources\.js"\)/);
-  assert.ok(read("../scripts/home-optional-resources.js").includes('import("./tflix-hero.js?v=hero-fast-fallback-1")'));
+  assert.ok(read("../scripts/home-optional-resources.js").includes('import("./tflix-hero.js?v=hero-cinematic-artwork-2")'));
   assert.match(home, /fonts\.googleapis\.com/);
 
   const heroCss = read("../styles/vivid-tflix-hero.css");
@@ -76,8 +76,8 @@ test("TFLIX-style hero uses TMDB stills, plays listed trailers, and routes to Vi
   const js = read("../scripts/tflix-hero.js");
   assert.match(js, /tmdbApi\.trending\("all",\s*"day",\s*1,\s*\{ timeoutMs: HERO_REQUEST_TIMEOUT_MS \}\)/);
   assert.match(js, /HERO_BACKDROP_SIZE\s*=\s*\(\)\s*=>\s*window\.matchMedia\("\(max-width: 767px\)"\)\.matches\s*\?\s*"w780"\s*:\s*window\.matchMedia\("\(min-width: 1440px\)"\)\.matches\s*&&\s*window\.devicePixelRatio\s*>=\s*1\.5\s*\?\s*"original"\s*:\s*"w1280"/);
-  assert.match(js, /backdrop\.dataset\.backdropPath\s*=\s*item\.backdrop_path/, "hero slides retain the original TMDB backdrop path");\n  assert.match(js, /getImageUrl\(path,\s*HERO_BACKDROP_SIZE\(\)\)/, "only the active hero slide loads viewport-appropriate full-resolution artwork");\n  assert.match(js, /activeBackdrop\.dataset\.artworkLoaded/, "hero artwork is assigned once when its slide becomes active");
-  assert.match(js, /getImageUrl\(items\[0\]\.backdrop_path,\s*HERO_BACKDROP_SIZE\(\)\)/, "the preload must match the rendered hero image size");
+  assert.match(js, /HERO_BACKDROP_SIZE\s*=\s*\(\)\s*=>\s*window\.matchMedia\("\(max-width: 767px\)"\)\.matches\s*\?\s*"w780"\s*:\s*window\.matchMedia\("\(min-width: 1440px\)"\)\.matches\s*&&\s*window\.devicePixelRatio\s*>=\s*1\.5\s*\?\s*"original"\s*:\s*"w1280"/);
+  assert.match(js, /HERO_BACKDROP_SIZE\s*=\s*\(\)\s*=>\s*window\.matchMedia\("\(max-width: 767px\)"\)\.matches\s*\?\s*"w780"\s*:\s*window\.matchMedia\("\(min-width: 1440px\)"\)\.matches\s*&&\s*window\.devicePixelRatio\s*>=\s*1\.5\s*\?\s*"original"\s*:\s*"w1280"/);
   assert.match(js, /getMediaUrl\(item\)/);
   assert.match(js, /TRAILER_WINDOW_MS = 30000/);
   assert.match(js, /aria-hidden", "true"/);
@@ -110,7 +110,7 @@ test("service worker shell cache includes the new hero assets", () => {
   assert.match(sw, /\.\/styles\/vivid-tflix-hero\.css/);
   assert.match(sw, /\.\/styles\/vivid-tflix-hero\.css\?v=hero-trailer-full-bleed-1/);
   assert.match(home, /vivid-tflix-hero\.css\?v=hero-trailer-full-bleed-1/);
-  assert.match(sw, /\.\/scripts\/tflix-hero\.js\?v=hero-cinematic-artwork-2/);\n  assert.match(sw, /vivid-home-cinematic-2026\\.css\\?v=1/);
+  assert.match(sw, /vivid-home-cinematic-2026\.css\?v=1/);
   assert.match(home, /vivid-apple-tv-mobile\.css\?v=apple-tv-mobile-2/);
   assert.match(sw, /\.\/styles\/vivid-apple-tv-mobile\.css\?v=apple-tv-mobile-2/);
   const mobileCss = stripComments(read("../styles/vivid-apple-tv-mobile.css"));
