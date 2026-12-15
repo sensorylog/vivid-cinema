@@ -39,6 +39,7 @@ document.documentElement.dataset.vividProfileGate = "pending";
 function finishVividProfileGate() {
   document.documentElement.dataset.vividProfileGate = "ready";
   window.vividProfileGateReady = true;
+  document.getElementById("vivid-auth-bootstrap-recovery")?.remove();
   window.dispatchEvent(new CustomEvent("vivid:profile-gate-ready"));
   if (window.vividKidsMode !== true) loadAdultHomeExperience();
 }
@@ -734,6 +735,47 @@ function showProfileGateNotice() {
   document.body.append(notice);
 }
 
+function showAuthBootstrapRecoveryNotice() {
+  if (document.body?.classList.contains("profile-selector-page") ||
+      document.body?.dataset?.vividPage === "profiles") return;
+  if (document.getElementById("vivid-auth-bootstrap-recovery")) return;
+  const notice = document.createElement("div");
+  notice.id = "vivid-auth-bootstrap-recovery";
+  notice.setAttribute("role", "alert");
+  notice.setAttribute("aria-live", "assertive");
+  Object.assign(notice.style, {
+    position: "fixed", inset: "0", zIndex: "2147483002", display: "grid",
+    placeItems: "center", padding: "24px", background: "rgba(5, 7, 12, .97)",
+    color: "#fff", textAlign: "center", font: "600 16px/1.5 system-ui, sans-serif"
+  });
+  const panel = document.createElement("div");
+  Object.assign(panel.style, {
+    width: "min(100%, 420px)", padding: "28px", borderRadius: "20px",
+    background: "#151923", border: "1px solid rgba(255,255,255,.12)"
+  });
+  const heading = document.createElement("h2");
+  heading.textContent = "Vivid is taking longer than expected";
+  const message = document.createElement("p");
+  message.textContent = "We couldn't finish checking your sign-in. Your profile and viewing settings are still protected. Check your connection and try again.";
+  const retry = document.createElement("button");
+  retry.type = "button";
+  retry.textContent = "Retry connection";
+  Object.assign(retry.style, {
+    marginTop: "12px", minHeight: "46px", padding: "0 20px", border: "0",
+    borderRadius: "999px", background: "#fff", color: "#10131a",
+    font: "700 14px system-ui, sans-serif", cursor: "pointer"
+  });
+  retry.addEventListener("click", () => {
+    retry.disabled = true;
+    retry.textContent = "Retrying…";
+    notice.remove();
+    syncAccountNavigation();
+  }, { once: true });
+  panel.append(heading, message, retry);
+  notice.append(panel);
+  document.body.append(notice);
+}
+
 function rememberProfileReturnRoute() {
   const routeSegment = location.pathname.split("/").filter(Boolean).pop() || "home.html";
   const page = routeSegment.toLowerCase().endsWith(".html") ? routeSegment.toLowerCase() : routeSegment.toLowerCase() + ".html";
@@ -997,9 +1039,21 @@ async function enforceProfileSelectionNow(user) {
   if (page === "auth.html") window.location.replace("home.html");
 }
 
+let accountNavigationAttempt = 0;
+
 function syncAccountNavigation() {
-  // The shared shell rebuilds the header on every page, so account routing must
-  // follow Firebase's restored session instead of a hard-coded sign-up URL.
+  // Subscribe as soon as Firebase is available. onAuthStateChanged already
+  // waits for the persisted user state before its first callback; awaiting
+  // authStateReady() first only serializes the same startup work and delays
+  // the profile gate on slower mobile browsers.
+  const attempt = ++accountNavigationAttempt;
+  const recoveryTimer = window.setTimeout(() => {
+    if (attempt !== accountNavigationAttempt || window.vividAuthResolved === true) return;
+    if (document.documentElement.dataset.vividProfileGate === "pending") {
+      showAuthBootstrapRecoveryNotice();
+    }
+  }, 9000);
+
   void (async () => {
     try {
       const [{ auth }, { onAuthStateChanged }] = await Promise.all([
@@ -1007,10 +1061,9 @@ function syncAccountNavigation() {
         import("https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js")
       ]);
 
-      // Do not route returning users to sign-in while Firebase is restoring its saved session.
-      if (typeof auth.authStateReady === "function") await auth.authStateReady();
-
       onAuthStateChanged(auth, (user) => {
+        window.clearTimeout(recoveryTimer);
+        document.getElementById("vivid-auth-bootstrap-recovery")?.remove();
         let previousUid = "";
         try { previousUid = localStorage.getItem(PROFILE_SESSION_UID_KEY) || ""; } catch {}
         if (previousUid && previousUid !== String(user?.uid || "")) {
@@ -1039,13 +1092,18 @@ function syncAccountNavigation() {
         if (user) void enforceProfileSelection(user);
       });
     } catch (error) {
+      window.clearTimeout(recoveryTimer);
       console.warn("Vivid account navigation could not resolve the auth session:", error);
       document.querySelectorAll("#auth-link, [data-vivid-nav-auth], .vivid-nav-account, .vivid-nav-action")
         .forEach((link) => { if (!link.getAttribute("href")) link.href = "auth.html"; });
+      if (attempt === accountNavigationAttempt &&
+          document.documentElement.dataset.vividProfileGate === "pending" &&
+          window.vividAuthResolved !== true) {
+        showAuthBootstrapRecoveryNotice();
+      }
     }
   })();
 }
-
 function showPostAuthNotice() {
   let message = "";
   try {
