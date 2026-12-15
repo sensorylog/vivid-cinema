@@ -76,3 +76,9 @@ Counts include external icon CSS and route-specific layers. They are source refe
 - No global one-bundle replacement is introduced without route-level unused-CSS and loading measurements.
 - No service-worker cache or asset-version change is made without offline update regression coverage.
 - No Android or Windows application source is modified by this website PR.
+
+## Phase 2 shared experience ownership
+
+- `styles/vivid-unified-experience.css` owns the cross-route visual language for body atmosphere, typography, common surfaces, controls, focus rings, and shared card/panel treatments. It is bundled into `styles/vivid-app-shell.css` for app-shell pages and injected by `automation/build-static-dist.mjs` for standalone published HTML pages.
+- `styles/vivid-sidebar-layout.css` owns the responsive navigation drawer geometry and presentation. Tablet and desktop use an on-demand overlay; phones keep the bottom navigation.
+- `scripts/app-shell.js` owns drawer creation, open/close state, keyboard dismissal, focus restoration, and route-selection dismissal. It does not own route definitions or feature behavior.
