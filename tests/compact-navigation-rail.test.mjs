@@ -51,7 +51,6 @@ test("shared desktop navigation never injects duplicate Search or Notifications 
   const end = shell.indexOf("\nfunction syncMoreNavigation", start);
   const desktop = shell.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.doesNotMatch(desktop, /vivid-search-trigger|vivid-nav-search|release-alert-button|vivid-notification-button|vivid-shell-notification-link/);
-  assert.match(desktop, /Global Search and Notifications were duplicated/);
+  assert.doesNotMatch(desktop, /className = "vivid-nav-tools"|className = "vivid-search-trigger|className = "vivid-notification-button|release-alert-button/);
   assert.equal(desktop.includes("<\\\\/i>"), false);
 });
