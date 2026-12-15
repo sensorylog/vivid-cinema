@@ -420,7 +420,7 @@ test("shared app-shell styles ship as one ordered bundle instead of seven styles
     assert.ok(position >= cursor, path + " must remain in the original cascade order");
     cursor = position + source.length;
   }
-  assert.ok(appShell.includes("./styles/vivid-app-shell.css?v=20"));
+  assert.ok(appShell.includes("./styles/vivid-app-shell.css?v=21"));
   assert.ok(!appShell.includes("./styles/vivid-media-layout.css?v=1"));
   assert.ok(!appShell.includes("./styles/vivid-premium-experience.css?v=3"));
 });
