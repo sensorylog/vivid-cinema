@@ -133,6 +133,8 @@ test("tablet and desktop navigation is an on-demand drawer, not a permanent rail
 
 test("the primary cards share one premium corner radius across page families", async ({ page }) => {
   const cases = [
+    { route: "/home.html", selector: ".vivid-card" },
+    { route: "/home.html", selector: ".vivid-feature-card" },
     { route: "/collection.html?collection=movies", selector: ".vivid-collection-card" },
     { route: "/library.html", selector: ".vivid-library-card" },
     { route: "/news.html", selector: ".vivid-news-card" },
