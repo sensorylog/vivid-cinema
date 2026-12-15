@@ -44,6 +44,8 @@ function removeHeroVideos() {
   const hero = document.getElementById("hero");
   if (!hero) return;
   hero.querySelectorAll(".hero-trailer-layer").forEach((layer) => layer.remove());
+  hero.querySelectorAll(".hero-trailer-active").forEach((slide) => slide.classList.remove("hero-trailer-active"));
+  hero.classList.remove("hero-trailer-playing");
 }
 
 function advanceHero() {
@@ -136,18 +138,31 @@ function activateCurrentHero() {
     if (!slide) return;
     const layer = document.createElement("div");
     layer.className = "hero-trailer-layer";
-    layer.setAttribute("aria-hidden", "true");
+    layer.setAttribute("role", "group");
+    layer.setAttribute("aria-label", "Trailer playback for " + (item.title || "featured title"));
+    slide.classList.add("hero-trailer-active");
+    document.getElementById("hero")?.classList.add("hero-trailer-playing");
 
     const iframe = document.createElement("iframe");
     iframe.className = "hero-trailer-frame";
-    iframe.title = "Trailer for " + (item.title || "featured title");
+    iframe.title = "YouTube trailer for " + (item.title || "featured title");
     iframe.loading = "eager";
-    iframe.allow = "autoplay; encrypted-media; picture-in-picture";
+    iframe.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+    iframe.allowFullscreen = true;
     iframe.referrerPolicy = "strict-origin-when-cross-origin";
-    iframe.tabIndex = -1;
+    iframe.tabIndex = 0;
+    const playerParams = new URLSearchParams({
+      autoplay: "1",
+      mute: "1",
+      playsinline: "1",
+      controls: "1",
+      rel: "0",
+      fs: "1",
+      enablejsapi: "1",
+      origin: window.location.origin
+    });
     iframe.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(trailer.key) +
-      "?autoplay=1&mute=1&playsinline=1&controls=0&rel=0&modestbranding=1" +
-      "&iv_load_policy=3&disablekb=1&fs=0&start=0";
+      "?" + playerParams.toString();
     iframe.addEventListener("load", () => {
       if (token !== heroRunToken || document.hidden || !iframe.isConnected) return;
       layer.classList.add("is-ready");
@@ -156,7 +171,6 @@ function activateCurrentHero() {
     }, { once: true });
 
     layer.append(iframe);
-    // Keep the artwork visible beneath the video until the iframe has loaded.
     slide.insertBefore(layer, slide.querySelector(".hero-content"));
     heroTimer = window.setTimeout(() => {
       if (token === heroRunToken) advanceHero();
