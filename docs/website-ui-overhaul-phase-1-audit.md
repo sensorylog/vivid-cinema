@@ -51,3 +51,21 @@ The home stylesheet and shared viewport stylesheet both contained the same final
 - Diff verified against `main`.
 - Regression assertion added.
 - The full Node test suite has not yet been executed in this environment. Browser visual regression and real-device performance checks remain outstanding.
+
+
+## Rendering-cost inventory
+
+A static declaration scan of the largest visual layers found the following counts. These are source counts, not proof that every declaration is active at once or that each one causes a measurable slowdown.
+
+| Stylesheet | `!important` | backdrop-filter declarations | `blur()` functions | animation declarations |
+| --- | ---: | ---: | ---: | ---: |
+| `vivid-liquid-glass.css` | 729 | 96 (including WebKit-prefixed) | 40 | 12 |
+| `vivid-audit-fixes.css` | 546 | 42 (including WebKit-prefixed) | 31 | 5 |
+| `vivid-home.css` | 298 | 3 (including WebKit-prefixed) | 3 | 10 |
+| `vivid-home-breathe.css` | 369 | 0 | 0 | 11 |
+| `vivid-atmosphere.css` | 53 | 3 (including WebKit-prefixed) | 7 | 4 |
+| `vivid-viewport.css` | 61 | 9 (including WebKit-prefixed) | 2 | 4 |
+| `vivid-cinematic.css` | 10 | 15 (including WebKit-prefixed) | 11 | 4 |
+| `vivid-performance.css` | 48 | 6 (including WebKit-prefixed) | 0 | 5 |
+
+The highest-priority files for later rendering-cost work are the glass and audit layers because they combine the largest source sizes, override counts, and blur/backdrop-filter usage. The existing performance profile contains reduced-cost behavior; it must be preserved and tested rather than replaced with a blanket removal of visual effects.
