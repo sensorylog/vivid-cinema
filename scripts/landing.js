@@ -1,5 +1,5 @@
 import "./vivid-pulse.js";
-import { getFeaturedMovies } from "./content.js";
+import { getHomeSections } from "./content.js";
 import { getImageUrl } from "./media.js";
 import { auth, db } from "./firebase.js";
 import { GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-auth.js";
@@ -107,7 +107,9 @@ function createPosterWall(items) {
   wall.replaceChildren();
   const artwork = items.filter(item => item.poster_path || item.backdrop_path);
   if (!artwork.length) return;
-  const count = window.matchMedia("(max-width: 640px)").matches ? 3 : 4;
+  // Match the six desktop CSS grid tracks. Previously only four columns
+  // were populated, leaving two entire columns of empty hero background.
+  const count = window.matchMedia("(max-width: 640px)").matches ? 3 : 6;
   const rows = Math.min(6, Math.max(3, Math.ceil(artwork.length / count)));
   for (let columnIndex = 0; columnIndex < count; columnIndex += 1) {
     const column = document.createElement("div");
@@ -120,8 +122,9 @@ function createPosterWall(items) {
       const image = document.createElement("img");
       image.src = getImageUrl(item.poster_path || item.backdrop_path, "w342");
       image.alt = "";
-      image.loading = "lazy";
+      image.loading = rowIndex < 2 ? "eager" : "lazy";
       image.decoding = "async";
+      if (rowIndex === 0) image.fetchPriority = "high";
       card.append(image);
       column.append(card);
     }
@@ -142,14 +145,33 @@ async function loadTrending() {
   if (!rail) return;
 
   try {
-    const items = (await getFeaturedMovies(20)).filter((item) => item.poster_path || item.backdrop_path);
-    if (!items.length) {
+    // Build the hero wall from several live editorial feeds rather than one
+    // small weekly-trending list: daily trends, fresh releases, upcoming films,
+    // popular movies and popular series. Deduplicate before filling columns.
+    const sections = await getHomeSections(
+      ["trending", "newReleases", "upcoming", "popularMovies", "popularTv"],
+      1
+    );
+    const seen = new Set();
+    const wallItems = [];
+    for (const key of ["trending", "newReleases", "upcoming", "popularMovies", "popularTv"]) {
+      for (const item of sections[key]?.items || []) {
+        const identity = String(item.media_type || "movie") + ":" + String(item.id || "");
+        if (!item.id || seen.has(identity) || !(item.poster_path || item.backdrop_path)) continue;
+        seen.add(identity);
+        wallItems.push(item);
+      }
+    }
+
+    const trendingItems = (sections.trending?.items || [])
+      .filter(item => item.poster_path || item.backdrop_path);
+    if (!wallItems.length) {
       showTrendingMessage(rail, "Trending titles are unavailable right now. You can still browse the full catalogue.");
       return;
     }
 
-    rail.replaceChildren(...items.slice(0, 6).map(createPoster));
-    createPosterWall(items);
+    rail.replaceChildren(...(trendingItems.length ? trendingItems : wallItems).slice(0, 6).map(createPoster));
+    createPosterWall(wallItems);
   } catch (error) {
     console.warn("Landing discovery unavailable:", error);
     showTrendingMessage(rail, "We couldn't load trending titles. Please browse the full catalogue instead.");
