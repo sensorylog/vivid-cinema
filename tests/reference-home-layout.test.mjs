@@ -1,0 +1,40 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const [home, shell, layout, behavior] = await Promise.all([
+  readFile(new URL("../home.html", import.meta.url), "utf8"),
+  readFile(new URL("../scripts/app-shell.js", import.meta.url), "utf8"),
+  readFile(new URL("../styles/vivid-reference-layout.css", import.meta.url), "utf8"),
+  readFile(new URL("../scripts/home-reference-layout.js", import.meta.url), "utf8")
+]);
+
+test("home uses the reference three-column streaming composition", () => {
+  assert.match(home, /vivid-reference-layout\.css/);
+  assert.match(layout, /grid-template-columns:\s*minmax\(0,\s*1fr\)\s+258px/);
+  assert.match(layout, /vivid-home-context-rail/);
+  assert.match(layout, /height: clamp\(250px, 34vh, 340px\)/);
+  assert.match(layout, /--vivid-sidebar-width:\s*224px/);
+  assert.match(layout, /vivid-nav-section-label/);
+});
+
+test("reference shell overrides the former narrow icon rail across desktop routes", () => {
+  assert.match(shell, /ensureReferenceLayoutStyles\(\)/);
+  assert.match(shell, /vivid-reference-layout\.css/);
+  assert.match(shell, /navGroup\("Menu", explore\) \+ navGroup\("Library", library\) \+ navGroup\("General", personal\)/);
+  assert.match(layout, /padding-left:\s*224px/);
+  assert.match(layout, /width:\s*224px/);
+  assert.match(layout, /@media \(max-width: 640px\)/);
+});
+
+test("catalogue shelves move ahead of secondary promotional blocks without replacing live data", () => {
+  assert.match(behavior, /\.vivid-section-wrap/);
+  assert.match(behavior, /insertBefore\(shelves, promo\)/);
+  assert.match(home, /id="trending-rail"/);
+  assert.match(home, /id="movies-rail"/);
+  assert.match(home, /id="continue-rail"/);
+});
+
+test("website reference layout does not introduce offline media or website download controls", () => {
+  assert.doesNotMatch(layout, /offline player|media download/i);
+});
