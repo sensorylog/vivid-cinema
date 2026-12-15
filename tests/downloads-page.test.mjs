@@ -31,7 +31,7 @@ test("download buttons have safe latest-release fallbacks and wait for release l
   assert.match(script, /View the latest official Vivid Cinema portable build/);
   assert.match(script, /await releaseReady/);
   assert.match(script, /window\.location\.assign\(link\.href\)/);
-  assert.match(script, /Using official release pages/);
+  assert.match(script, /Using official Windows release pages/);
 });
 
 test("downloads page has responsive and keyboard-focus styles", () => {
