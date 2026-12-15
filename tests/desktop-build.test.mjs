@@ -113,7 +113,7 @@ test("Windows installer and portable executable targets use Vivid branding", () 
   assert.ok(fs.existsSync(path.join(root, "icons", "vivid-icon.svg")));
   assert.ok(fs.existsSync(path.join(root, "icons", "vivid-icon-180.png")));
 });
-test("Windows desktop navigation exposes the dedicated Offline library tab", () => {
+test("desktop navigation keeps a bounded independently scrollable drawer", () => {\n  const shell = fs.readFileSync(path.join(root, "scripts", "app-shell.js"), "utf8");\n  const styles = fs.readFileSync(path.join(root, "styles", "vivid-app-shell.css"), "utf8");\n  assert.match(shell, /links\\.addEventListener\\("wheel"/);\n  assert.match(styles, /grid-template-rows:auto minmax\\(0,1fr\\) auto auto/);\n  assert.match(styles, /overflow-y:auto!important/);\n  assert.match(styles, /overscroll-behavior:contain!important/);\n  assert.match(styles, /backdrop-filter:none!important/);\n});\n\ntest("Windows desktop navigation exposes the dedicated Offline library tab", () => {
   const shell = fs.readFileSync(path.join(root, "scripts", "app-shell.js"), "utf8");
   assert.match(shell, /window\.vividDownloads\?\.available/);
   assert.match(shell, /navLink\("my-downloads\.html", "bi-cloud-download", "Offline", page === "downloads-library"\)/);
