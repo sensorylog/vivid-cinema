@@ -1302,8 +1302,8 @@ html[data-vivid-theme="light"] body.vivid-sidebar-layout .vivid-sidebar-toggle,h
     backdrop-filter:none!important;
   }
 }
-html[data-vivid-theme="light"] @media(min-width:641px){
-  body.vivid-sidebar-layout :is(.vivid-topbar,.vivid-unified-header,.vivid-sidebar-header){
+@media(min-width:641px){
+  html[data-vivid-theme="light"] body.vivid-sidebar-layout :is(.vivid-topbar,.vivid-unified-header,.vivid-sidebar-header){
     background:linear-gradient(165deg,#fff 0%,#f2f5fa 100%)!important;
     box-shadow:24px 0 70px rgba(25,38,58,.16)!important;
   }
