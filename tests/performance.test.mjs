@@ -179,7 +179,7 @@ test("Home defers fonts, icon CSS, ambient effects and hero video until after fi
   assert.match(loader, /bootstrap-icons\.css/);
   assert.match(loader, /import\("\.\/atmosphere\.js"\)/);
   assert.match(loader, /import\("\.\/home-breathe\.js"\)/);
-  assert.match(loader, /import\("\.\/tflix-hero\.js\?v=hero-fast-fallback-1"\)/);
+  assert.match(loader, /import\("\.\/tflix-hero\.js\?v=hero-cinematic-artwork-2"\)/);
   assert.match(worker, /vivid-cinema-shell-v\d+/);
   assert.match(worker, /scripts\/home-optional-resources\.js/);
 });

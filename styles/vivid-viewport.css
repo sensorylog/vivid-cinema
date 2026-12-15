@@ -4,7 +4,7 @@
 html{
   width:100%;
   max-width:100%;
-  overflow-x:hidden;
+  overflow-x:clip;
 }
 body{
   width:100%;
@@ -461,7 +461,7 @@ html,
 body{
   min-width:320px;
   max-width:100%;
-  overflow-x:hidden!important;
+  overflow-x:clip!important;
 }
 body{
   overscroll-behavior-x:none!important;

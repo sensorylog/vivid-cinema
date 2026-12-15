@@ -1,0 +1,242 @@
+/* Vivid Cinema — original cinematic home composition.
+   Artwork remains the original catalogue asset; this layer changes presentation only. */
+body.vivid-cinema-home,
+body.vivid-cinema-home .vivid-home,
+body.vivid-cinema-home #home{min-width:0;max-width:100%;overflow-x:clip}
+body.vivid-cinema-home #hero{
+  height:clamp(620px,82svh,900px);
+  min-height:620px;
+  background:#050608;
+}
+body.vivid-cinema-home .hero-bg{
+  background-position:58% 38%;
+  transform:scale(1.035);
+  filter:none;
+}
+body.vivid-cinema-home .hero-bg::after{
+  background:
+    linear-gradient(90deg,rgba(3,5,9,.94) 0%,rgba(3,5,9,.78) 22%,rgba(3,5,9,.34) 49%,rgba(3,5,9,.04) 78%),
+    linear-gradient(0deg,rgba(3,5,9,.96) 0%,rgba(3,5,9,.52) 18%,rgba(3,5,9,.08) 46%,rgba(3,5,9,.12) 100%),
+    radial-gradient(ellipse at 72% 38%,transparent 24%,rgba(0,0,0,.22) 100%);
+}
+body.vivid-cinema-home .hero-content{
+  left:clamp(32px,7.2vw,124px);
+  bottom:clamp(96px,14vh,156px);
+  max-width:min(660px,48vw);
+}
+body.vivid-cinema-home .hero-badge{
+  display:inline-flex;
+  align-items:center;
+  gap:9px;
+  margin-bottom:18px;
+  padding:8px 12px;
+  border:1px solid rgba(255,255,255,.2);
+  border-radius:999px;
+  background:rgba(7,10,15,.38);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+  font-size:.66rem;
+  letter-spacing:.17em;
+}
+body.vivid-cinema-home .hero-badge .bolt{color:#d5ff73}
+body.vivid-cinema-home .hero-title{
+  max-width:700px;
+  margin:0 0 18px;
+  font-size:clamp(3.2rem,6.2vw,6.2rem);
+  line-height:.94;
+  letter-spacing:-.065em;
+  text-wrap:balance;
+  text-shadow:0 8px 42px rgba(0,0,0,.48);
+}
+body.vivid-cinema-home .hero-meta{
+  gap:12px;
+  margin-bottom:14px;
+  color:rgba(255,255,255,.9);
+  font-size:.84rem;
+  letter-spacing:.025em;
+}
+body.vivid-cinema-home .hero-meta .chip{
+  padding:4px 9px;
+  border-radius:5px;
+  border-color:rgba(255,255,255,.34);
+  font-size:.62rem;
+  letter-spacing:.12em;
+}
+body.vivid-cinema-home .hero-overview{
+  max-width:560px;
+  margin-bottom:24px;
+  color:rgba(245,247,251,.78);
+  font-size:clamp(.94rem,1.1vw,1.08rem);
+  line-height:1.65;
+  text-shadow:0 2px 18px rgba(0,0,0,.68);
+}
+body.vivid-cinema-home .hero-actions .btn{
+  min-height:50px;
+  padding:0 24px;
+  border-radius:10px;
+}
+body.vivid-cinema-home .hero-dots{
+  right:clamp(28px,5vw,80px);
+  bottom:clamp(44px,7vh,76px);
+  gap:7px;
+}
+body.vivid-cinema-home .hero-dot{
+  width:22px;
+  height:3px;
+  background:rgba(255,255,255,.34);
+}
+body.vivid-cinema-home .hero-dot.active{width:44px;background:#d5ff73}
+
+/* A deliberate film-still shelf: wider frames, source artwork, restrained labels. */
+body.vivid-cinema-home .vivid-feature-strip{
+  position:relative;
+  z-index:3;
+  width:min(1540px,100%);
+  margin:0 auto;
+  padding:18px clamp(20px,4vw,64px) 24px;
+  box-sizing:border-box;
+}
+body.vivid-cinema-home .vivid-feature-viewport{
+  width:100%;
+  overflow-x:auto;
+  overflow-y:hidden;
+  scrollbar-width:none;
+  scroll-snap-type:x proximity;
+  overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch;
+}
+body.vivid-cinema-home .vivid-feature-viewport::-webkit-scrollbar{display:none}
+body.vivid-cinema-home .vivid-feature-track{
+  display:flex;
+  width:max-content;
+  min-width:100%;
+  gap:14px;
+  padding:3px 2px 10px;
+  box-sizing:border-box;
+}
+body.vivid-cinema-home .vivid-feature-card{
+  position:relative;
+  isolation:isolate;
+  display:block;
+  flex:0 0 clamp(220px,19vw,300px);
+  width:clamp(220px,19vw,300px);
+  height:auto;
+  aspect-ratio:16/9;
+  padding:0;
+  overflow:hidden;
+  border:1px solid rgba(255,255,255,.13);
+  border-radius:13px;
+  background:#10131a;
+  color:#fff;
+  text-align:left;
+  scroll-snap-align:start;
+  box-shadow:0 12px 30px rgba(0,0,0,.24);
+  transition:border-color .22s ease,transform .22s ease,box-shadow .22s ease;
+}
+body.vivid-cinema-home .vivid-feature-card img{
+  position:absolute;
+  inset:0;
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  transform:scale(1.015);
+  transition:transform .65s cubic-bezier(.2,.7,.2,1),filter .3s ease;
+}
+body.vivid-cinema-home .vivid-feature-card-scrim{
+  position:absolute;
+  inset:0;
+  z-index:1;
+  background:linear-gradient(0deg,rgba(2,4,8,.92),rgba(2,4,8,.12) 56%,rgba(2,4,8,.02));
+}
+body.vivid-cinema-home .vivid-feature-card strong{
+  position:absolute;
+  z-index:2;
+  left:15px;
+  right:38px;
+  bottom:13px;
+  overflow:hidden;
+  color:#fff;
+  font-size:clamp(.78rem,.95vw,.94rem);
+  font-weight:800;
+  line-height:1.2;
+  letter-spacing:-.025em;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  text-shadow:0 2px 12px rgba(0,0,0,.8);
+}
+body.vivid-cinema-home .vivid-feature-card-index{
+  position:absolute;
+  z-index:2;
+  top:11px;
+  right:11px;
+  display:grid;
+  min-width:26px;
+  height:24px;
+  padding:0 6px;
+  place-items:center;
+  border:1px solid rgba(255,255,255,.3);
+  border-radius:7px;
+  background:rgba(5,7,11,.38);
+  color:rgba(255,255,255,.9);
+  font-size:.62rem;
+  font-weight:800;
+  letter-spacing:.08em;
+  backdrop-filter:blur(8px);
+}
+body.vivid-cinema-home .vivid-feature-card.is-active{
+  border-color:rgba(213,255,115,.82);
+  box-shadow:0 0 0 1px rgba(213,255,115,.22),0 18px 40px rgba(0,0,0,.34);
+}
+body.vivid-cinema-home .vivid-feature-card.is-active::after{
+  content:"";
+  position:absolute;
+  z-index:3;
+  left:14px;
+  right:14px;
+  bottom:5px;
+  height:2px;
+  border-radius:99px;
+  background:#d5ff73;
+}
+@media(hover:hover) and (pointer:fine){
+  body.vivid-cinema-home .vivid-feature-card:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.38);box-shadow:0 20px 42px rgba(0,0,0,.36)}
+  body.vivid-cinema-home .vivid-feature-card:hover img{transform:scale(1.065)}
+}
+@media(min-width:1600px){
+  body.vivid-cinema-home .hero-bg{background-position:62% 38%}
+  body.vivid-cinema-home .hero-content{max-width:700px}
+}
+@media(max-width:900px){
+  body.vivid-cinema-home #hero{height:clamp(570px,76svh,760px);min-height:570px}
+  body.vivid-cinema-home .hero-content{left:clamp(20px,5vw,42px);bottom:clamp(104px,13vh,138px);max-width:min(650px,78vw)}
+  body.vivid-cinema-home .hero-title{font-size:clamp(2.8rem,8vw,5rem)}
+  body.vivid-cinema-home .vivid-feature-strip{padding:12px 18px 18px}
+  body.vivid-cinema-home .vivid-feature-card{flex-basis:clamp(210px,34vw,270px);width:clamp(210px,34vw,270px)}
+}
+@media(max-width:640px){
+  body.vivid-cinema-home #hero{height:clamp(540px,78svh,700px);min-height:540px}
+  body.vivid-cinema-home .hero-bg{background-position:57% 28%}
+  body.vivid-cinema-home .hero-bg::after{
+    background:
+      linear-gradient(0deg,rgba(3,5,9,.98) 0%,rgba(3,5,9,.82) 28%,rgba(3,5,9,.24) 66%,rgba(3,5,9,.1) 100%),
+      linear-gradient(90deg,rgba(3,5,9,.24),transparent 72%);
+  }
+  body.vivid-cinema-home .hero-content{
+    left:18px;
+    right:18px;
+    bottom:calc(86px + env(safe-area-inset-bottom,0px));
+    max-width:none;
+  }
+  body.vivid-cinema-home .hero-title{font-size:clamp(2.55rem,11vw,4rem);line-height:.98}
+  body.vivid-cinema-home .hero-overview{max-width:38rem}
+  body.vivid-cinema-home .hero-dots{display:none}
+  body.vivid-cinema-home .vivid-feature-strip{padding:10px 14px 18px}
+  body.vivid-cinema-home .vivid-feature-track{gap:10px}
+  body.vivid-cinema-home .vivid-feature-card{flex-basis:220px;width:220px;border-radius:11px}
+}
+@media(prefers-reduced-motion:reduce){
+  body.vivid-cinema-home .vivid-feature-card,
+  body.vivid-cinema-home .vivid-feature-card img{transition:none}
+  body.vivid-cinema-home .vivid-feature-card:hover{transform:none}
+}

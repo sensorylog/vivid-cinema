@@ -20,7 +20,7 @@ function loadEnhancements() {
   // catalogue render. They remain enabled and initialise after the first frame.
   void import("./atmosphere.js").catch(error => console.warn("Vivid atmosphere unavailable:", error));
   void import("./home-breathe.js").catch(error => console.warn("Vivid ambient artwork unavailable:", error));
-  void import("./tflix-hero.js?v=hero-fast-fallback-1").catch(error => console.warn("Vivid hero unavailable:", error));
+  void import("./tflix-hero.js?v=hero-cinematic-artwork-2").catch(error => console.warn("Vivid hero unavailable:", error));
 }
 
 requestAnimationFrame(() => {

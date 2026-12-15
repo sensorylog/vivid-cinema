@@ -8,7 +8,7 @@ const ARTWORK_HOLD_MS = 2400;
 const TRAILER_WINDOW_MS = 30000;
 const NO_TRAILER_HOLD_MS = 8000;
 const TRAILER_LOAD_FAILSAFE_MS = 40000;
-const HERO_BACKDROP_SIZE = () => window.matchMedia("(max-width: 767px)").matches ? "w780" : "w1280";
+const HERO_BACKDROP_SIZE = () => window.matchMedia("(max-width: 767px)").matches ? "w780" : (window.matchMedia("(min-width: 1920px)").matches || (window.matchMedia("(min-width: 1440px)").matches && window.devicePixelRatio >= 1.5)) ? "original" : "w1280";
 const trailerCache = new Map();
 const legacyPerformance = document.documentElement.classList.contains("vivid-performance-legacy");
 let heroVisible = true;
@@ -44,6 +44,8 @@ function removeHeroVideos() {
   const hero = document.getElementById("hero");
   if (!hero) return;
   hero.querySelectorAll(".hero-trailer-layer").forEach((layer) => layer.remove());
+  hero.querySelectorAll(".hero-trailer-active").forEach((slide) => slide.classList.remove("hero-trailer-active"));
+  hero.classList.remove("hero-trailer-playing");
 }
 
 function advanceHero() {
@@ -89,6 +91,26 @@ function activateCurrentHero() {
   const item = heroSlides[heroIndex];
   if (!item || document.hidden || !heroVisible) return;
 
+  // Only the active slide requests its full-resolution artwork. Assigning
+  // background URLs to every hidden slide eagerly downloads the whole carousel.
+  const activeSlide = document.querySelectorAll("#hero .hero-slide")[heroIndex];
+  const activeBackdrop = activeSlide?.querySelector(".hero-bg");
+  if (activeBackdrop && !activeBackdrop.dataset.artworkLoaded) {
+    const path = activeBackdrop.dataset.backdropPath;
+    if (path) {
+      activeBackdrop.style.backgroundImage = 'url("' + getImageUrl(path, HERO_BACKDROP_SIZE()) + '")';
+      activeBackdrop.dataset.artworkLoaded = "true";
+    }
+  }
+
+  const nextItem = heroSlides.length > 1 ? heroSlides[(heroIndex + 1) % heroSlides.length] : null;
+  if (nextItem?.backdrop_path) {
+    const nextArtwork = new Image();
+    nextArtwork.decoding = "async";
+    nextArtwork.fetchPriority = "low";
+    nextArtwork.src = getImageUrl(nextItem.backdrop_path, HERO_BACKDROP_SIZE());
+  }
+
   // Legacy PCs keep the cinematic artwork carousel but skip background
   // trailer lookups and remote iframe decoding while the user is browsing.
   if (legacyPerformance) {
@@ -116,18 +138,31 @@ function activateCurrentHero() {
     if (!slide) return;
     const layer = document.createElement("div");
     layer.className = "hero-trailer-layer";
-    layer.setAttribute("aria-hidden", "true");
+    layer.setAttribute("role", "group");
+    layer.setAttribute("aria-label", "Trailer playback for " + (item.title || "featured title"));
+    slide.classList.add("hero-trailer-active");
+    document.getElementById("hero")?.classList.add("hero-trailer-playing");
 
     const iframe = document.createElement("iframe");
     iframe.className = "hero-trailer-frame";
-    iframe.title = "Trailer for " + (item.title || "featured title");
+    iframe.title = "YouTube trailer for " + (item.title || "featured title");
     iframe.loading = "eager";
-    iframe.allow = "autoplay; encrypted-media; picture-in-picture";
+    iframe.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+    iframe.allowFullscreen = true;
     iframe.referrerPolicy = "strict-origin-when-cross-origin";
-    iframe.tabIndex = -1;
+    iframe.tabIndex = 0;
+    const playerParams = new URLSearchParams({
+      autoplay: "1",
+      mute: "1",
+      playsinline: "1",
+      controls: "1",
+      rel: "0",
+      fs: "1",
+      enablejsapi: "1",
+      origin: window.location.origin
+    });
     iframe.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(trailer.key) +
-      "?autoplay=1&mute=1&playsinline=1&controls=0&rel=0&modestbranding=1" +
-      "&iv_load_policy=3&disablekb=1&fs=0&start=0";
+      "?" + playerParams.toString();
     iframe.addEventListener("load", () => {
       if (token !== heroRunToken || document.hidden || !iframe.isConnected) return;
       layer.classList.add("is-ready");
@@ -136,7 +171,6 @@ function activateCurrentHero() {
     }, { once: true });
 
     layer.append(iframe);
-    // Keep the artwork visible beneath the video until the iframe has loaded.
     slide.insertBefore(layer, slide.querySelector(".hero-content"));
     heroTimer = window.setTimeout(() => {
       if (token === heroRunToken) advanceHero();
@@ -191,7 +225,7 @@ function createSlide(item, index) {
 
   const backdrop = document.createElement("div");
   backdrop.className = "hero-bg";
-  backdrop.style.backgroundImage = "url(\"" + getImageUrl(item.backdrop_path, HERO_BACKDROP_SIZE()) + "\")";
+  backdrop.dataset.backdropPath = item.backdrop_path || "";
   backdrop.setAttribute("aria-hidden", "true");
 
   const shade = document.createElement("div");

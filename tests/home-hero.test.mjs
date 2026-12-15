@@ -20,9 +20,23 @@ test("TFLIX-style trending billboard is restored above the unchanged featured-ca
   const stripCss = homeCss.slice(homeCss.indexOf("/* Featured titles sit immediately after"), homeCss.indexOf("/* Home catalogue:"));
   assert.match(stripCss, /margin:0 auto!important/);
   assert.doesNotMatch(stripCss, /margin:-\d+px/, "featured strip must not overlap the hero");
-  assert.match(home, /vivid-tflix-hero\.css/);
+  assert.match(home, /vivid-tflix-hero\.css\?v=hero-native-player-1/);
+  assert.match(home, /vivid-home-cinematic-2026\.css\?v=1/);
+  assert.match(sw, /\.\/scripts\/tflix-hero\.js\?v=hero-cinematic-artwork-2/);
+  assert.match(home, /vivid-viewport\.css\?v=horizontal-clip-2/);
+  assert.match(read("../styles/vivid-viewport.css"), /overflow-x:\s*clip/);
+  assert.match(read("../styles/vivid-desktop.css"), /html,body\{overflow-x:clip\}/);
+  const sidebarCss = read("../styles/vivid-sidebar-layout.css");
+  assert.match(sidebarCss, /width:min\(320px,calc\(100% - 40px\)\)/);
+  assert.match(sidebarCss, /-webkit-backdrop-filter:none!important/);
+  const cinematicHomeCss = stripComments(read("../styles/vivid-home-cinematic-2026.css"));
+  assert.match(cinematicHomeCss, /vivid-feature-card img[\s\S]*?object-fit:\s*cover/);
+  assert.match(cinematicHomeCss, /vivid-feature-card-scrim/);
+  assert.match(cinematicHomeCss, /background-position:\s*58% 38%/);
+  assert.match(read("../script.js"), /getImageUrl\(item\.backdrop_path\|\|item\.poster_path,\s*"w780"\)/, "feature shelf artwork uses a sharper source than the old w342 thumbnail");
+  assert.match(read("../script.js"), /const imageSize=isContinue\?"w780":"w500"/, "Home poster cards use a sharper source on high-density displays");
   assert.match(read("../scripts/app-shell.js"), /import\("\.\/home-optional-resources\.js"\)/);
-  assert.ok(read("../scripts/home-optional-resources.js").includes('import("./tflix-hero.js?v=hero-fast-fallback-1")'));
+  assert.ok(read("../scripts/home-optional-resources.js").includes('import("./tflix-hero.js?v=hero-cinematic-artwork-2")'));
   assert.match(home, /fonts\.googleapis\.com/);
 
   const heroCss = read("../styles/vivid-tflix-hero.css");
@@ -72,12 +86,14 @@ test("TFLIX-style trending billboard is restored above the unchanged featured-ca
   }
 });
 
-test("TFLIX-style hero uses TMDB stills, plays listed trailers, and routes to Vivid title details", () => {
+test("TFLIX-style hero uses high-resolution TMDB artwork, plays listed trailers, and routes to Vivid title details", () => {
   const js = read("../scripts/tflix-hero.js");
   assert.match(js, /tmdbApi\.trending\("all",\s*"day",\s*1,\s*\{ timeoutMs: HERO_REQUEST_TIMEOUT_MS \}\)/);
-  assert.match(js, /HERO_BACKDROP_SIZE\s*=\s*\(\)\s*=>\s*window\.matchMedia\("\(max-width: 767px\)"\)\.matches\s*\?\s*"w780"\s*:\s*"w1280"/);
-  assert.match(js, /getImageUrl\(item\.backdrop_path,\s*HERO_BACKDROP_SIZE\(\)\)/, "hero slides use viewport-appropriate backdrop sizes");
-  assert.match(js, /getImageUrl\(items\[0\]\.backdrop_path,\s*HERO_BACKDROP_SIZE\(\)\)/, "the preload must match the rendered hero image size");
+  assert.match(js, /HERO_BACKDROP_SIZE\s*=\s*\(\)\s*=>\s*window\.matchMedia\("\(max-width: 767px\)"\)\.matches\s*\?\s*"w780"\s*:\s*\(window\.matchMedia\("\(min-width: 1920px\)"\)\.matches\s*\|\|\s*\(window\.matchMedia\("\(min-width: 1440px\)"\)\.matches\s*&&\s*window\.devicePixelRatio\s*>=\s*1\.5\)\)\s*\?\s*"original"\s*:\s*"w1280"/);
+  assert.match(js, /backdrop\.dataset\.backdropPath\s*=\s*item\.backdrop_path/);
+  assert.match(js, /getImageUrl\(path,\s*HERO_BACKDROP_SIZE\(\)\)/, "only the active slide loads full-resolution artwork");
+  assert.match(js, /activeBackdrop\.dataset\.artworkLoaded/, "each slide assigns its artwork only once");
+  assert.match(js, /getImageUrl\(items\[0\]\.backdrop_path,\s*HERO_BACKDROP_SIZE\(\)\)/, "the first hero still receives a high-priority preload");
   assert.match(js, /getMediaUrl\(item\)/);
   assert.match(js, /TRAILER_WINDOW_MS = 30000/);
   assert.match(js, /aria-hidden", "true"/);
@@ -93,24 +109,34 @@ test("TFLIX-style hero uses TMDB stills, plays listed trailers, and routes to Vi
   const api = read("../scripts/tmdb.js");
   assert.match(api, /trending: \(mediaType = "all", timeWindow = "week", page = 1, options = \{\}\) => tmdb\("trending\/" \+ mediaType \+ "\/" \+ timeWindow, \{ page \}, options\)/);
   assert.match(js, /youtube-nocookie\.com\/embed/, "the active hero may play a listed trailer inline");
+  assert.match(js, /controls:\s*"1"/, "the official YouTube controls remain available");
+  assert.match(js, /fs:\s*"1"/, "the official fullscreen control remains available");
+  assert.doesNotMatch(js, /controls:\s*"0"|disablekb|modestbranding/, "the hero does not disable native player features or rely on deprecated branding parameters");
   assert.match(js, /hero-trailer-layer/, "trailer playback stays inside the hero layer");
+  assert.match(js, /hero-trailer-active/, "hero copy is removed while the native player is visible");
+  assert.match(heroCss, /aspect-ratio:\s*16\s*\/\s*9/, "trailer player preserves its native 16:9 frame");
+  assert.match(heroCss, /pointer-events:\s*auto/, "the native player remains interactive");
+   assert.match(heroCss, /\.hero-trailer-frame\s*\{[^}]*width:\s*100%[^}]*height:\s*100%/s, "trailer iframe fills the exact hero artwork bounds");
+   assert.match(heroCss, /\.hero-trailer-layer\s*\{[^}]*width:\s*100%[^}]*height:\s*100%/s, "trailer layer matches the artwork stage dimensions");
+
+  assert.match(heroCss, /hero-trailer-playing \.hero-dots/, "carousel controls never cover the YouTube player");
 
   const homeScript = read("../script.js");
   assert.match(homeScript, /function renderFeatureStrip\(\)/);
   assert.match(homeScript, /function initFeatureStrip\(items=\[\]\)/);
+  assert.match(homeScript, /getImageUrl\(item\.backdrop_path\|\|item\.poster_path,\s*"w780"\)/, "feature shelf images use a sharper responsive source");
   assert.match(homeScript, /vivid:home-trending-ready/);
   assert.match(homeScript, /window\.vividCinemaSelectHero/);
   assert.match(homeScript, /addEventListener\("vivid:hero-change"/);
 });
-
 test("service worker shell cache includes the new hero assets", () => {
   const sw = read("../service-worker.js");
   const home = read("../home.html");
   assert.match(sw, /const CACHE_NAME = "vivid-cinema-shell-v\d+";/);
   assert.match(sw, /\.\/styles\/vivid-tflix-hero\.css/);
-  assert.match(sw, /\.\/styles\/vivid-tflix-hero\.css\?v=hero-trailer-full-bleed-1/);
-  assert.match(home, /vivid-tflix-hero\.css\?v=hero-trailer-full-bleed-1/);
-  assert.match(sw, /\.\/scripts\/tflix-hero\.js\?v=hero-fast-fallback-1/);
+  assert.match(sw, /\.\/styles\/vivid-tflix-hero\.css\?v=hero-native-player-1/);
+  assert.match(home, /vivid-tflix-hero\.css\?v=hero-native-player-1/);
+  assert.match(sw, /vivid-home-cinematic-2026\.css\?v=1/);
   assert.match(home, /vivid-apple-tv-mobile\.css\?v=apple-tv-mobile-2/);
   assert.match(sw, /\.\/styles\/vivid-apple-tv-mobile\.css\?v=apple-tv-mobile-2/);
   const mobileCss = stripComments(read("../styles/vivid-apple-tv-mobile.css"));
