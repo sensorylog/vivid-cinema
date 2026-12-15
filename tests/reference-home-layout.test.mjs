@@ -27,11 +27,13 @@ test("reference shell overrides the former narrow icon rail across desktop route
   assert.match(layout, /@media \(max-width: 640px\)/);
 });
 
-test("catalogue shelves move ahead of secondary promotional blocks without replacing live data", () => {
+test("popular movie and TV shelves lead the central catalogue without replacing live data", () => {
   assert.match(behavior, /\.vivid-section-wrap/);
-  assert.match(behavior, /insertBefore\(shelves, promo\)/);
+  assert.match(behavior, /shelves\.insertBefore\(movies, first\)/);
+  assert.match(behavior, /shelves\.insertBefore\(tv, afterMovies\)/);
   assert.match(home, /id="trending-rail"/);
   assert.match(home, /id="movies-rail"/);
+  assert.match(home, /id="tv-rail"/);
   assert.match(home, /id="continue-rail"/);
 });
 
@@ -50,4 +52,6 @@ test("website home has no app download CTA, back button or offline media control
   assert.match(behavior, /data-app-download-link/);
   assert.match(behavior, /\.vivid-back-button/);
   assert.match(home, /vivid-mobile-nav/);
+  assert.doesNotMatch(home, /href="downloads\.html"/);
+  assert.doesNotMatch(home, /vivid-download-promo/);
 });
