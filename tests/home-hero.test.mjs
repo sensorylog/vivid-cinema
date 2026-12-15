@@ -31,7 +31,7 @@ test("TFLIX-style trending billboard is restored above the unchanged featured-ca
   assert.match(cinematicHomeCss, /vivid-feature-card img[\s\S]*?object-fit:\s*cover/);
   assert.match(cinematicHomeCss, /vivid-feature-card-scrim/);
   assert.match(cinematicHomeCss, /background-position:\s*58% 38%/);
-  assert.match(read("../script.js"), /getImageUrl\(item\.backdrop_path\|\|item\.poster_path,\s*"w780"\)/, "feature shelf artwork uses a sharper source than the old w342 thumbnail");
+  assert.match(read("../script.js"), /getImageUrl\(item\.backdrop_path\|\|item\.poster_path,\s*"w780"\)/, "feature shelf artwork uses a sharper source than the old w342 thumbnail");\n  assert.match(read("../script.js"), /const imageSize=isContinue\?"w780":"w500"/, "Home poster cards use a sharper source on high-density displays");
   assert.match(read("../scripts/app-shell.js"), /import\("\.\/home-optional-resources\.js"\)/);
   assert.ok(read("../scripts/home-optional-resources.js").includes('import("./tflix-hero.js?v=hero-cinematic-artwork-2")'));
   assert.match(home, /fonts\.googleapis\.com/);
