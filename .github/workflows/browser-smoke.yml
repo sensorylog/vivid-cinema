@@ -57,3 +57,11 @@ jobs:
         run: npx playwright install --with-deps chromium webkit
       - name: Test navigation in Chromium and WebKit
         run: npx playwright test
+      - name: Upload visual review screenshots and traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vivid-website-visual-review
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
