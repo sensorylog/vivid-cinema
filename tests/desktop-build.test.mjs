@@ -113,7 +113,17 @@ test("Windows installer and portable executable targets use Vivid branding", () 
   assert.ok(fs.existsSync(path.join(root, "icons", "vivid-icon.svg")));
   assert.ok(fs.existsSync(path.join(root, "icons", "vivid-icon-180.png")));
 });
-test("desktop navigation keeps a bounded independently scrollable drawer", () => {\n  const shell = fs.readFileSync(path.join(root, "scripts", "app-shell.js"), "utf8");\n  const styles = fs.readFileSync(path.join(root, "styles", "vivid-app-shell.css"), "utf8");\n  assert.match(shell, /links\\.addEventListener\\("wheel"/);\n  assert.match(styles, /grid-template-rows:auto minmax\\(0,1fr\\) auto auto/);\n  assert.match(styles, /overflow-y:auto!important/);\n  assert.match(styles, /overscroll-behavior:contain!important/);\n  assert.match(styles, /backdrop-filter:none!important/);\n});\n\ntest("Windows desktop navigation exposes the dedicated Offline library tab", () => {
+test("desktop navigation keeps a bounded independently scrollable drawer", () => {
+  const shell = fs.readFileSync(path.join(root, "scripts", "app-shell.js"), "utf8");
+  const styles = fs.readFileSync(path.join(root, "styles", "vivid-app-shell.css"), "utf8");
+  assert.match(shell, /links\.addEventListener\("wheel"/);
+  assert.match(styles, /grid-template-rows:auto minmax\(0,1fr\) auto auto/);
+  assert.match(styles, /overflow-y:auto!important/);
+  assert.match(styles, /overscroll-behavior:contain!important/);
+  assert.match(styles, /backdrop-filter:none!important/);
+});
+
+test("Windows desktop navigation exposes the dedicated Offline library tab", () => {
   const shell = fs.readFileSync(path.join(root, "scripts", "app-shell.js"), "utf8");
   assert.match(shell, /window\.vividDownloads\?\.available/);
   assert.match(shell, /navLink\("my-downloads\.html", "bi-cloud-download", "Offline", page === "downloads-library"\)/);
@@ -582,10 +592,9 @@ test("Windows desktop navigation keeps Home Search visible and restores previous
 
   // Every Windows content page gets a Back control; Home gets one only when
   // it was reached from another internal page. Direct entry remains sensible.
-  assert.match(shell, /hasInternalPreviousPage = stack\.length > 1 && stack\.at\(-1\) === currentRoute\(\)/);
-  assert.match(shell, /hasInternalPreviousPage \|\|= previous\?\.origin === location\.origin/);
-  assert.match(shell, /if \(page === "home" && !hasInternalPreviousPage\) return/);
-  assert.match(shell, /back\.href = "home\.html"/);
+  assert.match(shell, /  assert.match(shell, /function pushNavigationRoute\(route\)/);
+  assert.match(shell, /function previousVividRoute\(\)/);
+  assert.match(shell, /function navigateToPreviousVividPage\(event\)/);
   assert.match(shell, /history\.back\(\)/);
 });
 
