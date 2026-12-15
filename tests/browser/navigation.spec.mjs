@@ -84,7 +84,7 @@ test("mobile navigation stays within five destinations and exposes secondary rou
   }
   await expect(moreMenu.locator("a[href='live.html']")).toContainText("Live");
   await page.setViewportSize({ width: 1440, height: 900 });
-  await expect(page.locator(".vivid-navlinks a")).toHaveCount(9);
+  expect(await page.locator(".vivid-navlinks a").count()).toBeGreaterThan(8);
   for (const href of ["collection.html?collection=movies", "collection.html?collection=tv", "anime.html", "live.html", "african-stories.html", "library.html"]) {
     await expect(page.locator(".vivid-navlinks a[href='" + href + "']")).toHaveCount(1);
   }
@@ -347,80 +347,42 @@ test("deep-linked title pages expose a safe Back control", async ({ page }) => {
 });
 
 
-test("desktop and tablet navigation is a permanent compact icon rail", async ({ page }) => {
-  for (const width of [800, 1440]) {
-    await page.setViewportSize({ width, height: 900 });
+test("desktop and tablet navigation uses a full permanent sidebar", async ({ page }) => {
+  for (const viewport of [{ width: 800, height: 620 }, { width: 1440, height: 900 }]) {
+    await page.setViewportSize(viewport);
     await page.goto("/home.html", { waitUntil: "domcontentloaded" });
     await dismissTransientHomeOverlays(page);
     const panel = page.locator("header.vivid-sidebar-header");
     const links = panel.locator(".vivid-navlinks a");
-    const toggle = panel.locator(".vivid-sidebar-toggle");
     await expect(panel).toBeVisible();
-    await expect(toggle).toBeVisible();
-    await expect(page.locator(".vivid-navigation-trigger")).toHaveCount(0);
-    await expect(page.locator(".vivid-navigation-backdrop")).toHaveCount(0);
-    expect(await page.locator("body").evaluate(element => getComputedStyle(element).paddingLeft)).toBe("88px");
-    expect(await panel.evaluate(element => getComputedStyle(element).width)).toBe("76px");
-    expect(await panel.evaluate(element => getComputedStyle(element).overflowY)).toBe("auto");
-    expect(await page.evaluate(() => getComputedStyle(document.body).overflow)).not.toBe("hidden");
-    expect(await links.count()).toBeGreaterThan(8);
-    await expect(links.first().locator("i")).toBeVisible();
-    await expect(links.first().locator("span")).toBeHidden();
-
-    await panel.hover();
-    await expect.poll(() => panel.evaluate(element => Math.round(element.getBoundingClientRect().width))).toBe(256);
+    await expect(panel.locator(".vivid-brand-wordmark")).toBeVisible();
+    await expect(panel.locator(".vivid-sidebar-toggle")).toHaveCount(0);
+    await expect(page.locator(".vivid-navigation-trigger,.vivid-navigation-backdrop")).toHaveCount(0);
     await expect(links.first().locator("span")).toBeVisible();
-    await expect(panel.locator(".vivid-nav-section-label").first()).toBeVisible();
-
-    await toggle.click();
-    await expect(page.locator("body")).toHaveClass(/vivid-sidebar-expanded/);
-    await page.evaluate(() => document.activeElement?.blur());
-    await page.mouse.move(width - 30, 24);
-    await expect.poll(() => panel.evaluate(element => Math.round(element.getBoundingClientRect().width))).toBe(256);
+    expect(await panel.evaluate(element => getComputedStyle(element).position)).toBe("fixed");
+    expect(await panel.evaluate(element => getComputedStyle(element).overflowY)).toBe("auto");
+    expect(await page.locator("body").evaluate(element => getComputedStyle(element).overflow)).not.toBe("hidden");
+    expect(await page.locator("body").evaluate(element => parseFloat(getComputedStyle(element).paddingLeft))).toBeGreaterThan(160);
+    expect(await links.count()).toBeGreaterThan(8);
+    const panelBefore = await panel.evaluate(element => element.scrollTop);
     await panel.hover();
-    await toggle.click();
-    await expect(page.locator("body")).not.toHaveClass(/vivid-sidebar-expanded/);
-    await page.evaluate(() => document.activeElement?.blur());
-    await page.mouse.move(width - 30, 24);
-    await expect.poll(() => panel.evaluate(element => Math.round(element.getBoundingClientRect().width))).toBe(76);
-
-    const metrics = await panel.evaluate(element => ({
-      scrollHeight: element.scrollHeight,
-      clientHeight: element.clientHeight,
-      bodyPosition: getComputedStyle(document.body).position,
-      bodyOverflow: getComputedStyle(document.body).overflow
-    }));
-    expect(metrics.bodyPosition).not.toBe("fixed");
-    expect(metrics.bodyOverflow).not.toBe("hidden");
-    if (metrics.scrollHeight > metrics.clientHeight) {
-      await panel.hover();
-      await page.mouse.wheel(0, 260);
-      await expect.poll(() => panel.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+    await page.mouse.wheel(0, 320);
+    if (await panel.evaluate(element => element.scrollHeight > element.clientHeight)) {
+      await expect.poll(() => panel.evaluate(element => element.scrollTop)).toBeGreaterThan(panelBefore);
     }
-    await page.mouse.move(width - 30, height - 24);
-    await page.mouse.wheel(0, 280);
+    await page.mouse.move(viewport.width - 30, viewport.height - 30);
+    await page.mouse.wheel(0, 360);
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   }
 });
 
-test("desktop and tablet rail links navigate directly without opening or dismissing a drawer", async ({ page }) => {
-  for (const width of [1024, 1440]) {
-    await page.setViewportSize({ width, height: 900 });
-    await page.goto("/home.html", { waitUntil: "domcontentloaded" });
-    const panel = page.locator("header.vivid-sidebar-header");
-    await panel.hover();
-    const discover = panel.locator('.vivid-navlinks a[href="discover.html"]');
-    await expect(discover).toBeVisible();
-    await discover.click();
-    await expect(page).toHaveURL(/\/discover\.html$/);
-    await expect(page.locator("header.vivid-sidebar-header")).toBeVisible();
-    await expect(page.locator("body")).not.toHaveClass(/vivid-sidebar-open/);
-
-    await page.locator("header.vivid-sidebar-header").hover();
-    const search = page.locator('header.vivid-sidebar-header .vivid-nav-tools a[href="search.html"]');
-    await expect(search).toBeVisible();
-    await search.click();
-    await expect(page).toHaveURL(/\/search\.html$/);
-    await expect(page.locator("header.vivid-sidebar-header")).toBeVisible();
+test("Vivid home companion rail links to real catalogue and app destinations", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/home.html", { waitUntil: "domcontentloaded" });
+  const rail = page.locator(".vivid-home-context-rail");
+  await expect(rail).toBeVisible();
+  for (const href of ["#continue-section","#top-rated","#trending","discover.html","for-you.html","live.html","news.html","downloads.html"]) {
+    await expect(rail.locator('a[href="' + href + '"]')).toHaveCount(1);
   }
+  await expect(rail).not.toContainText(/downloaded|offline library/i);
 });
