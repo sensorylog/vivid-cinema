@@ -20,7 +20,7 @@ test("TFLIX-style trending billboard is restored above the unchanged featured-ca
   const stripCss = homeCss.slice(homeCss.indexOf("/* Featured titles sit immediately after"), homeCss.indexOf("/* Home catalogue:"));
   assert.match(stripCss, /margin:0 auto!important/);
   assert.doesNotMatch(stripCss, /margin:-\d+px/, "featured strip must not overlap the hero");
-  assert.match(home, /vivid-tflix-hero\.css\?v=hero-trailer-full-bleed-1/);
+  assert.match(home, /vivid-tflix-hero\.css\?v=hero-native-player-1/);
   assert.match(home, /vivid-home-cinematic-2026\.css\?v=1/);
   assert.match(sw, /\.\/scripts\/tflix-hero\.js\?v=hero-cinematic-artwork-2/);
   assert.match(home, /vivid-viewport\.css\?v=horizontal-clip-2/);
@@ -109,7 +109,14 @@ test("TFLIX-style hero uses high-resolution TMDB artwork, plays listed trailers,
   const api = read("../scripts/tmdb.js");
   assert.match(api, /trending: \(mediaType = "all", timeWindow = "week", page = 1, options = \{\}\) => tmdb\("trending\/" \+ mediaType \+ "\/" \+ timeWindow, \{ page \}, options\)/);
   assert.match(js, /youtube-nocookie\.com\/embed/, "the active hero may play a listed trailer inline");
+  assert.match(js, /controls:\s*"1"/, "the official YouTube controls remain available");
+  assert.match(js, /fs:\s*"1"/, "the official fullscreen control remains available");
+  assert.doesNotMatch(js, /controls:\s*"0"|disablekb|modestbranding/, "the hero does not disable native player features or rely on deprecated branding parameters");
   assert.match(js, /hero-trailer-layer/, "trailer playback stays inside the hero layer");
+  assert.match(js, /hero-trailer-active/, "hero copy is removed while the native player is visible");
+  assert.match(heroCss, /aspect-ratio:\s*16\s*\/\s*9/, "trailer player preserves its native 16:9 frame");
+  assert.match(heroCss, /pointer-events:\s*auto/, "the native player remains interactive");
+  assert.match(heroCss, /hero-trailer-playing \.hero-dots/, "carousel controls never cover the YouTube player");
 
   const homeScript = read("../script.js");
   assert.match(homeScript, /function renderFeatureStrip\(\)/);
@@ -124,8 +131,8 @@ test("service worker shell cache includes the new hero assets", () => {
   const home = read("../home.html");
   assert.match(sw, /const CACHE_NAME = "vivid-cinema-shell-v\d+";/);
   assert.match(sw, /\.\/styles\/vivid-tflix-hero\.css/);
-  assert.match(sw, /\.\/styles\/vivid-tflix-hero\.css\?v=hero-trailer-full-bleed-1/);
-  assert.match(home, /vivid-tflix-hero\.css\?v=hero-trailer-full-bleed-1/);
+  assert.match(sw, /\.\/styles\/vivid-tflix-hero\.css\?v=hero-native-player-1/);
+  assert.match(home, /vivid-tflix-hero\.css\?v=hero-native-player-1/);
   assert.match(sw, /vivid-home-cinematic-2026\.css\?v=1/);
   assert.match(home, /vivid-apple-tv-mobile\.css\?v=apple-tv-mobile-2/);
   assert.match(sw, /\.\/styles\/vivid-apple-tv-mobile\.css\?v=apple-tv-mobile-2/);
