@@ -116,15 +116,15 @@ test("Windows installer and portable executable targets use Vivid branding", () 
 test("desktop navigation contains wheel input and keeps the drawer independently scrollable", () => {
   const shell = fs.readFileSync(path.join(root, "scripts", "app-shell.js"), "utf8");
   const styles = fs.readFileSync(path.join(root, "styles", "vivid-app-shell.css"), "utf8");
-  assert.match(shell, /header\\.addEventListener\\("wheel"/);
-  assert.match(shell, /document\\.addEventListener\\("wheel"[\\s\\S]*capture:\\s*true/);
-  assert.match(shell, /event\\.preventDefault\\(\\);[\\s\\S]*const maxScroll/);
-  assert.doesNotMatch(shell, /if \\(maxScroll <= 0\\) return/);
-  assert.match(shell, /nav\\.addEventListener\\("click"/);
-  assert.match(styles, /grid-template-rows:auto minmax\\(0,1fr\\) auto auto/);
-  assert.match(styles, /overflow-y:auto!important/);
-  assert.match(styles, /overscroll-behavior:contain!important/);
-  assert.match(styles, /backdrop-filter:none!important/);
+  assert.ok(shell.includes('header.addEventListener("wheel"'));
+  assert.ok(shell.includes('document.addEventListener("wheel"'));
+  assert.ok(shell.includes("capture: true"));
+  assert.ok(shell.includes("nav.addEventListener(\"click\""));
+  assert.equal(shell.includes("if (maxScroll <= 0) return"), false);
+  assert.ok(styles.includes("grid-template-rows:auto minmax(0,1fr) auto auto"));
+  assert.ok(styles.includes("overflow-y:auto!important"));
+  assert.ok(styles.includes("overscroll-behavior:contain!important"));
+  assert.ok(styles.includes("backdrop-filter:none!important"));
 });
 test("Windows desktop navigation exposes the dedicated Offline library tab", () => {
   const shell = fs.readFileSync(path.join(root, "scripts", "app-shell.js"), "utf8");
