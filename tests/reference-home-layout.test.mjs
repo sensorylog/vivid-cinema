@@ -23,7 +23,7 @@ test("website home does not expose Windows or Android download actions", () => {
 test("reference home layout loads after the shared shell stylesheet", () => {
   assert.match(shell, /vivid-app-shell\.css\?v=22/);
   assert.match(shell, /vivid-reference-home\.css\?v=reference-home-2/);
-  assert.match(shell, /reference layout after the shared shell layer/i);
+  assert.match(shell, /reference composition after the shared shell layer/i);
 });
 
 test("reference layout is scoped to the desktop Vivid home and preserves tablet/mobile layouts", () => {
