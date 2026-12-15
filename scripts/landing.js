@@ -109,7 +109,8 @@ function createPosterWall(items) {
   if (!artwork.length) return;
   // Match the six desktop CSS grid tracks. Previously only four columns
   // were populated, leaving two entire columns of empty hero background.
-  const count = window.matchMedia("(max-width: 640px)").matches ? 3 : 6;
+  const width = window.innerWidth;
+  const count = width <= 640 ? 3 : width <= 900 ? 6 : 8;
   const rows = Math.min(6, Math.max(3, Math.ceil(artwork.length / count)));
   for (let columnIndex = 0; columnIndex < count; columnIndex += 1) {
     const column = document.createElement("div");
