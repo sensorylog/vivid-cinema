@@ -23,6 +23,20 @@ test("home keeps the live catalogue sections in the discovery companion rail", (
   assert.match(rail, /vivid-context-genre-grid/);
 });
 
+test("desktop home places the context rail beside, not inside, the main artwork column", () => {
+  const mainOpen = home.indexOf('<main id="home">');
+  const mainClose = home.indexOf("</main>", mainOpen);
+  const rail = home.indexOf('<aside class="vivid-home-context-rail"');
+  assert.ok(mainOpen >= 0 && mainClose > mainOpen && rail > mainClose,
+    "the discovery rail must be a sibling after the centre main closes");
+  assert.match(home.slice(mainClose, rail), /^<\/main>\s*$/);
+});
+
+test("desktop reference hero retains the large immersive feature height", () => {
+  assert.match(layout, /height: clamp\(560px, calc\(100svh - 64px\), 760px\) !important/);
+  assert.match(layout, /min-height: 560px !important/);
+});
+
 test("website home does not expose Windows or Android download actions", () => {
   assert.doesNotMatch(home, /downloads\.html|data-app-download-link/);
 });
