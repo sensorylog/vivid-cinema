@@ -112,3 +112,9 @@ test("desktop centre column and hero expand fully up to the right rail", () => {
   assert.match(layout, /#hero \{[\s\S]*?width: 100% !important;[\s\S]*?max-width: none !important/);
   assert.match(layout, /column-gap: 18px !important/);
 });
+
+
+test("home header does not render legacy search or notification controls", () => {
+  assert.doesNotMatch(home, /class="vivid-search-trigger"/);
+  assert.doesNotMatch(home, /id="release-alert-button"/);
+});
