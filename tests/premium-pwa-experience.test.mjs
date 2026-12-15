@@ -171,7 +171,7 @@ test("the shared sidebar normalizes legacy Anime, guide and authentication heade
   }
 });
 
-test("tablet and desktop navigation uses a full permanent sidebar", () => {
+test("tablet and desktop navigation uses a slim permanent icon rail", () => {
   const shell = read("../scripts/app-shell.js");
   const start = shell.indexOf("function syncDesktopNavigation()");
   const end = shell.indexOf("function syncMoreNavigation(", start);
@@ -180,10 +180,12 @@ test("tablet and desktop navigation uses a full permanent sidebar", () => {
   assert.match(desktop, /vivid-sidebar-layout/);
   assert.match(desktop, /vivid-navlinks/);
   assert.doesNotMatch(desktop, /vivid-sidebar-expanded|data-vivid-sidebar-toggle|vivid-navigation-trigger|vivid-navigation-backdrop/);
-  assert.match(css, /--vivid-sidebar-width:clamp\(184px,17vw,236px\)/);
+  assert.match(css, /--vivid-sidebar-width:76px/);
   assert.match(css, /padding-left:var\(--vivid-sidebar-width\)!important/);
   assert.match(css, /overflow-y:auto!important/);
   assert.match(css, /vivid-navlinks a span/);
+  assert.match(css, /a:hover span/);
+  assert.match(css, /a:focus-visible span/);
   assert.match(css, /@media\s*\(max-width:\s*640px\)/);
 });
 test("mobile More menu keeps all primary destinations reachable", () => {
