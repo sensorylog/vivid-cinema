@@ -360,10 +360,14 @@ test("desktop and tablet navigation is a permanent compact icon rail", async ({ 
 
     await toggle.click();
     await expect(page.locator("body")).toHaveClass(/vivid-sidebar-expanded/);
-    await page.locator("main").first().hover({ position: { x: 500, y: 20 } }).catch(() => {});
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.mouse.move(width - 30, 24);
     await expect.poll(() => panel.evaluate(element => Math.round(element.getBoundingClientRect().width))).toBe(256);
+    await panel.hover();
     await toggle.click();
     await expect(page.locator("body")).not.toHaveClass(/vivid-sidebar-expanded/);
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.mouse.move(width - 30, 24);
     await expect.poll(() => panel.evaluate(element => Math.round(element.getBoundingClientRect().width))).toBe(76);
 
     const metrics = await panel.evaluate(element => ({
