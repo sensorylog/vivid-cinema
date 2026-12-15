@@ -21,6 +21,11 @@ test("TFLIX-style trending billboard is restored above the unchanged featured-ca
   assert.match(stripCss, /margin:0 auto!important/);
   assert.doesNotMatch(stripCss, /margin:-\d+px/, "featured strip must not overlap the hero");
   assert.match(home, /vivid-home-cinematic-2026\.css\?v=1/);
+  const cinematicHomeCss = stripComments(read("../styles/vivid-home-cinematic-2026.css"));
+  assert.match(cinematicHomeCss, /vivid-feature-card img[\s\S]*?object-fit:\s*cover/);
+  assert.match(cinematicHomeCss, /vivid-feature-card-scrim/);
+  assert.match(cinematicHomeCss, /background-position:\s*58% 38%/);
+  assert.match(read("../script.js"), /getImageUrl\(item\.backdrop_path\|\|item\.poster_path,\s*"w780"\)/, "feature shelf artwork uses a sharper source than the old w342 thumbnail");
   assert.match(read("../scripts/app-shell.js"), /import\("\.\/home-optional-resources\.js"\)/);
   assert.ok(read("../scripts/home-optional-resources.js").includes('import("./tflix-hero.js?v=hero-cinematic-artwork-2")'));
   assert.match(home, /fonts\.googleapis\.com/);
