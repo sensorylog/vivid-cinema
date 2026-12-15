@@ -180,11 +180,11 @@ test("every published Vivid page receives the shared design foundation", async (
     expect(response?.status(), route + " should be published").toBe(200);
     await expect(page.locator("body"), route + " should use the shared Vivid experience class").toHaveClass(/vivid-app-experience/);
     await page.waitForFunction(() => {
-      const link = document.querySelector('link[href*="vivid-unified-experience.css?v=2"], link[data-vivid-app-shell-styles]');
+      const link = document.querySelector('link[href*="vivid-unified-experience.css?v=3"], link[data-vivid-app-shell-styles]');
       return Boolean(link?.sheet);
     }, undefined, { timeout: 10000 });
     const sharedLayerLoaded = await page.evaluate(() => {
-      const link = document.querySelector('link[href*="vivid-unified-experience.css?v=2"], link[data-vivid-app-shell-styles]');
+      const link = document.querySelector('link[href*="vivid-unified-experience.css?v=3"], link[data-vivid-app-shell-styles]');
       return Boolean(link?.sheet);
     });
     expect(sharedLayerLoaded, route + " should load the shared Vivid design layer").toBe(true);
