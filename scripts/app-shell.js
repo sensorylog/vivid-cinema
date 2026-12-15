@@ -306,11 +306,14 @@ function buildPrimaryLinks(page) {
     navLink("news.html", "bi-newspaper", "News", isNews),
     africanStoriesNavLink(isAfricanStories)
   ];
-  const personal = [
+  const library = [
     navLink("library.html", "bi-bookmark-fill", "Library", page === "library"),
-    '<a id="auth-link" title="Account" aria-label="Account" href="account.html"' + (["account","profiles","parent-controls","achievements"].includes(page) ? ' aria-current="page"' : '') + '><i class="bi bi-person-circle" aria-hidden="true"></i><span>Account</span></a>'
+    navLink("achievements.html", "bi-award", "Awards", page === "achievements")
   ];
-  return navGroup("Explore", explore) + navGroup("Your space", personal);
+  const personal = [
+    '<a id="auth-link" title="Account" aria-label="Account" href="account.html"' + (["account","profiles","parent-controls"].includes(page) ? ' aria-current="page"' : '') + '><i class="bi bi-person-circle" aria-hidden="true"></i><span>Account</span></a>'
+  ];
+  return navGroup("Menu", explore) + navGroup("Library", library) + navGroup("General", personal);
 }
 
 function ensureSidebarNavigation() {
@@ -551,6 +554,15 @@ function syncKidsNavigation() {
   document.querySelectorAll("#release-alert-button, .vivid-notification-button, [data-vivid-language], .vivid-language-selector").forEach(item => item.remove());
 }
 
+function ensureReferenceLayoutStyles() {
+  if (document.querySelector('link[data-vivid-reference-layout]')) return;
+  const style = document.createElement("link");
+  style.rel = "stylesheet";
+  style.href = "./styles/vivid-reference-layout.css?v=1";
+  style.dataset.vividReferenceLayout = "true";
+  document.head.append(style);
+}
+
 function syncNavigation() {
   if (currentPage() === "profiles") {
     document.querySelectorAll(".vivid-mobile-nav, .vivid-native-more-menu").forEach(item => item.remove());
@@ -560,6 +572,7 @@ function syncNavigation() {
     syncKidsNavigation();
     return;
   }
+  ensureReferenceLayoutStyles();
   syncDesktopNavigation();
   syncMobileNavigation();
 }
