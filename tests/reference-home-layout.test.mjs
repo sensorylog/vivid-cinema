@@ -6,6 +6,10 @@ const home = readFileSync(new URL("../home.html", import.meta.url), "utf8");
 const shell = readFileSync(new URL("../scripts/app-shell.js", import.meta.url), "utf8");
 const layout = readFileSync(new URL("../styles/vivid-reference-home.css", import.meta.url), "utf8");
 const sidebar = readFileSync(new URL("../styles/vivid-reference-sidebar.css", import.meta.url), "utf8");
+const awardsPage = readFileSync(new URL("../awards.html", import.meta.url), "utf8");
+const celebritiesPage = readFileSync(new URL("../celebrities.html", import.meta.url), "utf8");
+const awardsScript = readFileSync(new URL("../scripts/awards-page.js", import.meta.url), "utf8");
+const celebritiesScript = readFileSync(new URL("../scripts/celebrities-page.js", import.meta.url), "utf8");
 
 test("home keeps the live catalogue sections in the discovery companion rail", () => {
   const rail = home.slice(home.indexOf('class="vivid-home-context-rail"'));
@@ -31,4 +35,17 @@ test("reference layout is scoped to the desktop Vivid home and preserves tablet/
   assert.match(layout, /@media \(max-width: 1119px\)/);
   assert.match(layout, /@media \(max-width: 640px\)/);
   assert.doesNotMatch(layout, /^\s*\.vivid-navlinks\s*\{/m);
+});
+
+test("Awards and Celebrities are real pages connected to desktop and mobile navigation", () => {
+  assert.match(shell, /awards\.html/);
+  assert.match(shell, /celebrities\.html/);
+  assert.match(shell, /"awards"/);
+  assert.match(shell, /"celebrities"/);
+  assert.match(awardsPage, /data-vivid-page="awards"/);
+  assert.match(celebritiesPage, /data-vivid-page="celebrities"/);
+  assert.match(awardsScript, /tmdbApi\.topRatedMovies/);
+  assert.match(awardsScript, /tmdbApi\.topRatedTv/);
+  assert.match(celebritiesScript, /person\/popular/);
+  assert.match(celebritiesScript, /person\.html\?id=/);
 });
