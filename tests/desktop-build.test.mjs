@@ -113,16 +113,19 @@ test("Windows installer and portable executable targets use Vivid branding", () 
   assert.ok(fs.existsSync(path.join(root, "icons", "vivid-icon.svg")));
   assert.ok(fs.existsSync(path.join(root, "icons", "vivid-icon-180.png")));
 });
-test("desktop navigation keeps a bounded independently scrollable drawer", () => {
+test("desktop navigation contains wheel input and keeps the drawer independently scrollable", () => {
   const shell = fs.readFileSync(path.join(root, "scripts", "app-shell.js"), "utf8");
   const styles = fs.readFileSync(path.join(root, "styles", "vivid-app-shell.css"), "utf8");
-  assert.match(shell, /links\.addEventListener\("wheel"/);
-  assert.match(styles, /grid-template-rows:auto minmax\(0,1fr\) auto auto/);
+  assert.match(shell, /header\\.addEventListener\\("wheel"/);
+  assert.match(shell, /document\\.addEventListener\\("wheel"[\\s\\S]*capture:\\s*true/);
+  assert.match(shell, /event\\.preventDefault\\(\\);[\\s\\S]*const maxScroll/);
+  assert.doesNotMatch(shell, /if \\(maxScroll <= 0\\) return/);
+  assert.match(shell, /nav\\.addEventListener\\("click"/);
+  assert.match(styles, /grid-template-rows:auto minmax\\(0,1fr\\) auto auto/);
   assert.match(styles, /overflow-y:auto!important/);
   assert.match(styles, /overscroll-behavior:contain!important/);
   assert.match(styles, /backdrop-filter:none!important/);
 });
-
 test("Windows desktop navigation exposes the dedicated Offline library tab", () => {
   const shell = fs.readFileSync(path.join(root, "scripts", "app-shell.js"), "utf8");
   assert.match(shell, /window\.vividDownloads\?\.available/);
