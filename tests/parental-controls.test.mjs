@@ -228,3 +228,23 @@ test("Parent Control Centre retains PIN-backed profile security boundaries", asy
   assert.match(service, /Could not revoke profile sessions after a viewing-mode change/);
   assert.match(parentScript, /claims\.profileId !== "owner"/);
 });
+
+
+test("home profile gate does not wait twice for Firebase auth and recovers from stalled startup", async () => {
+  const [shell, home] = await Promise.all([
+    read("../scripts/app-shell.js"),
+    read("../home.html")
+  ]);
+  assert.match(shell, /onAuthStateChanged\(auth, \(user\) =>/);
+  assert.doesNotMatch(shell, /await auth\.authStateReady\(\)/);
+  assert.match(shell, /showAuthBootstrapRecoveryNotice\(\)/);
+  assert.match(shell, /Retry connection/);
+  assert.match(shell, /}, 9000\)/);
+  assert.match(shell, /vivid-profile-gate-blocked/);
+  assert.match(home, /z-index:2147483000/);
+  assert.match(home, /vivid:profile-gate-ready/);
+  assert.match(home, /vivid:profile-gate-blocked/);
+  assert.match(home, /ordinary mobile browsers too/);
+  assert.match(home, /vivid-startup-recovery/);
+  assert.match(home, /Retry loading/);
+});
