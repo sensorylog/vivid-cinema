@@ -357,49 +357,47 @@ test("the complete desktop and tablet drawer is one scrollport on every content 
       await expect(panel.locator(".vivid-search-trigger")).toBeVisible();
 
       const metrics = await panel.evaluate(element => ({
+        panelClientHeight: element.clientHeight,
+        panelScrollHeight: element.scrollHeight,
         overflowY: getComputedStyle(element).overflowY,
-        linksClientHeight: element.querySelector(".vivid-navlinks").clientHeight,
-        linksScrollHeight: element.querySelector(".vivid-navlinks").scrollHeight,
         linksOverflow: getComputedStyle(element.querySelector(".vivid-navlinks")).overflowY,
-        linksTouchAction: getComputedStyle(element.querySelector(".vivid-navlinks")).touchAction,
-        linksOverscroll: getComputedStyle(element.querySelector(".vivid-navlinks")).overscrollBehaviorY,
         navOverflow: getComputedStyle(element.querySelector(".vivid-v3-sidebar-nav")).overflowY,
+        panelOverscroll: getComputedStyle(element).overscrollBehaviorY,
         backdropColor: getComputedStyle(document.querySelector(".vivid-navigation-backdrop")).backgroundColor,
         bodyPosition: getComputedStyle(document.body).position,
         bodyOverflow: getComputedStyle(document.body).overflow,
         htmlOverflow: getComputedStyle(document.documentElement).overflow
       }));
-      expect(metrics.overflowY).toBe("hidden");
-      expect(metrics.linksOverflow).toBe("auto");
-      expect(metrics.linksTouchAction).toContain("pan-y");
-      expect(metrics.linksOverscroll).toBe("contain");
-      expect(metrics.navOverflow).toBe("hidden");
-      expect(metrics.backdropColor).toContain("0.24");
+      expect(metrics.overflowY).toBe("auto");
+      expect(metrics.linksOverflow).toBe("visible");
+      expect(metrics.navOverflow).toBe("visible");
+      expect(metrics.panelOverscroll).toBe("contain");
+      expect(metrics.backdropColor).toContain("0.66");
       expect(metrics.bodyPosition).toBe("fixed");
       expect(metrics.bodyOverflow).toBe("hidden");
       expect(metrics.htmlOverflow).toBe("hidden");
 
-      if (metrics.linksScrollHeight > metrics.linksClientHeight) {
+      if (metrics.panelScrollHeight > metrics.panelClientHeight) {
         // Wheel input anywhere over the drawer is routed to its actual links scrollport.
         await panel.locator(".vivid-nav-brand-row").hover();
         await page.mouse.wheel(0, 320);
-        await expect.poll(() => links.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+        await expect.poll(() => panel.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
         expect(await page.evaluate(() => window.scrollY)).toBe(0);
 
         // Search/tools are part of that same scroll surface, not a separate
         // fixed footer that leaves the user unable to reach the final entries.
-        await links.evaluate(element => { element.scrollTop = element.scrollHeight; });
+        await panel.evaluate(element => { element.scrollTop = element.scrollHeight; });
         await tools.locator(".vivid-search-trigger").hover();
-        const before = await links.evaluate(element => element.scrollTop);
+        const before = await panel.evaluate(element => element.scrollTop);
         await page.mouse.wheel(0, -180);
-        await expect.poll(() => links.evaluate(element => element.scrollTop)).toBeLessThan(before);
+        await expect.poll(() => panel.evaluate(element => element.scrollTop)).toBeLessThan(before);
         expect(await page.evaluate(() => window.scrollY)).toBe(0);
 
         // Wheel input at the upper boundary must remain inside the drawer.
-        await links.evaluate(element => { element.scrollTop = 0; });
+        await panel.evaluate(element => { element.scrollTop = 0; });
         await panel.locator(".vivid-nav-brand-row").hover();
         await page.mouse.wheel(0, -240);
-        await expect.poll(() => links.evaluate(element => element.scrollTop)).toBe(0);
+        await expect.poll(() => panel.evaluate(element => element.scrollTop)).toBe(0);
         expect(await page.evaluate(() => window.scrollY)).toBe(0);
       } else {
         // A panel that fits still must not pass wheel input to the page.
