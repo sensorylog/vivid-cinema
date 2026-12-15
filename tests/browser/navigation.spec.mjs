@@ -271,3 +271,23 @@ test("captures desktop and phone visual review baselines for every major page fa
     await page.screenshot({ path: testInfo.outputPath(name + "-phone.png") });
   }
 });
+
+
+test("title and watch pages use the same premium media frame and information surfaces", async ({ page }) => {
+  const cases = [
+    { route: "/title.html?id=550", selector: ".vivid-title-information", radius: "22px" },
+    { route: "/watch.html?id=550&type=movie", selector: ".vivid-player-frame", radius: "20px" }
+  ];
+  for (const item of cases) {
+    await page.goto(item.route, { waitUntil: "domcontentloaded" });
+    const radius = await page.evaluate(selector => {
+      const probe = document.createElement("div");
+      probe.className = selector.slice(1);
+      document.body.append(probe);
+      const value = getComputedStyle(probe).borderTopLeftRadius;
+      probe.remove();
+      return value;
+    }, item.selector);
+    expect(radius, item.route + " should use the shared media surface geometry").toBe(item.radius);
+  }
+});
