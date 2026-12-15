@@ -61,8 +61,6 @@
       if (firstShelf) firstShelf.remove();
       const ratedShelf = shelves.querySelector("#top-rated");
       if (ratedShelf) ratedShelf.remove();
-      const firstVisible = shelves.querySelector(".vivid-rails:not([hidden])");
-      if (firstVisible) firstVisible.scrollIntoView = firstVisible.scrollIntoView;
     }
     const footer = document.querySelector(".vivid-footer");
     footer?.querySelectorAll('a[href="downloads.html"]').forEach(node => node.remove());
