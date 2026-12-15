@@ -80,7 +80,7 @@ test("TFLIX-style trending billboard is restored above the unchanged featured-ca
 test("TFLIX-style hero uses high-resolution TMDB artwork, plays listed trailers, and routes to Vivid title details", () => {
   const js = read("../scripts/tflix-hero.js");
   assert.match(js, /tmdbApi\.trending\("all",\s*"day",\s*1,\s*\{ timeoutMs: HERO_REQUEST_TIMEOUT_MS \}\)/);
-  assert.match(js, /HERO_BACKDROP_SIZE\s*=\s*\(\)\s*=>\s*window\.matchMedia\("\(max-width: 767px\)"\)\.matches\s*\?\s*"w780"\s*:\s*window\.matchMedia\("\(min-width: 1440px\)"\)\.matches\s*&&\s*window\.devicePixelRatio\s*>=\s*1\.5\s*\?\s*"original"\s*:\s*"w1280"/);
+  assert.match(js, /HERO_BACKDROP_SIZE\s*=\s*\(\)\s*=>\s*window\.matchMedia\("\(max-width: 767px\)"\)\.matches\s*\?\s*"w780"\s*:\s*\(window\.matchMedia\("\(min-width: 1920px\)"\)\.matches\s*\|\|\s*\(window\.matchMedia\("\(min-width: 1440px\)"\)\.matches\s*&&\s*window\.devicePixelRatio\s*>=\s*1\.5\)\)\s*\?\s*"original"\s*:\s*"w1280"/);
   assert.match(js, /backdrop\.dataset\.backdropPath\s*=\s*item\.backdrop_path/);
   assert.match(js, /getImageUrl\(path,\s*HERO_BACKDROP_SIZE\(\)\)/, "only the active slide loads full-resolution artwork");
   assert.match(js, /activeBackdrop\.dataset\.artworkLoaded/, "each slide assigns its artwork only once");
