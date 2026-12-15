@@ -1,10 +1,23 @@
 {
-  "generatedAt": "2026-12-15T19:53:27.860Z",
+  "generatedAt": "2026-12-15T20:03:12.181Z",
   "source": "Google News RSS search feeds",
   "count": 120,
   "failedQueries": 0,
   "feedCount": 21,
   "articles": [
+    {
+      "id": "1893i3w",
+      "headline": "The Battle to Restore Fin-Syn Heats Up With Additional Companies Joining the Fight (Exclusive)",
+      "publisher": "The Hollywood Reporter",
+      "publisherUrl": "https://www.hollywoodreporter.com",
+      "sourceUrl": "https://www.hollywoodreporter.com/business/business-news/additional-companies-join-battle-fin-syn-1236777229/",
+      "publishedAt": "2026-12-15T20:01:15.000Z",
+      "region": "hollywood",
+      "category": "television",
+      "summary": "Artists Equity, Fifth Season, Independent Artist Group, Media Res, SK Global &amp; Walden Media have joined a group pushing for new media ownership rules.",
+      "imageUrl": "./data/news-thumbnails/1893i3w.webp",
+      "imageFallbackUrl": "https://www.hollywoodreporter.com/wp-content/uploads/2026/12/EDEN_106_Unit_00036RC-H-2026.jpg?w=1296&h=730&crop=1"
+    },
     {
       "id": "1w812c2",
       "headline": "'The Young People' Teaser",
@@ -106,7 +119,7 @@
       "region": "hollywood",
       "category": "film",
       "summary": "Allen Hughes will direct the Johnny Depp project, which will debut on the service in 2027.",
-      "imageUrl": "./data/news-thumbnails/m0o20u.webp",
+      "imageUrl": "./data/news-thumbnails/m0o20u.jpg",
       "imageFallbackUrl": "https://www.hollywoodreporter.com/wp-content/uploads/2026/12/Johnny-Depp-and-Allen-Hughes-Split-Publicity-H-2026.jpg?w=1296&h=730&crop=1"
     },
     {
@@ -121,6 +134,19 @@
       "summary": "We’ve got, obviously, data. Also: the latest news & a new GameDiscoverCo Show.",
       "imageUrl": "./data/news-thumbnails/19z58oz.jpg",
       "imageFallbackUrl": "https://substackcdn.com/image/youtube/w_728,c_limit/2BzzL39yxYU"
+    },
+    {
+      "id": "xvlirh",
+      "headline": "Bruno Mars junks the songs that have timeless appeal",
+      "publisher": "www.thehawk.in",
+      "publisherUrl": "https://www.thehawk.in",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMimgFBVV95cUxNU0F3Ymd0Z2xXZHFlSU1FOUt5QU5KSFNLeTZVLW1CM3d2MXhIc1dnMjBGdHdDQXI1bnlmYTItTkhJZEZOMDdfTmc4dzltb29CbnhpMXRJMWd2Qld0LWhyT0g5Z3BGMjFkZ3NjYjlNMkNmM3lPMm1BNWlHa1ZVRXo4WVBsR1dYUUxGUDhDdEgtVDBSekRtU2lKR2Rn?oc=5",
+      "publishedAt": "2026-12-15T19:16:33.000Z",
+      "region": "india",
+      "category": "music",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
     },
     {
       "id": "c7wxtu",
@@ -140,13 +166,13 @@
       "headline": "Gundam RG XARX-ZERO April 2027 Release Highlighted in DIME’s Upcoming Sunrise 50th Anniversary Feature",
       "publisher": "OtakuKart",
       "publisherUrl": "https://otakukart.com",
-      "sourceUrl": "https://otakukart.com/gundam-rg-xarx-zero-april-2027-release-highlighted-in-dimes-upcoming-sunrise-50th-anniversary-feature/",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxQZ05hM0RURS03bEYzazFkaVMtVC02QmpsX3R6TG1nTHRnZDNHM0FsZlBoV1MxY0NvN1VzUV9uZGR4M0xTOWVSc2JINTAxRm5iS0diWU44aUdzR3RnZUNfcC1Ncm9ibm9Pbl93cmpqVElwNk13XzlxSVE2Q2wzZG9aMVVIQjN6Y2lmLUEwd0RFdHBXdk9vampraHp5RnM1bDI1YkdqMjB4Wm9fVS1sSVU1WWdhd2xXTnZybWVWNzYzaWd2dw?oc=5",
       "publishedAt": "2026-12-15T19:02:52.000Z",
       "region": "asia",
       "category": "anime",
-      "summary": "Mobile Suit Gundam RG XARX-ZERO is set to receive additional coverage as part of Japanese magazine DIME's upcoming Sunrise 50th-anniversary collaboration in 202",
-      "imageUrl": "./data/news-thumbnails/9aozj3.webp",
-      "imageFallbackUrl": "https://otakukart.com/wp-content/uploads/2026/12/Promotional-artwork-for-Mobile-Suit-Gundam-RG-XARX-ZERO-the-upcoming-Gundam-anime-scheduled-to-begin-broadcasting-in-April-2027.-Image-via-Bandai-Namco-Filmworks.jpg"
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
     },
     {
       "id": "1d4zfu8",
@@ -175,6 +201,19 @@
       "imageFallbackUrl": ""
     },
     {
+      "id": "1iirwnz",
+      "headline": "The 53 Best Movies to Stream Right Now (December 2026)",
+      "publisher": "Silver Screen Riot",
+      "publisherUrl": "https://silverscreenriot.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMibkFVX3lxTE50R3dfbG03dG5YcGprek1IbU81UjRGZkp3TVRTNHVWZEtGMUhYZ2dJeWhRSVUydS1UOWNVTzJ2eHE5N0xUQ0MxRzJjemZYbTVWeVA0QUhMR2Y1eTE3OWJkT0w0VmNfd3dUaUotOUdB?oc=5",
+      "publishedAt": "2026-12-15T18:55:33.000Z",
+      "region": "hollywood",
+      "category": "streaming",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
       "id": "1umxirk",
       "headline": "'Krillion' answers today: 'One in a Krillion' questions, answers for Dec. 14, 2026",
       "publisher": "Mashable",
@@ -194,19 +233,19 @@
       "publisherUrl": "https://www.hollywoodreporter.com",
       "sourceUrl": "https://news.google.com/rss/articles/CBMivwFBVV95cUxNZG5TZGkxWG1WanlIQWxybE4wMmNmVkljYWNEUEdIUHo4UWsxZEg0ZFNXN1lGejdkeDlLcUdHdVVKVnZQd1VfZnZ1Z3lJNmo4ZkxqNklKX2ZMU0t1WHgtY3VTd2owSFhVLWQ2cFAtTnJPM2F5UG5DMVZoZkE1NFczY1N3c05xeEhwZjVVOVVzU0FkNXhqQ1Bxeml2UjhZREt6ejJTYW94ME12ZFFKdFBKcVN2LVBBNUhtMmNINnZJVQ?oc=5",
       "publishedAt": "2026-12-15T18:42:16.000Z",
-      "region": "hollywood",
+      "region": "europe",
       "category": "film",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
     },
     {
-      "id": "4qfvft",
+      "id": "74lc06",
       "headline": "Keke Palmer to host 2027 Actor Awards, formerly known as the SAG Awards",
-      "publisher": "Daily Herald",
-      "publisherUrl": "https://www.dailyherald.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMic0FVX3lxTFBSbkZfNWZCTVlyc2loX2VBa2Yxc0l1Q2YyeGxVOFZBTlhrY0ZhS3RfRnZ3bVlMOWpfVV9yWWM0UW56S19UaWRsdTllMmNHenlkcG4tMkpHb2xGcE42aW1iZ3pPX20ybkhmUC1UQ09YTjl4NDg?oc=5",
-      "publishedAt": "2026-12-15T18:40:49.000Z",
+      "publisher": "Audacy",
+      "publisherUrl": "https://www.audacy.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxNNXRpUmZXeG1rOUxlSElScXRReEo0OGJmNjY3dUJmNUR0ZUJfc2Z6a2RSZFZQa0xDalpOSzQ1bnk0QjNHYmt4OFZJaUYwTFBJaUhHOWZoRVZTZEY3cWR4eFBPamhUYkRIZlhwTWk3ZGFLejlxaG5tTENoU1dHS0I0Mk81MkRwS05FYUNxaVBJbkJGcldoYUpjMHR0Y29Qbk9OWGptR2s3TXRjemM?oc=5",
+      "publishedAt": "2026-12-15T18:14:00.000Z",
       "region": "global",
       "category": "awards",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
@@ -331,6 +370,32 @@
       "imageFallbackUrl": ""
     },
     {
+      "id": "s1hjfg",
+      "headline": "Washington Post Highlights Its Favorite TV Shows of 2026",
+      "publisher": "cwibc.co.id",
+      "publisherUrl": "https://cwibc.co.id",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE0tdFZFRnVSaU5JS1FBNkl4cmRWNWRjaGJKdjE3Zk9JNmFGTUU1b0x3c0RlcDRyVFZLTU03X19nN3pvWkYtOGtnVVZiT2k4dnlweVFJalZTSG94TEpQS0tiRjR1UjZZM0k?oc=5",
+      "publishedAt": "2026-12-15T17:21:00.000Z",
+      "region": "hollywood",
+      "category": "television",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "10uk0gb",
+      "headline": "NYT Connections hints today: Meanings for each word for Dec. 15, 2026",
+      "publisher": "Mashable",
+      "publisherUrl": "https://mashable.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiigFBVV95cUxPdVVYUDV5cS1mNW84SmdnRy1xMkVjVGRCUmlvcE1TU2oyQUIxX2s5TldQVUs3VGl2dHpHNmhzMVFaVVc1U0xRemdnWVZqSkMwVlhna0tRdlJxTjJxNWdjMU1IdVVUTnhiNW01TEN2a21uYUpMYWd0UkY3TWFwdy1pVlAwaWJsVzhBelE?oc=5",
+      "publishedAt": "2026-12-15T17:11:16.000Z",
+      "region": "global",
+      "category": "gaming",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
       "id": "8uew77",
       "headline": "What to watch tonight: 83 new shows and movies just added to Netflix, HBO Max and more — including a crime thriller starring Adam Driver and Scarlett Johansson (Dec. 15)",
       "publisher": "Tom's Guide",
@@ -430,6 +495,19 @@
       "publishedAt": "2026-12-15T16:32:49.000Z",
       "region": "global",
       "category": "awards",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "9wbxez",
+      "headline": "Skydance Beats YouTube in US Television Viewing Share",
+      "publisher": "KarloBag.eu",
+      "publisherUrl": "https://karlobag.eu",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxPWXFCY0VabG9FNkxFcFZLYllBVFNzYUlQOE1EQ0RSZTVZV2ZPTHBtSWhXWHUtS1lXak05UWh6REthVW9YS1lvRnU0VjFqZmFMR211TFFGTkZzNWttSDhtWTBYQ2tXcjQwTmVrZC0tb1ljeDR5OWo3WGlQU0lwLTJWbG1pNVc5MWhMRlVZeU9tb0doalZVMEwwMGJCTGdibTc2eldSS2tzelBoRnNweHFUcUdwbGZKUUJEaW9VYkxDUDFQdw?oc=5",
+      "publishedAt": "2026-12-15T16:30:08.000Z",
+      "region": "hollywood",
+      "category": "television",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -604,19 +682,6 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "1msqso1",
-      "headline": "Gujarat Film Awards Season 4 Sets 42 Awards - Newz Daddy",
-      "publisher": "Newz Daddy",
-      "publisherUrl": "https://www.newzdaddy.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiekFVX3lxTE5oa19fSHEwRUx4aFVqbk0zMVNXLW1fNFZSNWpJOGM1YVd3dVJXYVhFTW0yX1VEZlNYUER4ZUNQUzJkRm1JUFJsa0NQVWx1OXZVcHpkYmFrN1ZqRTV5cDIyd3VieWNpZWVFVUdMRTJiUzgzZjVsc0IzNkJn0gGCAUFVX3lxTE5WeHdmUkZwQzNQVHRlYm43M1BKNEhrcWRUUGNDeHBBSjJOdU5nTTNrZmdJeDJQRGZ2dmc0eHZ3eUUtdjB4Y3cyX3lzdUQ2LUpjWVYxSlhhTVNoV0EzOWNmOVB6aWw3N0xEb0tUUzJYQnZsT0hScmdOclB4UHpxVm1OYlE?oc=5",
-      "publishedAt": "2026-12-15T14:43:18.000Z",
-      "region": "global",
-      "category": "awards",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
       "id": "17mbafv",
       "headline": "Ramayana | Song - O Ragho",
       "publisher": "The Times of India",
@@ -779,6 +844,19 @@
       "publisherUrl": "https://timesofindia.indiatimes.com",
       "sourceUrl": "https://news.google.com/rss/articles/CBMimwJBVV95cUxNUTZrOUNvYlk3S1d1SjN3b0lPYXFRX0NnaW5Sb2preFNqZUEwUVdLam8wSlhzLVVKYUNDdndRUGRNY180Mm9kSmt0YWFxX3Z0cFd0MGp3LWxkZkw1b2ZRWUtTN3RrZDlfblJiUGtST0I4YkFRTVpWWkxCalFYY2QyS19ZLVFxbGU4NEk5TWVFY0tpa1lwMUNwWFpNaVB6UVlpVW16NFRMWV9CNmJEM1BfOE9xVDZhWnBsbDUzeXJ5MGtrNFZFVVVuRkV5NUkzU0FKcWdqN1NxbnViUWpQREc1WHlzS0FYZ2psTlY2U0lldVV4TDg4UmRaa1VZV2VoWjdrQk5fX2pNRVdzN3BuTU45OVJENnhHelZzelU40gGgAkFVX3lxTE1XUVlueTRUNVBpTUlPZFB0cFFKdjBQQjVLckNoZlo4endoeDN5QmRvWEI2MFdhM1hKVWcwdWNlcGNjY2MxVGFyTS00ajRsUXhwQTZpTm5vYTJGWDhrbE1NejVyaXY2aEhzbkhMelhRMjZOazJYcmd5bW1pUkNEUVZQZVVLX2V0QnhnMlFtSTNZNENqaW9xMzdhUFlQVGg4TUItdnBKa1pKVFFMQVl3N0VHcGZGUFBtRjVHVFo5cmlLZnJRMTJsSmc5V3c2S29YeUZPLXo2RThNMzVrVEctYi0zVVR4WUNrenJPTzVfclNneHJWdjNMMU1OMTNvdGxiSHI4aS1lbUI3NUY0V1RJTHhyYnJ4aG00TnRabFliOEdSdg?oc=5",
       "publishedAt": "2026-12-15T14:08:00.000Z",
+      "region": "hollywood",
+      "category": "film",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "rhipoo",
+      "headline": "Jumanji Cast Reunites in Paris for Franchise Final Film",
+      "publisher": "Peradaban.id",
+      "publisherUrl": "https://peradaban.id",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE5IRXJuVkcxaXhYVW9aVEp2RHNMeEdhSjRkTWU1XzBfRDRfX2QwR2VJT2JRakNRTVRwdl84Wk1ValM1ZlFRYmFVNlVYcEdZNV9ka0EzZ05MTk5TUC1aeGEw?oc=5",
+      "publishedAt": "2026-12-15T14:07:35.000Z",
       "region": "hollywood",
       "category": "film",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
@@ -1111,6 +1189,19 @@
       "imageFallbackUrl": ""
     },
     {
+      "id": "vvt67u",
+      "headline": "Mzansi Magic renews fan-favourite telenovela 'Inimba' for season 3",
+      "publisher": "IOL",
+      "publisherUrl": "https://iol.co.za",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiugFBVV95cUxOM1UyOVRXRFRYWHJwdmVxRk1RRjRiSTR1OTh2Z3JNcWV0Qk9yekRWRnRIRHA1TjdqcGZXYUhuTXV0bEVJTTNBYmRuTUc0ZmVpalI5TmlGNUNOZ0g5Zi1ZaVBtYXdsNXJnQlY2by1BQlRnaER2R0UxbUM0ZGgwX1pOTlpzLWM4Z3FxSUxmZExKdHJHT0xNNzIwLThiYzNwZEtPbDY3MmUzbHNnNDNYVzVzMW1UaWVDeGdEa3c?oc=5",
+      "publishedAt": "2026-12-15T12:10:23.000Z",
+      "region": "global",
+      "category": "awards",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
       "id": "11adycb",
       "headline": "Funke Akindele’s ‘The Four’ Grosses ₦279m in Opening Weekend",
       "publisher": "Voice of Nigeria",
@@ -1254,19 +1345,6 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "78efjl",
-      "headline": "Silicon Spa’s Big Year: How Leamington Put Itself on the Global Gaming Map in 2026",
-      "publisher": "The Leamington Observer",
-      "publisherUrl": "https://leamingtonobserver.co.uk",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxNUkh5ZjZqTUxPV0V4amlScHpmWkJWVG5GZlNvbHg2TFBwcm12Yk1ZR3ZXQ0ZCQXMwZFBFSzdjYUVKaEdOMzQwWlFKREdMeVBLSlNXRExaY24xcnRKV3l4dDh3X1VkRUU3by1pb01nSmRMQks1S283X0JnSG00dU5ZNERXcVV6aVZDbFZmSFBSQ2VQaTIzRkNqZjlfVnZhZXBCLTVQb2REeWlIRE5zVVVHTFIxZUNkQlZUMWZWbnhQenU0Zw?oc=5",
-      "publishedAt": "2026-12-15T11:50:19.000Z",
-      "region": "global",
-      "category": "gaming",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
       "id": "17hbvi0",
       "headline": "Vico Escorcia Confirms Exit From Days of Our Lives",
       "publisher": "cwibc.co.id",
@@ -1332,11 +1410,24 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "7vlb43",
+      "id": "78efjl",
+      "headline": "Silicon Spa’s Big Year: How Leamington Put Itself on the Global Gaming Map in 2026",
+      "publisher": "The Leamington Observer",
+      "publisherUrl": "https://leamingtonobserver.co.uk",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxNUkh5ZjZqTUxPV0V4amlScHpmWkJWVG5GZlNvbHg2TFBwcm12Yk1ZR3ZXQ0ZCQXMwZFBFSzdjYUVKaEdOMzQwWlFKREdMeVBLSlNXRExaY24xcnRKV3l4dDh3X1VkRUU3by1pb01nSmRMQks1S283X0JnSG00dU5ZNERXcVV6aVZDbFZmSFBSQ2VQaTIzRkNqZjlfVnZhZXBCLTVQb2REeWlIRE5zVVVHTFIxZUNkQlZUMWZWbnhQenU0Zw?oc=5",
+      "publishedAt": "2026-12-15T11:32:22.000Z",
+      "region": "global",
+      "category": "gaming",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "p8vdk5",
       "headline": "WATCH: Xia Vigor arrives at the red carpet premiere of “Second Miracle in Cell No. 7,” the film she leads with Jodi Sta Maria and Aga Muhlach. Xia played Yesha in the blockbuster hit “Miracle in Cell No. 7.\" | via Anna Cerezo, ABS-CBN News",
       "publisher": "Facebook",
       "publisherUrl": "https://www.facebook.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxNTWhvZ0lEWXlrRmpWTHdDU2RIV19FTlNIR2VyOUhXV3ZjbUNVS2RDVGd2YlJsdnRSNmMyY3JrQW5lSlJhVHlVLWRVdTlSRHRsc2M5Nk9LNGhGMWx2Znh3X3lmNDUxMm84QW50Y2IzanNhbjJDcXgzSkpUa1FXWjQ4WTVnQmFtbGU1MFg5dEhublY1QkxLemNJejd5T1p5WnJhRFVZaGg4TlI5b1QzZ29OQ3hmWW4yUU5TcG5mQkpGaV9PRXB0QWNFY2lUN2hjVXBlLVVvYXBR?oc=5",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMi1wFBVV95cUxQRmpCRG16dVg2ZVpCSkpzZmVoYUNwNjBXbmU2MFAzSmtqVnRoNTd5OWF0WmtsQW1FMDZpSG1mTkpVc0ZKWkpRSDBnQWI4QllSTFlkNlBIQ0k4eGwzX3dxV1dGaF9fS1d3NTFmaXd6RkxuSHd3cEhFSHQyQjVfbjRsa2NRYW41VTlhSmtrVjJZT0tUUmpxWXVqazB6eWhnUV9DbWI3NThwYlAwWkgxeWZiT3ZuaW5wWnlpSGJ3TktzTWFNX3h5aGxPY1ZJRzJ5RHBXVEcxeEM5dw?oc=5",
       "publishedAt": "2026-12-15T11:30:41.000Z",
       "region": "global",
       "category": "festivals",
@@ -1392,97 +1483,6 @@
       "publishedAt": "2026-12-15T11:21:25.000Z",
       "region": "africa",
       "category": "film",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "qkr6df",
-      "headline": "LOOK: Zaijian Jaranilla arrives at the gala night if his meta documentary “Seeds of Peace: The Life of Fr. Rhoel D. Gallardo, CMF\" in Quezon City, Tuesday. The 2026 Metro Manila Festival entry will be shown in cinemas nationwide on Christmas Day. | via Anna Cerezo, ABS-CBN News",
-      "publisher": "Facebook",
-      "publisherUrl": "https://www.facebook.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMi1wFBVV95cUxNamZlVnd6SGNMLUx2bUxNdFFxSVMxZHBEcG9IU0d4UFlGT2xaNEZqSC1KM1Y3MkktVU51TVdmSkVGT05ZZnJkNHk0b052N2t6QV9wWE5RYlFQRWZoUkQ4eWthMFVHZTNwak1jT0FFVENGODBkaUp4NWoyUmp4elBGUHJZSTVybmdpVlA5MEZydUlVdW41ZUlqaFFRZktsMm1DLTl1MXE0M0JyV0d1dDl6SVprdUdYcmhIa25GcFRRSXFuWjNiNHlKb0syUlJPU05kRUZjNEpuTQ?oc=5",
-      "publishedAt": "2026-12-15T11:19:59.000Z",
-      "region": "global",
-      "category": "festivals",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "uqymk4",
-      "headline": "Sky’s NOW streaming service on Titan OS",
-      "publisher": "Advanced Television",
-      "publisherUrl": "https://www.advanced-television.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMijwFBVV95cUxNVl9DeUtwZUtHc2ZSYllkMEVDX1RuOHF1VVpvaUxuYUtTUlNtbUx0VWlhcU9Ndm1aRXJ5MWlGSzR1ZnVYOUsyRDl2bER2TGNIT3ROdUo2QmtGWnFrY3dEYXNXNlN6dzhKbFFQVGUtZ2ZySUstWElNLWIxRThpcDVkZzNtQ3hhNTJ3LWJqOUN3bw?oc=5",
-      "publishedAt": "2026-12-15T11:19:58.000Z",
-      "region": "europe",
-      "category": "television",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "1oge1rf",
-      "headline": "WATCH: Jodi Sta Maria and Aga Muhlach arrive at the red carpet premiere of their film “2nd Miracle in Cell No. 7.” The Metro Manila Film Fest entry will be shown in cinemas nationwide beginning December 25. | via Anna Cerezo, ABS-CBN News",
-      "publisher": "Facebook",
-      "publisherUrl": "https://www.facebook.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxPVE1vOTJJaUx2QzkyVzBfQTAtMWJIV3JnV21oeDVuVFFQTmNjaEt5ZjA4bXBGbkhZay1wYXNBenk3dWNHallVRmp2cmNQOS02YWdEa2U1a2dTbm4tVkg2eXN4bDZIZHZpMmRjNDZHRXFMREJKQUp0ODFBXzF2dDJyYlRXbXVXOUZSWVRoNUhqdmFSRFhZejZqbUxPU3JhX1ZKUFIxcnVkRlpJdVJFY25mUmdBNHhpQUs5UVZnY0N4SlNoc09vX2puWkRGV215OWo2ZHJhOGJB?oc=5",
-      "publishedAt": "2026-12-15T11:17:54.000Z",
-      "region": "global",
-      "category": "festivals",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "17w8pn1",
-      "headline": "Which TV Shows Had the Most Shocking Recastings in 2026? From ‘Ted Lasso’ to ‘The Testaments’",
-      "publisher": "Us Weekly",
-      "publisherUrl": "https://www.usmagazine.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMisgFBVV95cUxPYl9HbXlWa1AxcVliYlV1RGNFTW5lN3lNUGVtRWE4MUlJeDRURjhhcmNic2t0YnFHQWdLRlFPUnQyYTJGcUgtMDctUzV1S01USlJQMWRHRU00RHhDR0ZQdDBHbUoxWTlONVo1UnNSNVZMaGI3eXVZckRqOEJ5RUw3YzQ3SkFfTXFoM2lpOVdWb1NRbHlRWndsLVlyZE9scThaOVU2Y3NwZm5sTWdZM1gwLW1R?oc=5",
-      "publishedAt": "2026-12-15T11:16:58.000Z",
-      "region": "hollywood",
-      "category": "television",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "ux74i9",
-      "headline": "Ram Gopal Varma reviews 'King' trailer, says Shah Rukh Khan, Abhishek Bachchan, Anil Kapoor never looked",
-      "publisher": "The Times of India",
-      "publisherUrl": "https://timesofindia.indiatimes.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMi5AJBVV95cUxPR2dXcGt0RG5MVWdnOE1yREtOcUVJNlFZNjlNMmJVNVNMRXM2MjFVZDRFVW51YW5OcmZ2eFY2eHppRUpuRnB4ek1Ib1I4QVAtVGtiTmh4bm5VRWxKaTFmVWtmNnNXUEVQS05TcVRvd3A5VkxNQTFyVXJYWjdMRHNBSUNIWkFEcmZUSngwYjJGV3BpTzVYNThqMDc1M0huWVN5RUVrME1lTHlWbXNnbHQ4cDRrcG9xSzlRb2NSQU9uRFlqVmozN1VkQXRLRC1qWWYwc2s3bW9MMzNGSGYzc2M3Ti1BYjlGX0dOaVRvaENKbWo4dmRHdUNmNnFjcFlsQW1iNk1iZXBoYmd5SHRjX3RMYWNyMkJJQ3VBNFVuSTdCM2hwdlVEanRaYlJsMDV4a2FBcnZ3cF9ydl9QR2N1VzR6TnA0bWdleVpKaDNEMnh4TTFfUklGM0xsOV82NXRXZTBBSkJnNdIB6gJBVV95cUxOTTFVX2xHV3FfRnM1TzVvMXE0Tm9vX2FVVEN3X3plWWpTY05JUjNPQWpoNHNhNEZxOHVrR2lsVUttYWF4MmVtcEt6a2EySjUwUnQ1eEQ2Q1ZqNmJVVjhya2xkTHN1S2htbEVWRXMzSTVaNkcwQnZQMUY0WlVhQWlSdjJXY0NjbjdHMlV5VnhFdzZXVXc5MFdYZ2VpVGV2cmdVSkl3dUpGbEhfdllDUktfYUt3eDNMZVl2cExQWEd1QXBwQm5zV1ZFMmdZSVNjZTgtSkNwRmJFdDdobHZqNjhIQmJKUWxpd0g3cEMtRUJjc3R5ekd6dkpOcm9UaDgySVJTS2txMGZ3X3FDOEVEcWU1SnBQb1NhZzZVSUxSSjAwY1NEbGx1cVJiaEM0WlJ5ZGVZbjdvQXpZSVVyOUpmNXRtTEw1Q1lydVlIRmNWNHhOUFc0bUZKX1ZkYXhCdGN5X2FfTzRpTUoyQ1lZUQ?oc=5",
-      "publishedAt": "2026-12-15T11:14:00.000Z",
-      "region": "india",
-      "category": "film",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "bwxhc1",
-      "headline": "Arpita Gandhi reveals what was the biggest lesson she learnt from A R Rahman",
-      "publisher": "The Hawk",
-      "publisherUrl": "https://www.thehawk.in",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMivwFBVV95cUxOZHYwYjViZ2haQ0FjS1JlMm1BaG5aY3Z3d2tHWjM3dTJZOWEtUENITGtfRXhNaG85Z0l0b0U5S3BmSmxlQ2RiVURPUnE3ZGxOSDBoNTdEdDBGSVdMNnlqLTBYVkM3SjJTOXhIOXZIMTFqTHZqMUpEQTZFcHNaanBfS1pBcWp5ZE83Um5rSVdWT3dlcVN1cWNTdm1UQzg1S1Bya3Z6UE9CZklUamlvM1ZZQXJtN2U5N0tOV1dzRFZGQQ?oc=5",
-      "publishedAt": "2026-12-15T11:01:34.000Z",
-      "region": "india",
-      "category": "music",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "15p34bw",
-      "headline": "12 celebrities who filed for bankruptcy — and what they’ve said about it",
-      "publisher": "Entertainment Weekly",
-      "publisherUrl": "https://ew.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMibEFVX3lxTE5uUlVUWFJkVXE0YkhUamVib1NGYWlac2FDODNnV0lTWWlwS29UX3pUUmxPMkxNRUF2U3RNa3JpUmhoV1FCM2tEUHFSZlFhNkxlZmdKMHZfa2FxT192MjlwUl9Da0k2WjB6YnhUOA?oc=5",
-      "publishedAt": "2026-12-15T11:00:00.000Z",
-      "region": "hollywood",
-      "category": "celebrity",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
