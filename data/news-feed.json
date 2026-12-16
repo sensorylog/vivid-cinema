@@ -1,10 +1,75 @@
 {
-  "generatedAt": "2026-12-16T21:43:50.357Z",
+  "generatedAt": "2026-12-16T22:24:53.130Z",
   "source": "Google News RSS search feeds",
   "count": 120,
   "failedQueries": 0,
   "feedCount": 21,
   "articles": [
+    {
+      "id": "m7msb5",
+      "headline": "Salman Khan praises Rajinikanth; says superstar is 'nicest human being the world has ever seen'",
+      "publisher": "The Times of India",
+      "publisherUrl": "https://timesofindia.indiatimes.com",
+      "sourceUrl": "https://timesofindia.indiatimes.com/entertainment/hindi/bollywood/news/salman-khan-praises-rajinikanth-says-superstar-is-nicest-human-being-the-world-has-ever-seen/articleshow/136803535.cms",
+      "publishedAt": "2026-12-16T22:16:00.000Z",
+      "region": "india",
+      "category": "film",
+      "summary": "Bollywood superstar Salman Khan, who can be seen in the recently released film 'Maatrubhumi: May War Rest in Peace', showered praise on his seniors and",
+      "imageUrl": "./data/news-thumbnails/m7msb5.avif",
+      "imageFallbackUrl": "https://static.toiimg.com/thumb/msid-136805066,width-1280,height-720,resizemode-6,overlay-toi_sw,pt-32,y_pad-600/photo.jpg"
+    },
+    {
+      "id": "e8dm18",
+      "headline": "Next-Gen It Girls! These Rising Stars with Famous Parents Are Earning Their Own Hollywood Buzz",
+      "publisher": "People.com",
+      "publisherUrl": "https://people.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxOZWcyZEFJR1p5cEE3S09aeVBZcEduSmZOdG5IZUNtOWJzVDFSbWw1dWQ1WXFQZ3VmS09jSWpzTEh2Q2c1TjZTallrT1pYcEw2NDV6WlYyR1hONzVJSFhVWms1VUw5VDhBWU1IR0g0YnVacG9PcVVUWUJZZzB3ZmdVN01BaWloLTV0?oc=5",
+      "publishedAt": "2026-12-16T22:02:37.000Z",
+      "region": "hollywood",
+      "category": "celebrity",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "uobcjo",
+      "headline": "Disney's ABC extends Jimmy Kimmel's late-night run through May 2028 | Hindustan Times",
+      "publisher": "Hindustan Times",
+      "publisherUrl": "https://www.hindustantimes.com",
+      "sourceUrl": "https://www.hindustantimes.com/entertainment/tv/disneys-abc-extends-jimmy-kimmel-s-late-night-run-through-may-2028-101797458473989.html",
+      "publishedAt": "2026-12-16T22:01:13.000Z",
+      "region": "hollywood",
+      "category": "television",
+      "summary": "TELEVISION-JIMMY KIMMEL LIVE/:Disney's ABC extends Jimmy Kimmel's late-night run through May 2028",
+      "imageUrl": "https://www.hindustantimes.com/static-content/1y/2026/ht/trending_graph-arrow-increase@2x.png",
+      "imageFallbackUrl": "https://www.hindustantimes.com/static-content/1y/2026/ht/trending_graph-arrow-increase@2x.png"
+    },
+    {
+      "id": "zwuswk",
+      "headline": "Michael McKean Boards Fox Drama ‘Katie Greaves’ for 2027-28 Season",
+      "publisher": "The Hollywood Reporter",
+      "publisherUrl": "https://www.hollywoodreporter.com",
+      "sourceUrl": "https://www.hollywoodreporter.com/tv/tv-news/michael-mckean-fox-drama-katie-greaves-1236778657/",
+      "publishedAt": "2026-12-16T22:00:59.000Z",
+      "region": "hollywood",
+      "category": "television",
+      "summary": "Michael McKean will star opposite Edie Falco in 'Katie Greaves,' a drama series set to premiere on Fox in the 2027-28 season.",
+      "imageUrl": "./data/news-thumbnails/zwuswk.webp",
+      "imageFallbackUrl": "https://www.hollywoodreporter.com/wp-content/uploads/2026/12/GettyImages-2280415066-H-2026.jpg?w=1296&h=730&crop=1"
+    },
+    {
+      "id": "1o3hgao",
+      "headline": "Goku Voice Actor Masako Nozawa’s Life Update Is Concerning News for Dragon Ball",
+      "publisher": "FandomWire",
+      "publisherUrl": "https://fandomwire.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMipAFBVV95cUxOcGI2N09UOUVtZUVCelFNQ2dZT0R4clVhWmQyZWtJYzk5M25nUmx4SkRUVjdFVWJ0Mk9kNVdQYjVHUUhXb3BuM1JrS00xVXZPdkV4WTdvUDdQWlhKVDc3QVUwZEFvbVFueEdJYmhTZlVfaDg1ZmFOMGZJWE9OSTFaUzRtY1JmN1I2UWRIc0NGSXhzOWdrUmlTMmprak9fSW1ra2F5Ug?oc=5",
+      "publishedAt": "2026-12-16T21:52:28.000Z",
+      "region": "asia",
+      "category": "anime",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
     {
       "id": "o1rn21",
       "headline": "Luke Wilson, Rebel Wilson among celebrities coming to Deer Valley for charity ski race",
@@ -17,6 +82,19 @@
       "summary": "Actors Luke Wilson and Rebel Wilson are among the celebrities expected to hit the slopes at Deer Valley Resort in January for Park City’s inaugural Stifel Snow Smash.",
       "imageUrl": "./data/news-thumbnails/o1rn21.jpg",
       "imageFallbackUrl": "https://townlift.com/wp-content/uploads/2026/12/AP26350565663605-1200x675.jpg"
+    },
+    {
+      "id": "140ggis",
+      "headline": "“Hook” child actor reveals the advice he got from ‘very kind’ Robin Williams about surviving Hollywood",
+      "publisher": "Yahoo",
+      "publisherUrl": "https://www.yahoo.com",
+      "sourceUrl": "https://www.yahoo.com/entertainment/celebrity/interviews/articles/hook-child-actor-reveals-advice-212414822.html",
+      "publishedAt": "2026-12-16T21:24:14.000Z",
+      "region": "hollywood",
+      "category": "celebrity",
+      "summary": "Charlie Korsmo said that Williams and director Steven Spielberg were “amazing to work with and were real father figures at the time.”",
+      "imageUrl": "./data/news-thumbnails/140ggis.jpg",
+      "imageFallbackUrl": "https://s.yimg.com/lo/mysterio/api/137309c687c73337af3d757f2835285075f4486d5174d04d32e9472831f48223/lightyear_networkapi/resizefill_w1200%3Bquality_80%3Bformat_jpg/https%3A%2F%2Fmedia.zenfs.com%2Fen%2Fentertainment_weekly_785%2Fc7bff6e579a6b164b9d5c34cdcb55c79.jpg"
     },
     {
       "id": "15w4eg1",
@@ -58,6 +136,19 @@
       "imageFallbackUrl": ""
     },
     {
+      "id": "o1xver",
+      "headline": "Pedro Pascal Reveals the Strange Dynamic Behind His Doctor Doom Showdowns With RDJ",
+      "publisher": "SuperHeroHype",
+      "publisherUrl": "https://www.superherohype.com",
+      "sourceUrl": "https://www.superherohype.com/movies/717278-pedro-pascal-doctor-doom-showdowns-robert-downey-jr",
+      "publishedAt": "2026-12-16T21:19:55.000Z",
+      "region": "global",
+      "category": "gaming",
+      "summary": "Pedro Pascal opens up about filming intense scenes with Robert Downey Jr. in Avengers: Doomsday ahead of its theatrical release.",
+      "imageUrl": "./data/news-thumbnails/o1xver.jpg",
+      "imageFallbackUrl": "https://www.superherohype.com/wp-content/uploads/sites/4/2026/12/pedro-pascal.jpg?resize=1200,630"
+    },
+    {
       "id": "rfeni9",
       "headline": "Warner Bros. Sued by Michael Crichton Estate Over ‘ER’ Profits",
       "publisher": "The Hollywood Reporter",
@@ -69,6 +160,19 @@
       "summary": "The estate for Michael Crichton frames the 'ER' lawsuit as a game-changer for creators with profit-sharing rights.",
       "imageUrl": "./data/news-thumbnails/rfeni9.webp",
       "imageFallbackUrl": "https://www.hollywoodreporter.com/wp-content/uploads/2025/06/TSDEERR_EC082-H-2025.jpg?w=1296&h=730&crop=1"
+    },
+    {
+      "id": "1l60hzn",
+      "headline": "NDTV Live TV, Live English News Channel, Free Live Streaming Online, Watch Live News",
+      "publisher": "NDTV",
+      "publisherUrl": "https://www.ndtv.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiTEFVX3lxTE9wMFg1cl9HcGJBVWJMdFVkc3VWN1VzVkFqTzVtMTg4TjhudHF2V1NnN2NaVVJ5VWl2WU1NWkJLeUdQQUw1TlBYdWJ4R3M?oc=5",
+      "publishedAt": "2026-12-16T21:04:10.000Z",
+      "region": "europe",
+      "category": "television",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
     },
     {
       "id": "1hohjz3",
@@ -88,52 +192,52 @@
       "headline": "Glee Reboot: Melissa Benoist Talks the Possibility of Returning As Marley Rose (Exclusive)",
       "publisher": "The Direct",
       "publisherUrl": "https://thedirect.com",
-      "sourceUrl": "https://thedirect.com/article/glee-reboot-melissa-benoist-marley-rose-return",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiggFBVV95cUxQSjVoRm9qOGFMeFlGOEpvWFZHTGJ4YThCSkpSS19GTlpueU9KZzE1NGVxRk9jNTVmbGs2MEhfbG51X1lSOUhyc2gxMGE2TzdMSk11V08tXzBkMUhXWlhORnp4WXBnZzQxT0xPLU1Ca2xoWlhaYm9iUVBUNzh2VGFqeWV3?oc=5",
       "publishedAt": "2026-12-16T20:59:25.000Z",
       "region": "hollywood",
       "category": "streaming",
-      "summary": "Melissa Benoist has the perfect response when asked about a potential return to the upcoming Glee reboot.",
-      "imageUrl": "./data/news-thumbnails/vdwro7.jpg",
-      "imageFallbackUrl": "https://images.thedirect.com/media/article_full/benoist-glee.jpg"
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
     },
     {
       "id": "ziaop2",
       "headline": "Harry Potter TV series premieres - but no fans or J.K. Rowling",
       "publisher": "Hindustan Times",
       "publisherUrl": "https://www.hindustantimes.com",
-      "sourceUrl": "https://www.hindustantimes.com/entertainment/web-series/harry-potter-tv-series-premieres-but-no-fans-or-j-k-rowling-101797454509144.html",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxOck81VDdia04xN1R3YVN5blVaTm1UQk93MDZ3c1o2MWstUDlGWk9NQ28zdHNuelpMVjl6djRtMnZ6WFFDNWwteU1kS05XSFN6dUhlaVlMbkFCcXM5UTI0VnJWd0dMU3JuYnZHWGZaeVRMdnExVTF2YW5RQTc3aE9RTkVFR1hWMlhBZjNxMlVNVUxCS3pTNy1nRUJPZ0lRc0ZUTXYtY0R6UjYwcEpfNmt0QjNQR2FBOW1WQXF0SEUtbndKeVdYc3lVcWJzQlFIQUgtUEE?oc=5",
       "publishedAt": "2026-12-16T20:55:08.000Z",
       "region": "hollywood",
       "category": "television",
-      "summary": "Harry Potter TV series premieres - but no fans or J.K. Rowling | Web Series",
-      "imageUrl": "https://www.hindustantimes.com/static-content/1y/2026/ht/trending_graph-arrow-increase@2x.png",
-      "imageFallbackUrl": "https://www.hindustantimes.com/static-content/1y/2026/ht/trending_graph-arrow-increase@2x.png"
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
     },
     {
       "id": "19bb8nu",
       "headline": "Pixar Honored as PETA’s 2026 Company of the Year After ‘Hoppers,’ ‘Toy Story 5’ (Exclusive)",
       "publisher": "The Hollywood Reporter",
       "publisherUrl": "https://www.hollywoodreporter.com",
-      "sourceUrl": "https://www.hollywoodreporter.com/movies/movie-news/pixar-named-peta-2026-company-of-the-year-hoppers-toy-story-1236778607/",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxQSFoxWkQ1cExEdS1vVUVoSnMybWlMN214cUJzbV9kQWpBTlhPaFB6N1VGQXp5TF9tb2FmX3lMZWE0eHB5a1B4MzVnaHhzTTNzclk3R2RkTnZReEJKanFFT2JTU2c0R0hLb0J4WW9BaW5yX0xaM05tYzhFTUgwY0ZyN1hxd3dQaHQtQmg0UlVVRWJpYmhnWnFzaGxMMEdaTVFnams1LUFQOTBYa0xVdU5POHFiR3VKbkFKQ0FqX19yVjk?oc=5",
       "publishedAt": "2026-12-16T20:49:59.000Z",
       "region": "hollywood",
       "category": "film",
-      "summary": "Pixar has earned PETA's 2026 Company of the Year award, thanks to the Disney-owned animated studio's 'Hoppers,' 'Toy Story 5' and 'Mother's Nature.",
-      "imageUrl": "./data/news-thumbnails/19bb8nu.webp",
-      "imageFallbackUrl": "https://www.hollywoodreporter.com/wp-content/uploads/2026/12/Hoppers-and-Peta-Company-Year-Award-Split-Publicity-H-2026.jpg?w=1296&h=730&crop=1"
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
     },
     {
       "id": "p6l73g",
       "headline": "Bosnia cinemas: 2026 record led by Svadba",
       "publisher": "KarloBag.eu",
       "publisherUrl": "https://karlobag.eu",
-      "sourceUrl": "https://karlobag.eu/en/entertainment/bosnia-and-herzegovina-cinemas-set-2026-records-as-svadba-leads-box-office-and-a-ohh8j/",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxOTlFXeEMzODJVeWtWT2hrVzZwbXFqU3JRT2pXa0hfZWQ3eV83U01Ca2tXbUtlcTV0T0dfcWZpT1VDeGZwX0NUZ1YzaEJuU1hHejhvUVJqSEhPemNmNWJqY3lzNGZMdUFOMWRtOEpZeDMwUWhhOW00TXRraExUR0pXMEhsOVRLbVB6U2ZyVktQMUxoTDdrdXlaVWY0LUNNdjNSalU4QldGX2tSMUx5VFRqYUMxY2xzZ2stQXhnWmNTT19lQQ?oc=5",
       "publishedAt": "2026-12-16T20:42:01.000Z",
       "region": "europe",
       "category": "film",
-      "summary": "Cinemas in Bosnia and Herzegovina set revenue and attendance records in 2026. See how \"Svadba\" outperformed major American films at the box office.",
-      "imageUrl": "./data/news-thumbnails/p6l73g.jpg",
-      "imageFallbackUrl": "https://karlobag.eu/images/upload/vhooa.jpg"
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
     },
     {
       "id": "192hjey",
@@ -153,13 +257,26 @@
       "headline": "Avengers: Secret Wars filming locations in Spain in 2027",
       "publisher": "KarloBag.eu",
       "publisherUrl": "https://karlobag.eu",
-      "sourceUrl": "https://karlobag.eu/en/entertainment/marvel-prepares-avengers-secret-wars-with-filming-planned-at-iconic-western-loca-m3brj/",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxPVXdzUGEtUzUyX0FmdkZoaDk4b3UwNXB2TEFBM3FFTVBzVVM4NnFDMjI3WEVVY2xBMmlfUzFJWXpoY0x3QmJZUFlfREozUlJsUmtrZ2JkZ2dxWnVoYS10SUNCallqSVY0VmtQRVdxRl9McUxkNDI1MDhtcHJ1STJ6cUR3N1NjWTVNVHpjTjB0anF6VkM3cUNubjZvWGVOX0VEeVptZGQ4RmtqVEtJTEVHSlVpSXViM2I1eE9GUzdXUGRiQQ?oc=5",
       "publishedAt": "2026-12-16T20:37:12.000Z",
       "region": "europe",
       "category": "film",
-      "summary": "Marvel's Avengers: Secret Wars is planned for 2027, with filming expected in Almería, the Tabernas Desert and the historic Alcazaba fortress.",
-      "imageUrl": "./data/news-thumbnails/4p75vq.jpg",
-      "imageFallbackUrl": "https://karlobag.eu/images/upload/8xupv.jpg"
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "41t50g",
+      "headline": "Why Should Gamers Be Forced to Listen to Leftist Preaching?",
+      "publisher": "The Daily Signal",
+      "publisherUrl": "https://www.dailysignal.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMic0FVX3lxTE9XRHhaOFpaWHNDcjdQUVZJN2pTRGljdUppMFRwRW9iTzExdXVTelFjRjQ4SzlMWGp6TURsWWhLbE9mdUhsLTNJUm53NEdLVEE3N3JiUkJyQkJuMlV2TnhaUlVSRS1nenJtb043M25FNXRsWXM?oc=5",
+      "publishedAt": "2026-12-16T20:30:25.000Z",
+      "region": "global",
+      "category": "gaming",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
     },
     {
       "id": "qyvmj2",
@@ -181,19 +298,6 @@
       "publisherUrl": "https://www.hollywoodreporter.com",
       "sourceUrl": "https://news.google.com/rss/articles/CBMitwFBVV95cUxNT25WMmFXdXYxTHREYnlIeHpzeFY1ODNyNVFNYWxPVGRBRThnUzdjYlhlSVpkNFlwWDQ3OS1pY3dFdXNhV2dVbFc3VHlLN3lzMTl0aHNrNEhicDZPUTNROW1fQXR0b1FlWF9OR28zbTZ0T3Z6YUNRUEg4RllKaDNkMGJaSENNM1AxQ0lFTVh4Q0pPeU5iLVRfWDVSSlZHRDdLUHlJbzlyWURnVVhmTWlNVkZRLWQyUFE?oc=5",
       "publishedAt": "2026-12-16T20:22:32.000Z",
-      "region": "hollywood",
-      "category": "film",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "16gqnmr",
-      "headline": "Sebastian Stan, Craig Gillespie Tackling Volodymyr Zelenskyy Movie (Exclusive)",
-      "publisher": "The Hollywood Reporter",
-      "publisherUrl": "https://www.hollywoodreporter.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMipwFBVV95cUxORUJlNVlfNG9RNHBFM2pvUDlvNUpDR1lkUEJoUlJia3RWRmtEYnB0ajNyVFdGWVZ6STNDQ3Y0OURVX2kxWjRqR0RpNGt4QXJSUlNSS28xcUo4X1lNbWhESlFqZW5TVTJQdld5c3hRZ19IVFpMTGdMajlaTkRDLUdzUHIzNHBST293SVd1MjJkVlBYZWdXNkpPT1NnZ1BVcThUM3p4TFdVUQ?oc=5",
-      "publishedAt": "2026-12-16T20:04:29.000Z",
       "region": "hollywood",
       "category": "film",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
@@ -266,6 +370,19 @@
       "imageFallbackUrl": ""
     },
     {
+      "id": "3fdv9v",
+      "headline": "Vrushakarma Box Office Collection Day 13",
+      "publisher": "Sacnilk",
+      "publisherUrl": "https://www.sacnilk.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMihgFBVV95cUxQaXRSSXpsZXhmcGNUZkJSRkdYODIyWWdaT1EtT2JCMzJwUzFyZGwyOS1qaEwxUUlOT1AzcTV1UXdJUU9YZGJsQTdfZWRVWk96cWdMbUdGbENYRV93VzBBbWdVYU1uZTdVd0pQUE9pdTJMTEMyOUxkckRfNEhRWFlzSkY5NlA0UQ?oc=5",
+      "publishedAt": "2026-12-16T19:52:30.000Z",
+      "region": "global",
+      "category": "box-office",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
       "id": "19s27zd",
       "headline": "Actors Luke Wilson and Rebel Wilson trade big screen for the ski slopes in a celebrity pro-am event - ABC News",
       "publisher": "ABC News - Breaking News, Latest News and Videos",
@@ -274,6 +391,19 @@
       "publishedAt": "2026-12-16T19:36:55.000Z",
       "region": "hollywood",
       "category": "celebrity",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "gu7xxq",
+      "headline": "Jim Gaffigan Tackles This Relatable Parenting World in Upcoming Movie",
+      "publisher": "Movieguide",
+      "publisherUrl": "https://www.movieguide.org",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMitgFBVV95cUxQVVM2cVdmWVpsOVpmYlNwOVpadk9OengwdE5lSUtJWE9DYWtqa0VWRUw5WWFoVGplUnd4LW03ZlRhM3hJcFItRFRoQzRWZ3JZSjhWbFRUcjctT21xck1qTkVCRTJhd1hGeHpaNjl5MWRXZXlzckJWTVE2SS1iZWNfVHVDWXFMVVlWMmNkdXI5a0JZUTc5LTdrNjhMQndiV1hrR3JRUDc2bFptbG5PMEJMZ3Z1SWxUdw?oc=5",
+      "publishedAt": "2026-12-16T19:33:22.000Z",
+      "region": "hollywood",
+      "category": "film",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -357,19 +487,6 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "1qdvu0y",
-      "headline": "Electronic Arts is merging with Saudi Arabia's Savvy Games to create Savvy Entertainment, Read more below.",
-      "publisher": "Facebook",
-      "publisherUrl": "https://www.facebook.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxORFdPeTFJRUpCVHFmNXZ1NE03cmNnR0diLTloeEhXenk5RC04ZDNnRWtaRXhGTURLNy1PTGtzNlNBeEV0aXdfdlhGV3lkRm1pYzJETGxVRTBMZk9NOEx2MVpqTGFCV29YdzRMelFsanloa2VjNjlWbWFDTnkzSk5JNTJtMk1wQzRHblNFakZpbU5RMXVIakd3a2xmUDMzaWk4TWZLUHZZTE1jNGdIa3RGQTYxWGN6dHN5djFydkQtVXdYcTFFa2tBMm1YS3F6UXFxNXlwaHpn?oc=5",
-      "publishedAt": "2026-12-16T19:00:21.000Z",
-      "region": "global",
-      "category": "gaming",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
       "id": "1ti70rk",
       "headline": "Invisible Thread’s 'The Balkan Cowboy' set for Sarajevo Film Festival world premiere",
       "publisher": "IFTN",
@@ -422,6 +539,19 @@
       "imageFallbackUrl": ""
     },
     {
+      "id": "dg0nyw",
+      "headline": "Man of Tomorrow: David Corenswet May Have Just Spoiled Supergirl’s Role",
+      "publisher": "SuperHeroHype",
+      "publisherUrl": "https://www.superherohype.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMinwFBVV95cUxPeEdfcXhNNjB6OUlPTEtKNjBjRnBEdUgxeVRVRTQ2VGpqNjBINXFZRVdWbERLd3VSZ2FwWmZtTHJlSzBBdmdUQXo3Vm1qbVFMbVI2Mzl1SnE2T3pSWDhidW5aTUM4TGJKZ2o2UnRFNXdYcDk3Y0czcmV0eWpNZGVRRV9fWFhveDM1YTNBaUJOb2xxNUZEUDF0Z2U4NGtGQ2_SAaQBQVVfeXFMTTJYcno4ZXVfaUNUZm9MNXllV0FhWFlJdmVzZHVmVkp2UlJjREtYQ2czTkdwVTVLLUowZ2t3WWlZSUVnLWFJRmFKbGcxRGUzWkxMNFROTndBcVdxZjRKZ2NRdkhZdmlreEEyaEhibHJjZXlNVFhqdGFyZXBzRE9uYXFRdlpDVmppdjJDTVVZSHc3bGFIdlM5dlZ6NDRycjJ4dkJtekU?oc=5",
+      "publishedAt": "2026-12-16T18:32:51.000Z",
+      "region": "global",
+      "category": "gaming",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
       "id": "1yqaj4d",
       "headline": "Women are rockstars in every profession they pursue: Neeti Mohan",
       "publisher": "The Times of India",
@@ -430,6 +560,19 @@
       "publishedAt": "2026-12-16T18:30:00.000Z",
       "region": "global",
       "category": "music",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "9drjmo",
+      "headline": "‘Avengers: Doomsday’ A “Misfire” That May “Further Diminish The Marvel Brand,” Wall Street Analyst Warns",
+      "publisher": "Deadline",
+      "publisherUrl": "https://deadline.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMilwFBVV95cUxQRWhCcDRydzF4RjlwT3NqbVdZcG9kZEtwbWp0bUw2S3luTzh4TTBtZ3lDV3I4X2RmdU93eFRVV0JQeDBzdHFGMnVhb1ZwOFpma1EyNlBZOEU4VXRwT0ltUWpySnZMdm9RZ3Nwdi1aQ0lkRlhndndjMmFEYzQ3N1FDendubnNId1hvaXVITGxwd0J5MldUNWs0?oc=5",
+      "publishedAt": "2026-12-16T18:30:00.000Z",
+      "region": "global",
+      "category": "box-office",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -565,6 +708,19 @@
       "imageFallbackUrl": ""
     },
     {
+      "id": "1fksn93",
+      "headline": "Avengers Doomsday Final Advance Booking: Marvel's film emerges first film to sell over 1 million tickets in National Chains, set for HISTORIC opening",
+      "publisher": "Pinkvilla",
+      "publisherUrl": "https://www.pinkvilla.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMirgJBVV95cUxOQWR4NmgzRVR5TDdWYkJ1Qk8wYTJOYkF2TDdpMmFkczVaN1ZuNWUtVW5NNXFtOGFxeXlvWFJCTU5mYkNkVDdnRkx5MjZCSmQwYTJ1MGdOTEZTVG1xQ2JYX0s4dDFaMUdqbUpONy1FWFdPdmRGYzhkU3g2SUhHWTgtRVZlNW14YmJrT2lSblNfVEtDbGpFSmt0MUdUMzR1S3puQnJDNDI4U2RDN1o5TjhpclR6R05Bb2oyLV93VGhOTEVxNTE5X0cwRlZGQ2xISm9Mc2JGcGdWWUtKMGpRZFFLS2FwU3o3OFpSanBRcnVDTGN5Z2ZJTFVZaENUeGN6X1RUS3ZCeGx3bUR0YldKcUluYklxdEdha05aRTNOOG1ibmJINEo1Q2wwWXAybG9JQdIBswJBVV95cUxOQ0s5SHpkVVFZSTVxNlFzTmpfRW5HMzJkbkt5Nm1jRm5iOXgzUko4Zmdpa0FKdHFKWGlkRTMxdHlJU1VUX2FFTmxnR0ctd3BGMU5zRVBBUzBHVUpJa01NNThqTzVYOTlaU1dwN3VodHVVMWJfZXhJVEFKdUdiVkJDbUZGV1Z5ZmlKc3hhTkNyMEt3VFM0UE5qQmFBWU5yOXBaSEtZeDhoVTBwaXBOOEd6TW5UNVhSS2xyQjlnU2ZwbUE2cEFIUElidndhVDJ4WnUwUllDZlhiSG5KM2dRbHBabkJfQ1o0Sjd2OFlSWHAyMWY4SXBxMjNLcjhzeUdKSk93amN2T0QtU2x0d3hzWUh1SUttbnlnbTZrel90VFNuV3B5a1M3MXZZNldMSWpXUUtrSWRn?oc=5",
+      "publishedAt": "2026-12-16T17:48:46.000Z",
+      "region": "hollywood",
+      "category": "film",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
       "id": "178lp60",
       "headline": "Paramount Plus Champions League UK: TNT Keeps Premier League (16 December)",
       "publisher": "The False 9",
@@ -630,6 +786,19 @@
       "imageFallbackUrl": ""
     },
     {
+      "id": "2xrh35",
+      "headline": "Cunk on Cinema Explores Film History Through Comedy",
+      "publisher": "Demokratis.co.id",
+      "publisherUrl": "https://demokratis.co.id",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMia0FVX3lxTE0xNDVMYmF5VWp3RHkyV2p2NS1iVDh5MV9YUFExQVZnLTRoSnZUS3dxeG5tcDBhbXFIcXBPNDlqeUZSR3ByT19lZGRqcjVwbXZvNVp6SnJEZlJicDhNLW9SSlpUNkRVZTlrRDhN?oc=5",
+      "publishedAt": "2026-12-16T17:31:00.000Z",
+      "region": "global",
+      "category": "awards",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
       "id": "1nd4tzg",
       "headline": "Bolaji Ogunmola Reacts to Backlash Over Comment About Mo Abudu, Sends Strong Message to Critics",
       "publisher": "Legit.ng",
@@ -638,6 +807,19 @@
       "publishedAt": "2026-12-16T17:30:31.000Z",
       "region": "africa",
       "category": "film",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "1s0wlrj",
+      "headline": "‘Harry Potter’ series to offer sign language versions for U.S. and U.K. audiences",
+      "publisher": "Yahoo",
+      "publisherUrl": "https://www.yahoo.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMimAFBVV95cUxONjBYMmZXczE1MzR2c2hDR0wxZ2RRUExZaTMxZmJZTXE1SFh0b2NoTWtobFpZN0xLbWs4ZTZ0T0s2a3d2OWRfaWo5cFo3LVRXSFkyWjhfeVNCaEpVcHNLTjhjM1ZNTkplUnN3UE9PZjJqVXFydDc0QlpYWFpsdGthSkJsRGVNYzdnazA5ZDlqeGV3N1I0X0dzSA?oc=5",
+      "publishedAt": "2026-12-16T17:26:33.000Z",
+      "region": "hollywood",
+      "category": "television",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -800,7 +982,7 @@
     },
     {
       "id": "pyh3qo",
-      "headline": "What to watch tonight: 33 new shows and movies just added to Netflix, Prime Video and more — including a shocking true crime documentary (Dec. 16)",
+      "headline": "What to watch tonight: 33 new shows and movies just added — including a shocking true crime documentary on Netflix and Beast Games on Prime Video (Dec. 16)",
       "publisher": "Tom's Guide",
       "publisherUrl": "https://www.tomsguide.com",
       "sourceUrl": "https://news.google.com/rss/articles/CBMimAJBVV95cUxPWUVJdmNlTTF2YWdpWU92MTNtTWYtakt0LWpxX3dPLXAwMGhlSDZSVGxybmlIMHVuWV83aVdOZmZkZTlHdlVCYWNWNXBHcG8tM2NidnRSTmNKOWZoWFp0eHFac0t1RGZCbXRYYTE4cWFYdm8xd2ViVnZidGs2VG9pMDM3T2VvcTNlUW4zbUNBOERRYjVQY1JNelBLampXQ09fODFLdmp2ZlFMYVpPRzNXMVh5M3pQTVhaZjF2RVZISTVUX2J3ejl4MnR1SjF1Q3VwNEhsY3ZPd3d2VU94dWVWUGR1ZlZDT2dGeTMtVEJPRU95SVc3MkEyU0Zpd0xMeU11NDhEcUEzdW0zelJINS1ZMXZDZWhpSThZ?oc=5",
@@ -955,14 +1137,14 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "roejri",
-      "headline": "The top 10 shows on Netflix that are most popular right now",
-      "publisher": "Yahoo",
-      "publisherUrl": "https://www.yahoo.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMijgFBVV95cUxPbFF6WWJieUFzWENYRS1udWppenZPWkp1Y0pEMkdCREhkbkxPT0hVcEhrV01xT3BmNE1GY3pjbFZ4NWk0UDFnMVc4TG84Yzg2b3cteGNHbHhJWlJUOUhDZWZmOWo0SDBjRl9rdjVxUF9jZlRKOEwtLW5UMWZFbERjNlJWUG54c21HWndsRGVR?oc=5",
-      "publishedAt": "2026-12-16T16:13:34.000Z",
+      "id": "zu9rvu",
+      "headline": "Hollywood’s Most Notable Deaths of 2026",
+      "publisher": "The Hollywood Reporter",
+      "publisherUrl": "https://www.hollywoodreporter.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMijAFBVV95cUxQelhCQllDSHlGVDNNMlpZRHJ2QXY4WEJrVWpVUFNqemtzeXJ4S3NVRVFqYk1OSG1oMDNFZXc1OGdZQWdnak9Sd1NFaEVfdXZDNkJQa05NVmVXMHJmR2w2NWtYQXlkUktBajZoUFJhbzBVUmVlUVI2b2lIUVNKbVBGR3o4OTVncENNYTdSMQ?oc=5",
+      "publishedAt": "2026-12-16T16:05:17.000Z",
       "region": "hollywood",
-      "category": "television",
+      "category": "celebrity",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -989,6 +1171,19 @@
       "publishedAt": "2026-12-16T16:05:10.000Z",
       "region": "india",
       "category": "music",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "1ygvlgi",
+      "headline": "TV PATROL: Suporta kay Kim Chiu bumuhos sa premiere ng ‘A Perfect Marriage’ - ABS-CBN",
+      "publisher": "ABS-CBN",
+      "publisherUrl": "https://www.abs-cbn.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMi4gFBVV95cUxQTUFpUkRMNVdFY1ZybHNCY19PSkJQSDBGeWItNWIxNVJ4eEpQTGFvSnJiLTBBdEFRd2g3WVdiNmlndzJkTWFxWUF0WmRwdFBKRWFmR1ZqMXl6LVc3cm1WMmxfeDRZYzJyOGJJTy1McWtxbWc0TzJhVFBJdU5GVnFfaHJoMGh5UGR4TG9GZ193N2R0RDQ2RHpxUjBKNFFQNk82Um5BNGNDQTB4M2xvdU5MOEl5VEowRGxLbzZxLUdlTENMbEx0NHJkRGo4NXpSakJISkQyMmVnWDh4eVRmLVphM3FB?oc=5",
+      "publishedAt": "2026-12-16T16:02:58.000Z",
+      "region": "asia",
+      "category": "television",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -1085,19 +1280,6 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "1jy1uk3",
-      "headline": "PTV. . #PTVNewsTonight | Filipino films ‘Agapito,’ ‘Filipiñana’ shortlisted for 99th Academy Awards",
-      "publisher": "Facebook",
-      "publisherUrl": "https://www.facebook.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMi2AFBVV95cUxQUzhIeGVHaWM5Q3Z0NzVEVUpUMjJxVzhjeXJ5Tzd6VTlNOGgtMV9fNWFTM3hkUHp3aXgxUEFxSWxBZE1rT01LMFF0SzE2LWx3NjRDVGR4VFNvTXlMZUZjSGpyTjVXV3MyQXhBNlFweE1fQlZHaTFSRU5HYjc0UjNmNnRHUGMyYTVWN3o5bjRic0o4WDktM3dFdjMzMzhVNmxDMUtGamI5cW1UdngtelBQU1dEaVNwSzlIM0YyZEoxT1FYUGIyZlhPUXAzeHdzRE5hd0Z0UWlzZWw?oc=5",
-      "publishedAt": "2026-12-16T15:44:07.000Z",
-      "region": "global",
-      "category": "awards",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
       "id": "snos2o",
       "headline": "Amazon’s Echo Show 16, shipping now, doubles as an AI-powered family organizer",
       "publisher": "TechCrunch",
@@ -1106,19 +1288,6 @@
       "publishedAt": "2026-12-16T15:43:42.000Z",
       "region": "hollywood",
       "category": "streaming",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "n9n42s",
-      "headline": "The 5 horrible movies that tortured viewers in 2026: ‘The Bride,’ ‘Digger’",
-      "publisher": "New York Post",
-      "publisherUrl": "https://nypost.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMijwFBVV95cUxNVlNuaXRBbkxONC1udzhlcXVTNGFfZTNkODRRMVhzbTNXTmtGbHFwc3N6ZmZLY2V6TzhqaWd0b2VBWmhVU0ZHVmZ5UkFYcnFfNTFJU3ltemJydExfYUM3WHdVZk9pcV9OdjBmREVubnRvRnBxQ3FzMWQzTEhjUW52cEEtdDhvbkRORUI4YTdpbw?oc=5",
-      "publishedAt": "2026-12-16T15:42:00.000Z",
-      "region": "hollywood",
-      "category": "film",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -1137,58 +1306,6 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "2e7o5",
-      "headline": "Saudi PIF confirms EA joins Savvy Games Group to form entertainment powerhouse",
-      "publisher": "TweakTown",
-      "publisherUrl": "https://www.tweaktown.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMixgFBVV95cUxQWnRPMUpVQ3ViV3dVNFlzTG00ckxkblpwWi10Z3FGMW5zQmN0YXlHUndQX2tQSjFaSjBlMjUySVBoNFpoWm1EV2pmRXdCT2c1YkJNb3RTYW5BbmJYaHVxX0k5WWFVZ1M1LWR4Q2RfNkhDLTQtRHBMR3J5YlBlX0t3UXF4SlhVeDV3NjJYOV9BS29TeGU3WHBNU0ZBc3N5dHYyQmF0eEZqYVBQTjRtV2xwXzU5d2U3TEhvdzh5MDg5X0E1bXpoMFE?oc=5",
-      "publishedAt": "2026-12-16T15:39:13.000Z",
-      "region": "global",
-      "category": "gaming",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "fpx80n",
-      "headline": "EA is merging with Saudi Arabia's Savvy Games Group to create Savvy Entertainment",
-      "publisher": "PC Gamer",
-      "publisherUrl": "https://www.pcgamer.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMivgFBVV95cUxNZ05JLWZUUWItOHlmbU44djN3cER4UDNjVUdEb0FySTJiVjZ6S2tWUU5yejhIYTVjS3k3enZXY296ejliSFF0MXVMZmhMNHZpa2RSV3FiZVhfRndpaXBQR0R1ZjdNU01SNTRhU0w5N29TQnI5QUtDeHJOM0FfZFVReHIwNFRPcWhJeXhMWHdHNDJvb3NCY2RIbGxyN1BrQmJZdXJHTjBUVjVkYWxmLTdzWGpQN0JwTS1hY3h4SmRR?oc=5",
-      "publishedAt": "2026-12-16T15:30:34.000Z",
-      "region": "global",
-      "category": "gaming",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "1vdiqc3",
-      "headline": "Electronic Arts Set To Merge With Saudi Arabia's Savvy Games Group",
-      "publisher": "Pure Xbox",
-      "publisherUrl": "https://www.purexbox.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMipgFBVV95cUxNQzUzMDBES2t1c1ZTdmN2Mnl3UWJDRFEzZm9Tc1FUekRBdXVlWExQQVh4RkhqZ1g5Tk5zZUdScy16QmtPYWNMNFV4c0J2MU5MQXF3dFBIdnU5N1pBN2MwZU4zdFNwY0dBYnJRcmFXNG9tTlg3cGN4dkpuM21TVVA0S1RjeTk2ajVwUEU5Skc1MmpOVHBZbHduRWZBVXZPQUg3RjJseEJ3?oc=5",
-      "publishedAt": "2026-12-16T15:30:00.000Z",
-      "region": "global",
-      "category": "gaming",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "11q6r24",
-      "headline": "How to watch FIFA Intercontinental Cup Final 2026 for FREE: live streams for PSG vs Mamelodi Sundowns, team news",
-      "publisher": "TechRadar",
-      "publisherUrl": "https://www.techradar.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMivgFBVV95cUxOTUdNd185ZldsMTA4TTJQOWdjSFlBdnU1eTFiRktYb093X0NVdThoZkdYdmREczZXamgxZnZzbnJTc1hib0NiNE5GTW43bHpiblRHYU9ZbEJSS1d1LXNXeHA0NWdNYnR1QkVPQWN0eUs2WFJsQTE0dnl3T2VzYzlCZ1EtTkRIcVl5YzRnZ3FLbGtwLUQ4YWJ0dlhqU1BtMHVGeWJJTklCanRvTWdpY1RfQkZBRjV4ZzRWWXcwVmt3?oc=5",
-      "publishedAt": "2026-12-16T15:29:16.000Z",
-      "region": "europe",
-      "category": "television",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
       "id": "fmu95e",
       "headline": "TV PATROL: Dalawang pelikulang Pinoy pasok sa 2027 Oscars shortlist - ABS-CBN",
       "publisher": "ABS-CBN",
@@ -1197,19 +1314,6 @@
       "publishedAt": "2026-12-16T15:27:34.000Z",
       "region": "asia",
       "category": "television",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "1mlqrr8",
-      "headline": "PIF to Unite EA and Savvy Games Group",
-      "publisher": "KarloBag.eu",
-      "publisherUrl": "https://karlobag.eu",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMivgFBVV95cUxPVXFuUGFqVnBMcEdsSE40NGdsYlZKekRCNnZLTHBOelJlWTROOW5OOHNFeTNYNV94dHRlYUZqUWUwdEIweGJld3JPdEtvRXhSVDB2X0FKRllXY2tid0UyR3FtTVpaam02ZmtTRFdrSm0zaDA2ak1fMWJiRnpPWWUzalJWR25xMzV4blFWV2prRG92elJkSm05SmtyczZzVl9kOGZZNDU5eTdQUnQ3a1hLdlNFVUZuRGd3emNaNEdB?oc=5",
-      "publishedAt": "2026-12-16T15:27:32.000Z",
-      "region": "global",
-      "category": "gaming",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -1228,19 +1332,6 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "10wdpxs",
-      "headline": "‘Million Dollar Nannies’ Renewed for Season 2 at Freeform, Hulu (TV News Roundup)",
-      "publisher": "Yahoo News UK",
-      "publisherUrl": "https://uk.news.yahoo.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMihAFBVV95cUxPdkFEVHpRM2dBdFZhbGhLTk5IX0lySXhiYUdaOTNrWlB5TkIxbGQ5ekpuQl9yeHpIWldyXzVTOTRNNEhidHVVZlBZc0Q4Z3VtSGtRc3RIZjE3TDk0b1ZRYTE0QnhUNkdGN0kteDBWRy1sQmp1YlBvRm9yVHJmSWVtU3B4bUE?oc=5",
-      "publishedAt": "2026-12-16T15:23:59.000Z",
-      "region": "europe",
-      "category": "television",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
       "id": "zypklz",
       "headline": "This must be the place: ‘I remember the good old days, stayed up all night, gettin’ crazed’ -",
       "publisher": "Smoky Mountain News",
@@ -1254,45 +1345,6 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "30l87i",
-      "headline": "Katie Razzall: The new £150 fee for the BBC will be a tough sell",
-      "publisher": "BBC",
-      "publisherUrl": "https://www.bbc.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE82NHBfVEFRS09uRm1kNFZBeldWQTI0OGN0WDU1SzRoTXZzR3YyMTNzOFR2TE9OaERub2RpVUhUaU9IWS1oWHB4MWRwUnA1T3NVVzBTZ01FRTBPSzQ?oc=5",
-      "publishedAt": "2026-12-16T15:19:45.000Z",
-      "region": "europe",
-      "category": "television",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "1899mke",
-      "headline": "‼️The new BBC licence fee will be a standard £150 payment for all UK households, but there will be some exemptions and discounts available. #NewsForYou",
-      "publisher": "Facebook",
-      "publisherUrl": "https://www.facebook.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMi8gFBVV95cUxNMXVaR0k2bDVHOFlPZ0RoNlV2YzlkSDNicjlLOVlGUnA2cmhRdU5yY3VaN3hQR18wWXgxc25VZ2V0Mm9fV1BxRHYyQlNSZkduWWxOX3dmZEJZemVEVGo2M0piUFBpcVdrX0pCS0pVSlYyYkp3OWxWdTZvcGZkSHRKbS1mSFItdkNJZE1Da0IyMXN3c1JIbWRiNXlKRnpxb1JQbWczNUl3NHByU3RnNmY2QjIwSU93QTlybmRTQkNwcEJIbW42QmhXMGpycXZ0bk15czZESS15QmZOWnI5bVBPcjhfcy0xc1RsZFZwbjdHZFFFUQ?oc=5",
-      "publishedAt": "2026-12-16T15:16:08.000Z",
-      "region": "hollywood",
-      "category": "streaming",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "fjk6qb",
-      "headline": "PlayStation Plus Players Spent Over 2.5 Billion Hours Playing Game Catalog Titles in 2026",
-      "publisher": "GameRiv",
-      "publisherUrl": "https://gameriv.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMibkFVX3lxTE5GRnNVVmRnUTFWRU10MFJNRm56RkM5SkFPR2xOSFBjZy1rNlREZjFvb0U5dlk1UUVkLUhWWldzQjBfMmk1SHh1SFVfQTFiZXBJZDV5SnBHNGp2bWYwT3BXdTZHRWNkYklDaWdlVDlR?oc=5",
-      "publishedAt": "2026-12-16T15:05:50.000Z",
-      "region": "global",
-      "category": "gaming",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
       "id": "1yftu0",
       "headline": "How to Pitch an Old Album Without Pretending It’s New",
       "publisher": "That Eric Alper",
@@ -1301,32 +1353,6 @@
       "publishedAt": "2026-12-16T14:47:09.000Z",
       "region": "global",
       "category": "music",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "15s56rm",
-      "headline": "Critics are panning ‘Avengers: Doomsday,’ but this weekend could still break box office records",
-      "publisher": "CNN",
-      "publisherUrl": "https://www.cnn.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMilAFBVV95cUxNcURPM0FZWGppblF0Q1VfWHBQVGljU045TWtCWm9ySVo0aG9XRS0yb0hEMmJxMWFCVmdjMWpfdXg5RkNHTG9FNHdBRjFVX1BEdVpIOXdXQ0xmQWJpTHJQUG1vX3htYjhpWHIyeXQ4VG51NFBNdW9ZeXBRcWZHdV80dll6dEVKbllJLUc3eXJ4TnU4dGpD?oc=5",
-      "publishedAt": "2026-12-16T14:46:53.000Z",
-      "region": "global",
-      "category": "box-office",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "1ycakwy",
-      "headline": "Avengers: Doomsday's Production Budget Makes It One Of The Most Expensive Movies Of All Time",
-      "publisher": "ComicBookMovie.com",
-      "publisherUrl": "https://comicbookmovie.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMi5wFBVV95cUxPU1NMWUNSRHZNc1JQbUppRGxwcldadlEyUW5QTTlRaW1UdGo1RUtWSVVzRWE0Nk5ZUjJ2UWtXVHZRT3VSMWhGWVpERTlTNnhKUjI2ZlB0ZXZjTHM5WE12Y1g4bWV3cE5YVHV3VXV6MGp2M09fejhabGZvZ1JhWFFDZUZBZmgxUVVhZDlfWlVoUkxGVnpvZlBmZFg4aHFGZU95SFdBQS1fcGo0bzBsM2Z0VjNhZ3oxZUU3eGlxTTNwRVB2S3BuYWE0V09KUF9wQVZwU2RGTXNlVG9oRW9RbndkLUJkcmVvR00?oc=5",
-      "publishedAt": "2026-12-16T14:19:00.000Z",
-      "region": "global",
-      "category": "box-office",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -1429,32 +1455,6 @@
       "publisherUrl": "https://animehunch.com",
       "sourceUrl": "https://news.google.com/rss/articles/CBMieEFVX3lxTE4wMXQwRWJ1OWlPdVZRVnA0ZklpOGtNVW5zSDRZZE5xS2hNUE9mYlBRWXkybk5Hdk1PZGFUUlkybnBzUk1FN2F1UGo5ckdMQno3N1VHQUJMZVlPQ045MTBQWlowMjBubjM4LUdQWFlvQnRuUHlESno4bw?oc=5",
       "publishedAt": "2026-12-16T11:03:10.000Z",
-      "region": "asia",
-      "category": "anime",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "11n6t7d",
-      "headline": "Move over, Hallyu: How C-dramas stole the global spotlight in 2026",
-      "publisher": "Hindustan Times",
-      "publisherUrl": "https://www.hindustantimes.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiygFBVV95cUxNLXVSY2QwX3hoNDVKazRsbklBWlAwU0hITXhUUUtwNDE3MU96ZDB0VmtJZDUyTE9adUVBQ01CRDFPTHcxaXF0cGlydmllc2RzMlNOV0lHMk9vcndPWUxBN2hrbU92ZUJaRDE2THVWaTQ3OUp6bm9hTnVFUkV0X1hrSy02WHVndVBSTzZEMGphMFM0WC1HRHZxN0N2LUx6RGhBZmJKUjdhWmVtV0xVbk9HNUQySkRUb2JkWWVjaW5KMVRQclN2TE9Gb1Vn?oc=5",
-      "publishedAt": "2026-12-16T10:25:40.000Z",
-      "region": "asia",
-      "category": "television",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "ap0y8t",
-      "headline": "S. Korea's Lee Meets with Takaichi at G20 Summit in Miami",
-      "publisher": "Nippon.com",
-      "publisherUrl": "https://www.nippon.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiVEFVX3lxTE9OVHozMmF5UHR2cjB2TkV0ZF9RRktlYWR0YldkTmlZYWttX3NFbktWVFZ2YWk0Ni1ueU9rM0Rra3FiR3MxQzFieF85enBiUk5UMk9SVg?oc=5",
-      "publishedAt": "2026-12-16T09:27:38.000Z",
       "region": "asia",
       "category": "anime",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
