@@ -71,8 +71,15 @@ async function addNativeEnhancements(directory) {
     // with the app shell get it from the generated bundle; standalone pages
     // load the source stylesheet directly to avoid duplicate CSS requests.
     const usesAppShell = html.includes("scripts/app-shell.js");
-    if (!usesAppShell && !html.includes("vivid-unified-experience.css?v=6")) {
-      html = html.replace("</head>", '<link rel="stylesheet" href="/styles/vivid-unified-experience.css?v=6"></head>');
+    if (!usesAppShell) {
+      // Refresh an existing shared-layer link in place; do not append a second
+      // copy when a route already declares the stylesheet.
+      const sharedLayerLink = /(href=["'][^"']*\/?styles\/vivid-unified-experience\.css)(?:\?[^"']*)?(["'])/i;
+      if (sharedLayerLink.test(html)) {
+        html = html.replace(sharedLayerLink, '$1?v=7$2');
+      } else {
+        html = html.replace("</head>", '<link rel="stylesheet" href="/styles/vivid-unified-experience.css?v=7"></head>');
+      }
     }
     html = html.replace(/<body\b([^>]*)>/i, (tag, attributes) => {
       const classAttribute = attributes.match(/\bclass=(["'])(.*?)\1/i);

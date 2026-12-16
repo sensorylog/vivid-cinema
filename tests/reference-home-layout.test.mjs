@@ -43,7 +43,7 @@ test("website home exposes the official downloads page through desktop, promo, a
 });
 
 test("reference home layout loads after the shared shell stylesheet", () => {
-  assert.match(shell, /vivid-app-shell\.css\?v=22/);
+  assert.match(shell, /vivid-app-shell\.css\?v=23/);
   assert.match(shell, /vivid-reference-home\.css\?v=reference-home-3/);
   assert.match(shell, /reference composition after the shared shell layer/i);
 });
