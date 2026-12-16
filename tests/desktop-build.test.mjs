@@ -722,3 +722,52 @@ test("Windows desktop keeps MPV as the only offline movie player", () => {
   assert.doesNotMatch(offline, /startCompatibilityPlayback|createTranscodePlayer|openDownloadTranscode/);
   assert.doesNotMatch(offline, /player\.src=mediaUrl/);
 });
+
+
+test("Windows app packages and activates the complete merged Vivid redesign", () => {
+  const main = fs.readFileSync(path.join(root, "desktop", "main.cjs"), "utf8");
+  const preload = fs.readFileSync(path.join(root, "desktop", "preload.cjs"), "utf8");
+  const shell = fs.readFileSync(path.join(root, "scripts", "app-shell.js"), "utf8");
+  const home = fs.readFileSync(path.join(root, "home.html"), "utf8");
+  const sidebar = fs.readFileSync(path.join(root, "styles", "vivid-reference-sidebar.css"), "utf8");
+  const referenceHome = fs.readFileSync(path.join(root, "styles", "vivid-reference-home.css"), "utf8");
+
+  // Electron serves the repository's bundled pages locally. The redesign is
+  // not fetched from the website and is not a separate, drifting UI copy.
+  assert.match(main, /app\.getAppPath\(\)/);
+  assert.match(main, /loadURL\(localOrigin \+ "\/home\.html"\)/);
+  assert.doesNotMatch(main, /win\.loadURL\(HOSTED_APP_URL\)/);
+  assert.match(pkg.build.files.join("\n"), /\*\*\/\*/);
+  for (const excluded of ["!home.html", "!styles/**", "!scripts/**", "!my-downloads.html", "!awards.html", "!celebrities.html"]) {
+    assert.ok(!pkg.build.files.includes(excluded), "Windows package must include " + excluded.slice(1));
+  }
+
+  // The Windows preload bridge activates the native desktop variant while
+  // keeping the same cross-page shell and latest reference navigation.
+  assert.match(preload, /if \(location\.hostname === "localhost"\)/);
+  assert.match(preload, /available: true/);
+  assert.match(shell, /window\.vividDownloads\?\.available === true/);
+  assert.match(shell, /classList\.add\("vivid-windows-desktop"\)/);
+  assert.match(shell, /vivid-reference-sidebar\.css\?v=reference-sidebar-1/);
+  assert.match(shell, /vivid-reference-home\.css\?v=reference-home-3/);
+  assert.match(sidebar, /--vivid-sidebar-width: 232px/);
+  assert.match(sidebar, /width: 232px/);
+  assert.match(referenceHome, /body\.vivid-cinema-home\.vivid-sidebar-layout/);
+
+  // Every new redesign destination is a real bundled route, not a dead tab.
+  for (const page of ["awards.html", "celebrities.html", "discover.html", "search.html", "library.html", "title.html", "watch.html", "my-downloads.html"]) {
+    assert.ok(fs.existsSync(path.join(root, page)), "Windows bundle route exists: " + page);
+  }
+  assert.match(shell, /awards\.html/);
+  assert.match(shell, /celebrities\.html/);
+  assert.match(shell, /navLink\("my-downloads\.html", "bi-cloud-download", "Offline"/);
+  const mobileNavigation = shell.slice(shell.indexOf("function syncMobileNavigation"), shell.indexOf("function syncNavigation"));
+  assert.doesNotMatch(mobileNavigation, /my-downloads\.html/, "the Windows-only Offline destination must not leak into mobile navigation");
+
+  // Website redesign work must not displace the Windows-native feature bridge.
+  assert.match(preload, /openNativePlayerDownload/);
+  assert.match(preload, /openNativePlayerLocal/);
+  assert.match(preload, /vivid-download-search/);
+  assert.match(preload, /vivid-download-start/);
+  assert.match(home, /scripts\/app-shell\.js\?v=nav-fix-1/);
+});
