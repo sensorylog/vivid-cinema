@@ -307,6 +307,7 @@ function buildPrimaryLinks(page) {
     navLink("collection.html?collection=tv", "bi-tv", "Series", isSeries),
     navLink("anime.html", "bi-stars", "Anime", isAnime),
     navLink("live.html", "bi-broadcast-pin", "Live", page === "live"),
+    navLink("search.html", "bi-search", "Search", page === "search"),
     navLink("news.html", "bi-newspaper", "News", isNews),
     africanStoriesNavLink(isAfricanStories)
   ];
