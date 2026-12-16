@@ -14,7 +14,7 @@ const sources = [
   "styles/vivid-unified-experience.css"
 ];
 
-const normalizeNewlines = value => value.replace(/\\r\\n?/g, "\\n");
+const normalizeNewlines = value => value.replace(/\r\n?/g, "\n");
 const sections = await Promise.all(sources.map(async relativePath => {
   const content = normalizeNewlines(await readFile(path.join(root, relativePath), "utf8"));
   return `/* ===== ${relativePath} ===== */\n${content}`;
