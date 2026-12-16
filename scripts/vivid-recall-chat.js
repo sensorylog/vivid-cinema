@@ -39,7 +39,7 @@ function setBusy(value) {
     send.disabled = value;
     send.innerHTML = value
       ? '<span class="recall-chat-spinner" aria-hidden="true"></span> Thinking'
-      : 'Send <i class="bi bi-arrow-up-right" aria-hidden="true"></i>';
+      : '<span>Find it</span><i class="bi bi-arrow-up-right" aria-hidden="true"></i>';
   }
   if (input) input.disabled = value;
   if (value) setStatus("Vivid AI is thinking through your clues…");
@@ -204,7 +204,7 @@ function renderVerifiedCards(items) {
         <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
       </a>`;
   }).join("");
-  return `<div class="recall-chat-results"><div class="recall-chat-results-label">TMDB-verified matches</div>${cards}</div>`;
+  return `<div class="recall-chat-results"><div class="recall-chat-results-label">CATALOGUE-CHECKED POSSIBLE MATCHES</div>${cards}</div>`;
 }
 
 async function fallbackToLocalSearch(version) {
@@ -257,10 +257,37 @@ async function sendMessage(text) {
     history.push({ role: "assistant", content: reply });
     const verified = await verifyCandidates(payload?.candidates, version);
     if (version !== requestVersion) return;
-    addMessage("assistant", reply, renderVerifiedCards(verified));
-    if (verified.length) setStatus("Checked " + verified.length + " title" + (verified.length === 1 ? "" : "s") + " against TMDB · Ask another question to narrow it down.");
-    else if (Array.isArray(payload?.candidates) && payload.candidates.length) setStatus("No exact catalogue match yet · add another clue or correct a guess.");
-    else setStatus("Vivid AI chat is active · Ask another question to narrow it down.");
+
+    // Use local clue ranking as a second retrieval path when AI title
+    // suggestions are sparse. These results already come from the catalogue;
+    // the AI suggestions above still require strict title/alias verification.
+    let localMatches = [];
+    if (verified.length < 3) {
+      const memory = history.filter(item => item.role === "user").map(item => item.content).join(" ").slice(0, 500);
+      try {
+        localMatches = await getPlotMatchRecommendations(parseIntent(memory), 5, { localOnly: true });
+      } catch {
+        localMatches = [];
+      }
+      if (version !== requestVersion) return;
+    }
+    const combined = [...verified];
+    for (const item of localMatches) {
+      const mediaType = item.media_type || "movie";
+      if (combined.some(match => String(match.id) === String(item.id) && match.media_type === mediaType)) continue;
+      combined.push({ ...item, media_type: mediaType, recallReason: item.recommendationReason || "Matched from your story clues" });
+    }
+    addMessage("assistant", reply, renderVerifiedCards(combined.slice(0, 5)));
+    if (verified.length) {
+      setStatus("Checked " + verified.length + " AI suggestion" + (verified.length === 1 ? "" : "s") + " against the catalogue" +
+        (localMatches.length ? " · Added local clue matches" : "") + " · Add another clue to narrow it down.");
+    } else if (combined.length) {
+      setStatus("No exact AI title match · Local clue matching found " + combined.length + " possible matches.");
+    } else if (Array.isArray(payload?.candidates) && payload.candidates.length) {
+      setStatus("No catalogue match yet · Add another clue or correct a guess.");
+    } else {
+      setStatus("Vivid Recall is active · Add another clue to narrow it down.");
+    }
   } catch (error) {
     if (version !== requestVersion) return;
     const errorCode = String(error?.code || "");
