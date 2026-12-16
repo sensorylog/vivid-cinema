@@ -1,11 +1,11 @@
 // Bump this version whenever the precached app shell changes.
 const HLS_LIBRARY_URL = "https://cdn.jsdelivr.net/npm/hls.js@1.7.3/dist/hls.min.js";
-const CACHE_NAME = "vivid-cinema-shell-v458";
+const CACHE_NAME = "vivid-cinema-shell-v459";
 const APP_SHELL = [
   HLS_LIBRARY_URL,
   "./","./index.html","./home.html","./search.html","./african-stories.html","./downloads.html","./my-downloads.html","./for-you.html",
   "./person.html","./discover.html","./collection.html","./title.html","./watch.html", "./styles/vivid-archive-cinema.css?v=archive-cinema-1", "./scripts/playback/archive-film-fallback.js",
-  "./scripts/downloads/desktop-offline.js?windows-mpv-embedded-v2","./scripts/downloads/native-android.js?v=android-native-offline-v1","./styles/native-downloads.css?v=android-native-offline-v1","./scripts/downloads/browser-hls-adapter.js","./scripts/downloads.js?v=direct-download-v6","./styles/vivid-premium-experience.css?v=3","./styles/vivid-media-layout.css?v=1","./styles/my-downloads.css?v=offline-cinema-mpv-controls-2",
+  "./scripts/downloads/desktop-offline.js?windows-mpv-embedded-v2","./scripts/downloads/native-android.js?v=android-native-offline-v1","./styles/native-downloads.css?v=android-native-offline-v1","./scripts/downloads/browser-hls-adapter.js","./scripts/downloads.js?v=direct-download-v6","./scripts/downloads.js?v=windows-android-app-downloads-v2","./styles/vivid-premium-experience.css?v=3","./styles/vivid-media-layout.css?v=1","./styles/my-downloads.css?v=offline-cinema-mpv-controls-2",
   "./library.html","./profiles.html","./parent-controls.html","./auth.html","./login.html","./verify-email.html","./forgot-password.html",
   "./donate.html","./donation-success.html","./offline.html","./live.html","./news.html",
   "./anime.html","./anime-premium.html","./anime-premium-title.html","./anime-premium-watch.html","./anime-premium-library.html","./help.html","./about.html","./accessibility.html","./cookies.html",
@@ -15,7 +15,7 @@ const APP_SHELL = [
   "./styles/vivid-cinematic.css","./styles/vivid-title.css","./styles/vivid-person.css","./styles/vivid-watch.css","./styles/vivid-watch.css?v=watch-player-layout-3",
   "./styles/vivid-library.css","./styles/vivid-library.css?v=library-mobile-fix1","./styles/vivid-library.css?v=library-sync-recovery-2","./styles/vivid-rounded-cards.css?v=round-1","./styles/vivid-discovery.css","./styles/vivid-for-you.css","./styles/vivid-collection.css",
   "./styles/vivid-auth.css","./styles/vivid-account.css","./styles/vivid-parent-controls.css","./styles/vivid-account-cinematic.css?v=phase4-household-1","./styles/vivid-achievements-page.css?v=20261018-cinematic-1","./styles/vivid-pwa.css",
-  "./styles/vivid-tflix-hero.css","./styles/vivid-tflix-hero.css?v=hero-native-player-1","./styles/vivid-home-cinematic-2026.css?v=1","./styles/vivid-hero-immersive.css","./styles/vivid-hero-immersive.css?v=immersive-hero-1","./styles/vivid-viewport.css?v=horizontal-clip-2","./styles/vivid-apple-tv-mobile.css?v=apple-tv-mobile-2","./scripts/tflix-hero.js",
+  "./styles/vivid-tflix-hero.css","./styles/vivid-tflix-hero.css?v=hero-native-player-1","./styles/vivid-tflix-hero.css?v=hero-native-player-2","./styles/vivid-home-cinematic-2026.css?v=1","./styles/vivid-home-cinematic-2026.css?v=2","./styles/vivid-hero-immersive.css","./styles/vivid-hero-immersive.css?v=immersive-hero-1","./styles/vivid-viewport.css?v=horizontal-clip-2","./styles/vivid-apple-tv-mobile.css?v=apple-tv-mobile-2","./scripts/tflix-hero.js",
   "./scripts/tflix-hero.js?v=hero-responsive-artwork-1","./styles/vivid-atmosphere.css","./styles/vivid-search-standalone.css","./styles/vivid-desktop.css","./styles/vivid-landing.css","./styles/vivid-landing-final.css","./styles/vivid-landing-premium.css?v=2","./styles/vivid-advertising.css?v=4",
   "./styles/vivid-anime-premium.css","./styles/vivid-anime-premium-library.css","./styles/vivid-anime-premium-title.css","./styles/vivid-anime-premium-watch.css","./styles/vivid-viewport.css","./styles/vivid-legal.css","./styles/vivid-live.css","./styles/vivid-audit-fixes.css",
   "./styles/vivid-achievements.css?v=20261018-achievements-1","./scripts/achievements.js","./scripts/achievements-page.js?v=20261018-cinematic-1","./scripts/achievement-catalog.js","./scripts/app-shell.js","./scripts/app-shell.js?v=sidebar-shell-1","./scripts/performance-profile.js","./styles/vivid-performance.css","./scripts/app-shell.js?v=profile-backend-single-source-1","./scripts/app-shell.js?v=kids-mode-paused-1",

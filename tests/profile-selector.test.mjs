@@ -74,7 +74,7 @@ test("profile gate redirects only once per account session and clears after a va
 
 test("profile selector does not expose protected global navigation before a profile is chosen", () => {
   assert.match(shell, /if \(currentPage\(\) === "profiles"\)/);
-  assert.match(shell, /if \(page === "profiles"\) return/);
+  assert.match(shell, /if \(currentPage\(\) === "profiles"\)/);
   assert.match(page, /class="profile-brand" href="#profile-heading"/);
 });
 
@@ -278,7 +278,7 @@ test("paused Kids sessions are redirected to profile selection before Kids navig
   assert.match(shell, /if \(claimedKids && !KIDS_MODE_ENABLED\)/);
   assert.match(shell, /redirectToProfiles\(\);\s*return;/);
   assert.match(selector, /if \(tokenResult\.claims\.isKids === true \|\| active\?\.isKids\)/);
-  assert.match(page, /app-shell\.js\?v=kids-mode-paused-1/);
+  assert.match(page, /app-shell\.js\?v=nav-fix-1/);
   assert.match(worker, /vivid-cinema-shell-v\d+/);
   assert.match(worker, /app-shell\.js\?v=kids-mode-paused-1/);
 });

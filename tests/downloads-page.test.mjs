@@ -10,7 +10,7 @@ test("downloads page exposes direct Windows and Android app downloads", () => {
   assert.match(html, /id="windows-installer"/);
   assert.match(html, /id="windows-portable"/);
   assert.match(html, /id="android-apk"/);
-  assert.match(html, /Download Android APK/);
+  assert.match(html, /APK download unavailable/);
   assert.match(html, /Windows and Android apps/);
   assert.match(html, /Windows 10 and Windows 11/);
   assert.doesNotMatch(html, /id="android-app-listing"/);
@@ -50,13 +50,12 @@ test("downloads page advertises offline movie and TV downloads on Windows and An
   assert.match(styles, /downloads-offline-grid/);
 });
 
-test("Android APK button resolves the latest stable independent Android release", () => {
+test("Android listing remains visible while its website APK action is disabled", () => {
   assert.match(html, /Vivid for Android/);
-  assert.match(html, /id="android-apk"/);
-  assert.match(html, /Download Android APK/);
-  assert.match(script, /ANDROID_TAG/);
-  assert.match(script, /Vivid-Cinema-Android\\.apk/);
-  assert.match(script, /compareAndroidTags/);
+  assert.match(html, /id="android-apk"[^>]*aria-disabled="true"/);
+  assert.match(html, /APK download unavailable/);
+  assert.match(script, /androidLink\?\.removeAttribute\("href"\)/);
+  assert.doesNotMatch(script, /setDownload\("android-apk"/);
   assert.match(html, /Download on Android/);
   assert.match(html, /Download on Windows/);
 });

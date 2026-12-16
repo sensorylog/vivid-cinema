@@ -29,7 +29,8 @@ test("Firebase auth explicitly prefers durable persistence and waits for restore
   assert.match(firebase, /persistence:\s*\[indexedDBLocalPersistence, browserLocalPersistence, inMemoryPersistence\]/);
   assert.match(firebase, /popupRedirectResolver:\s*browserPopupRedirectResolver/);
   assert.match(navAuth, /await auth\.authStateReady\(\)/);
-  assert.match(shell, /await auth\.authStateReady\(\)/);
+  assert.match(shell, /onAuthStateChanged\(auth, \(user\) =>/);
+  assert.match(shell, /onAuthStateChanged already waits for the persisted user state/);
 });
 
 test("Electron binds the app window to the stable default persistent session", async () => {

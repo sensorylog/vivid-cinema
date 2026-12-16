@@ -289,6 +289,8 @@ function navGroup(label, links) {
 
 function buildPrimaryLinks(page) {
   const isAnime = page === "anime" || page === "anime-streaming" || page.startsWith("anime-premium");
+  const isParentControls = page === "parent-controls";
+  const isAchievements = page === "achievements";
   const isNews = page === "news" || page === "news-story";
   const isCelebrities = page === "celebrities" || page === "person";
   const isAfricanStories = page === "african-stories" || page === "african-stories-submit" || page === "african-stories-watch";
@@ -316,10 +318,11 @@ function buildPrimaryLinks(page) {
     navLink("collection.html?collection=topRatedMovies", "bi-stars", "Top Rated", isCollectionType("topRatedMovies")),
     navLink("library.html?tab=watchLater", "bi-bookmark", "Watchlist", page === "library" && libraryTab === "watchLater"),
     navLink("library.html?tab=completed", "bi-check2-circle", "Completed", page === "library" && libraryTab === "completed"),
-    navLink("library.html", "bi-collection", "My Library", page === "library" && libraryTab === "favorites")
+    navLink("library.html", "bi-collection", "My Library", page === "library" && libraryTab === "favorites"),
+    ...(window.vividDownloads?.available ? [navLink("my-downloads.html", "bi-cloud-download", "Offline", page === "downloads-library" || page === "my-downloads")] : [])
   ];
   const general = [
-    '<a id="auth-link" title="Account" aria-label="Account" href="account.html"' + (["account","profiles","parent-controls","achievements"].includes(page) ? ' aria-current="page"' : '') + '><i class="bi bi-gear" aria-hidden="true"></i><span>Settings</span></a>'
+    '<a id="auth-link" title="Account" aria-label="Account" href="account.html"' + (["account","profiles"].includes(page) || isParentControls || isAchievements ? ' aria-current="page"' : '') + '><i class="bi bi-gear" aria-hidden="true"></i><span>Settings</span></a>'
   ];
   return navGroup("Explore", explore) + navGroup("Library", library) + navGroup("General", general);
 }
@@ -1102,6 +1105,7 @@ function ensureBackControl() {
   const page = document.body?.dataset?.vividPage || "";
   const controls = [...document.querySelectorAll("[data-vivid-back]")];
   // Home and profile selection are root destinations, not pages with a back action.
+  // Never inject a page-level Back control on Home.
   if (page === "home" || page === "profiles") {
     controls.forEach(control => control.remove());
     return;

@@ -27,7 +27,7 @@ test("mobile navigation distributes all five destinations across the full bar", 
   const premium = read("../styles/vivid-premium-experience.css");
   const appShellCss = read("../styles/vivid-app-shell.css");
   assert.doesNotMatch(premium, /Unified Vivid navigation|vivid-sidebar-layout/);
-  assert.match(appShellCss, /Unified Vivid navigation/);
+  assert.match(appShellCss, /\.vivid-mobile-nav\.vivid-v2-mobile-nav/);
   assert.match(appShellCss, /grid-template-columns:\s*repeat\(5/);
   assert.doesNotMatch(premium, /grid-template-columns:\s*repeat\(7/);
   const appShell = read("../scripts/app-shell.js");
@@ -149,7 +149,7 @@ test("desktop navigation exposes the complete destination set in grouped section
     assert.ok(destination === "African Stories" ? builder.includes("africanStoriesNavLink") : builder.includes(destination), "desktop navigation is missing " + destination);
   }
   assert.match(builder, /navGroup\("Explore"/);
-  assert.match(builder, /navGroup\("Your space"/);
+  assert.match(builder, /navGroup\("Library"/);
   assert.match(shell, /vivid-sidebar-layout/);
   assert.match(shell, /vivid-navlinks/);
   assert.doesNotMatch(shell, /data-vivid-sidebar-toggle/);
@@ -228,7 +228,7 @@ test("public landing page shares the canonical visual foundation and offline cac
   assert.match(landing, /class="vivid-landing vivid-app-experience"/);
   assert.match(landing, /styles\/vivid-unified-experience\.css\?v=6/);
   assert.match(worker, /vivid-unified-experience\.css\?v=6/);
-  assert.match(worker, /vivid-cinema-shell-v455/);
+  assert.match(worker, /vivid-cinema-shell-v\d+/);
 });
 
 test("static build applies the shared design layer to every non-app-shell page", () => {

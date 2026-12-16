@@ -106,7 +106,7 @@ test("shared sidebar omits duplicate global Search and notification controls on 
 
 test("home never receives the generic page Back control", () => {
   assert.match(shell, /page === "home" \|\| page === "profiles"/);
-  assert.match(shell, /never inject a page-level Back control/);
+  assert.match(shell, /Never inject a page-level Back control on Home/);
 });
 
 test("desktop centre column and hero expand fully up to the right rail", () => {

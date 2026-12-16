@@ -93,15 +93,14 @@ test("Android package keeps the simple Vivid Cinema display name and shared laun
   assert.match(iconScript, /ic_launcher_round\.png/);
 });
 
-test("public downloads page links Android users to the dedicated Android APK release feed", async () => {
+test("public downloads page keeps Android listing visible but disables APK downloads", async () => {
   const page = await readFile(new URL("../downloads.html", import.meta.url), "utf8");
-  assert.match(page, /Download Android APK/);
-  assert.match(page, /id="android-apk"/);
+  assert.match(page, /APK download unavailable/);
+  assert.match(page, /id="android-apk"[^>]*aria-disabled="true"/);
+  assert.match(downloads, /androidLink\?\.removeAttribute\("href"\)/);
+  assert.doesNotMatch(downloads, /setDownload\("android-apk"/);
   assert.match(downloads, /Vivid-Cinema-Setup-/);
   assert.match(downloads, /Vivid-Cinema-Portable-/);
-  assert.match(downloads, /asset\.name === "vivid-cinema\.apk"/);
-  assert.match(downloads, /android-v/);
-  assert.match(downloads, /RELEASES_API/);
 });
 
 test("successful Android update checks stay fresh for fifteen minutes", () => {

@@ -14,17 +14,18 @@ const sources = [
   "styles/vivid-unified-experience.css"
 ];
 
+const normalizeNewlines = value => value.replace(/\\r\\n?/g, "\\n");
 const sections = await Promise.all(sources.map(async relativePath => {
-  const content = await readFile(path.join(root, relativePath), "utf8");
+  const content = normalizeNewlines(await readFile(path.join(root, relativePath), "utf8"));
   return `/* ===== ${relativePath} ===== */\n${content}`;
 }));
-const sidebarLayout = await readFile(path.join(root, "styles/vivid-sidebar-layout.css"), "utf8");
+const sidebarLayout = normalizeNewlines(await readFile(path.join(root, "styles/vivid-sidebar-layout.css"), "utf8"));
 const expected = [...sections, sidebarLayout].join("\n");
 const outputPath = path.join(root, "styles/vivid-app-shell.css");
 const checkOnly = process.argv.includes("--check");
 
 if (checkOnly) {
-  const current = await readFile(outputPath, "utf8");
+  const current = normalizeNewlines(await readFile(outputPath, "utf8"));
   if (current !== expected) {
     process.stderr.write("styles/vivid-app-shell.css is out of sync. Run npm run build:app-shell-css.\n");
     process.exitCode = 1;
