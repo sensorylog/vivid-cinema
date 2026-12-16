@@ -5,6 +5,7 @@ import { getTasteProfile, getNotForMeKeys, getFeedbackState, getTasteStrength, g
 import { seedLegacyOwnerProfileSnapshot, switchLocalOwner } from "./local-owner.js";
 import { getActiveProfileId, initializeProfileFoundation } from "./profiles.js";
 import { buildPlotKeywordQueries, extractPlotClues, getPlotConceptPhrases, scorePlotCandidate, scorePlotCandidates } from "./plot-search.js";
+import { scoreMoodFit } from "./discovery-engine.js";
 
 const PROGRESS_KEY = "vivid:progress:v1";
 const FOR_YOU_CACHE_KEY = "vivid:for-you:v1";
@@ -619,7 +620,21 @@ export function rankIntentCandidates(candidates, options = {}) {
   const excluded = options.excluded instanceof Set ? options.excluded : new Set(options.excluded || []);
   const limit = Math.max(1, Math.min(40, Number(options.limit) || 18));
   const recentGenres = options.recentGenres instanceof Set ? options.recentGenres : new Set(options.recentGenres || []);
-  return rankForYou(candidates, taste, progress, feedback, excluded, limit, recentGenres, options.recommendationMemory || new Map(), false);
+  const ranked = rankForYou(candidates, taste, progress, feedback, excluded, limit, recentGenres, options.recommendationMemory || new Map(), false);
+  if (!options.moodQuery) return ranked;
+  return ranked.map(item => {
+    const moodFit = scoreMoodFit(options.moodQuery, item);
+    return {
+      ...item,
+      moodFitScore: moodFit.score,
+      recommendationReason: moodFit.score >= 1.35
+        ? "Fits your " + moodFit.mood + " mood"
+        : item.recommendationReason
+    };
+  }).sort((a, b) =>
+    Number(b.moodFitScore || 0) - Number(a.moodFitScore || 0) ||
+    Number(b.recommendationScore || 0) - Number(a.recommendationScore || 0)
+  );
 }
 
 async function getRecommendationSeeds() {
@@ -1063,7 +1078,8 @@ export async function getIntentRecommendations(intent = {}, limit = 18) {
     excluded,
     limit: safeLimit,
     recentGenres,
-    recommendationMemory: getRecommendationMemory()
+    recommendationMemory: getRecommendationMemory(),
+    moodQuery: intent.query
   });
   return ranked.map(item => ({
     ...item,
