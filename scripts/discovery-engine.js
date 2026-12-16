@@ -40,7 +40,7 @@ export function extractStructuredRecallClues(input = "") {
   for (const group of GROUPS) {
     group.pattern.lastIndex = 0;
     for (const match of text.matchAll(group.pattern)) {
-      const phrase = normalize(group.key === "setting" ? match[1] : match[0]);
+      const phrase = normalize(["setting", "object"].includes(group.key) ? match[1] : match[0]);
       if (phrase) clues.push({ type: group.key, label: group.label, phrase, weight: group.weight });
     }
   }
