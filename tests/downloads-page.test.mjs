@@ -6,12 +6,13 @@ const html = readFileSync(new URL("../downloads.html", import.meta.url), "utf8")
 const script = readFileSync(new URL("../scripts/downloads.js", import.meta.url), "utf8");
 const styles = readFileSync(new URL("../styles/downloads.css", import.meta.url), "utf8");
 
-test("downloads page exposes direct Windows and Android app downloads", () => {
+test("downloads page exposes Windows downloads and keeps Android APK unavailable", () => {
   assert.match(html, /id="windows-installer"/);
   assert.match(html, /id="windows-portable"/);
   assert.match(html, /id="android-apk"/);
   assert.match(html, /APK download unavailable/);
-  assert.match(html, /Windows and Android apps/);
+  assert.match(html, /Vivid for Android/);
+  assert.match(html, /Android APK and website downloads are temporarily unavailable/);
   assert.match(html, /Windows 10 and Windows 11/);
   assert.doesNotMatch(html, /id="android-app-listing"/);
   assert.doesNotMatch(html, /Android APK downloads are currently unavailable/);
@@ -46,7 +47,7 @@ test("downloads page advertises offline movie and TV downloads on Windows and An
   assert.match(html, /Take your downloads with you\./);
   assert.match(html, /Download on Windows/);
   assert.match(html, /Download on Android/);
-  assert.match(html, /Downloads directly from this website are unavailable/);
+  assert.match(html, /Android APK and website downloads are temporarily unavailable/);
   assert.match(styles, /downloads-offline-grid/);
 });
 

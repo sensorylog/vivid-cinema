@@ -37,8 +37,9 @@ test("desktop reference hero retains the large immersive feature height", () => 
   assert.match(layout, /min-height: 560px !important/);
 });
 
-test("website home does not expose Windows or Android download actions", () => {
-  assert.doesNotMatch(home, /downloads\.html|data-app-download-link/);
+test("website home exposes the official downloads page through desktop, promo, and footer links", () => {
+  assert.ok((home.match(/href="downloads\.html" data-app-download-link/g) || []).length >= 3);
+  assert.match(home, /class="vivid-download-promo"/);
 });
 
 test("reference home layout loads after the shared shell stylesheet", () => {
