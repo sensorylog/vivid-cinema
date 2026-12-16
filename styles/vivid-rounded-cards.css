@@ -323,3 +323,25 @@ body .vivid-collection-card::after { border-radius: inherit; }
     transition:none!important;
   }
 }
+
+
+/* Shared cards used by the Anime premium and TV guide surfaces. */
+body :is(.vap-title-card,.vap-identity-card,.guide-card){
+  box-sizing:border-box;
+  min-width:0;
+  border:1px solid var(--vivid-media-border);
+  border-radius:var(--vivid-media-radius);
+  overflow:hidden;
+  background:linear-gradient(155deg,rgba(255,255,255,.055),rgba(255,255,255,.018));
+  box-shadow:0 6px 20px rgba(0,0,0,.12);
+}
+body :is(.vap-title-card,.vap-identity-card,.guide-card):focus-within{
+  outline:2px solid rgba(255,255,255,.78);
+  outline-offset:3px;
+}
+@media(hover:hover) and (pointer:fine){
+  body :is(.vap-title-card,.vap-identity-card,.guide-card):hover{
+    border-color:rgba(255,255,255,.2);
+    box-shadow:var(--vivid-media-shadow-hover);
+  }
+}
