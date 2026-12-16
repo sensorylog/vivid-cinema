@@ -192,7 +192,7 @@ function renderVerifiedCards(items) {
     const year = String(item.release_date || item.first_air_date || "").slice(0, 4);
     const type = item.media_type === "tv" ? "TV series" : "Movie";
     const overview = cleanText(item.overview, 180);
-    const reason = cleanText(item.recallReason, 140);
+    const reason = cleanText(item.recallReason || (Array.isArray(item.recallEvidence) && item.recallEvidence.length ? "Clues: " + item.recallEvidence.slice(0, 2).join(" · ") : ""), 140);
     return `
       <a class="recall-chat-result" href="${escapeHtml(getMediaUrl(item))}">
         <img src="${escapeHtml(getImageUrl(item.poster_path, "w185"))}" alt="" loading="lazy">
@@ -275,7 +275,7 @@ async function sendMessage(text) {
     for (const item of localMatches) {
       const mediaType = item.media_type || "movie";
       if (combined.some(match => String(match.id) === String(item.id) && match.media_type === mediaType)) continue;
-      combined.push({ ...item, media_type: mediaType, recallReason: item.recommendationReason || "Matched from your story clues" });
+      combined.push({ ...item, media_type: mediaType, recallReason: Array.isArray(item.recallEvidence) && item.recallEvidence.length ? "Clues: " + item.recallEvidence.slice(0, 2).join(" · ") : (item.recommendationReason || "Matched from your story clues") });
     }
     addMessage("assistant", reply, renderVerifiedCards(combined.slice(0, 5)));
     if (verified.length) {
