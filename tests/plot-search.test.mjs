@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { buildPlotKeywordQueries, extractPlotClues, getPlotConceptPhrases, isPlotDescriptionQuery, scorePlotCandidate, scorePlotCandidates } from "../scripts/plot-search.js";
 import { readFileSync } from "node:fs";
 import { matchesRecallTitle, normalizeRecallTitle } from "../scripts/recall-matching.js";
-import { extractStructuredRecallClues, scoreRecallEvidence, rankRecallCandidates } from "../scripts/discovery-engine.js";
+import { extractStructuredRecallClues, scoreRecallEvidence, rankRecallCandidates, extractMoodSignals, scoreMoodFit } from "../scripts/discovery-engine.js";
 
 test("detects remembered plot descriptions but not ordinary structured filters", () => {
   assert.equal(isPlotDescriptionQuery("I watched a movie where a man relives the same day"), true);
@@ -314,4 +314,14 @@ test("Recall ranking avoids duplicate identities and reduces repeated genre conc
   assert.equal(ranked.length, 3);
   assert.equal(new Set(ranked.map(item => item.media_type + ":" + item.id)).size, 3);
   assert.ok(ranked.every(item => Array.isArray(item.recallEvidence)));
+});
+
+
+test("mood discovery uses soft genre and synopsis signals without hard-filtering", () => {
+  const moods = extractMoodSignals("I want a mind-bending sci-fi movie tonight");
+  assert.ok(moods.some(mood => mood.key === "mind-bending"));
+  const scienceFiction = { id: 10, media_type: "movie", genre_ids: [878], overview: "A psychological mystery questions reality." };
+  const comedy = { id: 11, media_type: "movie", genre_ids: [35], overview: "A light-hearted comedy about friends." };
+  assert.ok(scoreMoodFit("mind-bending sci-fi", scienceFiction).score > scoreMoodFit("mind-bending sci-fi", comedy).score);
+  assert.equal(scoreMoodFit("a film from 1998", scienceFiction).score, 0);
 });
