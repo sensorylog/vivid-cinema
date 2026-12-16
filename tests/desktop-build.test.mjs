@@ -580,8 +580,7 @@ test("Windows desktop navigation keeps Home Search visible and restores previous
 
   // Home's shared header is rebuilt at startup. The Windows branch must use
   // the dedicated Search page route, not the website-only in-page dialog.
-  assert.ok(shell.includes('search.href = "search.html"'));
-  assert.match(shell, /search\.href = "search\.html"/);
+  assert.match(shell, /navLink\("search\.html", "bi-search", "Search", page === "search"\)/);
   assert.ok(fs.existsSync(path.join(root, "search.html")), "the dedicated Vivid Search page must ship in the Windows app");
   assert.ok(fs.existsSync(path.join(root, "scripts", "search-page.js")), "the Vivid Search page runtime must ship in the Windows app");
   assert.ok(pkg.build.files.includes("**/*"), "the Windows package must include the Search page and its runtime");
