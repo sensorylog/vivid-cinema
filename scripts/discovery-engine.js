@@ -148,3 +148,37 @@ export function rankRecallCandidates(query, candidates = [], clues = [], limit =
   }
   return selected;
 }
+
+const MOODS = [
+  { key: "feel-good", aliases: ["feel good", "feel-good", "uplifting", "cheer me up", "happy", "positive"], genres: [35, 10751, 12], words: ["uplifting", "heartwarming", "joy", "friendship", "hope", "comedy"] },
+  { key: "mind-bending", aliases: ["mind bending", "mind-bending", "mind blowing", "mind-blowing", "thought provoking", "twisty"], genres: [878, 9648, 53], words: ["mystery", "reality", "conspiracy", "twist", "psychological", "parallel"] },
+  { key: "dark", aliases: ["dark", "gritty", "bleak", "disturbing"], genres: [80, 27, 53], words: ["dark", "crime", "murder", "revenge", "psychological", "violent"] },
+  { key: "romantic", aliases: ["romantic", "romance", "love story", "love stories"], genres: [10749, 18, 35], words: ["love", "romance", "relationship", "couple", "wedding"] },
+  { key: "scary", aliases: ["scary", "horror", "terrifying", "frightening", "creepy"], genres: [27, 53], words: ["horror", "haunted", "ghost", "fear", "terror", "supernatural"] },
+  { key: "funny", aliases: ["funny", "hilarious", "comedy", "make me laugh"], genres: [35], words: ["comedy", "funny", "humor", "hilarious"] },
+  { key: "adventurous", aliases: ["adventure", "adventurous", "epic journey", "exploration"], genres: [12, 28, 14], words: ["adventure", "journey", "quest", "exploration", "survival"] },
+  { key: "emotional", aliases: ["emotional", "moving", "make me cry", "tearjerker"], genres: [18, 10749], words: ["emotional", "family", "loss", "grief", "love", "inspiring"] },
+  { key: "cozy", aliases: ["cozy", "comfort watch", "comforting", "wholesome", "relaxing"], genres: [10751, 35, 10749], words: ["heartwarming", "family", "friendship", "gentle", "comfort"] }
+];
+export function extractMoodSignals(query = "") {
+  const text = normalize(query);
+  return MOODS.filter(mood => mood.aliases.some(alias => {
+    const phrase = normalize(alias);
+    return phrase && (" " + text + " ").includes(" " + phrase + " ");
+  })).map(mood => ({ key: mood.key, genres: mood.genres, words: mood.words }));
+}
+export function scoreMoodFit(query, candidate) {
+  const moods = extractMoodSignals(query);
+  if (!moods.length) return { score: 0, mood: null };
+  const raw = candidate?.raw || candidate || {};
+  const genres = (candidate?.genre_ids || raw.genre_ids || []).map(Number);
+  const text = candidateText(candidate);
+  let best = { score: 0, mood: null };
+  for (const mood of moods) {
+    const genreHits = mood.genres.filter(id => genres.includes(id)).length;
+    const wordHits = mood.words.filter(word => text.split(" ").includes(word)).length;
+    const score = genreHits * 1.35 + Math.min(2, wordHits * 0.45);
+    if (score > best.score) best = { score: Number(score.toFixed(2)), mood: mood.key };
+  }
+  return best;
+}
