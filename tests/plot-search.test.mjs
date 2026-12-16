@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { buildPlotKeywordQueries, extractPlotClues, getPlotConceptPhrases, isPlotDescriptionQuery, scorePlotCandidate, scorePlotCandidates } from "../scripts/plot-search.js";
 import { readFileSync } from "node:fs";
+import { matchesRecallTitle, normalizeRecallTitle } from "../scripts/recall-matching.js";
+import { extractStructuredRecallClues, scoreRecallEvidence, rankRecallCandidates, extractMoodSignals, scoreMoodFit } from "../scripts/discovery-engine.js";
 
 test("detects remembered plot descriptions but not ordinary structured filters", () => {
   assert.equal(isPlotDescriptionQuery("I watched a movie where a man relives the same day"), true);
@@ -257,3 +259,70 @@ test("Recall ranks corroborated plot evidence above generic overlap across a sma
   }
 });
 
+
+
+test("Recall title verification accepts exact canonical titles after punctuation and accent normalization", () => {
+  assert.equal(matchesRecallTitle("Amélie", { title: "Amelie" }), true);
+  assert.equal(matchesRecallTitle("Spider-Man: No Way Home", { title: "Spider Man No Way Home" }), true);
+  assert.equal(normalizeRecallTitle("  THE   MATRIX! "), "the matrix");
+});
+
+test("Recall title verification accepts exact TMDB alternate titles", () => {
+  assert.equal(matchesRecallTitle("Le Fabuleux Destin d'Amélie Poulain", { title: "Amélie" }, [
+    { iso_3166_1: "FR", title: "Le Fabuleux Destin d'Amélie Poulain" }
+  ]), true);
+  assert.equal(matchesRecallTitle("The Matrix", { title: "The Matrix" }, []), true);
+});
+
+test("Recall title verification rejects prefix-only and unrelated title matches", () => {
+  assert.equal(matchesRecallTitle("The Thing", { title: "The Thing from Another World" }), false);
+  assert.equal(matchesRecallTitle("The Office", { name: "The Office (US)" }), false);
+  assert.equal(matchesRecallTitle("The Matrix", { title: "The Matrix Reloaded" }), false);
+  assert.equal(matchesRecallTitle("", { title: "Anything" }), false);
+});
+
+
+test("structured Recall extraction preserves distinct story clues and media type", () => {
+  const extracted = extractStructuredRecallClues("I remember a TV series where a detective finds a mysterious key inside a space station in the 1990s.");
+  assert.equal(extracted.mediaType, "tv");
+  assert.ok(extracted.clues.some(clue => clue.type === "role" && clue.phrase === "detective"));
+  assert.ok(extracted.clues.some(clue => clue.type === "object" && clue.phrase.includes("key")));
+  assert.ok(extracted.clues.some(clue => clue.type === "setting" && clue.phrase === "space station"));
+  assert.ok(extracted.clues.some(clue => clue.type === "era" && clue.phrase.includes("1990")));
+});
+
+test("Recall evidence rewards multiple corroborating clues and explains them", () => {
+  const query = "A boy discovers a mysterious remote control that lets him stop time";
+  const strong = { id: 1, media_type: "movie", title: "The Time Remote", overview: "A young boy discovers a strange remote control that can stop time." };
+  const weak = { id: 2, media_type: "movie", title: "Time", overview: "A man thinks about his life." };
+  const strongEvidence = scoreRecallEvidence(query, strong);
+  const weakEvidence = scoreRecallEvidence(query, weak);
+  assert.ok(strongEvidence.score > weakEvidence.score);
+  assert.ok(strongEvidence.evidence.some(item => item.includes("distinctive object")));
+  assert.ok(strongEvidence.evidence.some(item => item.includes("story event")));
+});
+
+test("Recall ranking avoids duplicate identities and reduces repeated genre concentration", () => {
+  const query = "A detective investigates a murder in a small town";
+  const candidates = [
+    { id: 1, media_type: "movie", title: "Small Town Murder", overview: "A detective investigates a murder in a small town.", genre_ids: [80] },
+    { id: 2, media_type: "movie", title: "Small Town Secrets", overview: "A detective investigates a murder in a small town.", genre_ids: [80] },
+    { id: 2, media_type: "movie", title: "Small Town Secrets", overview: "A detective investigates a murder in a small town.", genre_ids: [80] },
+    { id: 3, media_type: "tv", title: "The Quiet Village", overview: "A detective investigates a murder in a small town.", genre_ids: [9648] }
+  ];
+  const ranked = rankRecallCandidates(query, candidates, [], 10);
+  assert.equal(ranked.length, 3);
+  assert.equal(new Set(ranked.map(item => item.media_type + ":" + item.id)).size, 3);
+  assert.ok(ranked.every(item => Array.isArray(item.recallEvidence)));
+  assert.ok(ranked.some(item => item.recallDiversityScore < item.recallBaseScore), "repeated genre/title picks should receive a visible diversity adjustment");
+});
+
+
+test("mood discovery uses soft genre and synopsis signals without hard-filtering", () => {
+  const moods = extractMoodSignals("I want a mind-bending sci-fi movie tonight");
+  assert.ok(moods.some(mood => mood.key === "mind-bending"));
+  const scienceFiction = { id: 10, media_type: "movie", genre_ids: [878], overview: "A psychological mystery questions reality." };
+  const comedy = { id: 11, media_type: "movie", genre_ids: [35], overview: "A light-hearted comedy about friends." };
+  assert.ok(scoreMoodFit("mind-bending sci-fi", scienceFiction).score > scoreMoodFit("mind-bending sci-fi", comedy).score);
+  assert.equal(scoreMoodFit("a film from 1998", scienceFiction).score, 0);
+});

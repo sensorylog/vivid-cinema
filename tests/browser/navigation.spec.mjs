@@ -357,3 +357,46 @@ test("deep-linked title pages expose a safe Back control", async ({ page }) => {
   await expect(back).toBeVisible();
   await expect(back).toHaveAttribute("href", /home\.html/);
 });
+
+
+test("For You flagship discovery stays responsive and keyboard-usable across screen sizes", async ({ page }, testInfo) => {
+  await page.route("https://api.themoviedb.org/**", route => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({ page: 1, results: [], total_pages: 0, total_results: 0 })
+  }));
+
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 768, height: 1024 },
+    { width: 1440, height: 900 }
+  ]) {
+    await page.setViewportSize(viewport);
+    const response = await page.goto("/for-you.html", { waitUntil: "domcontentloaded" });
+    expect(response?.status(), "For You should load at " + viewport.width + "px").toBe(200);
+    await expect(page.locator("body")).toHaveClass(/vivid-for-you/);
+    await expect(page.locator("#recall-section")).toBeVisible();
+    await expect(page.locator("#explore-section")).toBeVisible();
+    await expect(page.locator("#recommendations-section")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Let’s find that movie." })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Tell us what you’re in the mood for." })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Picks for your next watch" })).toBeVisible();
+    await expect(page.locator("#recall-chat-form")).toBeVisible();
+    await expect(page.locator("#recall-chat-type")).toBeVisible();
+    await expect(page.locator("#intent-query")).toBeVisible();
+    await expect(page.locator(".vivid-for-you-live-link")).toHaveAttribute("href", "live.html");
+
+    await page.locator("#intent-query").focus();
+    await expect(page.locator("#intent-query")).toBeFocused();
+    const dimensions = await page.evaluate(() => ({
+      viewport: window.innerWidth,
+      document: document.documentElement.scrollWidth
+    }));
+    expect(dimensions.document, "For You should not create horizontal page overflow at " + viewport.width + "px")
+      .toBeLessThanOrEqual(dimensions.viewport + 2);
+    await page.screenshot({
+      path: testInfo.outputPath("for-you-" + viewport.width + ".png"),
+      fullPage: true
+    });
+  }
+});

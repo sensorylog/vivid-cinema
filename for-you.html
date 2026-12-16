@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#06070a">
-<meta name="description" content="Vivid Intelligence learns what you enjoy and helps you find your next film or series.">
+<meta name="theme-color" content="#080910">
+<meta name="description" content="Discover your next favourite film or series with Vivid Recall and personalised entertainment discovery.">
 <title>For You · Vivid Cinema</title>
 <link rel="preconnect" href="https://api.themoviedb.org" crossorigin>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="styles/vivid-audit-fixes.css?v=top-safe-1">
 <link rel="stylesheet" href="styles/vivid-desktop.css">
 <link rel="stylesheet" href="styles/vivid-liquid-glass.css?v=lg5">
-<link rel="stylesheet" href="styles/vivid-for-you.css">
+<link rel="stylesheet" href="styles/vivid-for-you.css?v=flagship-1">
 <link rel="preload" as="style" fetchpriority="low" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.9.1/font/bootstrap-icons.css" data-vivid-deferred-stylesheet><noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.9.1/font/bootstrap-icons.css"></noscript>
 <link rel="stylesheet" href="styles/vivid-rounded-cards.css?v=round-1">
 <link rel="stylesheet" href="styles/vivid-advertising.css?v=5">
@@ -38,17 +38,38 @@
     <a class="vivid-nav-action" id="for-you-auth" data-vivid-nav-auth="true" href="auth.html">Sign in</a>
   </nav>
 </header>
+
 <main class="vivid-for-you-main">
-  <section class="vivid-for-you-hero" aria-labelledby="for-you-title">
-    <div class="vivid-for-you-eyebrow"><span class="vivid-for-you-orb" aria-hidden="true"></span> VIVID RECALL <span class="vivid-for-you-memory">YOUR STORY, FOUND</span></div>
-    <h1 id="for-you-title">Find your next<br><em>favourite story.</em></h1>
-    <p class="vivid-for-you-lede">Chat with Vivid Recall to identify a story you half remember, or use quick search to explore by mood.</p>
-    <section class="recall-chat-panel" aria-labelledby="recall-chat-heading">
+  <section class="vivid-for-you-intro" aria-labelledby="for-you-title">
+    <div class="vivid-for-you-intro-copy">
+      <div class="vivid-for-you-eyebrow"><span class="vivid-for-you-orb" aria-hidden="true"></span> YOUR WORLD OF ENTERTAINMENT</div>
+      <h1 id="for-you-title">A great story<br>is <em>closer than you think.</em></h1>
+      <p class="vivid-for-you-lede">Find the film you can’t quite remember. Explore a feeling. Or discover something you didn’t know you were looking for.</p>
+      <div class="vivid-discovery-actions" aria-label="Ways to discover">
+        <a href="#recall-section" class="vivid-discovery-action is-featured"><span class="vivid-discovery-action-icon"><i class="bi bi-stars" aria-hidden="true"></i></span><span><strong>Remember a story</strong><small>Find that movie or series</small></span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+        <a href="#explore-section" class="vivid-discovery-action"><span class="vivid-discovery-action-icon"><i class="bi bi-sliders" aria-hidden="true"></i></span><span><strong>Explore a mood</strong><small>Search by feeling or clue</small></span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+        <a href="#recommendations-section" class="vivid-discovery-action"><span class="vivid-discovery-action-icon"><i class="bi bi-compass" aria-hidden="true"></i></span><span><strong>Surprise me</strong><small>Discover your next watch</small></span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+      </div>
+    </div>
+    <div class="vivid-for-you-intro-art" aria-hidden="true">
+      <div class="vivid-art-orbit vivid-art-orbit-one"></div>
+      <div class="vivid-art-orbit vivid-art-orbit-two"></div>
+      <div class="vivid-art-core"><span>V</span><i class="bi bi-stars"></i></div>
+      <div class="vivid-art-caption"><span class="vivid-art-caption-dot"></span> DISCOVERY, REIMAGINED</div>
+    </div>
+  </section>
+
+  <section id="recall-section" class="vivid-for-you-section vivid-recall-section" aria-labelledby="recall-chat-heading">
+    <div class="vivid-for-you-section-intro">
+      <div><span class="vivid-for-you-kicker">01 / VIVID RECALL</span><h2>It’s on the tip of your tongue.</h2><p>Give us the fragments. We’ll help you find the story.</p></div>
+      <span class="vivid-section-index" aria-hidden="true">01</span>
+    </div>
+    <section class="recall-chat-panel" aria-label="Vivid Recall conversation">
       <div class="recall-chat-heading">
         <div>
-          <span class="vivid-for-you-kicker">YOUR AI MEMORY DETECTIVE</span>
-          <h2 id="recall-chat-heading">Let’s figure out that movie.</h2>
-          <p>Talk it through. Add clues, correct guesses, and narrow it down together.</p>
+          <span class="recall-chat-brand"><span class="vivid-for-you-orb" aria-hidden="true"></span> YOUR STORY, FOUND</span>
+          <h3 id="recall-chat-heading">Let’s find that movie.</h3>
+          <p>Describe a scene, a character, a plot twist, or one tiny detail you remember.</p>
         </div>
         <button type="button" id="recall-chat-reset" class="recall-chat-reset" aria-label="Start a new Vivid Recall conversation"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i><span>New chat</span></button>
       </div>
@@ -56,89 +77,103 @@
       <form id="recall-chat-form" class="recall-chat-form">
         <label class="vivid-intent-label" for="recall-chat-input">What do you remember?</label>
         <div class="recall-chat-input-wrap">
-          <textarea id="recall-chat-input" name="message" rows="2" maxlength="700" placeholder="A guy finds a remote that lets him skip parts of his life…" autocomplete="off" required></textarea>
-          <button id="recall-chat-send" type="submit">Send <i class="bi bi-arrow-up-right" aria-hidden="true"></i></button>
+          <textarea id="recall-chat-input" name="message" rows="2" maxlength="700" placeholder="A person discovers a remote that can skip parts of their life…" autocomplete="off" required></textarea>
+          <button id="recall-chat-send" type="submit"><span>Find it</span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></button>
         </div>
         <div class="recall-chat-footer">
-          <label for="recall-chat-type">Looking for</label>
+          <label for="recall-chat-type">I’m looking for</label>
           <select id="recall-chat-type" aria-label="Type of title">
             <option value="all">Movie or series</option>
-            <option value="movie">Movie</option>
-            <option value="tv">TV series</option>
+            <option value="movie">A movie</option>
+            <option value="tv">A TV series</option>
           </select>
-          <span id="recall-chat-status" role="status" aria-live="polite">Gemini AI chat · TMDB title checks</span>
+          <span id="recall-chat-status" role="status" aria-live="polite">AI conversation · Catalogue title checks</span>
         </div>
       </form>
-      <div class="recall-chat-starters" aria-label="Example memories">
-        <button type="button" data-recall-prompt="I remember a movie where someone could see what would happen before it happened.">Predicting the future</button>
-        <button type="button" data-recall-prompt="It was about a family trapped inside a house where strange things kept happening.">A strange house</button>
-        <button type="button" data-recall-prompt="I only remember one scene: a child talks to someone who has died.">One scene I remember</button>
+      <div class="recall-chat-starters" aria-label="Try a memory prompt">
+        <span class="recall-starters-label">START WITH A CLUE</span>
+        <button type="button" data-recall-prompt="I remember a movie where someone could see what would happen before it happened."><i class="bi bi-eye" aria-hidden="true"></i> Seeing the future</button>
+        <button type="button" data-recall-prompt="It was about a family trapped inside a house where strange things kept happening."><i class="bi bi-house" aria-hidden="true"></i> A strange house</button>
+        <button type="button" data-recall-prompt="I only remember one scene: a child talks to someone who has died."><i class="bi bi-chat-square-heart" aria-hidden="true"></i> One unforgettable scene</button>
       </div>
-      <p class="recall-chat-note"><i class="bi bi-shield-check" aria-hidden="true"></i> Gemini chats with you about the memory. Suggested titles are checked against TMDB before they appear as matches. Local Recall remains available if AI is unavailable.</p>
+      <p class="recall-chat-note"><i class="bi bi-shield-check" aria-hidden="true"></i> Suggested titles are checked against the Vivid catalogue. Local clue matching remains available if AI is unavailable.</p>
     </section>
+  </section>
+
+  <section id="explore-section" class="vivid-for-you-section vivid-explore-section" aria-labelledby="explore-heading">
+    <div class="vivid-for-you-section-intro">
+      <div><span class="vivid-for-you-kicker">02 / EXPLORE BY FEELING</span><h2 id="explore-heading">Tell us what you’re in the mood for.</h2><p>A feeling, a genre, a scene, a country, a runtime. Start anywhere.</p></div>
+      <span class="vivid-section-index" aria-hidden="true">02</span>
+    </div>
     <form id="intent-form" class="vivid-intent-form">
-      <label class="vivid-intent-label" for="intent-query">Quick search by mood or filter</label>
+      <label class="vivid-intent-label" for="intent-query">Describe what you want to watch</label>
       <div class="vivid-intent-input-wrap">
-        <i class="bi bi-stars" aria-hidden="true"></i>
-        <input id="intent-query" name="intent" type="search" autocomplete="off" maxlength="500" placeholder="A movie where time keeps resetting…" aria-describedby="intent-help">
-        <button type="submit"><span>Find matches</span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></button>
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input id="intent-query" name="intent" type="search" autocomplete="off" maxlength="500" placeholder="A mind-bending thriller, a cosy comedy, a story about time…" aria-describedby="intent-help">
+        <button type="submit"><span>Explore</span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></button>
       </div>
-      <p id="intent-help" class="vivid-intent-help">Describe the plot, a scene, a character, or a strange detail to find matching titles.</p>
+      <p id="intent-help" class="vivid-intent-help">Search by plot, mood, character, genre, language, release year or runtime.</p>
     </form>
-    <div class="vivid-intent-examples" aria-label="Example searches">
-      <button type="button" data-example="A funny movie under 2 hours">Funny · under 2 hours</button>
-      <button type="button" data-example="Japanese anime under 25 minutes">Anime · short</button>
-      <button type="button" data-example="Korean thriller series">Korean thriller series</button>
+    <div class="vivid-intent-examples" aria-label="Explore with an example">
+      <button type="button" data-example="A funny movie under 2 hours"><i class="bi bi-emoji-laughing" aria-hidden="true"></i> Funny, under 2 hours</button>
+      <button type="button" data-example="Japanese anime under 25 minutes"><i class="bi bi-lightning" aria-hidden="true"></i> Short anime</button>
+      <button type="button" data-example="Korean thriller series"><i class="bi bi-moon-stars" aria-hidden="true"></i> Korean thrillers</button>
     </div>
-
-
-  </section>
-
-  <section class="vivid-for-you-controls" aria-label="Quick content filters">
-    <span>SHOW ME</span>
-    <div class="vivid-for-you-type-chips" role="group" aria-label="Content type">
-      <button type="button" data-type="all" class="is-active" aria-pressed="true">For you</button>
-      <button type="button" data-type="movie" aria-pressed="false">Movies</button>
-      <button type="button" data-type="tv" aria-pressed="false">Series</button>
-      <button type="button" data-type="anime" aria-pressed="false">Anime</button>
+    <div class="vivid-for-you-controls" aria-label="Quick content filters">
+      <span>CONTENT TYPE</span>
+      <div class="vivid-for-you-type-chips" role="group" aria-label="Content type">
+        <button type="button" data-type="all" class="is-active" aria-pressed="true">Everything</button>
+        <button type="button" data-type="movie" aria-pressed="false">Movies</button>
+        <button type="button" data-type="tv" aria-pressed="false">Series</button>
+        <button type="button" data-type="anime" aria-pressed="false">Anime</button>
+      </div>
+      <a href="live.html" class="vivid-for-you-live-link"><i class="bi bi-broadcast-pin" aria-hidden="true"></i> Live TV</a>
+      <button type="button" id="clear-intent" class="vivid-for-you-clear"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Reset</button>
     </div>
-    <a href="live.html" class="vivid-for-you-live-link"><i class="bi bi-broadcast-pin" aria-hidden="true"></i> Live TV</a><button type="button" id="clear-intent" class="vivid-for-you-clear">Reset</button>
+    <section id="intent-summary" class="vivid-intent-summary" aria-live="polite" hidden>
+      <div><span class="vivid-for-you-kicker">ACTIVE FILTERS</span><div id="intent-chips" class="vivid-intent-chips"></div></div>
+      <p id="intent-limitations" class="vivid-intent-limitations" hidden></p>
+    </section>
   </section>
 
-  <section id="intent-summary" class="vivid-intent-summary" aria-live="polite" hidden>
-    <div><span class="vivid-for-you-kicker">YOUR FILTERS</span><div id="intent-chips" class="vivid-intent-chips"></div></div>
-    <p id="intent-limitations" class="vivid-intent-limitations" hidden></p>
-  </section>
-
-  <section class="vivid-for-you-results-section" aria-labelledby="recommendation-heading">
-    <div class="vivid-for-you-section-head">
-      <div><span class="vivid-for-you-kicker" id="recommendation-kicker">A LITTLE MORE YOU</span><h2 id="recommendation-heading">Picks for your next watch</h2><p id="recommendation-copy">A mix of familiar taste and something new to discover.</p></div>
-      <button type="button" id="refresh-recommendations" class="vivid-for-you-refresh" aria-label="Refresh recommendations"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i><span>Refresh</span></button>
+  <section id="recommendations-section" class="vivid-for-you-section vivid-for-you-results-section" aria-labelledby="recommendation-heading">
+    <div class="vivid-for-you-section-intro vivid-recommendation-intro">
+      <div><span class="vivid-for-you-kicker" id="recommendation-kicker">03 / MADE FOR YOUR NEXT WATCH</span><h2 id="recommendation-heading">Picks for your next watch</h2><p id="recommendation-copy">A little familiar. A little unexpected. All ready to discover.</p></div>
+      <button type="button" id="refresh-recommendations" class="vivid-for-you-refresh" aria-label="Refresh recommendations"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i><span>Refresh picks</span></button>
     </div>
     <div id="recommendation-status" class="vivid-for-you-status" role="status" aria-live="polite">Finding your next watch…</div>
     <div id="feedback-undo" class="vivid-feedback-undo" role="status" aria-live="polite" hidden><span id="feedback-undo-copy">Feedback saved.</span><button type="button" id="undo-feedback">Undo</button></div>
     <div id="recommendation-grid" class="vivid-for-you-grid" aria-live="polite"></div>
     <div id="recommendation-empty" class="vivid-for-you-empty" hidden>
-      <i class="bi bi-compass" aria-hidden="true"></i><h3>We couldn't find a match just yet.</h3>
-      <p>Try a broader genre, remove a filter, or explore the full catalogue.</p><a href="discover.html">Explore Discover <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+      <i class="bi bi-compass" aria-hidden="true"></i><h3>Nothing quite matches yet.</h3>
+      <p>Try a broader clue, remove a filter, or explore the full catalogue.</p><a href="discover.html">Explore Discover <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
     </div>
     <div id="recommendation-error" class="vivid-for-you-empty" hidden>
-      <i class="bi bi-cloud-slash" aria-hidden="true"></i><h3>Recommendations couldn't load.</h3><p>Your Memory is still here. Check your connection and try again.</p><button id="retry-recommendations" type="button">Try again</button>
+      <i class="bi bi-cloud-slash" aria-hidden="true"></i><h3>Your picks couldn’t load.</h3><p>Check your connection and give it another try.</p><button id="retry-recommendations" type="button">Try again</button>
     </div>
   </section>
 
-  <section id="continue-section" class="vivid-for-you-secondary" hidden aria-labelledby="continue-heading">
-    <div class="vivid-for-you-section-head"><div><span class="vivid-for-you-kicker">YOUR JOURNEY</span><h2 id="continue-heading">Pick up where you left off</h2></div><a href="library.html">Open Library <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a></div>
+  <section id="continue-section" class="vivid-for-you-section vivid-for-you-secondary" hidden aria-labelledby="continue-heading">
+    <div class="vivid-for-you-section-intro">
+      <div><span class="vivid-for-you-kicker">PICK UP YOUR STORY</span><h2 id="continue-heading">Right where you left off.</h2><p>Your recent watches, ready when you are.</p></div>
+      <a href="library.html" class="vivid-section-link">Open Library <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+    </div>
     <div id="continue-grid" class="vivid-for-you-continue-grid"></div>
   </section>
 
-  <section id="because-section" class="vivid-for-you-secondary" hidden aria-labelledby="because-heading">
-    <div class="vivid-for-you-section-head"><div><span class="vivid-for-you-kicker">CONNECTED BY TASTE</span><h2 id="because-heading">Because you liked…</h2><p>Stories connected to titles you've explicitly liked.</p></div></div>
+  <section id="because-section" class="vivid-for-you-section vivid-for-you-secondary" hidden aria-labelledby="because-heading">
+    <div class="vivid-for-you-section-intro">
+      <div><span class="vivid-for-you-kicker">CONNECTED BY TASTE</span><h2 id="because-heading">Because you liked…</h2><p>More stories connected to the titles you’ve loved.</p></div>
+    </div>
     <div id="because-grid" class="vivid-for-you-grid vivid-for-you-grid-compact"></div>
   </section>
 
-  <p class="vivid-for-you-privacy"><i class="bi bi-shield-check" aria-hidden="true"></i> VIVID RECALL · Gemini conversational AI · TMDB-verified titles · Local matching fallback · No Cloud Functions.</p>
+  <footer class="vivid-for-you-footer">
+    <span class="vivid-footer-mark">V</span>
+    <p><strong>Vivid Recall</strong> · Conversational discovery · Catalogue-checked suggestions · Local matching fallback</p>
+  </footer>
 </main>
+
 <script defer src="scripts/platform-origin-redirect.js"></script>
 <script type="module" src="scripts/app-shell.js?v=nav-fix-1"></script>
 <script type="module" src="scripts/nav-auth.js"></script>

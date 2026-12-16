@@ -1,3 +1,5 @@
+import { rankRecallCandidates } from "./discovery-engine.js";
+
 const STOPWORDS = new Set([
   "a","an","the","and","or","but","to","of","in","on","at","by","for","from","with","about",
   "into","over","after","before","during","when","where","which","who","that","this","these",
@@ -401,5 +403,5 @@ export function scorePlotCandidates(query = "", candidates = [], clues = []) {
     const previous = scored.get(identity);
     if (!previous || plotScore > previous.plotScore) scored.set(identity, { ...item, plotScore });
   });
-  return [...scored.values()].sort((a, b) => b.plotScore - a.plotScore);
+  return rankRecallCandidates(query, [...scored.values()], semanticClues, 40);
 }

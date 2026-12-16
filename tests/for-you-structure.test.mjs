@@ -87,7 +87,7 @@ test("For You is local-first and keeps authenticated Cloudflare AI as a selectiv
   assert.match(script, /getPlotMatchRecommendations/);
   assert.doesNotMatch(recommendations, /plotAiFallbackUrl|AIRFORCE|aiResult|fetch\(aiEndpoint/i);
   assert.doesNotMatch(script, /AI clue expansion|legacy Gemini interprets|Airforce/i);
-  assert.match(html, /No Cloud Functions/);
+  assert.match(html, /Catalogue-checked suggestions/);
 });
 
 
@@ -97,4 +97,43 @@ test("Vivid Recall chat has a Cloudflare-independent local fallback for desktop 
   assert.match(chat, /await fallbackToLocalSearch\(version\)/);
   assert.match(chat, /Local Recall found/);
   assert.match(recommendations, /shouldUseAi = !options\.localOnly && localSignalStrength < 6/);
+});
+
+
+test("For You presents Recall, mood discovery, and personalised picks as separate destinations", () => {
+  assert.match(html, /id="recall-section"/);
+  assert.match(html, /id="explore-section"/);
+  assert.match(html, /id="recommendations-section"/);
+  assert.match(html, /href="#recall-section"/);
+  assert.match(html, /href="#explore-section"/);
+  assert.match(html, /href="#recommendations-section"/);
+  assert.match(html, /YOUR WORLD OF ENTERTAINMENT/);
+  assert.match(html, /START WITH A CLUE/);
+  assert.match(html, /id="recall-chat-form"/);
+  assert.match(html, /id="continue-section"/);
+  assert.match(html, /id="because-section"/);
+  assert.match(html, /href="live.html"/);
+});
+
+test("For You flagship stylesheet includes responsive, focus, and reduced-motion treatments", () => {
+  const styles = readFileSync(new URL("../styles/vivid-for-you.css", import.meta.url), "utf8");
+  assert.match(styles, /--fy-accent/);
+  assert.match(styles, /@media \(max-width: 600px\)/);
+  assert.match(styles, /:focus-visible/);
+  assert.match(styles, /prefers-reduced-motion: reduce/);
+  assert.match(styles, /vivid-discovery-action/);
+  assert.match(styles, /recall-chat-results/);
+});
+
+test("Recall title verification supports strict canonical and alternate-title checks", () => {
+  const recall = readFileSync(new URL("../scripts/vivid-recall-chat.js", import.meta.url), "utf8");
+  const tmdb = readFileSync(new URL("../scripts/tmdb.js", import.meta.url), "utf8");
+  const serviceWorker = readFileSync(new URL("../service-worker.js", import.meta.url), "utf8");
+  assert.match(recall, /matchesRecallTitle\(title, item\)/);
+  assert.match(recall, /movieAlternativeTitles/);
+  assert.match(recall, /tvAlternativeTitles/);
+  assert.match(recall, /CATALOGUE-CHECKED POSSIBLE MATCHES/);
+  assert.match(tmdb, /movieAlternativeTitles: /);
+  assert.match(tmdb, /tvAlternativeTitles: /);
+  assert.match(serviceWorker, /\.\/scripts\/recall-matching\.js/);
 });
