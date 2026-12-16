@@ -159,3 +159,24 @@ Phase 2 aligns the underlying behaviour with the upgraded interface. Keep the sc
 - Existing page already has Recall, quick search, content filters, recommendation feedback, Continue Watching, Because You Liked, and Live TV.
 - Existing CSS contains repeated/experimental override layers; Phase 1 should consolidate rather than append another override layer.
 - Current Recall verification uses normalized title matching against TMDB; this is stricter than unverified free-form output but can miss alternate titles and is not full semantic clue verification.
+
+
+## Implementation notes — current branch
+
+### Phase 1 — Interface
+- Rebuilt the page hierarchy around Recall, Explore, and personalised discovery, with a dedicated Recall workspace, separate quick-discovery controls, clear content filters, recommendation cards, and conditional secondary rails.
+- Added a page-local responsive visual system with accessible focus states, touch-friendly layouts, reduced-motion handling, and explicit loading, empty, retry, and error states.
+- Preserved existing navigation, media routes, authentication, progress, account-switch handling, feedback, and Live TV entry point.
+- The interface remains intentionally honest about catalogue-checked possible matches; a catalogue search result is not presented as proof that a title is definitely the remembered film.
+
+### Phase 2 — Engine
+- Added `scripts/discovery-engine.js` for deterministic structured Recall clues (story devices, settings, distinctive objects, character roles, relationships, story events, release era, language, and media type).
+- Added multi-signal candidate evidence scoring, evidence labels for Recall results, duplicate-identity protection, and a diversity adjustment that reduces repetitive genre/title selections.
+- Integrated the evidence-aware ranking into plot search while retaining the existing TMDB keyword/discover retrieval paths, strict canonical/alternate-title validation, and local fallback.
+- Added soft mood ranking for recognised moods (for example feel-good, mind-bending, dark, romantic, scary, funny, adventurous, emotional, and cozy). These are ranking signals, not falsely represented as hard catalogue filters.
+- Kept the existing account-scoped taste, feedback, progress, and recommendation-memory signals in the recommendation pipeline.
+
+### Verification
+- Added automated tests for structured Recall clue extraction, evidence scoring, duplicate protection/diversity, and soft mood relevance.
+- GitHub Actions is the source of truth for the full repository test/syntax checks on the final branch head. Record the final run result here before merge.
+- Browser/device visual inspection is not claimed unless a browser run is completed and inspected; automated navigation smoke tests do not substitute for a visual review.
