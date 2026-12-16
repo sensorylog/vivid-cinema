@@ -1139,6 +1139,98 @@ body.vivid-app-experience :is(.vivid-title-section,.vivid-watch-recommendations)
   }
 }
 
+
+/* VIVID GLOBAL QUALITY STANDARD
+   One shared interaction and typography contract for web, Windows and Android.
+   Page-specific layouts remain in their own stylesheets; this layer normalizes
+   the shared experience without changing feature markup or application logic. */
+:root{
+  --vivid-font-ui:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Inter","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --vivid-type-weight-body:400;
+  --vivid-type-weight-control:600;
+  --vivid-type-weight-heading:700;
+  --vivid-control-min-height:44px;
+  --vivid-focus-color:var(--vivid-focus-ring,rgba(199,255,85,.82));
+}
+body.vivid-app-experience{
+  font-family:var(--vivid-font-ui);
+  font-size:16px;
+  font-weight:var(--vivid-type-weight-body);
+  line-height:1.55;
+  letter-spacing:normal;
+  text-rendering:optimizeLegibility;
+}
+body.vivid-app-experience :is(h1,h2,h3,h4,h5,h6,.page-title,.vivid-page-title,.vivid-hero-title){
+  font-family:var(--vivid-font-ui);
+  font-weight:var(--vivid-type-weight-heading);
+  line-height:1.12;
+  letter-spacing:-.03em;
+  text-transform:none;
+  text-wrap:balance;
+}
+body.vivid-app-experience :is(p,li,dd,dt,blockquote,figcaption){
+  font-weight:var(--vivid-type-weight-body);
+  line-height:1.6;
+  letter-spacing:normal;
+  text-transform:none;
+  text-wrap:pretty;
+}
+body.vivid-app-experience :is(a,button,[role="button"],label,summary,input,select,textarea){
+  font-family:var(--vivid-font-ui);
+  text-transform:none;
+  letter-spacing:normal;
+}
+body.vivid-app-experience :is(button,[role="button"],.vivid-button,.button-primary,.btn-primary){
+  font-weight:var(--vivid-type-weight-control);
+}
+body.vivid-app-experience :is(strong,b,th,legend){
+  font-weight:650;
+}
+body.vivid-app-experience :is(small,.vivid-card-meta,.vivid-metadata,.vivid-muted){
+  font-weight:400;
+}
+body.vivid-app-experience :is(.vivid-kicker,.vivid-eyebrow,.vivid-title-kicker,.vivid-watch-kicker){
+  font-weight:600;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+}
+body.vivid-app-experience :is(input,select,textarea){
+  min-width:0;
+  max-width:100%;
+}
+body.vivid-app-experience :is(button,input,select,textarea){
+  font-size:inherit;
+}
+body.vivid-app-experience :is(a,button,[role="button"],input,select,textarea,summary):focus-visible{
+  outline:2px solid var(--vivid-focus-color);
+  outline-offset:3px;
+}
+body.vivid-app-experience :is(main,[role="main"],.vivid-page,.vivid-page-shell,.vivid-content){
+  min-width:0;
+}
+@media(max-width:767px){
+  body.vivid-app-experience{
+    background-attachment:scroll;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  body.vivid-app-experience :where(*,::before,::after){
+    scroll-behavior:auto!important;
+    animation-duration:.001ms!important;
+    animation-iteration-count:1!important;
+    transition-duration:.001ms!important;
+  }
+}
+@media(forced-colors:active){
+  body.vivid-app-experience :is(a,button,[role="button"],input,select,textarea,summary):focus-visible{
+    outline:2px solid CanvasText;
+    outline-offset:3px;
+  }
+  body.vivid-app-experience :is(button,input,select,textarea){
+    border-color:CanvasText;
+  }
+}
+
 /* Vivid Cinema — full permanent cinema sidebar on desktop; mobile navigation remains unchanged. */
 @media (min-width:641px) {
   body.vivid-sidebar-layout,
