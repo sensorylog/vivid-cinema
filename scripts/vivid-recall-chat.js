@@ -1,6 +1,6 @@
 import { tmdbApi } from "./tmdb.js";
 import { getImageUrl, getMediaUrl } from "./media.js";
-import { escapeHtml } from "./utils.js";
+import { escapeHtml, getMediaTitle } from "./utils.js";
 import { parseIntent } from "./intent-parser.js";
 import { getPlotMatchRecommendations } from "./recommendations.js";
 import { matchesRecallTitle } from "./recall-matching.js";
@@ -188,7 +188,7 @@ async function verifyCandidates(candidates, version) {
 function renderVerifiedCards(items) {
   if (!items.length) return "";
   const cards = items.map(item => {
-    const title = mediaTitle(item);
+    const title = getMediaTitle(item);
     const year = String(item.release_date || item.first_air_date || "").slice(0, 4);
     const type = item.media_type === "tv" ? "TV series" : "Movie";
     const overview = cleanText(item.overview, 180);
