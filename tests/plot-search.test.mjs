@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { buildPlotKeywordQueries, extractPlotClues, getPlotConceptPhrases, isPlotDescriptionQuery, scorePlotCandidate, scorePlotCandidates } from "../scripts/plot-search.js";
 import { readFileSync } from "node:fs";
+import { matchesRecallTitle, normalizeRecallTitle } from "../scripts/recall-matching.js";
 
 test("detects remembered plot descriptions but not ordinary structured filters", () => {
   assert.equal(isPlotDescriptionQuery("I watched a movie where a man relives the same day"), true);
@@ -257,3 +258,24 @@ test("Recall ranks corroborated plot evidence above generic overlap across a sma
   }
 });
 
+
+
+test("Recall title verification accepts exact canonical titles after punctuation and accent normalization", () => {
+  assert.equal(matchesRecallTitle("Amélie", { title: "Amelie" }), true);
+  assert.equal(matchesRecallTitle("Spider-Man: No Way Home", { title: "Spider Man No Way Home" }), true);
+  assert.equal(normalizeRecallTitle("  THE   MATRIX! "), "the matrix");
+});
+
+test("Recall title verification accepts exact TMDB alternate titles", () => {
+  assert.equal(matchesRecallTitle("Le Fabuleux Destin d'Amélie Poulain", { title: "Amélie" }, [
+    { iso_3166_1: "FR", title: "Le Fabuleux Destin d'Amélie Poulain" }
+  ]), true);
+  assert.equal(matchesRecallTitle("The Matrix", { title: "The Matrix" }, []), true);
+});
+
+test("Recall title verification rejects prefix-only and unrelated title matches", () => {
+  assert.equal(matchesRecallTitle("The Thing", { title: "The Thing from Another World" }), false);
+  assert.equal(matchesRecallTitle("The Office", { name: "The Office (US)" }), false);
+  assert.equal(matchesRecallTitle("The Matrix", { title: "The Matrix Reloaded" }), false);
+  assert.equal(matchesRecallTitle("", { title: "Anything" }), false);
+});
