@@ -314,6 +314,7 @@ test("Recall ranking avoids duplicate identities and reduces repeated genre conc
   assert.equal(ranked.length, 3);
   assert.equal(new Set(ranked.map(item => item.media_type + ":" + item.id)).size, 3);
   assert.ok(ranked.every(item => Array.isArray(item.recallEvidence)));
+  assert.ok(ranked.some(item => item.recallDiversityScore < item.recallBaseScore), "repeated genre/title picks should receive a visible diversity adjustment");
 });
 
 
