@@ -999,7 +999,7 @@ export async function getPlotMatchRecommendations(intent = {}, limit = 18, optio
   );
   const ranked = rankIntentCandidates(scored, {
     taste, progress, feedback, excluded: new Set(), limit: Math.min(40, Math.max(1, Number(limit) || 18)),
-    recentGenres, recommendationMemory: getRecommendationMemory()
+    recentGenres, recommendationMemory: getRecommendationMemory(), moodQuery: query
   });
   return ranked
     .map(item => ({ ...item, recommendationReason: "Possible match for your remembered plot", plotMatchScore: item.plotScore }))
