@@ -600,7 +600,7 @@ test("Windows desktop navigation keeps Home Search visible and restores previous
 
   // Every Windows content page gets a Back control; Home gets one only when
   // it was reached from another internal page. Direct entry remains sensible.
-  assert.match(shell, /  assert.match(shell, /function pushNavigationRoute\(route\)/);
+  assert.match(shell, /function pushNavigationRoute\(route\)/);
   assert.match(shell, /function previousVividRoute\(\)/);
   assert.match(shell, /function navigateToPreviousVividPage\(event\)/);
   assert.match(shell, /history\.back\(\)/);
