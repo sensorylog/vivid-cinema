@@ -144,6 +144,9 @@ export function rankRecallCandidates(query, candidates = [], clues = [], limit =
     identities.add(identity);
     item._recallGenres.forEach(genre => genreCounts.set(String(genre), (genreCounts.get(String(genre)) || 0) + 1));
     const { _recallGenres, ...clean } = item;
+    clean.recallBaseScore = Number(item.plotScore) || 0;
+    clean.recallDiversityScore = Number(bestAdjusted.toFixed(3));
+    clean.plotScore = clean.recallDiversityScore;
     selected.push(clean);
   }
   return selected;
