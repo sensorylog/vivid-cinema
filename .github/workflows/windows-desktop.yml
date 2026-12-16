@@ -17,7 +17,7 @@ permissions:
 
 concurrency:
   # Use a fresh release lane so an older stuck validation queue cannot block the current Windows release.
-  group: vivid-windows-release-${{ github.ref }}
+  group: vivid-windows-release-${{ github.run_id }}
   cancel-in-progress: true
 
 jobs:
