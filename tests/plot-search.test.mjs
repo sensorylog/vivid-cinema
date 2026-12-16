@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { buildPlotKeywordQueries, extractPlotClues, getPlotConceptPhrases, isPlotDescriptionQuery, scorePlotCandidate, scorePlotCandidates } from "../scripts/plot-search.js";
 import { readFileSync } from "node:fs";
 import { matchesRecallTitle, normalizeRecallTitle } from "../scripts/recall-matching.js";
+import { extractStructuredRecallClues, scoreRecallEvidence, rankRecallCandidates } from "../scripts/discovery-engine.js";
 
 test("detects remembered plot descriptions but not ordinary structured filters", () => {
   assert.equal(isPlotDescriptionQuery("I watched a movie where a man relives the same day"), true);
@@ -278,4 +279,39 @@ test("Recall title verification rejects prefix-only and unrelated title matches"
   assert.equal(matchesRecallTitle("The Office", { name: "The Office (US)" }), false);
   assert.equal(matchesRecallTitle("The Matrix", { title: "The Matrix Reloaded" }), false);
   assert.equal(matchesRecallTitle("", { title: "Anything" }), false);
+});
+
+
+test("structured Recall extraction preserves distinct story clues and media type", () => {
+  const extracted = extractStructuredRecallClues("I remember a TV series where a detective finds a mysterious key inside a space station in the 1990s.");
+  assert.equal(extracted.mediaType, "tv");
+  assert.ok(extracted.clues.some(clue => clue.type === "role" && clue.phrase === "detective"));
+  assert.ok(extracted.clues.some(clue => clue.type === "object" && clue.phrase === "key"));
+  assert.ok(extracted.clues.some(clue => clue.type === "setting" && clue.phrase === "space station"));
+  assert.ok(extracted.clues.some(clue => clue.type === "era" && clue.phrase.includes("1990")));
+});
+
+test("Recall evidence rewards multiple corroborating clues and explains them", () => {
+  const query = "A boy discovers a mysterious remote control that lets him stop time";
+  const strong = { id: 1, media_type: "movie", title: "The Time Remote", overview: "A young boy discovers a strange remote control that can stop time." };
+  const weak = { id: 2, media_type: "movie", title: "Time", overview: "A man thinks about his life." };
+  const strongEvidence = scoreRecallEvidence(query, strong);
+  const weakEvidence = scoreRecallEvidence(query, weak);
+  assert.ok(strongEvidence.score > weakEvidence.score);
+  assert.ok(strongEvidence.evidence.some(item => item.includes("distinctive object")));
+  assert.ok(strongEvidence.evidence.some(item => item.includes("story event")));
+});
+
+test("Recall ranking avoids duplicate identities and reduces repeated genre concentration", () => {
+  const query = "A detective investigates a murder in a small town";
+  const candidates = [
+    { id: 1, media_type: "movie", title: "Small Town Murder", overview: "A detective investigates a murder in a small town.", genre_ids: [80] },
+    { id: 2, media_type: "movie", title: "Small Town Secrets", overview: "A detective investigates a murder in a small town.", genre_ids: [80] },
+    { id: 2, media_type: "movie", title: "Small Town Secrets", overview: "A detective investigates a murder in a small town.", genre_ids: [80] },
+    { id: 3, media_type: "tv", title: "The Quiet Village", overview: "A detective investigates a murder in a small town.", genre_ids: [9648] }
+  ];
+  const ranked = rankRecallCandidates(query, candidates, [], 10);
+  assert.equal(ranked.length, 3);
+  assert.equal(new Set(ranked.map(item => item.media_type + ":" + item.id)).size, 3);
+  assert.ok(ranked.every(item => Array.isArray(item.recallEvidence)));
 });
