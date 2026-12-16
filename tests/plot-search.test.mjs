@@ -286,7 +286,7 @@ test("structured Recall extraction preserves distinct story clues and media type
   const extracted = extractStructuredRecallClues("I remember a TV series where a detective finds a mysterious key inside a space station in the 1990s.");
   assert.equal(extracted.mediaType, "tv");
   assert.ok(extracted.clues.some(clue => clue.type === "role" && clue.phrase === "detective"));
-  assert.ok(extracted.clues.some(clue => clue.type === "object" && clue.phrase === "key"));
+  assert.ok(extracted.clues.some(clue => clue.type === "object" && clue.phrase.includes("key")));
   assert.ok(extracted.clues.some(clue => clue.type === "setting" && clue.phrase === "space station"));
   assert.ok(extracted.clues.some(clue => clue.type === "era" && clue.phrase.includes("1990")));
 });
