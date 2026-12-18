@@ -420,7 +420,7 @@ html.vivid-ios-native :is(.vivid-search-panel, .vivid-native-more-menu, .vivid-s
   padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
 }
 
-html.vivid-ios-native :is(.vivid-discovery-filters, .vivid-library-tabs, .vivid-provider-strip,
+html.vivid-ios-native :is(.vivid-filter-panel, .vivid-filter-row, .vivid-type-row, .vivid-library-tabs, .vivid-provider-strip,
   .vivid-mode-strip, .vivid-rail, .vivid-similar, .vivid-watch-rec-rail) {
   overscroll-behavior-inline: contain;
   -webkit-overflow-scrolling: touch;
