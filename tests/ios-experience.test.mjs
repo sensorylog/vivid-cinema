@@ -25,3 +25,20 @@ test("iOS-specific native styling is scoped to the iOS runtime", () => {
   assert.match(nativeCss, /env\(safe-area-inset-top/);
   assert.match(nativeCss, /env\(safe-area-inset-bottom/);
 });
+
+
+test("iPhone page surfaces account for safe areas and dynamic keyboard viewports", () => {
+  assert.match(nativeCss, /html\.vivid-ios-native :is\(\.vivid-topbar, \.vivid-unified-header\)/);
+  assert.match(nativeCss, /\.vivid-search-main, \.account-shell, \.profile-stage/);
+  assert.match(nativeCss, /max-height: calc\(100dvh - env\(safe-area-inset-top/);
+  assert.match(nativeCss, /-webkit-overflow-scrolling: touch/);
+});
+
+test("iOS screen polish covers catalogue, library, account, and playback surfaces", () => {
+  for (const selector of [
+    ".vivid-discovery-filters", ".vivid-library-tabs", ".account-field",
+    ".profile-field", ".vivid-watch-rec-rail", ".vivid-player-dialog"
+  ]) {
+    assert.ok(nativeCss.includes(selector), `Expected iOS polish for ${selector}`);
+  }
+});
