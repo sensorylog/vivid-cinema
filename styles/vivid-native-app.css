@@ -410,7 +410,7 @@ html.vivid-ios-native :is(.vivid-search-page-field, .account-field, .profile-fie
 }
 
 html.vivid-ios-native :is(.vivid-search-panel, .vivid-native-more-menu, .vivid-server-panel,
-  .profile-editor, .vivid-trailer-modal, .account-dialog, .account-modal) {
+  .profile-editor, .vivid-trailer-modal) {
   max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 20px);
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
@@ -418,6 +418,13 @@ html.vivid-ios-native :is(.vivid-search-panel, .vivid-native-more-menu, .vivid-s
 
 html.vivid-ios-native :is(.vivid-search-panel, .vivid-native-more-menu, .vivid-server-panel) {
   padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+}
+
+html.vivid-ios-native .profile-editor form {
+  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 120px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 html.vivid-ios-native :is(.vivid-filter-panel, .vivid-filter-row, .vivid-type-row, .vivid-library-tabs, .vivid-provider-strip,
