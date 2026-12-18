@@ -52,7 +52,7 @@ jobs:
         run: npm ci
 
       - name: Install matching Capacitor iOS platform
-        run: npm install --no-save --package-lock=false @capacitor/ios@8.5.3
+        run: npm install --no-save --package-lock=false @capacitor/ios@8.7.1
 
       - name: Build the existing Vivid web application
         run: npm run build:static
@@ -88,10 +88,15 @@ jobs:
       - name: Synchronize Capacitor iOS project
         run: npx cap sync ios
 
+      - name: Verify generated Xcode project
+        run: |
+          test -d ios/App/App.xcodeproj
+          xcodebuild -list -project ios/App/App.xcodeproj
+
       - name: Compile for iOS Simulator without signing
         run: |
           xcodebuild \
-            -workspace ios/App/App.xcworkspace \
+            -project ios/App/App.xcodeproj \
             -scheme App \
             -sdk iphonesimulator \
             -configuration Debug \
