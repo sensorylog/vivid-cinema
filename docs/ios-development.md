@@ -158,3 +158,13 @@ A phase may be marked complete only when:
 8. Known limitations and real-device-only checks are recorded honestly.
 
 A green simulator build alone is not a finished product. Do not merge a phase while its acceptance gate is failing.
+
+## App identity and Firebase registration
+
+- The repository's existing Capacitor app ID is `com.vividcinema.app`. Treat this as the canonical iOS bundle identifier as well as the existing Android application ID, unless a verified Apple/Firebase configuration conflict is discovered.
+- Android and iOS are separate app registrations inside the same Firebase project. The existing Android registration does not automatically register the iOS app.
+- In Firebase Console, add an **iOS app** to the existing Vivid Cinema Firebase project with bundle ID exactly `com.vividcinema.app`. The iOS app nickname can be `Vivid Cinema iOS`; the App Store ID can remain blank while there is no App Store listing.
+- Download the iOS-specific `GoogleService-Info.plist` from that iOS registration. Do not rename or reuse Android's `google-services.json` as an iOS config.
+- Keep Firebase project identity, Auth providers, Firestore, Storage, and rules shared where intended, but verify each iOS auth provider's platform setup, redirect URL scheme, authorized domains, and any required provider-specific configuration.
+- Never commit private signing certificates, provisioning profiles, API secrets, or service-account credentials. Firebase client configuration is not a substitute for server-side authorization; continue enforcing security in Firebase Rules and backend APIs.
+- Do not add a placeholder or fabricated `GoogleService-Info.plist` to source control. The iOS build should fail clearly or omit Firebase-native initialization until the real iOS plist is supplied through an approved secure configuration path.
