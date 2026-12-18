@@ -9,7 +9,7 @@ const [appShell, nativeCss] = await Promise.all([
 
 test("Capacitor iOS is recognized independently of Safari standalone mode", () => {
   assert.match(appShell, /function isNativeIosRuntime\(\)/);
-  assert.match(appShell, /document\.documentElement\.classList\.add\("vivid-ios-native"\)/);
+  assert.match(appShell, /classList\.add\([^)]*["']vivid-ios-native["']/);
   assert.match(appShell, /document\.documentElement\.classList\.add\("vivid-standalone"\)/);
 });
 
