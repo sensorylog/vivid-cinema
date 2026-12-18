@@ -57,12 +57,36 @@ jobs:
       - name: Build the existing Vivid web application
         run: npm run build:static
 
-      - name: Generate and synchronize the iOS native project
+      - name: Generate the iOS native project
         run: |
           if [ ! -d ios ]; then
             npx cap add ios
           fi
-          npx cap sync ios
+
+      - name: Install Firebase iOS configuration
+        env:
+          IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64: ${{ secrets.IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64 }}
+        run: |
+          if [ -n "$IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64" ]; then
+            python3 - <<'PY'
+          import base64, os
+          from pathlib import Path
+          raw = base64.b64decode(os.environ["IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64"], validate=True)
+          target = Path("ios/App/App/GoogleService-Info.plist")
+          target.parent.mkdir(parents=True, exist_ok=True)
+          target.write_bytes(raw)
+          import plistlib
+          config = plistlib.loads(raw)
+          if config.get("BUNDLE_ID") != "com.vividcinema.app":
+              raise SystemExit("Firebase plist BUNDLE_ID does not match com.vividcinema.app")
+          print("Installed matching Firebase iOS configuration.")
+          PY
+          else
+            echo "::warning::IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64 is not configured; Firebase native configuration was not installed."
+          fi
+
+      - name: Synchronize Capacitor iOS project
+        run: npx cap sync ios
 
       - name: Compile for iOS Simulator without signing
         run: |
