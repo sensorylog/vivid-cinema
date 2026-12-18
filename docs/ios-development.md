@@ -73,3 +73,88 @@ The first simulator build is only a foundation. Before calling the app iPhone-re
 - Keep iOS-specific code under a dedicated native iOS area (for example `native/ios/`) and expose only narrow Capacitor plugin APIs to the shared app.
 - Do not add iOS-specific behavior to Android or Windows release workflows.
 - Do not introduce a second visual design system. Any iPhone-specific polish should refine the current Vivid design rather than replace it.
+
+## Product-quality contract — applies to every phase
+
+Every phase must be delivered as a complete, internally consistent increment. A phase is not complete when code merely compiles. It is complete only when its scope is implemented, integrated, tested, documented, and its acceptance criteria pass. Do not defer known defects, visual polish, accessibility, responsive behavior, or device-class handling to a later phase. Later phases add capabilities; they are not cleanup phases for earlier work.
+
+### Preserve the Vivid product
+
+- The existing Vivid Cinema interface, information architecture, brand identity, content hierarchy, and familiar workflows are the source of truth.
+- Do not replace the product with a generic streaming template or invent a parallel iOS-only product.
+- Keep the interface recognizable. Make only deliberate iPhone-specific refinements that improve usability and native fit.
+- Do not add large blocks of explanatory copy, excessive labels, redundant controls, or decorative clutter.
+- Prefer cinematic artwork, concise labels, clear hierarchy, restrained typography, generous intentional spacing, and controls that are visible when useful.
+- Every screen must have considered loading, empty, error, offline, and success states. No raw debug text, placeholder content, broken image boxes, or unfinished controls.
+
+### iPhone-first layout and system integration from the first screen
+
+- Use safe-area-aware layout throughout. Never position essential content or controls under the status bar, Dynamic Island, camera/sensor housing, home indicator, or rounded screen corners.
+- Support the range of iPhone layouts rather than a single hard-coded screen size: Dynamic Island and notch devices, older notchless/home-button devices where supported, and current edge-to-edge displays.
+- Respect portrait and landscape behavior, display zoom where practical, keyboard presentation, system bars, home indicator, and interactive dismissal.
+- Use supported safe-area APIs/insets rather than device-model detection or hard-coded notch offsets.
+- Validate light/dark system appearance policy consistently with Vivid's established visual identity; avoid accidental white flashes or mismatched system chrome.
+- Support Dynamic Type and VoiceOver without breaking the visual hierarchy. Respect Reduce Motion and other relevant accessibility settings.
+- Use native-feeling touch targets, gestures, focus, back navigation, haptics only where appropriate, and system permission prompts with clear context.
+- Avoid web scroll traps, nested-scroll conflicts, accidental overscroll, layout jumps, and keyboard-covered inputs.
+
+### Premium streaming-app interaction standard
+
+- The app should feel quiet, focused, cinematic, and immediate—not like a website squeezed into a phone.
+- Prioritize poster/backdrop quality, stable image aspect ratios, deliberate cropping, and progressive loading that does not cause layout shifts.
+- Motion must be purposeful, brief, consistent, and smooth. Avoid gratuitous animation and transitions that delay interaction.
+- Keep navigation predictable and shallow. Make primary actions obvious and secondary actions unobtrusive.
+- Playback must have robust loading, buffering, retry, subtitle/audio selection where supported, orientation, fullscreen, and recovery behavior.
+- Do not claim provider compatibility, AirPlay, Picture in Picture, background playback, or offline support until verified on real iPhones and against the relevant provider restrictions.
+- Network failures, expired sessions, unsupported media, and unavailable content must produce clear, calm recovery states.
+
+### Performance and reliability budgets
+
+- Avoid blocking the main thread and avoid expensive work during initial launch.
+- Bundle the required app shell locally; load remote catalogue and media data progressively.
+- Prevent unnecessary full-page reloads, repeated initialization, duplicate listeners, unbounded caches, and large synchronous parsing.
+- Reserve image dimensions, use appropriately sized responsive assets, lazy-load below-the-fold artwork, and cancel obsolete requests.
+- Measure cold launch, warm launch, first useful content, navigation responsiveness, scroll smoothness, memory use, and playback startup on representative physical iPhones.
+- Set and record measurable budgets before feature implementation; regressions beyond an agreed budget block phase acceptance.
+- Treat crashes, data loss, broken authentication, inaccessible primary controls, and playback failures as release blockers.
+
+### Phase gates — no deferred cleanup
+
+**Phase 1 — Native foundation and existing-product parity**
+- Generate and maintain a reproducible Capacitor iOS project using the repository's pinned platform version.
+- Keep the current Vivid web bundle and product flows intact; configure iOS-specific app identity, icons, launch experience, orientation, status bar, safe areas, and native navigation integration.
+- Implement the shared app shell with polished launch, loading, error, offline, and authentication states.
+- Verify the main existing Vivid screens on iPhone-sized simulator configurations, including notch/Dynamic Island and home-indicator safe areas.
+- Produce a successful simulator build and an acceptance report. No placeholder screens or unimplemented primary navigation.
+
+**Phase 2 — Complete iPhone experience**
+- Finish the existing Vivid interface's iPhone layout and interactions, including catalogue, search, details, account/profile, settings, and all currently supported primary flows.
+- Establish the final visual hierarchy, concise copy, artwork treatment, typography, spacing, transitions, touch targets, accessibility, and empty/error states.
+- Verify all supported screen classes and orientations. Fix defects within this phase, not in a later polish phase.
+- Produce a successful simulator build and a screen-by-screen acceptance report.
+
+**Phase 3 — Native media and device capabilities**
+- Implement and verify the agreed playback integration, media lifecycle, audio/subtitle selection where supported, fullscreen/orientation behavior, authentication callbacks, download handling, offline library, and native permissions.
+- Respect iOS sandboxing, background execution limits, storage quotas, and streaming-provider terms. Clearly distinguish unsupported capabilities instead of presenting fake controls.
+- Test interruptions, network changes, low storage, app suspension/resume, expired sessions, and playback recovery.
+- Produce a successful simulator build plus physical-device test evidence for capabilities that the simulator cannot validate.
+
+**Final release gate — signed iPhone installation**
+- Once the owner has an active Apple Developer Program membership and registers the test iPhone UDID, configure signing securely in CI and create an Ad Hoc provisioning profile.
+- Build, sign, verify, and export the installable IPA and OTA installation manifest. Verify installation from the Vivid website in Safari on the registered iPhone.
+- Confirm app identity, icon, launch, authentication, playback, upgrade/reinstall behavior, and crash-free operation on the actual device.
+- Do not describe a simulator build as an iPhone-installable release.
+
+### Definition of done for every phase
+
+A phase may be marked complete only when:
+1. Its full agreed scope is implemented—no TODOs or placeholder behavior in user-facing paths.
+2. The project builds successfully using the documented cloud CI workflow.
+3. Automated checks and relevant regression tests pass.
+4. The UI has been checked across the supported iPhone size/safe-area matrix.
+5. Accessibility, loading, empty, error, and offline states are addressed for touched screens.
+6. Performance has been measured and has no known blocker-level regression.
+7. Android and Windows project files, scripts, and release paths remain unaffected unless a change is explicitly required and separately approved.
+8. Known limitations and real-device-only checks are recorded honestly.
+
+A green simulator build alone is not a finished product. Do not merge a phase while its acceptance gate is failing.
