@@ -32,6 +32,8 @@ test("iPhone page surfaces account for safe areas and dynamic keyboard viewports
   assert.match(nativeCss, /\.vivid-search-main, \.account-shell, \.profile-stage/);
   assert.match(nativeCss, /max-height: calc\(100dvh - env\(safe-area-inset-top/);
   assert.match(nativeCss, /-webkit-overflow-scrolling: touch/);
+  assert.match(nativeCss, /html\\.vivid-ios-native \\.profile-editor form/);
+  assert.match(nativeCss, /max-height: calc\\(100dvh - env\\(safe-area-inset-top/);
 });
 
 test("iOS screen polish covers catalogue, library, account, and playback surfaces", () => {
