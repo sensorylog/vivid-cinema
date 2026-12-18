@@ -36,7 +36,7 @@ test("iPhone page surfaces account for safe areas and dynamic keyboard viewports
 
 test("iOS screen polish covers catalogue, library, account, and playback surfaces", () => {
   for (const selector of [
-    ".vivid-discovery-filters", ".vivid-library-tabs", ".account-field",
+    ".vivid-filter-panel", ".vivid-filter-row", ".vivid-type-row", ".vivid-library-tabs", ".account-field",
     ".profile-field", ".vivid-watch-rec-rail", ".vivid-player-dialog"
   ]) {
     assert.ok(nativeCss.includes(selector), `Expected iOS polish for ${selector}`);
