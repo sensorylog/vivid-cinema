@@ -352,3 +352,38 @@ html.vivid-native-app body {
     grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
   }
 }
+
+
+/* iOS Capacitor runtime: publish system safe-area values to the existing
+   responsive shell without changing the shared browser/Android layout. */
+html.vivid-ios-native {
+  --vivid-safe-top: env(safe-area-inset-top, 0px);
+  --vivid-safe-bottom: env(safe-area-inset-bottom, 0px);
+  min-height: 100%;
+  scroll-padding-top: calc(76px + env(safe-area-inset-top, 0px));
+}
+
+html.vivid-ios-native body {
+  min-height: 100dvh;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+html.vivid-ios-native :is(.vivid-topbar, .vivid-discovery-nav, .vivid-title-nav, .vivid-library-nav, .vivid-watch-nav) {
+  padding-left: max(14px, env(safe-area-inset-left, 0px));
+  padding-right: max(14px, env(safe-area-inset-right, 0px));
+}
+
+html.vivid-ios-native :is(.vivid-mobile-nav, .vivid-bottom-nav, .vivid-tab-bar) {
+  padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
+}
+
+html.vivid-ios-native :is(.vivid-player-overlay, .vivid-player-dialog, .vivid-modal, .vivid-dialog) {
+  padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+}
+
+@media (orientation: landscape) {
+  html.vivid-ios-native :is(.vivid-topbar, .vivid-discovery-nav, .vivid-title-nav, .vivid-library-nav, .vivid-watch-nav) {
+    padding-left: max(18px, env(safe-area-inset-left, 0px));
+    padding-right: max(18px, env(safe-area-inset-right, 0px));
+  }
+}
