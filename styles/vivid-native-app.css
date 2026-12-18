@@ -352,3 +352,103 @@ html.vivid-native-app body {
     grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
   }
 }
+
+
+/* iOS Capacitor runtime: publish system safe-area values to the existing
+   responsive shell without changing the shared browser/Android layout. */
+html.vivid-ios-native {
+  --vivid-safe-top: env(safe-area-inset-top, 0px);
+  --vivid-safe-bottom: env(safe-area-inset-bottom, 0px);
+  min-height: 100%;
+  scroll-padding-top: calc(76px + env(safe-area-inset-top, 0px));
+}
+
+html.vivid-ios-native body {
+  min-height: 100dvh;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+html.vivid-ios-native :is(.vivid-topbar, .vivid-discovery-nav, .vivid-title-nav, .vivid-library-nav, .vivid-watch-nav) {
+  padding-left: max(14px, env(safe-area-inset-left, 0px));
+  padding-right: max(14px, env(safe-area-inset-right, 0px));
+}
+
+html.vivid-ios-native :is(.vivid-mobile-nav, .vivid-bottom-nav, .vivid-tab-bar) {
+  padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
+}
+
+html.vivid-ios-native :is(.vivid-player-overlay, .vivid-player-dialog, .vivid-modal, .vivid-dialog) {
+  padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+}
+
+@media (orientation: landscape) {
+  html.vivid-ios-native :is(.vivid-topbar, .vivid-discovery-nav, .vivid-title-nav, .vivid-library-nav, .vivid-watch-nav) {
+    padding-left: max(18px, env(safe-area-inset-left, 0px));
+    padding-right: max(18px, env(safe-area-inset-right, 0px));
+  }
+}
+
+
+/* iPhone/iPad screen-level finishing. These selectors reuse Vivid's existing
+   page structures; they do not introduce a second navigation or layout. */
+html.vivid-ios-native :is(.vivid-topbar, .vivid-unified-header) {
+  padding-top: calc(6px + env(safe-area-inset-top, 0px));
+}
+
+html.vivid-ios-native .vivid-title-nav {
+  padding-top: max(14px, env(safe-area-inset-top, 0px));
+}
+
+html.vivid-ios-native :is(.vivid-search-main, .account-shell, .profile-stage) {
+  scroll-margin-top: calc(72px + env(safe-area-inset-top, 0px));
+}
+
+html.vivid-ios-native :is(.vivid-search-page-field, .account-field, .profile-field) :is(input, textarea, select) {
+  min-height: 44px;
+  font-size: 16px;
+  scroll-margin-block: 24px;
+}
+
+html.vivid-ios-native :is(.vivid-search-panel, .vivid-native-more-menu, .vivid-server-panel,
+  .profile-editor, .vivid-trailer-modal) {
+  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 20px);
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+html.vivid-ios-native :is(.vivid-search-panel, .vivid-native-more-menu, .vivid-server-panel) {
+  padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+}
+
+html.vivid-ios-native .profile-editor form {
+  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 120px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+html.vivid-ios-native :is(.vivid-filter-panel, .vivid-filter-row, .vivid-type-row, .vivid-library-tabs, .vivid-provider-strip,
+  .vivid-mode-strip, .vivid-rail, .vivid-similar, .vivid-watch-rec-rail) {
+  overscroll-behavior-inline: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+html.vivid-ios-native :is(.vivid-card, .vivid-discovery-card, .vivid-library-card,
+  .vivid-watch-rec-card, .vivid-video-card) {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+@media (min-width: 641px) {
+  html.vivid-ios-native .vivid-topbar {
+    padding-top: calc(10px + env(safe-area-inset-top, 0px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.vivid-ios-native :is(.vivid-search-panel, .vivid-trailer-modal, .profile-editor) {
+    scroll-behavior: auto;
+    transition: none;
+    animation: none;
+  }
+}

@@ -149,14 +149,32 @@ function navigateToPreviousVividPage(event) {
 }
 
 
+function isNativeIosRuntime() {
+  try {
+    return window.Capacitor?.isNativePlatform?.() === true &&
+      window.Capacitor?.getPlatform?.() === "ios";
+  } catch {
+    return false;
+  }
+}
+
 function setStandaloneExperience() {
-  const standalone = window.matchMedia?.("(display-mode: standalone)")?.matches ||
+  const nativeIos = isNativeIosRuntime();
+  const standalone = nativeIos ||
+    window.matchMedia?.("(display-mode: standalone)")?.matches ||
     window.navigator.standalone === true;
   if (!standalone) return;
 
   document.documentElement.classList.add("vivid-standalone");
-  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
-  if (!ios) return;
+  if (nativeIos) {
+    // Capacitor's WKWebView is native even though Safari's standalone display
+    // mode and navigator.standalone are both false.
+    document.documentElement.classList.add("vivid-native-app", "vivid-ios-native");
+    return;
+  }
+
+  const iosPwa = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
+  if (!iosPwa) return;
 
   document.documentElement.classList.add("vivid-ios-standalone");
   let statusBar = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
