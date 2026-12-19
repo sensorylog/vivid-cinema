@@ -82,7 +82,7 @@
   </dialog>
   <section id="offline-player-section" class="offline-player-section" hidden aria-label="Offline video player">
     <div class="offline-player-heading"><h2 id="offline-player-title">MPV Player</h2><div class="offline-player-heading-actions"><button id="offline-player-close" type="button">Close player</button></div></div>
-    <div id="offline-player-surface" class="offline-player-surface" role="application" aria-label="MPV movie playback surface">
+    <div id="offline-player-surface" class="offline-player-surface" role="application" aria-label="MPV movie playback surface" aria-describedby="offline-keyboard-hint">
     </div>
     <video id="offline-player" controls playsinline preload="metadata" crossorigin="anonymous" hidden></video>
     <div id="offline-player-loading" class="offline-player-loading" role="status" aria-live="polite" hidden><span class="offline-player-loading-spinner" aria-hidden="true"></span><strong id="offline-player-loading-title">Opening your movie</strong><p id="offline-player-loading-copy">Preparing your saved video…</p></div>
@@ -131,7 +131,7 @@
           <label class="offline-speed-control">Speed <select id="offline-speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select></label>
         </div>
       </details>
-      <p class="offline-keyboard-hint">Keyboard shortcuts: <kbd>Space</kbd> / <kbd>K</kbd> Play or pause · <kbd>←</kbd> / <kbd>→</kbd> Seek 5 seconds (<kbd>Shift</kbd> + arrow: 30 seconds) · <kbd>↑</kbd> / <kbd>↓</kbd> Volume · <kbd>F</kbd> Fullscreen · <kbd>,</kbd> / <kbd>.</kbd> Frame step</p>
+      <p id="offline-keyboard-hint" class="offline-keyboard-hint">Keyboard shortcuts: <kbd>Space</kbd> / <kbd>K</kbd> Play or pause · <kbd>←</kbd> / <kbd>→</kbd> Seek 5 seconds (<kbd>Shift</kbd> + arrow: 30 seconds) · <kbd>↑</kbd> / <kbd>↓</kbd> Volume · <kbd>F</kbd> Fullscreen · <kbd>,</kbd> / <kbd>.</kbd> Frame step</p>
       <div class="offline-player-actions">
         <button id="offline-pip" type="button">Picture in picture</button>
         <button id="offline-cinema-mode" type="button" aria-pressed="false">Windowed cinema</button>
