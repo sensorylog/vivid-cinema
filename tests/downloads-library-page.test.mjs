@@ -298,11 +298,11 @@ test("season episode rows are created only when a collapsed season is opened", a
 test("Phase 3 Windows offline library styling is scoped, responsive and accessible", async () => {
   const styles = await readFile(new URL("../styles/my-downloads.css", import.meta.url), "utf8");
   assert.match(styles, /body\.vivid-desktop-offline-library \.offline-heading h1/);
-  assert.match(styles, /body\.vivid-desktop-offline-library \.offline-library-tools\\{[\\s\\S]*?position:sticky/);
+  assert.match(styles, /body\.vivid-desktop-offline-library \.offline-library-tools\{[\s\S]*?position:sticky/);
   assert.match(styles, /body\.vivid-desktop-offline-library \.offline-media-card/);
-  assert.match(styles, /:focus-visible\\{[\\s\\S]*?outline:2px solid/);
-  assert.match(styles, /@media\\(max-width:900px\\)/);
-  assert.match(styles, /@media\\(prefers-reduced-motion:reduce\\)/);
+  assert.match(styles, /:focus-visible\{[\s\S]*?outline:2px solid/);
+  assert.match(styles, /@media\(max-width:900px\)/);
+  assert.match(styles, /@media\(prefers-reduced-motion:reduce\)/);
   assert.doesNotMatch(styles, /^(?!body\.vivid-desktop-offline-library)[^{]*\.offline-heading h1/m);
 });
 
@@ -316,6 +316,6 @@ test("Phase 3 native MPV surface retains accessible playback actions and setting
   assert.match(page, /aria-label="Play or pause"/);
   assert.match(page, /aria-label="Chapter navigation"/);
   assert.match(page, /summary>Audio, subtitles & playback settings/);
-  assert.match(styles, /body\.vivid-desktop-offline-library :is\\(button,input,select,summary\\):focus-visible/);
+  assert.match(styles, /body\.vivid-desktop-offline-library :is\(button,input,select,summary\):focus-visible/);
   assert.match(controls, /MPV retains playback, seeking, volume, audio and subtitle controls/);
 });
