@@ -306,7 +306,7 @@ test("Windows app checks for updates and offers download plus restart-to-install
   const startupImports = main.slice(0, main.indexOf("const appRoot"));
   assert.doesNotMatch(startupImports, /require\(["'](?:electron-updater|\.\/(?:download-engine|local-transcode-engine)\.cjs)["']\)/);
   assert.match(main, /return ensureDownloadEngine\(\)\.start\(result, media\)/);
-  assert.match(main, /return ensureDownloadEngine\(\)\.search\(query\)/);
+  assert.match(main, /return ensureDownloadEngine\(\)\.search\(query, media\)/);
   assert.match(main, /configureDownloadEngine\(\);\s*configureOfflineMediaProtocol\(\);\s*desktopServicesReady = true;\s*const initialWindow = createWindow\(\);/, "IPC handlers and the media protocol must be registered before the renderer window opens");
   const ready = main.slice(main.indexOf("app.whenReady()"), main.indexOf('app.on("window-all-closed"'));
   assert.doesNotMatch(ready, /new DesktopDownloadEngine/);

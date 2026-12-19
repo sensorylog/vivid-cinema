@@ -106,6 +106,19 @@ function dedupeSearchRows(rows) {
   return unique;
 }
 
+function filterVerifiedSearchEntries(entries, media) {
+  if (!media || !["movie", "tv"].includes(media.media_type) || !safeText(media.title, 160)) throw new Error("Choose a movie or episode before searching for downloads.");
+  return (Array.isArray(entries) ? entries : []).filter(entry => {
+    const title = safeText(entry?.title, 300);
+    if (!matchesSelectedRelease(media, { title })) return false;
+    if (media.media_type !== "movie") return true;
+    const year = String(media.year ?? "").match(/^(19|20)\d{2}$/)?.[0];
+    if (!year) return true;
+    const years = title.match(/\b(?:19|20)\d{2}\b/g) || [];
+    return years.length === 0 || years.every(candidate => candidate === year);
+  });
+}
+
 function rankSearchEntries(entries) {
   const qualityRank = { "4320p": 7, "2160p": 6, "1440p": 5, "1080p": 4, "720p": 3, "480p": 2, "low": 1, "unknown": 0 };
   return [...(Array.isArray(entries) ? entries : [])].sort((a, b) => {
@@ -590,7 +603,7 @@ class DesktopDownloadEngine {
     this.pumpDownloadQueue();
   }
 
-  async search(query) {
+  async search(query, media) {
     await this.ready;
     const term = safeText(query, 160);
     if (term.length < 2) throw new Error("Enter at least two characters.");
@@ -612,7 +625,8 @@ class DesktopDownloadEngine {
       if (batch.status === "fulfilled" && Array.isArray(batch.value)) rows.push(...batch.value);
     }
     const unique = dedupeSearchRows(rows);
-    const results = rankSearchEntries([...unique.values()])
+    const verified = filterVerifiedSearchEntries([...unique.values()], media);
+    const results = rankSearchEntries(verified)
       .map(entry => {
         const id = crypto.randomUUID();
         const trustedSource = { ...entry.source, magnet: entry.magnet || entry.source.magnet };
@@ -1090,4 +1104,4 @@ class DesktopDownloadEngine {
     }
   }
 }
-module.exports = { DesktopDownloadEngine, FALLBACK_TRACKERS, selectVideoPayload, dedupeSearchRows, parseByteSize, rankSearchEntries };
+module.exports = { DesktopDownloadEngine, FALLBACK_TRACKERS, selectVideoPayload, dedupeSearchRows, filterVerifiedSearchEntries, parseByteSize, rankSearchEntries };

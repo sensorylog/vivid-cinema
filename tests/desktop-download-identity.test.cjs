@@ -2,7 +2,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { matchesSelectedRelease, classifyReleaseQuality } = require("../desktop/download-release-identity.cjs");
-const { DesktopDownloadEngine, dedupeSearchRows, rankSearchEntries } = require("../desktop/download-engine.cjs");
+const { DesktopDownloadEngine, dedupeSearchRows, filterVerifiedSearchEntries, rankSearchEntries } = require("../desktop/download-engine.cjs");
 
 test("search result deduplication handles provider fallback identities without throwing", () => {
   const rows = dedupeSearchRows([
@@ -42,6 +42,21 @@ test("anime-style release group prefixes do not break exact episode matching", (
   assert.equal(matchesSelectedRelease(media, { title: "[SubsPlease] Frieren Beyond Journey's End - S01E05 (1080p)" }), true);
   assert.equal(matchesSelectedRelease(media, { title: "[SubsPlease] Frieren Beyond Journey's End - S01E06 (1080p)" }), false);
   assert.equal(matchesSelectedRelease(media, { title: "[Group] Another Frieren Beyond Journey's End S01E05" }), false);
+});
+
+test("Windows search filters unrelated and conflicting-year releases before returning results", () => {
+  const media = { media_type: "movie", title: "The Odyssey", year: "2026" };
+  const candidates = [
+    { title: "The.Odyssey.2026.1080p" },
+    { title: "An.Odyssey.of.Space.2026.1080p" },
+    { title: "The.Odyssey.1997.1080p" },
+    { title: "The.Odyssey.1997.2026.1080p" },
+    { title: "The.Odyssey.1080p" }
+  ];
+  assert.deepEqual(filterVerifiedSearchEntries(candidates, media).map(item => item.title), [
+    "The.Odyssey.2026.1080p", "The.Odyssey.1080p"
+  ]);
+  assert.throws(() => filterVerifiedSearchEntries(candidates, null), /Choose a movie or episode/);
 });
 
 test("quality classifier normalizes common release tags without claiming inspected resolution", () => {
