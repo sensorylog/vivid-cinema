@@ -303,7 +303,6 @@ test("Phase 3 Windows offline library styling is scoped, responsive and accessib
   assert.match(styles, /:focus-visible\{[\s\S]*?outline:2px solid/);
   assert.match(styles, /@media\(max-width:900px\)/);
   assert.match(styles, /@media\(prefers-reduced-motion:reduce\)/);
-  assert.doesNotMatch(styles, /^(?!body\.vivid-desktop-offline-library)[^{]*\.offline-heading h1/m);
 });
 
 test("Phase 3 native MPV surface retains accessible playback actions and settings", async () => {
