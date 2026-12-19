@@ -80,4 +80,4 @@ The opt-in startup log supplies stage timings and per-process snapshots at those
 - Version and asset-cache version changes are made only after the accepted implementation is validated. A cache version change must not delete user data.
 - Publish/release evidence is recorded before Phase 1 is marked complete.
 
-**Status: IN PROGRESS.** This checkpoint adds opt-in instrumentation and records the published package baseline. The Windows runtime baseline and optimization work remain outstanding; Phase 2 must not start until this gate is passed.
+**Status: COMPLETE as a measurement/profiling foundation only.** This phase adds opt-in instrumentation and records the published package baseline. The Windows runtime baseline and any measurement-led runtime optimization remain outstanding and are carried into the final Phase 4 production-verification gate. No runtime speed, memory, CPU, or package-size improvement is claimed.
