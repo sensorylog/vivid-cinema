@@ -664,3 +664,129 @@ html.vivid-performance-legacy .offline-title-dialog::backdrop{background:rgba(2,
 .offline-player-section.native-mpv-active #offline-custom-controls{display:grid!important}
 .offline-player-section.native-mpv-active .offline-player-settings{display:block!important}
 
+/* Phase 3 — Windows premium offline library and native-player surface. */
+body.vivid-desktop-offline-library .offline-library{
+  width:min(calc(100% - 64px),1440px);
+  margin:clamp(30px,4vw,58px) auto 112px;
+}
+body.vivid-desktop-offline-library .offline-heading{
+  position:relative;
+  margin-bottom:34px;
+  padding:18px 0 8px;
+}
+body.vivid-desktop-offline-library .offline-heading:after{
+  content:"";display:block;width:min(420px,48%);height:1px;margin-top:24px;
+  background:linear-gradient(90deg,rgba(154,140,255,.55),rgba(120,217,236,.16),transparent);
+}
+body.vivid-desktop-offline-library .offline-heading h1{
+  font-size:clamp(48px,5.8vw,78px);
+  letter-spacing:-.072em;
+}
+body.vivid-desktop-offline-library .offline-intro{
+  max-width:720px;font-size:15px;color:#b9c5d8;
+}
+body.vivid-desktop-offline-library .offline-notice,
+body.vivid-desktop-offline-library .offline-desktop-search,
+body.vivid-desktop-offline-library .offline-library-tools,
+body.vivid-desktop-offline-library .offline-player-section{
+  border-color:rgba(174,190,224,.17);
+  box-shadow:0 22px 64px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.035);
+  backdrop-filter:blur(16px);
+}
+body.vivid-desktop-offline-library .offline-notice{
+  padding:22px 25px;border-radius:20px;
+  background:linear-gradient(115deg,rgba(29,39,62,.94),rgba(11,17,29,.98));
+}
+body.vivid-desktop-offline-library .offline-summary-grid{gap:14px}
+body.vivid-desktop-offline-library .offline-stat-card{
+  min-height:112px;padding:20px 21px;border-radius:18px;
+  background:linear-gradient(145deg,rgba(24,34,53,.98),rgba(11,17,28,.98));
+  transition:border-color .18s ease,transform .18s ease;
+}
+body.vivid-desktop-offline-library .offline-stat-card:hover{
+  border-color:rgba(154,140,255,.34);transform:translateY(-2px);
+}
+body.vivid-desktop-offline-library .offline-stat-card strong{
+  font-size:32px;font-variant-numeric:tabular-nums;
+}
+body.vivid-desktop-offline-library .offline-library-tools{
+  position:sticky;top:12px;z-index:8;
+  grid-template-columns:minmax(260px,1fr) auto auto;
+  border-radius:18px;background:rgba(12,18,30,.94);
+}
+body.vivid-desktop-offline-library .offline-library-grid{
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,350px),1fr));
+  gap:17px;
+}
+body.vivid-desktop-offline-library .offline-media-card,
+body.vivid-desktop-offline-library .offline-series-card{
+  border-color:rgba(174,190,224,.16);border-radius:20px;
+  background:linear-gradient(150deg,rgba(25,36,56,.98),rgba(10,16,27,.99));
+  box-shadow:0 16px 42px rgba(0,0,0,.2);
+  transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;
+}
+body.vivid-desktop-offline-library .offline-media-card:hover,
+body.vivid-desktop-offline-library .offline-series-card:hover{
+  transform:translateY(-3px);border-color:rgba(154,140,255,.34);
+  box-shadow:0 22px 48px rgba(0,0,0,.3);
+}
+body.vivid-desktop-offline-library .offline-card-kicker{
+  color:#b5adff;font-size:9px;font-weight:850;letter-spacing:.17em;
+}
+body.vivid-desktop-offline-library .offline-media-copy h3,
+body.vivid-desktop-offline-library .offline-series-card-heading h3{
+  color:#f6f7fc;font-size:17px;font-weight:780;letter-spacing:-.035em;
+  line-height:1.2;
+}
+body.vivid-desktop-offline-library .offline-job-actions button,
+body.vivid-desktop-offline-library .offline-player-heading-actions button,
+body.vivid-desktop-offline-library .offline-player-actions button,
+body.vivid-desktop-offline-library .offline-custom-controls button{
+  min-height:39px;padding-inline:13px;border-radius:10px;
+  font-size:11px;font-weight:750;
+}
+body.vivid-desktop-offline-library .offline-job-actions button.is-primary,
+body.vivid-desktop-offline-library .offline-custom-controls .offline-play-toggle{
+  background:linear-gradient(110deg,#786cf0,#478fbd);
+  box-shadow:0 7px 20px rgba(101,91,215,.2);
+}
+body.vivid-desktop-offline-library .offline-player-section{
+  width:min(100%,1180px);padding:clamp(18px,2.8vw,32px);
+  border-radius:26px;background:linear-gradient(145deg,#141e31,#080d17);
+}
+body.vivid-desktop-offline-library .offline-player-heading h2{
+  font-size:clamp(20px,2.2vw,27px);letter-spacing:-.045em;
+}
+body.vivid-desktop-offline-library .offline-player-surface{
+  width:100%;border-radius:18px;border-color:rgba(174,190,224,.2);
+  box-shadow:0 16px 44px rgba(0,0,0,.34);
+}
+body.vivid-desktop-offline-library .offline-custom-controls{
+  gap:13px;margin-top:16px;padding:16px;border-radius:17px;
+  background:rgba(5,10,18,.86);
+}
+body.vivid-desktop-offline-library .offline-transport-row{gap:9px}
+body.vivid-desktop-offline-library .offline-time{
+  min-width:92px;font-size:11px;font-weight:700;
+}
+body.vivid-desktop-offline-library :is(button,input,select,summary):focus-visible{
+  outline:2px solid rgba(190,181,255,.9);outline-offset:3px;
+}
+@media(max-width:900px){
+  body.vivid-desktop-offline-library .offline-library{
+    width:min(calc(100% - 32px),720px);margin-top:24px;
+  }
+  body.vivid-desktop-offline-library .offline-library-tools{
+    position:relative;top:auto;grid-template-columns:minmax(0,1fr);
+  }
+  body.vivid-desktop-offline-library .offline-summary-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  body.vivid-desktop-offline-library .offline-player-section{padding:14px}
+}
+@media(prefers-reduced-motion:reduce){
+  body.vivid-desktop-offline-library .offline-stat-card,
+  body.vivid-desktop-offline-library .offline-media-card,
+  body.vivid-desktop-offline-library .offline-series-card{transition:none}
+}
+
