@@ -338,5 +338,7 @@ test("Phase 3 exposes the keyboard shortcuts already handled by the offline play
     'key==="arrowup"',
     'key==="arrowdown"'
   ]) assert.ok(desktop.includes(shortcut), "missing player keyboard handler: " + shortcut);
-  assert.ok(styles.includes("body.vivid-desktop-offline-library .offline-keyboard-hint"));
+  assert.ok(styles.includes(".offline-keyboard-hint{display:none}"));
+  assert.ok(styles.includes("body.vivid-desktop-offline-library .offline-keyboard-hint{"));
+  assert.ok(styles.includes("display:block;margin:12px 2px 0"));
 });
