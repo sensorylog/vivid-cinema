@@ -318,3 +318,19 @@ test("Phase 3 native MPV surface retains accessible playback actions and setting
   assert.match(styles, /body\.vivid-desktop-offline-library :is\(button,input,select,summary\):focus-visible/);
   assert.match(controls, /MPV retains playback, seeking, volume, audio and subtitle controls/);
 });
+
+
+test("Phase 3 exposes the keyboard shortcuts already handled by the offline player", async () => {
+  const page = await readFile(new URL("../my-downloads.html", import.meta.url), "utf8");
+  const desktop = await readFile(new URL("../scripts/downloads/desktop-offline.js", import.meta.url), "utf8");
+  const styles = await readFile(new URL("../styles/my-downloads.css", import.meta.url), "utf8");
+  assert.match(page, /class="offline-keyboard-hint"/);
+  assert.match(page, /Space<\\/kbd>[\\s\\S]*K<\\/kbd>[\\s\\S]*Play or pause/);
+  assert.match(page, /Shift<\\/kbd>[\\s\\S]*30 seconds/);
+  assert.match(desktop, /event\\.code==="Space"\\|\\|key==="k"/);
+  assert.match(desktop, /key==="arrowright"\\|\\|key==="l"/);
+  assert.match(desktop, /key==="arrowleft"\\|\\|key==="j"/);
+  assert.match(desktop, /key==="arrowup"/);
+  assert.match(desktop, /key==="arrowdown"/);
+  assert.match(styles, /body\\.vivid-desktop-offline-library \\.offline-keyboard-hint/);
+});
