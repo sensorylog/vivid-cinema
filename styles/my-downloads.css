@@ -791,6 +791,7 @@ body.vivid-desktop-offline-library :is(button,input,select,summary):focus-visibl
 }
 
 
+.offline-keyboard-hint{display:none}
 body.vivid-desktop-offline-library .offline-keyboard-hint{
   display:block;margin:12px 2px 0;color:#8f9db4;font-size:10px;line-height:1.7;
 }
