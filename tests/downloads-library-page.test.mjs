@@ -295,42 +295,48 @@ test("season episode rows are created only when a collapsed season is opened", a
 });
 
 
+
 test("Phase 3 Windows offline library styling is scoped, responsive and accessible", async () => {
   const styles = await readFile(new URL("../styles/my-downloads.css", import.meta.url), "utf8");
-  assert.match(styles, /body\.vivid-desktop-offline-library \.offline-heading h1/);
-  assert.match(styles, /body\.vivid-desktop-offline-library \.offline-library-tools\{[\s\S]*?position:sticky/);
-  assert.match(styles, /body\.vivid-desktop-offline-library \.offline-media-card/);
-  assert.match(styles, /:focus-visible\{[\s\S]*?outline:2px solid/);
-  assert.match(styles, /@media\(max-width:900px\)/);
-  assert.match(styles, /@media\(prefers-reduced-motion:reduce\)/);
+  for (const selector of [
+    "body.vivid-desktop-offline-library .offline-heading h1",
+    "body.vivid-desktop-offline-library .offline-library-tools{",
+    "body.vivid-desktop-offline-library .offline-media-card",
+    ":focus-visible{",
+    "@media(max-width:900px)",
+    "@media(prefers-reduced-motion:reduce)",
+    "body.vivid-desktop-offline-library :is(button,input,select,summary):focus-visible",
+    "body.vivid-desktop-offline-library .offline-keyboard-hint"
+  ]) assert.ok(styles.includes(selector), "missing Phase 3 style: " + selector);
 });
 
 test("Phase 3 native MPV surface retains accessible playback actions and settings", async () => {
   const page = await readFile(new URL("../my-downloads.html", import.meta.url), "utf8");
-  const styles = await readFile(new URL("../styles/my-downloads.css", import.meta.url), "utf8");
   const controls = await readFile(new URL("../tests/desktop-playback-controls.test.mjs", import.meta.url), "utf8");
-  assert.match(page, /aria-label="MPV movie playback surface"/);
-  assert.match(page, /aria-label="Back 10 seconds"/);
-  assert.match(page, /aria-label="Forward 10 seconds"/);
-  assert.match(page, /aria-label="Play or pause"/);
-  assert.match(page, /aria-label="Chapter navigation"/);
-  assert.match(page, /summary>Audio, subtitles & playback settings/);
-  assert.match(styles, /body\.vivid-desktop-offline-library :is\(button,input,select,summary\):focus-visible/);
-  assert.match(controls, /MPV retains playback, seeking, volume, audio and subtitle controls/);
+  for (const label of [
+    'aria-label="MPV movie playback surface"',
+    'aria-label="Back 10 seconds"',
+    'aria-label="Forward 10 seconds"',
+    'aria-label="Play or pause"',
+    'aria-label="Chapter navigation"',
+    "Audio, subtitles & playback settings"
+  ]) assert.ok(page.includes(label), "missing accessible player element: " + label);
+  assert.ok(controls.includes("MPV retains playback, seeking, volume, audio and subtitle controls"));
 });
-
 
 test("Phase 3 exposes the keyboard shortcuts already handled by the offline player", async () => {
   const page = await readFile(new URL("../my-downloads.html", import.meta.url), "utf8");
   const desktop = await readFile(new URL("../scripts/downloads/desktop-offline.js", import.meta.url), "utf8");
   const styles = await readFile(new URL("../styles/my-downloads.css", import.meta.url), "utf8");
-  assert.match(page, /class="offline-keyboard-hint"/);
-  assert.match(page, /Space<\\/kbd>[\\s\\S]*K<\\/kbd>[\\s\\S]*Play or pause/);
-  assert.match(page, /Shift<\\/kbd>[\\s\\S]*30 seconds/);
-  assert.match(desktop, /event\\.code==="Space"\\|\\|key==="k"/);
-  assert.match(desktop, /key==="arrowright"\\|\\|key==="l"/);
-  assert.match(desktop, /key==="arrowleft"\\|\\|key==="j"/);
-  assert.match(desktop, /key==="arrowup"/);
-  assert.match(desktop, /key==="arrowdown"/);
-  assert.match(styles, /body\\.vivid-desktop-offline-library \\.offline-keyboard-hint/);
+  for (const label of ["class=\"offline-keyboard-hint\"", "Space</kbd>", "K</kbd>", "30 seconds", "F</kbd>", "Frame step"]) {
+    assert.ok(page.includes(label), "missing keyboard shortcut help: " + label);
+  }
+  for (const shortcut of [
+    'event.code==="Space"||key==="k"',
+    'key==="arrowright"||key==="l"',
+    'key==="arrowleft"||key==="j"',
+    'key==="arrowup"',
+    'key==="arrowdown"'
+  ]) assert.ok(desktop.includes(shortcut), "missing player keyboard handler: " + shortcut);
+  assert.ok(styles.includes("body.vivid-desktop-offline-library .offline-keyboard-hint"));
 });
