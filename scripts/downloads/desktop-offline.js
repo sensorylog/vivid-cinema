@@ -1675,22 +1675,7 @@ function requireDesktopProfileReady() {
     : "Your profile-specific offline library is not ready yet. Please retry in a moment.");
   return false;
 }
-function switchDesktopProfile(user) {
-  const run = () => switchDesktopProfileNow(user);
-  const task = desktopProfileSwitchTask.then(run, run);
-  desktopProfileSwitchTask = task.catch(() => {});
-  return task;
-}
-async function switchDesktopProfileNow(user) {
-  if(user?.uid){
-    try{await initializeProfileFoundation(user);}
-    catch(error){console.warn("Vivid profile migration is unavailable while opening Windows offline storage:",error);}
-  }
-  const profileId=user?.uid?getActiveProfileId(user.uid):"guest";
-  const owner=user?.uid?String(user.uid)+"::"+String(profileId):"guest";
-  if(owner===activeDesktopOwner&&desktopProfileReady)return;
-  desktopProfileSwitching=true;
-  desktopProfileReady=false;
+function clearProfileScopedLibraryView() {
   libraryRefreshGuard.invalidate();
   continueWatchingGuard.invalidate();
   jobs=[];
@@ -1700,6 +1685,32 @@ async function switchDesktopProfileNow(user) {
   const continueList=byId("offline-continue-list");
   if(continueSection)continueSection.hidden=true;
   if(continueList)continueList.replaceChildren();
+}
+function switchDesktopProfile(user) {
+  const run = () => switchDesktopProfileNow(user);
+  const task = desktopProfileSwitchTask.then(run, run);
+  desktopProfileSwitchTask = task.catch(() => {});
+  return task;
+}
+async function switchDesktopProfileNow(user) {
+  const requestedProfileId=user?.uid?getActiveProfileId(user.uid):"guest";
+  const requestedOwner=user?.uid?String(user.uid)+"::"+String(requestedProfileId):"guest";
+  if(requestedOwner!==activeDesktopOwner){
+    desktopProfileSwitching=true;
+    desktopProfileReady=false;
+    clearProfileScopedLibraryView();
+    setMessage("Preparing your profile-specific offline library…");
+  }
+  if(user?.uid){
+    try{await initializeProfileFoundation(user);}
+    catch(error){console.warn("Vivid profile migration is unavailable while opening Windows offline storage:",error);}
+  }
+  const profileId=user?.uid?getActiveProfileId(user.uid):"guest";
+  const owner=user?.uid?String(user.uid)+"::"+String(profileId):"guest";
+  if(owner===activeDesktopOwner&&desktopProfileReady)return;
+  desktopProfileSwitching=true;
+  desktopProfileReady=false;
+  if(requestedOwner===activeDesktopOwner)clearProfileScopedLibraryView();
   setMessage("Preparing your profile-specific offline library…");
   try{
     try{await playback?.stop();}catch{}
