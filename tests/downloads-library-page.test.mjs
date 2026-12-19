@@ -163,11 +163,11 @@ test("Windows player runtime and stylesheet have cache-busting URLs", async () =
   const page = await readFile(new URL("../my-downloads.html", import.meta.url), "utf8");
   const script = await readFile(new URL("../scripts/my-downloads.js", import.meta.url), "utf8");
   const worker = await readFile(new URL("../service-worker.js", import.meta.url), "utf8");
-  assert.match(page, /my-downloads\.css\?v=offline-cinema-mpv-controls-2/);
+  assert.match(page, /my-downloads\.css\?v=windows-premium-offline-phase3-1/);
   assert.match(script, /desktop-offline\.js\?windows-mpv-embedded-v2/);
   assert.match(worker, /vivid-cinema-shell-v\d+/);
   assert.match(worker, /desktop-offline\.js\?windows-mpv-embedded-v2/);
-  assert.match(worker, /my-downloads\.css\?v=offline-cinema-mpv-controls-2/);
+  assert.match(worker, /my-downloads\.css\?v=windows-premium-offline-phase3-1/);
 });
 
 test("offline library filters movies, sorts saved media, and reports on-device storage", async () => {
@@ -209,9 +209,9 @@ test("offline redesign provides title details, season grouping and continue watc
 test("offline redesign cache is versioned and precaches the active stylesheet", async () => {
   const page = await readFile(new URL("../my-downloads.html", import.meta.url), "utf8");
   const worker = await readFile(new URL("../service-worker.js", import.meta.url), "utf8");
-  assert.match(page, /my-downloads\.css\?v=offline-cinema-mpv-controls-2/);
+  assert.match(page, /my-downloads\.css\?v=windows-premium-offline-phase3-1/);
   assert.match(worker, /vivid-cinema-shell-v\d+/);
-  assert.match(worker, /my-downloads\.css\?v=offline-cinema-mpv-controls-2/);
+  assert.match(worker, /my-downloads\.css\?v=windows-premium-offline-phase3-1/);
 });
 
 test("My Downloads uses a clear discover, playback and offline-library hierarchy", async () => {
@@ -292,4 +292,30 @@ test("season episode rows are created only when a collapsed season is opened", a
   assert.match(desktop, /data-job-ids=/);
   assert.match(desktop, /const summary=event\.target\.closest\("\.offline-season-group > summary"\)/);
   assert.match(desktop, /container\.innerHTML=ids\.map\(id=>jobs\.find/);
+});
+
+
+test("Phase 3 Windows offline library styling is scoped, responsive and accessible", async () => {
+  const styles = await readFile(new URL("../styles/my-downloads.css", import.meta.url), "utf8");
+  assert.match(styles, /body\\.vivid-desktop-offline-library \\.offline-heading h1/);
+  assert.match(styles, /body\\.vivid-desktop-offline-library \\.offline-library-tools\\{[\\s\\S]*?position:sticky/);
+  assert.match(styles, /body\\.vivid-desktop-offline-library \\.offline-media-card/);
+  assert.match(styles, /:focus-visible\\{[\\s\\S]*?outline:2px solid/);
+  assert.match(styles, /@media\\(max-width:900px\\)/);
+  assert.match(styles, /@media\\(prefers-reduced-motion:reduce\\)/);
+  assert.doesNotMatch(styles, /^(?!body\\.vivid-desktop-offline-library)[^{]*\\.offline-heading h1/m);
+});
+
+test("Phase 3 native MPV surface retains accessible playback actions and settings", async () => {
+  const page = await readFile(new URL("../my-downloads.html", import.meta.url), "utf8");
+  const styles = await readFile(new URL("../styles/my-downloads.css", import.meta.url), "utf8");
+  const controls = await readFile(new URL("../tests/desktop-playback-controls.test.mjs", import.meta.url), "utf8");
+  assert.match(page, /aria-label="MPV movie playback surface"/);
+  assert.match(page, /aria-label="Back 10 seconds"/);
+  assert.match(page, /aria-label="Forward 10 seconds"/);
+  assert.match(page, /aria-label="Play or pause"/);
+  assert.match(page, /aria-label="Chapter navigation"/);
+  assert.match(page, /summary>Audio, subtitles & playback settings/);
+  assert.match(styles, /body\\.vivid-desktop-offline-library :is\\(button,input,select,summary\\):focus-visible/);
+  assert.match(controls, /MPV retains playback, seeking, volume, audio and subtitle controls/);
 });
