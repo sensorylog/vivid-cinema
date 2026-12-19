@@ -203,7 +203,26 @@ let autoUpdater = null;
 let autoUpdaterListenersInstalled = false;
 function markStartup(stage) {
   if (!startupDiagnosticsEnabled) return;
-  console.info("[Vivid startup] " + stage + ": " + Math.round(performance.now() - startupStartedAt) + "ms");
+  const elapsedMs = Math.round(performance.now() - startupStartedAt);
+  console.info("[Vivid startup] " + stage + ": " + elapsedMs + "ms");
+  try {
+    // Electron reports the main, renderer, GPU and utility processes here.
+    // Keep this opt-in and local: normal launches do not collect or log metrics.
+    const processes = app.getAppMetrics().map(metric => ({
+      pid: metric.pid,
+      type: metric.type,
+      cpuPercent: Math.round((Number(metric.cpu?.percentCPUUsage) || 0) * 10) / 10,
+      workingSetMiB: Math.round((Number(metric.memory?.workingSetSize) || 0) / 102.4) / 10,
+      privateMiB: Math.round((Number(metric.memory?.privateBytes) || 0) / 104857.6) / 10
+    }));
+    console.info("[Vivid startup metrics] " + JSON.stringify({
+      stage,
+      elapsedMs,
+      processes
+    }));
+  } catch (error) {
+    console.warn("[Vivid startup metrics] unavailable:", error?.message || error);
+  }
 }
 
 function normalizeDownloadOwner(value) {
