@@ -664,9 +664,9 @@ function configureDownloadEngine() {
     if (!isTrustedDownloadSender(event)) throw new Error("Untrusted download owner request");
     return setDownloadOwner(ownerId);
   });
-  ipcMain.handle("vivid-download-search", (event, query) => {
+  ipcMain.handle("vivid-download-search", (event, query, media) => {
     if (!isTrustedDownloadSender(event)) throw new Error("Untrusted download request");
-    return ensureDownloadEngine().search(query);
+    return ensureDownloadEngine().search(query, media);
   });
   ipcMain.handle("vivid-download-start", (event, result, media) => {
     if (!isTrustedDownloadSender(event)) throw new Error("Untrusted download request");
