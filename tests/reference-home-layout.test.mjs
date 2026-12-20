@@ -27,7 +27,8 @@ test("home keeps The Vivid Edit as the focal point and Continue Watching as its 
 test("The Vivid Edit reuses personalized discovery, excludes existing homepage titles, and requires quality metadata", () => {
   assert.match(readFileSync(new URL("../script.js", import.meta.url), "utf8"), /getPersonalRecommendations\(40\)/);
   const homeScript = readFileSync(new URL("../script.js", import.meta.url), "utf8");
-  assert.match(homeScript, /items\.slice\(0,12\)/);
+  assert.match(homeScript, /forYouItems\.length>=12/);
+  assert.match(homeScript, /forYouTypeCounts\[type\]>=9/);
   assert.match(homeScript, /querySelectorAll\("\.vivid-card\[data-id\]\[data-type\]"\)/);
   assert.match(homeScript, /votes>=80&&rating>=6\.2/);
   assert.match(homeScript, /surface:"vivid-edit"/);
