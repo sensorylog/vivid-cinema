@@ -396,16 +396,76 @@ function renderContinueWatching(){
  renderRail("continue-rail",resolved,{progressMap,continueWatching:true});
 }
 
+async function renderVividEdit(items = []) {
+ const section=$("vivid-edit-section");
+ const card=$("vivid-edit-card");
+ if(!section||!card)return;
+ const excluded=new Set();
+ document.querySelectorAll(".vivid-card[data-id][data-type]").forEach(node=>{
+   excluded.add(node.dataset.type+":"+node.dataset.id);
+ });
+ featured.forEach(item=>excluded.add((item.media_type||"movie")+":"+item.id));
+ items.slice(0,12).forEach(item=>excluded.add((item.media_type||"movie")+":"+item.id));
+ const tonightTitle=$("tonight-title")?.textContent?.trim().toLocaleLowerCase();
+ const candidates=items.filter(item=>{
+   const type=item.media_type||"movie";
+   const key=type+":"+item.id;
+   const votes=Number(item.vote_count||item.raw?.vote_count||0);
+   const rating=Number(item.vote_average||item.raw?.vote_average||0);
+   const hasArtwork=Boolean(item.backdrop_path||item.poster_path);
+   const title=String(item.title||item.name||"").trim().toLocaleLowerCase();
+   return item.id!=null&&!excluded.has(key)&&hasArtwork&&votes>=80&&rating>=6.2&&title!==tonightTitle;
+ });
+ const item=candidates[0];
+ if(!item){
+   section.hidden=true;
+   card.removeAttribute("href");
+   return;
+ }
+ const type=item.media_type==="tv"?"tv":"movie";
+ const title=String(item.title||item.name||"Untitled");
+ const reason=String(item.recommendationReason||"").toLowerCase();
+ let editorialLine="A considered discovery shaped by the stories you enjoy.";
+ if(reason.includes("cast"))editorialLine="A familiar creative spark, in a different story.";
+ else if(reason.includes("director"))editorialLine="A filmmaker you enjoy, with another world to discover.";
+ else if(reason.includes("discovery"))editorialLine="A little beyond your usual picks, while still close to your taste.";
+ else if(reason.includes("language"))editorialLine="More stories in a language you enjoy.";
+ else if(reason.includes("kind of cinema"))editorialLine="A chance to explore more of the cinema you gravitate toward.";
+ else if(reason.includes("matches your taste"))editorialLine="A story shaped around the genres you return to.";
+ else if(reason.includes("watching this lately"))editorialLine="A fresh direction from the stories you've been enjoying.";
+ const imagePath=item.backdrop_path||item.poster_path;
+ const imageUrl=getImageUrl(imagePath,item.backdrop_path?"w780":"w500");
+ const year=String(item.year||item.release_date||item.first_air_date||item.date||"").slice(0,4);
+ const voteCount=Number(item.vote_count||item.raw?.vote_count||0);
+ const rating=Number(item.vote_average||item.raw?.vote_average||0);
+ const meta=[year,type==="tv"?"Series":"Film"];
+ if(voteCount>=80&&rating>0)meta.push("★ "+rating.toFixed(1));
+ card.href=getMediaUrl({id:item.id,media_type:type});
+ card.setAttribute("aria-label","The Vivid Edit: "+title+". "+editorialLine+" Explore title.");
+ $("vivid-edit-image").src=imageUrl;
+ $("vivid-edit-image").alt=title+" cinematic artwork";
+ $("vivid-edit-title").textContent=title;
+ $("vivid-edit-reason").textContent=editorialLine;
+ $("vivid-edit-meta").textContent=meta.filter(Boolean).join("  ·  ");
+ section.hidden=false;
+ const impressionKey=type+":"+item.id;
+ if(section.dataset.impressionKey!==impressionKey){
+   recordBehavior("recommendation_impression",item,{surface:"vivid-edit",position:0});
+   section.dataset.impressionKey=impressionKey;
+ }
+ card.onclick=()=>recordBehavior("recommendation_clicked",{id:item.id,media_type:type,title},{surface:"vivid-edit",position:0});
+}
+
 async function renderRecommendations(){
  const requestId=++homeRecommendationRequestId;
  try{
-   const [items,because]=await Promise.all([getPersonalRecommendations(12),getBecauseYouLiked(12)]);
+   const [items,because]=await Promise.all([getPersonalRecommendations(40),getBecauseYouLiked(12)]);
    if(requestId!==homeRecommendationRequestId)return;
    await renderTonightPick(requestId);
    if(requestId!==homeRecommendationRequestId)return;
    if(items.length){
      $("recommended-section").hidden=false;
-     renderRail("recommended-rail",items);
+     renderRail("recommended-rail",items.slice(0,12));
    }else{
      $("recommended-section").hidden=true;
      $("recommended-rail").innerHTML="";
@@ -419,6 +479,7 @@ async function renderRecommendations(){
      $("because-section").hidden=true;
      $("because-rail").innerHTML="";
    }
+   await renderVividEdit(items);
  }catch(error){
    if(requestId===homeRecommendationRequestId)console.warn("Recommendations unavailable:",error);
  }
@@ -427,7 +488,8 @@ async function renderRecommendations(){
 function clearPersonalizedHome(){
  homeRecommendationRequestId++;
  tonightPickRequestId++;
- ["continue-section","recommended-section","because-section","tonight-section"].forEach(id=>{const section=$(id);if(section)section.hidden=true;});
+ ["continue-section","recommended-section","because-section","tonight-section","vivid-edit-section"].forEach(id=>{const section=$(id);if(section)section.hidden=true;});
+  const edit=$("vivid-edit-section");if(edit)delete edit.dataset.impressionKey;
  ["continue-rail","recommended-rail","because-rail"].forEach(id=>{const rail=$(id);if(rail)rail.innerHTML="";});
 }
 
