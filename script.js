@@ -380,7 +380,7 @@ async function loadMoreSection(key,button){
 
 function renderContinueWatching(){
  const section=$("continue-section"),rail=$("continue-rail");
- const progressItems=getContinueWatching(10);
+ const progressItems=getContinueWatching(3);
  if(!progressItems.length){
   if(section)section.hidden=true;
   if(rail)rail.innerHTML="";
