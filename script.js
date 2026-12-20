@@ -405,7 +405,7 @@ async function renderVividEdit(items = [], visibleRecommendations = []) {
  if(!section||!card)return;
  const excluded=new Set();
  const excludedTitles=new Set();
- const titleKey=value=>String(value||"").normalize("NFKC").toLocaleLowerCase().replace(/[^\\p{L}\\p{N}]+/gu," ").trim();
+ const titleKey=value=>String(value||"").normalize("NFKC").toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
  document.querySelectorAll(".vivid-card[data-id][data-type]").forEach(node=>{
    excluded.add(node.dataset.type+":"+node.dataset.id);
    const renderedTitle=node.querySelector(".vivid-card-title")?.textContent;
