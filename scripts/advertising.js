@@ -2,8 +2,7 @@ const AD_CONFIG = Object.freeze({
   enabled: true,
   nativeBanner: true,
   socialBar: false, // Disabled to keep the browsing experience free of persistent overlays.
-  // A visitor can see up to two native placements on one browsing page,
-  // with a conservative session cap across page navigation.
+  // Native and editorial display placements share one eight-request session cap.
   maxStandardAdRequestsPerSession: 8,
   maxNativePlacementsPerPage: 2,
   socialBarSrc: "https://bancadeltempoidea.org/14/51cedddacdb3782114144ec932519319",
@@ -69,10 +68,8 @@ const EXCLUDED_PAGES = new Set([
   "verify-email", "forgot-password", "account", "offline"
 ]);
 
-// Popunders are deliberately conservative: one tag load per 24 hours and no
-// more than three loads in a rolling seven-day window. Storage failure means
-// no popunder. The provider script is loaded only after a trusted click on
-// non-interactive page content, never on playback or navigation controls.
+// Popunder support is retained behind a disabled configuration switch only;
+// it must not be re-enabled without a separate UX and privacy review.
 const POPUNDER_CONFIG = Object.freeze({
   enabled: false, // Disabled: avoid surprise redirects and protect the cinema experience.
   src: "https://aarems.org/1/afc16a6f6fd987b460882c312398d244",
@@ -95,7 +92,11 @@ function hasAdvertisingPrivacyOptOut() {
 
 function wasStandardAdRequested(page, placementKey) {
   try {
-    return sessionStorage.getItem(`vivid:standard-ad-requested:${page}:${placementKey}`) === "true";
+    const requestKey = `vivid:standard-ad-requested:${page}:${placementKey}`;
+    const legacyKey = placementKey === "sponsored-display"
+      ? `vivid:sponsored-display:loaded:${page}`
+      : `vivid:native-ad-requested:${page}:${placementKey}`;
+    return sessionStorage.getItem(requestKey) === "true" || sessionStorage.getItem(legacyKey) === "true";
   } catch {
     return true;
   }
@@ -106,11 +107,18 @@ function wasStandardAdRequested(page, placementKey) {
 function reserveStandardAdRequest(page, placementKey, { typeCountKey = "", maxTypeRequests = Infinity } = {}) {
   try {
     const totalKey = "vivid:standard-ad-requests";
-    const total = Number(sessionStorage.getItem(totalKey) || 0);
+    const savedTotal = sessionStorage.getItem(totalKey);
+    const total = savedTotal === null
+      ? Number(sessionStorage.getItem("vivid:native-ad-requests") || 0) +
+        Number(sessionStorage.getItem("vivid:sponsored-display:session-count") || 0)
+      : Number(savedTotal);
     if (!Number.isFinite(total) || total < 0 || total >= AD_CONFIG.maxStandardAdRequestsPerSession) return false;
 
     const requestKey = `vivid:standard-ad-requested:${page}:${placementKey}`;
-    if (sessionStorage.getItem(requestKey) === "true") return false;
+    const legacyKey = placementKey === "sponsored-display"
+      ? `vivid:sponsored-display:loaded:${page}`
+      : `vivid:native-ad-requested:${page}:${placementKey}`;
+    if (sessionStorage.getItem(requestKey) === "true" || sessionStorage.getItem(legacyKey) === "true") return false;
 
     let typeCount = 0;
     if (typeCountKey) {
@@ -248,7 +256,7 @@ function createSponsoredDisplayPlacement(page) {
 
   const load = () => {
     if (!slot.isConnected || slot.dataset.adRequested === "true") return;
-    if (sessionStorage.getItem(pageKey) === "true" ||
+    if (wasStandardAdRequested(page, "sponsored-display") ||
         !reserveStandardAdRequest(page, "sponsored-display", {
           typeCountKey: countKey,
           maxTypeRequests: config.maxLoadsPerSession
