@@ -609,11 +609,15 @@
     box-shadow: 0 22px 55px rgba(0,0,0,.28);
     transition: border-color .22s ease, box-shadow .22s ease, transform .22s ease;
   }
-  body.vivid-cinema-home.vivid-sidebar-layout .vivid-edit-art,
+  body.vivid-cinema-home.vivid-sidebar-layout .vivid-edit-art {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+  }
   body.vivid-cinema-home.vivid-sidebar-layout .vivid-edit-scrim {
     position: absolute;
     inset: 0;
-    z-index: -1;
+    z-index: 1;
   }
   body.vivid-cinema-home.vivid-sidebar-layout .vivid-edit-art img {
     display: block;
@@ -628,6 +632,8 @@
     background: linear-gradient(180deg, rgba(5,8,13,.02) 12%, rgba(5,8,13,.16) 38%, rgba(5,8,13,.88) 76%, #080c13 100%);
   }
   body.vivid-cinema-home.vivid-sidebar-layout .vivid-edit-copy {
+    position: relative;
+    z-index: 2;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
