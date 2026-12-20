@@ -1,10 +1,49 @@
 {
-  "generatedAt": "2026-12-20T11:39:04.322Z",
+  "generatedAt": "2026-12-20T12:28:00.012Z",
   "source": "Google News RSS search feeds",
   "count": 120,
   "failedQueries": 0,
   "feedCount": 21,
   "articles": [
+    {
+      "id": "1ab6n7m",
+      "headline": "Egypt’s Safe Exit wins top prize at Carthage Film Days",
+      "publisher": "DNE Africa",
+      "publisherUrl": "https://africa.dailynewsegypt.com",
+      "sourceUrl": "https://africa.dailynewsegypt.com/safe-exit-carthage-film-days/",
+      "publishedAt": "2026-12-20T11:46:57.000Z",
+      "region": "africa",
+      "category": "film",
+      "summary": "Egypt's Safe Exit won the Golden Tanit at Carthage Film Days in Tunis on 19 December, with Algeria's The Arab second and Cameroon's House of the Wind third.",
+      "imageUrl": "./data/news-thumbnails/1ab6n7m.jpg",
+      "imageFallbackUrl": "https://africa.dailynewsegypt.com/wp-content/uploads/2026/12/safe-exit-carthage-film-days.jpg"
+    },
+    {
+      "id": "18muuu6",
+      "headline": "John Krasinski Movies and TV Shows: Jack Ryan, A Quiet Place",
+      "publisher": "Digital Boom",
+      "publisherUrl": "https://adigitalboom.com",
+      "sourceUrl": "https://adigitalboom.com/culture/john-krasinski-movies-and-tv-shows/",
+      "publishedAt": "2026-12-20T11:46:38.000Z",
+      "region": "hollywood",
+      "category": "television",
+      "summary": "John Krasinski movies and TV shows, newest first: Jack Ryan: Ghost War on Prime Video, The Office, A Quiet Place and IF, with where to stream each.",
+      "imageUrl": "./data/news-thumbnails/18muuu6.jpg",
+      "imageFallbackUrl": "https://adigitalboom.com/wp-content/uploads/2026/12/john-krasinski-movies.jpg"
+    },
+    {
+      "id": "4xcjj9",
+      "headline": "Jacob Elordi Movies and TV Shows and Where to Stream",
+      "publisher": "Digital Boom",
+      "publisherUrl": "https://adigitalboom.com",
+      "sourceUrl": "https://adigitalboom.com/culture/jacob-elordi-movies-and-tv-shows/",
+      "publishedAt": "2026-12-20T11:43:14.000Z",
+      "region": "hollywood",
+      "category": "television",
+      "summary": "Jacob Elordi movies and TV shows, newest first: The Dog Stars on Hulu, Wuthering Heights, Frankenstein on Netflix and Saltburn, with where to stream.",
+      "imageUrl": "./data/news-thumbnails/4xcjj9.jpg",
+      "imageFallbackUrl": "https://adigitalboom.com/wp-content/uploads/2026/12/jacob-elordi-movies.jpg"
+    },
     {
       "id": "1cvnnb1",
       "headline": "Adam Scott Movies and TV Shows: Severance, The Whisper Man",
@@ -71,13 +110,26 @@
       "imageFallbackUrl": "https://cebudailynews.inquirer.net/files/2026/12/A-scene-from-Dune-Part-Three.jpg"
     },
     {
+      "id": "1dh2gmk",
+      "headline": "Ryder Cup 2021 LIVE: Follow all the latest from Whistling Straits",
+      "publisher": "The Sun",
+      "publisherUrl": "https://www.thesun.co.uk",
+      "sourceUrl": "https://www.thesun.co.uk/sport/15861255/ryder-cup-2021-live-result-reaction-stream-tv-channel-watch-golf-online/page/41/",
+      "publishedAt": "2026-12-20T10:43:24.000Z",
+      "region": "europe",
+      "category": "television",
+      "summary": "USA have WON back the Ryder Cup after dominating Europe across three days of action at Whistling Straits.Colin Morikawa bagged USA's vital half-point",
+      "imageUrl": "./data/news-thumbnails/1dh2gmk.png",
+      "imageFallbackUrl": "https://www.thesun.co.uk/wp-content/uploads/2021/09/Transfer-News-Template-26-51.png?w=1500&h=1000&crop=1"
+    },
+    {
       "id": "hlzq64",
       "headline": "2026 film festivals and markets calendar: latest dates",
       "publisher": "Screen Daily",
       "publisherUrl": "https://www.screendaily.com",
       "sourceUrl": "https://news.google.com/rss/articles/CBMipAFBVV95cUxOZkE0MTRabzdEUTJEbGxOQWd3dVVIS25BVlhYRlg5U2hXbGRQSk9ibi1iaUNLemwzMC1VRFhiRUN4VWZCajRMLXJlZU9sdkt4VG9PUXM0RUJBTnQweUszU0pGbzZxUlMwTDBIUXJkQjVPLW1kTjd6NHcwQUZLOWJ5dEZrMzdMMUx4SjFvQTZLVWRlb2xLVFEtbWtXWUk1UWtKeFNXYQ?oc=5",
       "publishedAt": "2026-12-20T10:34:59.000Z",
-      "region": "europe",
+      "region": "africa",
       "category": "film",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
@@ -114,50 +166,37 @@
       "headline": "I Just Learned One Of VisionQuest's Best Scenes Was Paul Bettany's Idea",
       "publisher": "The Direct",
       "publisherUrl": "https://thedirect.com",
-      "sourceUrl": "https://thedirect.com/article/visionquest-paul-bettany-scene-idea",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMic0FVX3lxTE1iVTVXSzNlc3JGTUFHUk1TMlFWMXM0ZHFNVzZVZ2RLZ0tWcGUyZUMxdENUSG9WUjE4a3ptWWJSN3Q0WUxmMS1KYkpOTHNCMlAxbTA2YTcyU0FrZlhWbGp6WVBwYWFCUUxxMG9iN1FuWHlJRVk?oc=5",
       "publishedAt": "2026-12-20T10:14:13.000Z",
       "region": "hollywood",
       "category": "streaming",
-      "summary": "VisionQuest creator Terry Matalas revealed Paul Bettany's role in crafting one of the show's best Ultron scenes.",
-      "imageUrl": "./data/news-thumbnails/scgsl7.jpg",
-      "imageFallbackUrl": "https://images.thedirect.com/media/article_full/visionquest-bettany-scene.jpg"
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
     },
     {
       "id": "1djxjbk",
       "headline": "IU and Byeon Woo Seok reportedly to miss the 2026 MBC Drama Awards | KStarTrend",
       "publisher": "Howl.link",
       "publisherUrl": "https://t.co",
-      "sourceUrl": "https://www.kstartrend.com/2026/12/20/iu-and-byeon-woo-seoks-reported-absence-from-the-2026-mbc-drama-awards-raises-questions-over-who-will-win-the-daesang",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiO0FVX3lxTE1ONzlKYUY0SllfNmttbHNIalNtdjdydWgyR2dGMnJFXzBxbWpjcUtEOHJGT1VkOFE3R3JJ?oc=5",
       "publishedAt": "2026-12-20T10:13:26.000Z",
       "region": "asia",
       "category": "television",
-      "summary": "IU and Byeon Woo Seok reportedly to miss the 2026 MBC Drama Awards | KStarTrend",
-      "imageUrl": "https://www.kstartrend.com/2026/12/20/iu-and-byeon-woo-seoks-reported-absence-from-the-2026-mbc-drama-awards-raises-questions-over-who-will-win-the-daesang",
-      "imageFallbackUrl": "https://www.kstartrend.com/2026/12/20/iu-and-byeon-woo-seoks-reported-absence-from-the-2026-mbc-drama-awards-raises-questions-over-who-will-win-the-daesang"
-    },
-    {
-      "id": "1w57opb",
-      "headline": "Kyle Chandler Movies and TV Shows: Lanterns to The Rip",
-      "publisher": "Digital Boom",
-      "publisherUrl": "https://adigitalboom.com",
-      "sourceUrl": "https://adigitalboom.com/culture/kyle-chandler-movies-and-tv-shows/",
-      "publishedAt": "2026-12-20T09:53:19.000Z",
-      "region": "hollywood",
-      "category": "television",
-      "summary": "Kyle Chandler movies and TV shows, newest first: Lanterns as Hal Jordan, The Rip on Netflix, Friday Night Lights and Mayor of Kingstown, with where to stream.",
-      "imageUrl": "./data/news-thumbnails/1w57opb.jpg",
-      "imageFallbackUrl": "https://adigitalboom.com/wp-content/uploads/2026/12/kyle-chandler-movies.jpg"
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
     },
     {
       "id": "1lhry9o",
       "headline": "Arishfa Khan, the last woman standing: 23-year-old outlasted bigger names to reach Bigg Boss 20 finale | Hindustan Times",
       "publisher": "Hindustan Times",
       "publisherUrl": "https://www.hindustantimes.com",
-      "sourceUrl": "https://www.hindustantimes.com/entertainment/tv/arishfa-khan-the-last-woman-standing-23-year-old-outlasted-bigger-names-to-reach-bigg-boss-20-finale-101797748190133.html",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMi_gFBVV95cUxNZS05S2prS3c3MXRiOHJJU1JmYUhqX3lfbHJ2dGFaeVRJMWI0MGlpcW9hWksxdmQzQWQ3b1Q2YW1XMlRDSWFscTlwNlpjMnNfd2ZQMkN6Q0ZZRkJpN1dlODluUFBBZjhzZjBtLVRiZldmcnRBbU9jdVdySjdNdFZIN1R2RDkzNGxwOHRtaC1CS3hlQnE1Ukl5RFdSWkdlZ01LMmZKRDJsQklndExvREJiN0E5bHd4UEhBMU9KTWhUQzVSLUtVNEYtc1RtNVlaS2lXNVJxZ0xJaWxXVGZnM25TcGlGOGoxNnRQc00zbXpRVENVR0hFME5rQUZBYnFqUdIBgwJBVV95cUxOSE1TZUVXUzVPRTBETkNjOG9tUWpadXdZWkU4VDdXcERtZmMyMk1LWUttOVhRR3dKMlZWSXB2WGwxcHI5Q3BFeUVOWktmdldielVUV3dpdXVpcUFLOFpyT3lzZHE5Y3FDRmRNOFNjdkg2ZEVmV0RUcVB2UUttb1RYMGFtTExDRGZzWHpZUXhIc2hOVHZLOUlLRmdjTURub2dhZEpLS2duTGozQ3A3NUFYdWZ4XzgtUkhjSGNQenJCdEhoMzJ4UG1ndDc0VWFOTlNTRG53VWZOaUVLZDZ0bGRZRGxCbFlQd2VCYU9Qdk04c092aWdBUWlWZ3gyTmQyQmdIS2pv?oc=5",
       "publishedAt": "2026-12-20T09:53:04.000Z",
       "region": "hollywood",
       "category": "television",
-      "summary": "Arishfa Khan’s Bigg Boss 20 journey combined rivalries, emotional setbacks, friendships and memorable banter with host Salman Khan.",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
     },
@@ -214,6 +253,19 @@
       "imageFallbackUrl": ""
     },
     {
+      "id": "10y12ta",
+      "headline": "“The Last Winter” returns restored, premiering at the Rotterdam Festival",
+      "publisher": "Koha Jone",
+      "publisherUrl": "https://kohajone.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMirgFBVV95cUxQdGVjelpYQ1FsR25CRDY5dlQ4bkp0NUozLTJfSFI4RF8zZ2VlQ2treHFfMmVtRGJCY0hMS0ZFQlRBRzJRb3VUOE5XeGpMYWNMdWdxR1JiOUdVWUo3QWlxck03YUxWUUxQdnRLOGtPZDNlSjhiRkFPUEFrbXRYeHotNHdzMWJaVGVWMllFVEFFdjFxT3AzVEJyV3NaUzZ6RmtvMjkyOWY4R1h4QmlZS2c?oc=5",
+      "publishedAt": "2026-12-20T09:10:18.000Z",
+      "region": "global",
+      "category": "festivals",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
       "id": "1im2abc",
       "headline": "ONE PIECE FILM GOD VALLEY Opens in Japan on August 6, 2027",
       "publisher": "AnimeTV チェーン",
@@ -222,6 +274,19 @@
       "publishedAt": "2026-12-20T09:09:41.000Z",
       "region": "asia",
       "category": "anime",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "szb3fd",
+      "headline": "Vince Vaughn Movies and TV Shows: Bad Monkey to Fred Claus",
+      "publisher": "Digital Boom",
+      "publisherUrl": "https://adigitalboom.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMidEFVX3lxTE1kdkRwa0wzNE1LYjRUVnpycmltWVEwNDVNZzdERmJYVUZVOW9JM1EzVVF4WDR4V01iQ2RFX19SOWQ2dURBNW1xVHFZZjJGR0pTRFhudmJjeDAzaFhZNFVBWWhWSGVyQVZmbENuZEJIdnNfaTl5?oc=5",
+      "publishedAt": "2026-12-20T09:06:00.000Z",
+      "region": "hollywood",
+      "category": "television",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -422,6 +487,19 @@
       "imageFallbackUrl": ""
     },
     {
+      "id": "upr442",
+      "headline": "Jtbc teases a star-packed 2027 K-drama lineup led by Jun Ji Hyun",
+      "publisher": "IMDb",
+      "publisherUrl": "https://www.imdb.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE9ldEQzS2xEbF9vMEt0RUNPM1hTMmVYLU1Ba1pFSGg0am9vRnhOZVVTc0pNMExIOUZCeWk2Y0pFQUl0NnZaYU1xTFFUX3JldEp1Q1ZITjFRd0tvanRmaTd3azlNaWhRRU0?oc=5",
+      "publishedAt": "2026-12-20T07:46:54.000Z",
+      "region": "asia",
+      "category": "television",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
       "id": "v1vwc3",
       "headline": "Maye Musk Shares Indian Actress Iti Acharya’s Tesla Campaign, Giving Her Work a Global Spotlight",
       "publisher": "BollyWood ki Baten",
@@ -430,19 +508,6 @@
       "publishedAt": "2026-12-20T07:46:29.000Z",
       "region": "india",
       "category": "music",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "oqp12e",
-      "headline": "Eetha Box Office Collection Day 17",
-      "publisher": "Sacnilk",
-      "publisherUrl": "https://www.sacnilk.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMifkFVX3lxTFBDWXpSeDlkQzl0X3lNUHFOTlBLbllJLW1aLXFsZTRjWWJmWG1PVDhHRnNpeDk1UzFmYmZHT085a2hKZnBvVjRxV3dpNXRvQV9sMlhfYTM2WWlwMTF0QXFVS2RBR2N5NUJIVEs1Z1dwR3h0b3UwNXVUY1hBclZZUQ?oc=5",
-      "publishedAt": "2026-12-20T07:36:45.000Z",
-      "region": "global",
-      "category": "box-office",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -526,19 +591,6 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "gei6u9",
-      "headline": "29 Unmissable Films To Watch On TV Over The Festive Period",
-      "publisher": "HuffPost UK",
-      "publisherUrl": "https://www.huffingtonpost.co.uk",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiswFBVV95cUxPczd3VFhCYTdGMGZfN3I3S1BTVTZoU1d4QVJzM2RQcFdaTDNWUDdQeHN2ZWlXTElLQk9ldlNYdTdvNEZLX0NxcnAyY09wVmNyMDl2YUo4UGx3em54ZHF1QkUzNmlvTG5XSElGa09mSi1sNUZoNk0zRzZEQjUzeEEzMFZlZlRNVXRmYTQyWUg0eFhTb3BGbG1rOVRMb1FuYWloUV92NFdhZ1UzRFlTaGQybjRBZw?oc=5",
-      "publishedAt": "2026-12-20T06:50:17.000Z",
-      "region": "europe",
-      "category": "television",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
       "id": "168ef0w",
       "headline": "Bigg Boss 20 Finale: HT readers pick Qazi Touqeer to win with over half the votes, ScoutOP comes second | Hindustan Times",
       "publisher": "Hindustan Times",
@@ -586,19 +638,6 @@
       "publishedAt": "2026-12-20T06:10:12.000Z",
       "region": "latin-america",
       "category": "film",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "1na1bm2",
-      "headline": "Anil Kapoor, Huma Qureshi, Riteish Deshmukh among stars at The Pantheon 26th ITA Awards",
-      "publisher": "The Times of India",
-      "publisherUrl": "https://timesofindia.indiatimes.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMihgJBVV95cUxQWTNkd2JmdG9oeGo0c0hsV084OWdQeVpXalFiWFhxMUJTS2prSHlZY0Y1eDMyaFpyVlRMb0drUUI3LVNBeUlYWFVWdzM0QnFSeFJMNlNqRTRBN1hkd1dyTE9NeU5BeGNGS2NHMFJXdVh5bUFTNHNjbkE1Y1R5d1BtWGNSMlhGSzRqd0pkYnBNbkdQbDUxaHR6Q3pQT1ZIZjVWLURjczdma2pMRkFpQXg2eDlsSU9kbml2Y0JpVFc2eGR5UTBKY2JONDhZTXd6dXpNX3Vpckg1b2l1SDNNZjlnQXN4b2NmcU1DNS1kNmpoN1R5eXk1ekxfci12MEJmdmROWGRzYU1R0gGLAkFVX3lxTE9pemNESzVKdjhZdU13dWFETWVyRWZqYWFxS1lzZk1NM2lUMGI1NE9rYmZ4cXFzNjdXRGlnTnFBbW5OZDU0U3NLRWpkX2tiYjJFaHVOTHNza2NvU2U5NGRuZS04VVJKWW5CRVpNWmt2UTlvUE5sT3BEX2pWaGlWc2I3R3NsUTJ0dmk3TE1EdTRJZ3pZLXVyVU1ybjFmd0xVeFNmMnZfazJ5SlJqcTVQNDhNczFUVkNwMGhDdm0xZG40dFI3cllTMmg3MmQtOWlBRGJvcDFtT1JDYXhPRjFmODE0ZkVFdloxaTlIdUJmTlRueU02NGFoTUctNHVpYlh3cjBvT2l2THRwMkp5OA?oc=5",
-      "publishedAt": "2026-12-20T05:55:00.000Z",
-      "region": "global",
-      "category": "awards",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -708,6 +747,19 @@
       "imageFallbackUrl": ""
     },
     {
+      "id": "1sku9xf",
+      "headline": "Macaulay Culkin Movies and TV Shows, Home Alone and Beyond",
+      "publisher": "Digital Boom",
+      "publisherUrl": "https://adigitalboom.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMieEFVX3lxTE9aZFJCT09RX2ItVm0zVXRBa1hpeGUybXEwSUVIWkZJR0tfV0lqb3k0R2FiRXBLcFQyWVBvZzBWUXNRUm1YU015MzBCQnhpclpoUjMtNEhTTFVYRkIydzVZRkhnVXJYaXd3ZDl6em9mOVpkNWlOakJudw?oc=5",
+      "publishedAt": "2026-12-20T04:28:42.000Z",
+      "region": "hollywood",
+      "category": "television",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
       "id": "j7cidb",
       "headline": "Vrushakarma Box Office Collection Day 17",
       "publisher": "Sacnilk",
@@ -773,19 +825,6 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "1uxfnpr",
-      "headline": "Attack on Titan goes Hollywood as Warner Bros picks Jurassic World director to battle the giants",
-      "publisher": "AsiaOne.com",
-      "publisherUrl": "http://www.asiaone.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMivAFBVV95cUxPZ25SaEs1RWM3Tm9IaXJWMEJDdnVRVE1LNnhzNmlqSTFXT2lOdmpROWZtRHVEUkhOOU01MG5TVEVEN0NqbFI5ZjZxemVnTjBDQy1LUHhzRlcxN2FoS21BUjRRMHVmWUVTdE9mRUdjbHE1MzFiaGNFMnhmdFhyNXNBVmo1TGRWRUxZeDJSWUpSbS1hZ3Q2a0ZqQkpWR2V3aWNGdGFLWmZIWDlDVGNBdU13QWFKcjV6TTBiWE1Taw?oc=5",
-      "publishedAt": "2026-12-20T03:54:00.000Z",
-      "region": "hollywood",
-      "category": "film",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
       "id": "195j7s0",
       "headline": "Sterling K. Brown Movies and TV Shows, Paradise, This Is Us",
       "publisher": "Digital Boom",
@@ -820,6 +859,19 @@
       "publishedAt": "2026-12-20T03:36:56.000Z",
       "region": "india",
       "category": "film",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "10tawfw",
+      "headline": "Rs 347 cr box office gap explodes: Dune 3 can’t catch Avengers Doomsday in India",
+      "publisher": "www.financialexpress.com",
+      "publisherUrl": "https://www.financialexpress.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiekFVX3lxTE83MmxZZUMyNWF6eWg5dVJOSVR3Z0N5eW9KUnFuUG45U19aS2U1emdBSzM1RGZIQWFFeHp5SXhTVF9FSUFFbE13aDdzVl9teW5nME1zQ0tSa2lWRTRiMVY0SG1PV19xZlQzNnE1d2tsT01WSWFUN0dDeFhn?oc=5",
+      "publishedAt": "2026-12-20T03:36:32.000Z",
+      "region": "global",
+      "category": "box-office",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -1033,19 +1085,6 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "1vdteq5",
-      "headline": "U.S. \"Welcomes\" Japan's New Security Documents: Spokesman",
-      "publisher": "Nippon.com",
-      "publisherUrl": "https://www.nippon.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiVEFVX3lxTE9lYVpXelFmNko3S1BvRjRMQVQ5UWV5UzR2b01RZnBKc2pTeHh2b0c0Tng0QnJ1UlNwN1ktNEdhZEp2RVZpZFFwTzVORlladGN3eVM1eA?oc=5",
-      "publishedAt": "2026-12-19T23:39:30.000Z",
-      "region": "asia",
-      "category": "anime",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
       "id": "qu72rc",
       "headline": "Ghana’s Top 10 Social Media Comedy Skit Makers Making Waves in the Digital Entertainment Industry",
       "publisher": "Modern Ghana",
@@ -1067,6 +1106,19 @@
       "publishedAt": "2026-12-19T23:00:00.000Z",
       "region": "global",
       "category": "music",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "c9vz9h",
+      "headline": "The Witcher 4's game director is still grieving the death of BioWare: 'It's a big loss to me and to the industry'",
+      "publisher": "Yahoo Tech",
+      "publisherUrl": "https://tech.yahoo.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMijAFBVV95cUxNd0R2Zm9TclJ2ZENCZ3VRT2Vlc0R3U3JZMjRBMm80cXJycWllWXlOZDBkbThLVmM1NnhLTjhfSkZYeC1uYWNmUGxLbFVfMkZabXdWc3hrX0JSdlQ2M2NaVzVGcGNNSU9qMENLa1pjY3ZrbE9abU1CU1Q2NFRQSktuQUpLNEU0TG5POG5qcQ?oc=5",
+      "publishedAt": "2026-12-19T22:41:17.000Z",
+      "region": "global",
+      "category": "gaming",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -1111,19 +1163,6 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "o7twu9",
-      "headline": "A PERFECT PARADE MOMENT 💗 Paulo Avelino and other cast members of “A Perfect Marriage” celebrated their film as they joined the Metro Manila Film Festival (MMFF) 2026 Parade of Stars on Saturday. Avelino stars alongside Kim Chiu in the film, which is set to premiere in Philippine cinemas on December 25, 2026. (Photos by Walter Bollozos/The Philippine STAR)",
-      "publisher": "Facebook",
-      "publisherUrl": "https://www.facebook.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMi3AFBVV95cUxOTXEtaThydDJRREJ3RXVRUHlVaTJxZjdUcWlBcFl3bVhkRUp5NjNZSkRxOEtBUlVVODhWWXBUVG54MS1ZakFxZ2J4SFFzZW5BelRBLTlKb0VpaHpxNTVFemFrVk8tTlBrSFdhMW56T2F1NWswTGNqMDhsZVpxSHJDVmt0cUlRU3lJckw2bThZQXFjZWdxbW5hdjRudnNkN0NpTFM5QTJ3NmRzckFEcDJxYUJyYTg3MTZCMU1ub3RRQk96TzVRd29FTHQwRktGVjZQaEdkVkRlUnE0c1hK?oc=5",
-      "publishedAt": "2026-12-19T22:20:50.000Z",
-      "region": "global",
-      "category": "festivals",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
       "id": "2zlv1p",
       "headline": "Melissa Benoist Admits Returning As Supergirl After James Gunn's DC Firing And Milly Alcock's Movie Wouldn't Require Any Pitch On Studio's Part",
       "publisher": "The Direct",
@@ -1150,14 +1189,14 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "darle2",
-      "headline": "Japanese anime thrives in China, but releases stall amid rift",
-      "publisher": "朝日新聞",
-      "publisherUrl": "https://www.asahi.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9jMzdleVZoRUNhYkdKWkFQMElodEViaTNMOUJZWGFZRUtST0ZWQkIxZHJaMWVaSEotc2o1VW1jQkNLWlE2dUJJUWJBWEJaUENvcGc2UXhn?oc=5",
-      "publishedAt": "2026-12-19T22:00:00.000Z",
-      "region": "asia",
-      "category": "anime",
+      "id": "1qlt23s",
+      "headline": "The Best Christmas Rap Songs of All Time, Tier-Ranked",
+      "publisher": "Yahoo",
+      "publisherUrl": "https://www.yahoo.com",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMimwFBVV95cUxQY3VNcFp2WE9CRnZERW51UzdncXVkaVVKeW15eTlUTlBHLWoxQjZHNi1icVFNN1JWQVZORXh5eVRJcFRkVzNnNHM3bzlCckJoVG1Od2NFa1BUam9XakE0N1FoTG4tb2xtVnhwSVB1YmZnWGQ5UUhOTDMwaEFDejZsckxoa1lYZkVUa2Z6R2lDdFAteUMwNW5GTkV6MA?oc=5",
+      "publishedAt": "2026-12-19T21:40:22.000Z",
+      "region": "global",
+      "category": "music",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -1171,19 +1210,6 @@
       "publishedAt": "2026-12-19T20:43:42.000Z",
       "region": "europe",
       "category": "television",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "rjwx9a",
-      "headline": "Pakistan’s Music Breaks Borders In 2026 As Bollywood Faces A Creative Crisis",
-      "publisher": "WE News English",
-      "publisherUrl": "https://wenewsenglish.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMipAFBVV95cUxQQjBzTW5KY0g2ZzltTU44RkRtZzg2TUd0c2FOZ2wtU2dkQ0tEamhEeDJsN3AxTzJwM3haWU9ON09FamZ6cFJ1eldlYlZadW1mQ0xwSUhoZTgzaERpWHBnWC03OUF5NDVjbmJUNVVhNC1IV2ppTXIzMTdDcVJYd2hiMVlsVXpyRExrZzBncmtnaDNuc0NxRUdwTklZdnhZdEJqQ3RoYg?oc=5",
-      "publishedAt": "2026-12-19T20:29:23.000Z",
-      "region": "global",
-      "category": "music",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -1306,19 +1332,6 @@
       "imageFallbackUrl": ""
     },
     {
-      "id": "pquhjv",
-      "headline": "Books are borrowing video games’ addictive tricks to get Americans reading",
-      "publisher": "New York Post",
-      "publisherUrl": "https://nypost.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMitAFBVV95cUxNaF9qZExkalBjZGdGWWdUWUhZMXVxYWZnbWRUTmx0dlNaU3JQYXpXUmRGRDFIdGlJVG5GemtWb09kV3VHMndhLXlHRXZSQlVhQjAwOEZCa20zVlF5bGtqVGhnVV9mRVFYTFZmTEtadmVyXzY3cWplNmpkSFpXYVlMVFpLX0FnQTc0dkNqc2RVSmlSa1dZY1B1UjdoZ0Q2cTMtUjdxN2FBVWJjUlFjbTdjd0Ztd0Y?oc=5",
-      "publishedAt": "2026-12-19T15:00:00.000Z",
-      "region": "global",
-      "category": "gaming",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
       "id": "q93yn2",
       "headline": "VW Is Using Video Games to Make More Money From Cars It Already Sold",
       "publisher": "Autoblog",
@@ -1327,6 +1340,19 @@
       "publishedAt": "2026-12-19T15:00:00.000Z",
       "region": "global",
       "category": "gaming",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
+      "id": "1ff0zg0",
+      "headline": "Miki Manojlovic receives lifetime achievement award at the 11th Balkan Panorama Film Festival in Istanbul",
+      "publisher": "KarloBag.eu",
+      "publisherUrl": "https://karlobag.eu",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxQMXpHOV9IWGc1eFBPUF9ybkVBeTJtakYxQW1EY3U2dTRaOEo3Q3MxVXZ4LVdYRkgyTXc3Sy1iVUlQR3k2NXR2cnp5LURTaXhTZlFtdFFXM3gwZzN6VVRQb0JLOUJDZ0UyX1VlNFRPeTlQaE0tb09TVjE3amNobWswam02akhURE1YSFBPdEtTdERXZ295Sk51RHNqTV9KcWZLY04wR3JsRktLLXQ1d3N4Z3VxbEl2WUlIYk5Xd1Z2dEk?oc=5",
+      "publishedAt": "2026-12-19T14:50:24.000Z",
+      "region": "europe",
+      "category": "film",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -1345,6 +1371,19 @@
       "imageFallbackUrl": ""
     },
     {
+      "id": "1mj09q9",
+      "headline": "Turkish actress Gülşen Tuncer faces a difficult health battle after brain cancer diagnosis",
+      "publisher": "aljadeed",
+      "publisherUrl": "https://www.aljadeed.tv",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMi2gFBVV95cUxNa202aDFIclN6SjdVbDhPbDg0dzFzSXc0WEo2N0QweVF2MVVCSnJHQTFxME51UlB2Skh0MFZzRmFGM3dIZEdoWEF5OXZrMVNPaEMyd0czSjZ5NHhzWW4tN3dId2xZbG1kQlNkMk9NOF9Kc1FYNW4xUW1sa2lsdmRaWkNUZFBWd2VfQVVlMnlLZ253TGxRMC1KNVd3cHdNYjVzSUl5akFjTnJBWTZDWW03VmR3V1JpRHdvVWk2ampwdlptNmh0TVJiNmZvdlB6d2ItVTgtSkRaYjBUQQ?oc=5",
+      "publishedAt": "2026-12-19T11:56:57.000Z",
+      "region": "middle-east",
+      "category": "film",
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
+    },
+    {
       "id": "vuhrjf",
       "headline": "Hollywood comes to Punta Cana: Award-winning Kiki Meléndez to launch production company with private screening and focus group for “La Promesa a los Niños de Cristo”",
       "publisher": "Dominican Today",
@@ -1352,32 +1391,6 @@
       "sourceUrl": "https://news.google.com/rss/articles/CBMimgJBVV95cUxONlZiSlVzZlpjdTRqREprYkJEVVRHNTZ1SFN5dWtYNll0ZUc5V2dwTS1zWU54NXFkUHFvUUU2dWw2MEZ0emRYblhOYjhEUVB6NjZOcHRiUTVqa2Q2MG0ySUNVVjRuQVZTbzFHYUtmRmZvVkdEemEwaVpSRVJ4RE96LTNVNU8xajE3bEd5am5lb2FPYW9KazE4OWhfa3dZQWNSeGktZ1ZjUHFjc2RWNm1HcC1QTmE2OENwQmp1cmwwSUhVSkNkTjFnM0g0Szd4eF9UUVMzQkF4THgzeGNlZmEyZjZOQkVLZ0U3aFJjdWp5S1NEaS13R3pWc3V6eGlOOTJabWF6Q3ZlUU03Tmp1Wk9KZU1xTHM5cUhvT3c?oc=5",
       "publishedAt": "2026-12-19T11:00:16.000Z",
       "region": "latin-america",
-      "category": "film",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "1u8jz6v",
-      "headline": "Actor Ijebu speaks on wife's role in his rise to fame",
-      "publisher": "Legit.ng",
-      "publisherUrl": "https://www.legit.ng",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxNYmtqRmRJNTZ4a0lLUlp0cDJEQkhlMGVwSkUtejFUVTVnX3VtVElTNmt6SXZFUE4tVk5uNXNzTmV1UEEycVZCU3ZKUlVxOXRuSjc1cFh6ZFpOMmVCd21RR2NHbFBrYnhTNGZvTWZIVmZSTG5jLWpZb2F2VVgwUzZER2ZPXzVTSDY2U3BGMDU4NEptWXJTbXd5YzlXajNBdm9kN2FDdzFNMXRfTUZGQW05NnozeHhGcU1NamVz?oc=5",
-      "publishedAt": "2026-12-19T09:43:58.000Z",
-      "region": "africa",
-      "category": "film",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "vh6frt",
-      "headline": "Why Nollywood actors don’t earn enough – Bimbo Akintola",
-      "publisher": "The Nation Newspaper",
-      "publisherUrl": "https://thenationonlineng.net",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxONnpJTFEteFpHM0ttMFEwQldOek4tYVBWdmUycDhtbGxtTEFGUjk4TXJZMUdQcGNPcWhXM1N1ZnlkOU16cTBoVC0wMEdpRmV6U3VCQkpRQUNWZzBqUHpfUlkxMWZMUDZKMVhibVRDeGVNY1IxZ1loSDZLclE3Yzdyc3pXRElkM2x1Q3Fj0gGQAUFVX3lxTE9wZ0s2SUpPVEVSYzFucU9VMkctUWNBZ2VjQ1RxeUdFVlJTMHNvQ1FCeG5lQ3l5STJ5UkRZSTlBTFhyYVNuZU5ObGdLdmxYT2pfc0tQUzdUb195U0dsbzVpWG54cUc0alFCTVdyekcyaDJnMTBqVUZjRFliS1JZZ3QybE1QckNhaTBXLXV2aHFsNQ?oc=5",
-      "publishedAt": "2026-12-19T09:38:48.000Z",
-      "region": "africa",
       "category": "film",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
@@ -1457,19 +1470,6 @@
       "publishedAt": "2026-12-18T19:51:11.000Z",
       "region": "global",
       "category": "business",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "1xvrph5",
-      "headline": "Upcoming New Marvel Movies for 2027 and Beyond",
-      "publisher": "IGN",
-      "publisherUrl": "https://www.ign.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMikgFBVV95cUxNMlJhZGYtR1RlQmNxbDRDNnZIOHhjaENhQ3lmb1piRmFHSHFtaExvZEE3b3dLX1lwdDNCNFozOU5nRS1lVWV2SE1lVFlMSGJiNGlFSHJ4aXpxT1BfMGtHRjdNX2o4RVdfMlA4b2RHYkxpbkVIQzVrdmxoUl9zVHlJNXRMQzRUbEVNSk1UWmR0blJ3Zw?oc=5",
-      "publishedAt": "2026-12-18T15:54:06.000Z",
-      "region": "middle-east",
-      "category": "film",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
