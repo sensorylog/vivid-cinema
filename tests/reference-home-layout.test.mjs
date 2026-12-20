@@ -30,6 +30,8 @@ test("The Vivid Edit reuses personalized discovery, excludes existing homepage t
   assert.match(homeScript, /forYouItems\.length>=12/);
   assert.match(homeScript, /forYouTypeCounts\[type\]>=9/);
   assert.match(homeScript, /querySelectorAll\("\.vivid-card\[data-id\]\[data-type\]"\)/);
+  assert.match(homeScript, /excludedTitles\.has\(normalizedTitle\)/);
+  assert.match(homeScript, /renderVividEdit\(vividEditCandidates,vividEditForYou\)/);
   assert.match(homeScript, /votes>=80&&rating>=6\.2/);
   assert.match(homeScript, /surface:"vivid-edit"/);
   assert.match(layout, /\.vivid-edit-card/);
