@@ -396,7 +396,7 @@ function renderContinueWatching(){
  renderRail("continue-rail",resolved,{progressMap,continueWatching:true});
 }
 
-async function renderVividEdit(items = []) {
+async function renderVividEdit(items = [], visibleRecommendations = []) {
  const section=$("vivid-edit-section");
  const card=$("vivid-edit-card");
  if(!section||!card)return;
@@ -405,7 +405,7 @@ async function renderVividEdit(items = []) {
    excluded.add(node.dataset.type+":"+node.dataset.id);
  });
  featured.forEach(item=>excluded.add((item.media_type||"movie")+":"+item.id));
- items.slice(0,12).forEach(item=>excluded.add((item.media_type||"movie")+":"+item.id));
+ visibleRecommendations.forEach(item=>excluded.add((item.media_type||"movie")+":"+item.id));
  const tonightTitle=$("tonight-title")?.textContent?.trim().toLocaleLowerCase();
  const candidates=items.filter(item=>{
    const type=item.media_type||"movie";
@@ -461,11 +461,20 @@ async function renderRecommendations(){
  try{
    const [items,because]=await Promise.all([getPersonalRecommendations(40),getBecauseYouLiked(12)]);
    if(requestId!==homeRecommendationRequestId)return;
+   const forYouItems=[];
+   const forYouTypeCounts={movie:0,tv:0};
+   for(const item of items){
+     if(forYouItems.length>=12)break;
+     const type=item.media_type==="tv"?"tv":"movie";
+     if(forYouItems.length>=5&&forYouTypeCounts[type]>=9)continue;
+     forYouItems.push(item);
+     forYouTypeCounts[type]++;
+   }
    await renderTonightPick(requestId);
    if(requestId!==homeRecommendationRequestId)return;
-   if(items.length){
+   if(forYouItems.length){
      $("recommended-section").hidden=false;
-     renderRail("recommended-rail",items.slice(0,12));
+     renderRail("recommended-rail",forYouItems);
    }else{
      $("recommended-section").hidden=true;
      $("recommended-rail").innerHTML="";
@@ -479,7 +488,7 @@ async function renderRecommendations(){
      $("because-section").hidden=true;
      $("because-rail").innerHTML="";
    }
-   await renderVividEdit(items);
+   await renderVividEdit(items,forYouItems);
  }catch(error){
    if(requestId===homeRecommendationRequestId)console.warn("Recommendations unavailable:",error);
  }
