@@ -13,7 +13,7 @@ test("native advertising supports independent, optional placement units", async 
   assert.match(advertising, /secondary: Object\.freeze\(\{\s*enabled: false/);
   assert.match(advertising, /maxStandardAdRequestsPerSession: 8/);
   assert.match(advertising, /maxNativePlacementsPerPage: 2/);
-  assert.match(advertising, /wasPlacementRequested/);
+  assert.match(advertising, /wasStandardAdRequested/);
   assert.match(advertising, /vivid-native-ad-slot-\$\{page\}-\$\{placement\.key\}/);
   assert.match(advertising, /if \(!unit\?\.enabled \|\| !unit\.src \|\| !unit\.containerId\) return/);
 });
