@@ -14,13 +14,24 @@ const discoverPage = readFileSync(new URL("../discover.html", import.meta.url), 
 const libraryPage = readFileSync(new URL("../library.html", import.meta.url), "utf8");
 const libraryScript = readFileSync(new URL("../scripts/library-page.js", import.meta.url), "utf8");
 
-test("home keeps the live catalogue sections in the discovery companion rail", () => {
+test("home keeps The Vivid Edit as the focal point and Continue Watching as its only companion", () => {
   const rail = home.slice(home.indexOf('class="vivid-home-context-rail"'));
+  assert.match(rail, /id="vivid-edit-section"/);
+  assert.match(rail, /id="vivid-edit-card"/);
+  assert.match(rail, /id="vivid-edit-image"/);
   assert.match(rail, /id="continue-section"/);
   assert.match(rail, /id="continue-rail"/);
-  assert.match(rail, /id="top-rated"/);
-  assert.match(rail, /id="top-rated-rail"/);
-  assert.match(rail, /vivid-context-genre-grid/);
+  assert.doesNotMatch(rail, /id="top-rated"|vivid-context-genre-grid/);
+});
+
+test("The Vivid Edit reuses personalized discovery, excludes existing homepage titles, and requires quality metadata", () => {
+  assert.match(readFileSync(new URL("../script.js", import.meta.url), "utf8"), /getPersonalRecommendations\(40\)/);
+  const homeScript = readFileSync(new URL("../script.js", import.meta.url), "utf8");
+  assert.match(homeScript, /items\.slice\(0,12\)/);
+  assert.match(homeScript, /querySelectorAll\("\.vivid-card\[data-id\]\[data-type\]"\)/);
+  assert.match(homeScript, /votes>=80&&rating>=6\.2/);
+  assert.match(homeScript, /surface:"vivid-edit"/);
+  assert.match(layout, /\.vivid-edit-card/);
 });
 
 test("desktop home places the context rail beside, not inside, the main artwork column", () => {
