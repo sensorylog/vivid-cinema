@@ -11,9 +11,9 @@ test("native advertising supports independent, optional placement units", async 
   assert.match(advertising, /nativeBannerUnits: Object\.freeze/);
   assert.match(advertising, /primary: Object\.freeze/);
   assert.match(advertising, /secondary: Object\.freeze\(\{\s*enabled: false/);
-  assert.match(advertising, /maxNativeRequestsPerSession: 8/);
+  assert.match(advertising, /maxStandardAdRequestsPerSession: 8/);
   assert.match(advertising, /maxNativePlacementsPerPage: 2/);
-  assert.match(advertising, /wasPlacementRequested/);
+  assert.match(advertising, /wasStandardAdRequested/);
   assert.match(advertising, /vivid-native-ad-slot-\$\{page\}-\$\{placement\.key\}/);
   assert.match(advertising, /if \(!unit\?\.enabled \|\| !unit\.src \|\| !unit\.containerId\) return/);
 });
@@ -61,7 +61,7 @@ test("Adsterra remains allowed while removed ad networks are excluded from CSP",
   const headers = await readFile(path.join(root, "_headers"), "utf8");
   assert.match(headers, /script-src[^\n]*https:\/\/bancadeltempoidea\.org/);
   assert.match(headers, /connect-src[^\n]*https:\/\/bancadeltempoidea\.org/);
-  assert.match(headers, /script-src[^\n]*https:\/\/aarems\.org/);
+  assert.doesNotMatch(headers, /https:\/\/aarems\.org/);
   for (const host of ["watchful-beyond.com", "ptekuwiny.pro", "prizefamily.com"]) {
     assert.doesNotMatch(headers, new RegExp(host.replaceAll(".", "\\.")));
   }
@@ -75,25 +75,26 @@ test("browsing pages use cache-busted advertising assets", async () => {
   }
 });
 
-test("Adsterra popunder is gated and legacy ad providers remain removed", async () => {
+test("intrusive Adsterra formats remain disabled and policy disclosures match", async () => {
   const advertising = await readFile(path.join(root, "scripts", "advertising.js"), "utf8");
-  const worker = await readFile(path.join(root, "service-worker.js"), "utf8");
   const privacy = await readFile(path.join(root, "privacy.html"), "utf8");
   const cookies = await readFile(path.join(root, "cookies.html"), "utf8");
-  assert.match(advertising, /function loadPopunderAfterEligibleClick\(\)/);
-  assert.match(advertising, /https:\/\/aarems\.org\/1\/afc16a6f6fd987b460882c312398d244/);
-  assert.match(advertising, /minimumIntervalMs: 24 \* 60 \* 60 \* 1000/);
-  assert.match(advertising, /maxLoadsPerWindow: 3/);
-  assert.match(advertising, /document\.addEventListener\("click", onEligibleClick, true\)/);
-  assert.match(advertising, /a, button, input, select, textarea, label, summary, video, audio, iframe/);
-  assert.match(advertising, /if \(!target \|\| target\.closest\(/);
-  assert.match(advertising, /loadPopunderAfterEligibleClick\(\)/);
-  assert.doesNotMatch(advertising, /scripts\/providers\/hilltopads-vivid-cinema-sponsored/i);
-  assert.doesNotMatch(advertising, /src:\s*"https:\/\/prizefamily\.com/i);
-  assert.doesNotMatch(worker, /hilltopads-vivid-cinema-sponsored/);
-  assert.doesNotMatch(privacy + cookies, /HilltopAds|Prizefamily/i);
-  assert.match(privacy, /Adsterra/);
-  assert.match(cookies, /Adsterra/);
+  assert.match(advertising, /socialBar: false/);
+  assert.ok(advertising.includes("const POPUNDER_CONFIG = Object.freeze({\n  enabled: false"));
+  assert.match(privacy, /Adsterra Social Bar and Popunder formats are disabled/);
+  assert.match(cookies, /Vivid does not load popunders or Social Bar formats/);
+  assert.doesNotMatch(privacy, /Social Bar is enabled|Popunder tag is requested/);
+});
+
+test("standard ad frequency is shared and fails closed when session storage is unavailable", async () => {
+  const advertising = await readFile(path.join(root, "scripts", "advertising.js"), "utf8");
+  assert.ok(advertising.includes("function reserveStandardAdRequest("));
+  assert.ok(advertising.includes("vivid:standard-ad-requests"));
+  assert.ok(advertising.includes("total >= AD_CONFIG.maxStandardAdRequestsPerSession"));
+  assert.ok(advertising.includes("catch {\n    return false;\n  }"));
+  assert.ok(advertising.includes("reserveStandardAdRequest(page, placement.key)"));
+  assert.ok(advertising.includes("typeCountKey: countKey"));
+  assert.ok(advertising.includes('script.referrerPolicy = "no-referrer-when-downgrade"'));
 });
 
 test("Kids profile sessions suppress every ad provider before any provider tag loads", async () => {
@@ -144,8 +145,8 @@ test("premium sponsored display placements are limited to landing, newsroom, cas
   assert.match(advertising, /navigator\.globalPrivacyControl === true/);
   assert.match(advertising, /navigator\.doNotTrack === "1"/);
   assert.ok(advertising.includes('page !== "landing" && window.vividProfileGateReady !== true'));
-  assert.match(advertising, /socialBar: true/);
-  assert.match(advertising, /POPUNDER_CONFIG/);
+  assert.match(advertising, /socialBar: false/);
+  assert.ok(advertising.includes("const POPUNDER_CONFIG = Object.freeze({\n  enabled: false"));
   assert.match(style, /vivid-sponsored-display-slot/);
   assert.ok(!style.includes("overflow: hidden"));
 });

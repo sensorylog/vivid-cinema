@@ -1,10 +1,9 @@
 const AD_CONFIG = Object.freeze({
   enabled: true,
   nativeBanner: true,
-  socialBar: true, // Enabled on approved browsing pages; protected pages and Kids sessions remain excluded.
-  // A visitor can see up to two native placements on one browsing page,
-  // with a conservative session cap across page navigation.
-  maxNativeRequestsPerSession: 8,
+  socialBar: false, // Disabled to keep the browsing experience free of persistent overlays.
+  // Native and editorial display placements share one eight-request session cap.
+  maxStandardAdRequestsPerSession: 8,
   maxNativePlacementsPerPage: 2,
   socialBarSrc: "https://bancadeltempoidea.org/14/51cedddacdb3782114144ec932519319",
   nativeBannerUnits: Object.freeze({
@@ -69,12 +68,10 @@ const EXCLUDED_PAGES = new Set([
   "verify-email", "forgot-password", "account", "offline"
 ]);
 
-// Popunders are deliberately conservative: one tag load per 24 hours and no
-// more than three loads in a rolling seven-day window. Storage failure means
-// no popunder. The provider script is loaded only after a trusted click on
-// non-interactive page content, never on playback or navigation controls.
+// Popunder support is retained behind a disabled configuration switch only;
+// it must not be re-enabled without a separate UX and privacy review.
 const POPUNDER_CONFIG = Object.freeze({
-  enabled: true,
+  enabled: false, // Disabled: avoid surprise redirects and protect the cinema experience.
   src: "https://aarems.org/1/afc16a6f6fd987b460882c312398d244",
   storageKey: "vivid:adsterra-popunder:loads",
   minimumIntervalMs: 24 * 60 * 60 * 1000,
@@ -93,36 +90,56 @@ function hasAdvertisingPrivacyOptOut() {
     window.doNotTrack === "1";
 }
 
-function nativeRequestCount() {
+function wasStandardAdRequested(page, placementKey) {
   try {
-    const count = Number(sessionStorage.getItem("vivid:native-ad-requests") || 0);
-    return Number.isFinite(count) && count > 0 ? count : 0;
+    const requestKey = `vivid:standard-ad-requested:${page}:${placementKey}`;
+    const legacyKey = placementKey === "sponsored-display"
+      ? `vivid:sponsored-display:loaded:${page}`
+      : `vivid:native-ad-requested:${page}:${placementKey}`;
+    return sessionStorage.getItem(requestKey) === "true" || sessionStorage.getItem(legacyKey) === "true";
   } catch {
-    return 0;
+    return true;
   }
 }
 
-function wasPlacementRequested(page, placementKey) {
+// Native and editorial display units share one session budget. If browser
+// storage is unavailable or malformed, fail closed rather than bypassing it.
+function reserveStandardAdRequest(page, placementKey, { typeCountKey = "", maxTypeRequests = Infinity } = {}) {
   try {
-    return sessionStorage.getItem(`vivid:native-ad-requested:${page}:${placementKey}`) === "true";
+    const totalKey = "vivid:standard-ad-requests";
+    const savedTotal = sessionStorage.getItem(totalKey);
+    const total = savedTotal === null
+      ? Number(sessionStorage.getItem("vivid:native-ad-requests") || 0) +
+        Number(sessionStorage.getItem("vivid:sponsored-display:session-count") || 0)
+      : Number(savedTotal);
+    if (!Number.isFinite(total) || total < 0 || total >= AD_CONFIG.maxStandardAdRequestsPerSession) return false;
+
+    const requestKey = `vivid:standard-ad-requested:${page}:${placementKey}`;
+    const legacyKey = placementKey === "sponsored-display"
+      ? `vivid:sponsored-display:loaded:${page}`
+      : `vivid:native-ad-requested:${page}:${placementKey}`;
+    if (sessionStorage.getItem(requestKey) === "true" || sessionStorage.getItem(legacyKey) === "true") return false;
+
+    let typeCount = 0;
+    if (typeCountKey) {
+      typeCount = Number(sessionStorage.getItem(typeCountKey) || 0);
+      if (!Number.isFinite(typeCount) || typeCount < 0 || typeCount >= maxTypeRequests) return false;
+    }
+
+    sessionStorage.setItem(requestKey, "true");
+    sessionStorage.setItem(totalKey, String(total + 1));
+    if (typeCountKey) sessionStorage.setItem(typeCountKey, String(typeCount + 1));
+    return true;
   } catch {
     return false;
   }
-}
-
-function markPlacementRequested(page, placementKey) {
-  try {
-    sessionStorage.setItem(`vivid:native-ad-requested:${page}:${placementKey}`, "true");
-    sessionStorage.setItem("vivid:native-ad-requests", String(nativeRequestCount() + 1));
-  } catch {}
 }
 
 function createNativePlacement(page, placement, index) {
   const unit = AD_CONFIG.nativeBannerUnits[placement.unit];
   if (!unit?.enabled || !unit.src || !unit.containerId) return;
   if (index >= AD_CONFIG.maxNativePlacementsPerPage) return;
-  if (nativeRequestCount() >= AD_CONFIG.maxNativeRequestsPerSession) return;
-  if (wasPlacementRequested(page, placement.key)) return;
+  if (wasStandardAdRequested(page, placement.key)) return;
 
   const anchor = document.querySelector(placement.selector);
   if (!anchor) return;
@@ -144,15 +161,17 @@ function createNativePlacement(page, placement, index) {
 
   const load = () => {
     if (!slot.isConnected || slot.dataset.adRequested === "true") return;
-    if (nativeRequestCount() >= AD_CONFIG.maxNativeRequestsPerSession) {
+    const surface = slot.querySelector(".vivid-ad-slot__surface");
+    if (!surface) {
+      slot.remove();
+      return;
+    }
+    if (!reserveStandardAdRequest(page, placement.key)) {
       slot.remove();
       return;
     }
     slot.dataset.adRequested = "true";
-    markPlacementRequested(page, placement.key);
 
-    const surface = slot.querySelector(".vivid-ad-slot__surface");
-    if (!surface) return;
     const container = document.createElement("div");
     container.id = unit.containerId;
     container.className = "vivid-native-ad-container";
@@ -162,6 +181,7 @@ function createNativePlacement(page, placement, index) {
     script.async = true;
     script.settings = {};
     script.setAttribute("fetchpriority", "low");
+    script.referrerPolicy = "no-referrer-when-downgrade";
     script.dataset.cfasync = "false";
     script.src = unit.src;
     script.onerror = () => {
@@ -239,25 +259,27 @@ function createSponsoredDisplayPlacement(page) {
 
   const load = () => {
     if (!slot.isConnected || slot.dataset.adRequested === "true") return;
+    const surface = slot.querySelector(".vivid-sponsored-display-slot__surface");
+    if (!surface || document.getElementById(config.containerId)) {
+      slot.remove();
+      return;
+    }
+    if (wasStandardAdRequested(page, "sponsored-display") ||
+        !reserveStandardAdRequest(page, "sponsored-display", {
+          typeCountKey: countKey,
+          maxTypeRequests: config.maxLoadsPerSession
+        })) {
+      slot.remove();
+      return;
+    }
     try {
-      const currentCount = Number(sessionStorage.getItem(countKey) || 0);
-      if (!Number.isFinite(currentCount) || currentCount >= config.maxLoadsPerSession ||
-          sessionStorage.getItem(pageKey) === "true") {
-        slot.remove();
-        return;
-      }
       sessionStorage.setItem(pageKey, "true");
-      sessionStorage.setItem(countKey, String(currentCount + 1));
     } catch {
       slot.remove();
       return;
     }
 
     slot.dataset.adRequested = "true";
-    const surface = slot.querySelector(".vivid-sponsored-display-slot__surface");
-    if (!surface) { slot.remove(); return; }
-
-    if (document.getElementById(config.containerId)) { slot.remove(); return; }
     const container = document.createElement("div");
     container.id = config.containerId;
     container.className = "vivid-native-ad-container";
