@@ -13,6 +13,8 @@ let featured=[],activeIndex=0;
 let homeRecommendationRequestId=0;
 let tonightPickRequestId=0;
 let homeRefreshQueued=false;
+let vividEditCandidates=[];
+let vividEditForYou=[];
 
 const rails={};
 let serverReleaseAlerts=[];
@@ -394,6 +396,7 @@ function renderContinueWatching(){
  const progressMap=Object.fromEntries(progressItems.map(item=>[item.content_id,item]));
  section.hidden=false;
  renderRail("continue-rail",resolved,{progressMap,continueWatching:true});
+ if(vividEditCandidates.length)void renderVividEdit(vividEditCandidates,vividEditForYou);
 }
 
 async function renderVividEdit(items = [], visibleRecommendations = []) {
@@ -401,25 +404,37 @@ async function renderVividEdit(items = [], visibleRecommendations = []) {
  const card=$("vivid-edit-card");
  if(!section||!card)return;
  const excluded=new Set();
+ const excludedTitles=new Set();
+ const titleKey=value=>String(value||"").normalize("NFKC").toLocaleLowerCase().replace(/[^\\p{L}\\p{N}]+/gu," ").trim();
  document.querySelectorAll(".vivid-card[data-id][data-type]").forEach(node=>{
    excluded.add(node.dataset.type+":"+node.dataset.id);
+   const renderedTitle=node.querySelector(".vivid-card-title")?.textContent;
+   if(renderedTitle)excludedTitles.add(titleKey(renderedTitle));
  });
- featured.forEach(item=>excluded.add((item.media_type||"movie")+":"+item.id));
- visibleRecommendations.forEach(item=>excluded.add((item.media_type||"movie")+":"+item.id));
- const tonightTitle=$("tonight-title")?.textContent?.trim().toLocaleLowerCase();
+ featured.forEach(item=>{
+   excluded.add((item.media_type||"movie")+":"+item.id);
+   const title=item.title||item.name;if(title)excludedTitles.add(titleKey(title));
+ });
+ visibleRecommendations.forEach(item=>{
+   excluded.add((item.media_type||"movie")+":"+item.id);
+   const title=item.title||item.name;if(title)excludedTitles.add(titleKey(title));
+ });
+ const tonightTitle=titleKey($("tonight-title")?.textContent);
  const candidates=items.filter(item=>{
    const type=item.media_type||"movie";
    const key=type+":"+item.id;
    const votes=Number(item.vote_count||item.raw?.vote_count||0);
    const rating=Number(item.vote_average||item.raw?.vote_average||0);
    const hasArtwork=Boolean(item.backdrop_path||item.poster_path);
-   const title=String(item.title||item.name||"").trim().toLocaleLowerCase();
-   return item.id!=null&&!excluded.has(key)&&hasArtwork&&votes>=80&&rating>=6.2&&title!==tonightTitle;
+   const title=String(item.title||item.name||"").trim();
+   const normalizedTitle=titleKey(title);
+   return item.id!=null&&!excluded.has(key)&&!excludedTitles.has(normalizedTitle)&&hasArtwork&&votes>=80&&rating>=6.2&&normalizedTitle!==tonightTitle;
  });
  const item=candidates[0];
  if(!item){
    section.hidden=true;
    card.removeAttribute("href");
+   card.onclick=null;
    return;
  }
  const type=item.media_type==="tv"?"tv":"movie";
@@ -488,7 +503,9 @@ async function renderRecommendations(){
      $("because-section").hidden=true;
      $("because-rail").innerHTML="";
    }
-   await renderVividEdit(items,forYouItems);
+   vividEditCandidates=items;
+   vividEditForYou=forYouItems;
+   await renderVividEdit(vividEditCandidates,vividEditForYou);
  }catch(error){
    if(requestId===homeRecommendationRequestId)console.warn("Recommendations unavailable:",error);
  }
@@ -498,6 +515,8 @@ function clearPersonalizedHome(){
  homeRecommendationRequestId++;
  tonightPickRequestId++;
  ["continue-section","recommended-section","because-section","tonight-section","vivid-edit-section"].forEach(id=>{const section=$(id);if(section)section.hidden=true;});
+  vividEditCandidates=[];
+  vividEditForYou=[];
   const edit=$("vivid-edit-section");if(edit)delete edit.dataset.impressionKey;
  ["continue-rail","recommended-rail","because-rail"].forEach(id=>{const rail=$(id);if(rail)rail.innerHTML="";});
 }
