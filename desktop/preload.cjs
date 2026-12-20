@@ -6,7 +6,7 @@ if (location.hostname === "localhost") {
 contextBridge.exposeInMainWorld("vividDownloads", Object.freeze({
   available: true,
   setOwner: ownerId => ipcRenderer.invoke("vivid-download-set-owner", ownerId),
-  search: query => ipcRenderer.invoke("vivid-download-search", query),
+  search: (query, media) => ipcRenderer.invoke("vivid-download-search", query, media),
   start: (result, media) => ipcRenderer.invoke("vivid-download-start", result, media),
   list: () => ipcRenderer.invoke("vivid-download-list"),
   mediaUrl: (id, fileIndex = 0) => ipcRenderer.invoke("vivid-download-media-url", id, fileIndex),

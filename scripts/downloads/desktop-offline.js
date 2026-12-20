@@ -4,6 +4,7 @@ import { choosePreferredTrack, clearSubtitleOverlay, parseSubtitleFile, renderSu
 import { getPlaybackPreferences, playbackProfileKey, savePlaybackPreferences } from "./playback-preferences.js";
 import { getActiveProfileId, initializeProfileFoundation } from "../profiles.js";
 import { isTitleAllowed, filterAllowedTitles } from "../parental-controls.js";
+import { createRequestGuard } from "./request-guard.js";
 
 if (window.vividDownloads?.available) {
 document.body.classList.add("vivid-desktop-offline-library");
@@ -32,6 +33,8 @@ let nativePlayerSnapshot={time:0,duration:0,paused:false,tracks:[]};
 let currentMedia = null;
 let jobs = [];
 let visibleJobIds = new Set();
+const libraryRefreshGuard = createRequestGuard();
+const continueWatchingGuard = createRequestGuard();
 let searchResults = [];
 const BATCH_KEY = "vivid:desktop-download-batch";
 let batchQueue = [];
@@ -312,6 +315,7 @@ function render(){
   more.textContent="Load more titles · "+Math.min(ordered.length-libraryVisibleCount,24)+" next";
 }
 async function renderContinueWatching(){
+  const request=continueWatchingGuard.begin();
   const section=byId("offline-continue-section");
   const list=byId("offline-continue-list");
   if(!section||!list)return;
@@ -321,6 +325,7 @@ async function renderContinueWatching(){
     try{return {job,position:Number(await engine.getPlaybackPosition(job.id,0))||0};}
     catch{return {job,position:0};}
   }));
+  if(!continueWatchingGuard.isCurrent(request))return;
   const resumable=results.filter(item=>item.position>5).sort((a,b)=>b.position-a.position).slice(0,8);
   if(!resumable.length){section.hidden=true;list.replaceChildren();return;}
   section.hidden=false;
@@ -498,16 +503,20 @@ function scheduleProgressRender(){
   },300);
 }
 async function refresh(){
+  const request=libraryRefreshGuard.begin();
   if(progressRenderTimer){clearTimeout(progressRenderTimer);progressRenderTimer=0;}
   try{
-    jobs=(await engine.list()).filter(job=>job.status!=="cancelled");
-    const policyItems=jobs.map(job=>({...job.media,id:job.media?.id,media_type:job.media?.media_type,__offlineJobId:String(job.id)}));
+    const nextJobs=(await engine.list()).filter(job=>job.status!=="cancelled");
+    if(!libraryRefreshGuard.isCurrent(request))return;
+    const policyItems=nextJobs.map(job=>({...job.media,id:job.media?.id,media_type:job.media?.media_type,__offlineJobId:String(job.id)}));
     const allowedItems=await filterAllowedTitles(policyItems);
+    if(!libraryRefreshGuard.isCurrent(request))return;
+    jobs=nextJobs;
     visibleJobIds=new Set(allowedItems.map(item=>String(item.__offlineJobId)));
     render();
     void renderContinueWatching();
     void hydratePosterArtwork();
-  }catch(error){setMessage(error?.message||"Could not load your downloads.");}
+  }catch(error){if(libraryRefreshGuard.isCurrent(request))setMessage(error?.message||"Could not load your downloads.");}
 }
 const player = byId("offline-player");
 let playbackRequest=0;
@@ -1666,6 +1675,17 @@ function requireDesktopProfileReady() {
     : "Your profile-specific offline library is not ready yet. Please retry in a moment.");
   return false;
 }
+function clearProfileScopedLibraryView() {
+  libraryRefreshGuard.invalidate();
+  continueWatchingGuard.invalidate();
+  jobs=[];
+  visibleJobIds.clear();
+  render();
+  const continueSection=byId("offline-continue-section");
+  const continueList=byId("offline-continue-list");
+  if(continueSection)continueSection.hidden=true;
+  if(continueList)continueList.replaceChildren();
+}
 function switchDesktopProfile(user) {
   const run = () => switchDesktopProfileNow(user);
   const task = desktopProfileSwitchTask.then(run, run);
@@ -1673,6 +1693,14 @@ function switchDesktopProfile(user) {
   return task;
 }
 async function switchDesktopProfileNow(user) {
+  const requestedProfileId=user?.uid?getActiveProfileId(user.uid):"guest";
+  const requestedOwner=user?.uid?String(user.uid)+"::"+String(requestedProfileId):"guest";
+  if(requestedOwner!==activeDesktopOwner){
+    desktopProfileSwitching=true;
+    desktopProfileReady=false;
+    clearProfileScopedLibraryView();
+    setMessage("Preparing your profile-specific offline library…");
+  }
   if(user?.uid){
     try{await initializeProfileFoundation(user);}
     catch(error){console.warn("Vivid profile migration is unavailable while opening Windows offline storage:",error);}
@@ -1682,6 +1710,7 @@ async function switchDesktopProfileNow(user) {
   if(owner===activeDesktopOwner&&desktopProfileReady)return;
   desktopProfileSwitching=true;
   desktopProfileReady=false;
+  if(requestedOwner===activeDesktopOwner)clearProfileScopedLibraryView();
   setMessage("Preparing your profile-specific offline library…");
   try{
     try{await playback?.stop();}catch{}

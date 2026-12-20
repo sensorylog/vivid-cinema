@@ -163,11 +163,11 @@ test("Windows player runtime and stylesheet have cache-busting URLs", async () =
   const page = await readFile(new URL("../my-downloads.html", import.meta.url), "utf8");
   const script = await readFile(new URL("../scripts/my-downloads.js", import.meta.url), "utf8");
   const worker = await readFile(new URL("../service-worker.js", import.meta.url), "utf8");
-  assert.match(page, /my-downloads\.css\?v=offline-cinema-mpv-controls-2/);
+  assert.match(page, /my-downloads\.css\?v=windows-premium-offline-phase3-1/);
   assert.match(script, /desktop-offline\.js\?windows-mpv-embedded-v2/);
   assert.match(worker, /vivid-cinema-shell-v\d+/);
   assert.match(worker, /desktop-offline\.js\?windows-mpv-embedded-v2/);
-  assert.match(worker, /my-downloads\.css\?v=offline-cinema-mpv-controls-2/);
+  assert.match(worker, /my-downloads\.css\?v=windows-premium-offline-phase3-1/);
 });
 
 test("offline library filters movies, sorts saved media, and reports on-device storage", async () => {
@@ -209,9 +209,9 @@ test("offline redesign provides title details, season grouping and continue watc
 test("offline redesign cache is versioned and precaches the active stylesheet", async () => {
   const page = await readFile(new URL("../my-downloads.html", import.meta.url), "utf8");
   const worker = await readFile(new URL("../service-worker.js", import.meta.url), "utf8");
-  assert.match(page, /my-downloads\.css\?v=offline-cinema-mpv-controls-2/);
+  assert.match(page, /my-downloads\.css\?v=windows-premium-offline-phase3-1/);
   assert.match(worker, /vivid-cinema-shell-v\d+/);
-  assert.match(worker, /my-downloads\.css\?v=offline-cinema-mpv-controls-2/);
+  assert.match(worker, /my-downloads\.css\?v=windows-premium-offline-phase3-1/);
 });
 
 test("My Downloads uses a clear discover, playback and offline-library hierarchy", async () => {
@@ -292,4 +292,53 @@ test("season episode rows are created only when a collapsed season is opened", a
   assert.match(desktop, /data-job-ids=/);
   assert.match(desktop, /const summary=event\.target\.closest\("\.offline-season-group > summary"\)/);
   assert.match(desktop, /container\.innerHTML=ids\.map\(id=>jobs\.find/);
+});
+
+
+
+test("Phase 3 Windows offline library styling is scoped, responsive and accessible", async () => {
+  const styles = await readFile(new URL("../styles/my-downloads.css", import.meta.url), "utf8");
+  for (const selector of [
+    "body.vivid-desktop-offline-library .offline-heading h1",
+    "body.vivid-desktop-offline-library .offline-library-tools{",
+    "body.vivid-desktop-offline-library .offline-media-card",
+    ":focus-visible{",
+    "@media(max-width:900px)",
+    "@media(prefers-reduced-motion:reduce)",
+    "body.vivid-desktop-offline-library :is(button,input,select,summary):focus-visible",
+    "body.vivid-desktop-offline-library .offline-keyboard-hint"
+  ]) assert.ok(styles.includes(selector), "missing Phase 3 style: " + selector);
+});
+
+test("Phase 3 native MPV surface retains accessible playback actions and settings", async () => {
+  const page = await readFile(new URL("../my-downloads.html", import.meta.url), "utf8");
+  const controls = await readFile(new URL("../tests/desktop-playback-controls.test.mjs", import.meta.url), "utf8");
+  for (const label of [
+    'aria-label="MPV movie playback surface"',
+    'aria-label="Back 10 seconds"',
+    'aria-label="Forward 10 seconds"',
+    'aria-label="Play or pause"',
+    'aria-label="Chapter navigation"',
+    "Audio, subtitles & playback settings"
+  ]) assert.ok(page.includes(label), "missing accessible player element: " + label);
+  assert.ok(controls.includes("MPV retains playback, seeking, volume, audio and subtitle controls"));
+});
+
+test("Phase 3 exposes the keyboard shortcuts already handled by the offline player", async () => {
+  const page = await readFile(new URL("../my-downloads.html", import.meta.url), "utf8");
+  const desktop = await readFile(new URL("../scripts/downloads/desktop-offline.js", import.meta.url), "utf8");
+  const styles = await readFile(new URL("../styles/my-downloads.css", import.meta.url), "utf8");
+  for (const label of ["class=\"offline-keyboard-hint\"", "Space</kbd>", "K</kbd>", "30 seconds", "F</kbd>", "Frame step"]) {
+    assert.ok(page.includes(label), "missing keyboard shortcut help: " + label);
+  }
+  for (const shortcut of [
+    'event.code==="Space"||key==="k"',
+    'key==="arrowright"||key==="l"',
+    'key==="arrowleft"||key==="j"',
+    'key==="arrowup"',
+    'key==="arrowdown"'
+  ]) assert.ok(desktop.includes(shortcut), "missing player keyboard handler: " + shortcut);
+  assert.ok(styles.includes(".offline-keyboard-hint{display:none}"));
+  assert.ok(styles.includes("body.vivid-desktop-offline-library .offline-keyboard-hint{"));
+  assert.ok(styles.includes("display:block;margin:12px 2px 0"));
 });

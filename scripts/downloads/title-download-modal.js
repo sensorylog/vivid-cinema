@@ -265,6 +265,7 @@ export async function openTitleDownloadModal({ media, details, returnFocus = doc
       }
       if (!await isTitleAllowed(media)) throw new Error("This title is restricted by the active profile.");
       const query = buildTitleDownloadQuery(request);
+      const searchMedia = media.media_type === "tv" ? { ...media, season, episode } : media;
       let rows;
       if (nativeAndroid) {
         // Resolve the IMDb identity before source discovery. Torrentio and
@@ -301,9 +302,8 @@ export async function openTitleDownloadModal({ media, details, returnFocus = doc
         if (!response.ok) throw new Error(data?.error || "Download source search failed.");
         rows = data?.releases || [];
       } else {
-        rows = await window.vividDownloads.search(query);
+        rows = await window.vividDownloads.search(query, searchMedia);
       }
-      const searchMedia = media.media_type === "tv" ? { ...media, season, episode } : media;
       const matches = (Array.isArray(rows) ? rows : []).filter(item => matchesSelectedRelease(searchMedia, item));
       renderResults(matches, request, status, resultsNode);
     } catch (error) {

@@ -38,7 +38,9 @@ test("title download modal uses the existing profile-scoped Windows engine", asy
   assert.match(modal, /buildTitleDownloadQuery\(request\)/);
   assert.match(modal, /!seasonValue \|\| !episodeValue/);
   assert.match(modal, /matchesSelectedRelease\(searchMedia, item\)/);
-  assert.match(modal, /window\.vividDownloads\.search\(query\)/);
+  assert.match(modal, /window\.vividDownloads\.search\(query, searchMedia\)/);
+  assert.match(preload, /search: \(query, media\)/);
+  assert.match(engine, /filterVerifiedSearchEntries\(\[\.\.\.unique\.values\(\)\], media\)/);
   assert.match(modal, /window\.vividDownloads\.start\(result, downloadMedia\)/);
   assert.match(modal, /rankTitleDownloadResults\(results\)/);
   assert.doesNotMatch(modal, /item\.provider|item\.seeds|seeds<\/span>|Torrent source|Vivid source/);
@@ -48,7 +50,7 @@ test("title download modal uses the existing profile-scoped Windows engine", asy
   assert.doesNotMatch(modal, /browser-webtorrent-provider|new WebTorrent|startVividGopeedDownload/);
   assert.match(preload, /if \(location\.hostname === "localhost"\)/);
   assert.match(preload, /setOwner: ownerId/);
-  assert.match(preload, /search: query/);
+  assert.match(preload, /search: \(query, media\)/);
   assert.match(preload, /start: \(result, media\)/);
   assert.match(engine, /matchesSelectedRelease\(media, \{ title: safeText\(source\.title, 300\) \}\)/);
 });
