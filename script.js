@@ -452,8 +452,8 @@ async function renderVividEdit(items = [], visibleRecommendations = []) {
  else if(reason.includes("kind of cinema"))editorialLine="A chance to explore more of the cinema you gravitate toward.";
  else if(reason.includes("matches your taste"))editorialLine="A story shaped around the genres you return to.";
  else if(reason.includes("watching this lately"))editorialLine="A fresh direction from the stories you've been enjoying.";
- const imagePath=item.backdrop_path||item.poster_path;
- const imageUrl=getImageUrl(imagePath,item.backdrop_path?"w780":"w500");
+ const imagePath=item.poster_path||item.backdrop_path;
+ const imageUrl=getImageUrl(imagePath,item.poster_path?"w500":"w780");
  const year=String(item.year||item.release_date||item.first_air_date||item.date||"").slice(0,4);
  const voteCount=Number(item.vote_count||item.raw?.vote_count||0);
  const rating=Number(item.vote_average||item.raw?.vote_average||0);
