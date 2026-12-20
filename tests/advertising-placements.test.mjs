@@ -80,7 +80,7 @@ test("intrusive Adsterra formats remain disabled and policy disclosures match", 
   const privacy = await readFile(path.join(root, "privacy.html"), "utf8");
   const cookies = await readFile(path.join(root, "cookies.html"), "utf8");
   assert.match(advertising, /socialBar: false/);
-  assert.ok(advertising.includes("const POPUNDER_CONFIG = Object.freeze({\\n  enabled: false"));
+  assert.ok(advertising.includes("const POPUNDER_CONFIG = Object.freeze({\n  enabled: false"));
   assert.match(privacy, /Adsterra Social Bar and Popunder formats are disabled/);
   assert.match(cookies, /Vivid does not load popunders or Social Bar formats/);
   assert.doesNotMatch(privacy, /Social Bar is enabled|Popunder tag is requested/);
@@ -91,7 +91,7 @@ test("standard ad frequency is shared and fails closed when session storage is u
   assert.ok(advertising.includes("function reserveStandardAdRequest("));
   assert.ok(advertising.includes("vivid:standard-ad-requests"));
   assert.ok(advertising.includes("total >= AD_CONFIG.maxStandardAdRequestsPerSession"));
-  assert.ok(advertising.includes("catch {\\n    return false;\\n  }"));
+  assert.ok(advertising.includes("catch {\n    return false;\n  }"));
   assert.ok(advertising.includes("reserveStandardAdRequest(page, placement.key)"));
   assert.ok(advertising.includes("typeCountKey: countKey"));
   assert.ok(advertising.includes('script.referrerPolicy = "no-referrer-when-downgrade"'));
@@ -146,7 +146,7 @@ test("premium sponsored display placements are limited to landing, newsroom, cas
   assert.match(advertising, /navigator\.doNotTrack === "1"/);
   assert.ok(advertising.includes('page !== "landing" && window.vividProfileGateReady !== true'));
   assert.match(advertising, /socialBar: false/);
-  assert.ok(advertising.includes("const POPUNDER_CONFIG = Object.freeze({\\n  enabled: false"));
+  assert.ok(advertising.includes("const POPUNDER_CONFIG = Object.freeze({\n  enabled: false"));
   assert.match(style, /vivid-sponsored-display-slot/);
   assert.ok(!style.includes("overflow: hidden"));
 });
