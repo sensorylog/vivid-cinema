@@ -315,6 +315,7 @@ async function loadSectionBatch(keys){
       if(button)button.hidden=data.page>=data.totalPages;
       updateRailControls($(railId));
       if(key==="trending"){initFeatureStrip(data.items);window.dispatchEvent(new CustomEvent("vivid:home-trending-ready",{detail:data.items}));}
+      if(vividEditCandidates.length)void renderVividEdit(vividEditCandidates,vividEditForYou);
     }catch(error){
       console.warn("Vivid home section failed; keeping the loading state and retrying automatically:",key,error);
       // Never make a viewer manually restart catalogue loading. Keep the
@@ -360,6 +361,7 @@ async function loadMoreSection(key,button){
      return;
    }
    renderRail(railId,data.items,{append:true,signal:sectionSignal(key),rankStart:key==="top10"?($(railId)?.querySelectorAll(".vivid-top10-card").length||0)+1:0});
+   if(vividEditCandidates.length)void renderVividEdit(vividEditCandidates,vividEditForYou);
    $(railId)?.classList.add("is-expanded");
    sectionState[key]={page:data.page,totalPages:data.totalPages};
    button.hidden=data.page>=data.totalPages;
@@ -382,6 +384,7 @@ function renderContinueWatching(){
  if(!progressItems.length){
   if(section)section.hidden=true;
   if(rail)rail.innerHTML="";
+  if(vividEditCandidates.length)void renderVividEdit(vividEditCandidates,vividEditForYou);
   return;
  }
  const library=getLocalLibrary();
@@ -391,6 +394,7 @@ function renderContinueWatching(){
  if(!resolved.length){
   if(section)section.hidden=true;
   if(rail)rail.innerHTML="";
+  if(vividEditCandidates.length)void renderVividEdit(vividEditCandidates,vividEditForYou);
   return;
  }
  const progressMap=Object.fromEntries(progressItems.map(item=>[item.content_id,item]));
