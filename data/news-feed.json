@@ -1,10 +1,23 @@
 {
-  "generatedAt": "2026-12-20T00:21:34.296Z",
+  "generatedAt": "2026-12-20T00:29:10.907Z",
   "source": "Google News RSS search feeds",
   "count": 120,
   "failedQueries": 0,
   "feedCount": 21,
   "articles": [
+    {
+      "id": "kta8hj",
+      "headline": "Helen Mirren Movies and TV Shows, MobLand to The Queen",
+      "publisher": "Digital Boom",
+      "publisherUrl": "https://adigitalboom.com",
+      "sourceUrl": "https://adigitalboom.com/culture/helen-mirren-movies-and-tv-shows/",
+      "publishedAt": "2026-12-20T00:20:15.000Z",
+      "region": "hollywood",
+      "category": "television",
+      "summary": "Helen Mirren movies and TV shows, from Maeve Harrigan in MobLand and Cara Dutton in 1923 on Paramount+ to The Queen, Prime Suspect and RED.",
+      "imageUrl": "./data/news-thumbnails/kta8hj.jpg",
+      "imageFallbackUrl": "https://adigitalboom.com/wp-content/uploads/2026/12/helen-mirren-movies.jpg"
+    },
     {
       "id": "kikmbp",
       "headline": "S16 at 10: A Decade Advocating for Independent African Cinema – Joseph Jonathan",
@@ -14,9 +27,22 @@
       "publishedAt": "2026-12-20T00:08:50.000Z",
       "region": "global",
       "category": "festivals",
-      "summary": "For independent filmmakers, making a film is often only half the battle. They have to find an audience and secure a screening space",
-      "imageUrl": "./data/news-thumbnails/kikmbp.webp",
-      "imageFallbackUrl": "https://i0.wp.com/thelagosreview.ng/wp-content/uploads/2026/12/S16-Film-Festival-2026.jpeg?fit=1536%2C1085&ssl=1"
+      "summary": "S16 at 10: A Decade Advocating for Independent African Cinema – Joseph Jonathan",
+      "imageUrl": "https://thelagosreview.ng/s16-at-10-a-decade-advocating-for-independent-african-cinema-joseph-jonathan/",
+      "imageFallbackUrl": "https://thelagosreview.ng/s16-at-10-a-decade-advocating-for-independent-african-cinema-joseph-jonathan/"
+    },
+    {
+      "id": "x82649",
+      "headline": "Dennis Quaid Movies and TV Shows, War Machine to Happy Face",
+      "publisher": "Digital Boom",
+      "publisherUrl": "https://adigitalboom.com",
+      "sourceUrl": "https://adigitalboom.com/culture/dennis-quaid-movies-and-tv-shows/",
+      "publishedAt": "2026-12-19T23:56:45.000Z",
+      "region": "hollywood",
+      "category": "television",
+      "summary": "Dennis Quaid movies and TV shows, from War Machine on Netflix and Happy Face to The Parent Trap, The Rookie, The Day After Tomorrow and The Right Stuff.",
+      "imageUrl": "./data/news-thumbnails/x82649.jpg",
+      "imageFallbackUrl": "https://adigitalboom.com/wp-content/uploads/2026/12/dennis-quaid-movies.jpg"
     },
     {
       "id": "13acsfg",
@@ -94,7 +120,20 @@
       "category": "festivals",
       "summary": "A PERFECT PARADE MOMENT 💗 Paulo Avelino and other cast members of “A Perfect Marriage” celebrated their film as they joined the Metro Manila Film Festival (MMFF) 2026 Parade of Stars on Saturday....",
       "imageUrl": "./data/news-thumbnails/o7twu9.jpg",
-      "imageFallbackUrl": "https://scontent-sjc6-1.xx.fbcdn.net/v/t39.99422-6/964706308_1571596388141825_8120873251782563877_n.png?stp=dst-jpg_tt6&cstp=mx1620x1080&ctp=p600x600&_nc_cat=101&_nc_map=urlgen_bucketless&ccb=1-7&_nc_sid=cae128&_nc_ohc=LaWZvz_FGfUQ7kNvwGXx8Qp&_nc_oc=AdqkksGePZPqWcehTMNaT01-3cyu1eFreKD5EnwlDCkdaq_8NXegZSv-8cTK2pRyjIs&_nc_zt=14&_nc_ht=scontent-sjc6-1.xx&_nc_gid=xJLRWziod2XUazdJLxcQ8A&_nc_ss=7c389&oh=00_AQWgYhPMhr4ttD9CafrkaI3oKlesJsEOa8-pP8Z0OtgjMw&oe=6B2CEF19"
+      "imageFallbackUrl": "https://scontent-sea5-1.xx.fbcdn.net/v/t39.99422-6/964706308_1571596388141825_8120873251782563877_n.png?stp=dst-jpg_tt6&cstp=mx1620x1080&ctp=p600x600&_nc_cat=101&_nc_map=urlgen_bucketless&ccb=1-7&_nc_sid=cae128&_nc_ohc=LaWZvz_FGfUQ7kNvwF3M8BO&_nc_oc=AdqHEJnM8s5V6C5Kc-Z9kFm0Ua5GN3Qjmnojovt9Mn1SHU7VBTrxN8fed0fpbeA9ZYI&_nc_zt=14&_nc_ht=scontent-sea5-1.xx&_nc_gid=9j_XiuZpx5GsAqpqaaQQHg&_nc_ss=7c389&oh=00_AQUShsFIaxIlLFPQFm740JFFnp_NrfikkzRW_zDJttejJA&oe=6B2CEF19"
+    },
+    {
+      "id": "1qp4bir",
+      "headline": "8 Fascinating Facts About Pat Sajak, a Man With a ‘Wheel’ Gift for Hosting",
+      "publisher": "Yahoo",
+      "publisherUrl": "https://www.yahoo.com",
+      "sourceUrl": "https://www.yahoo.com/entertainment/tv/articles/8-fascinating-facts-pat-sajak-220058363.html",
+      "publishedAt": "2026-12-19T22:00:58.000Z",
+      "region": "hollywood",
+      "category": "television",
+      "summary": "Do you know about his ‘Good Morning, Vietnam’ connection, his ‘Days of Our Lives’ role, and his ‘Sesame Street’ doppelgänger?",
+      "imageUrl": "./data/news-thumbnails/1qp4bir.jpg",
+      "imageFallbackUrl": "https://s.yimg.com/lo/mysterio/api/90c5529103133bd9965f670b63952bf27ff33776fe3f7e86cb1b91212ff3dd32/lightyear_networkapi/resizefill_w1200%3Bquality_80%3Bformat_jpg/https%3A%2F%2Fmedia.zenfs.com%2Fen%2Ftv_insider_639%2F0812e87e116acd62ee1163b6ececd48c.jpg"
     },
     {
       "id": "2zlv1p",
@@ -127,60 +166,34 @@
       "headline": "Japanese anime thrives in China, but releases stall amid rift",
       "publisher": "朝日新聞",
       "publisherUrl": "https://www.asahi.com",
-      "sourceUrl": "https://www.asahi.com/ajw/articles/16997019",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9jMzdleVZoRUNhYkdKWkFQMElodEViaTNMOUJZWGFZRUtST0ZWQkIxZHJaMWVaSEotc2o1VW1jQkNLWlE2dUJJUWJBWEJaUENvcGc2UXhn?oc=5",
       "publishedAt": "2026-12-19T22:00:00.000Z",
       "region": "asia",
       "category": "anime",
-      "summary": "SHANGHAI—Chinese audiences are being deprived of their Japanese animation fix amid deteriorating relations between Japan and China.",
-      "imageUrl": "./data/news-thumbnails/darle2.webp",
-      "imageFallbackUrl": "https://p.potaufeu.asahi.com/1681-p/picture/31694685/c0fc4b20da9d4999c01a3b3a3fdd1b74.jpg"
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
     },
     {
       "id": "1q7gy8y",
       "headline": "Sam Elliott Movies and TV Shows: Landman, 1883 and More",
       "publisher": "Digital Boom",
       "publisherUrl": "https://adigitalboom.com",
-      "sourceUrl": "https://adigitalboom.com/culture/sam-elliott-movies-and-tv-shows/",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMic0FVX3lxTE44U2FXUDFLX05hYTRhTlI5RkVxQ1dqRXpkeWx6TXJ1eTF2ejJ4R3BHYnpiMVJzc0hBWDZ6Y3BxYm1oYmRxTFB1MnF5Rl9LYk1hamtjS1JZVmo2NkxXVVJpS2wtczFGWmVkVG16NkNDdFpmMUU?oc=5",
       "publishedAt": "2026-12-19T21:43:26.000Z",
       "region": "hollywood",
       "category": "television",
-      "summary": "Sam Elliott movies and TV shows, from Landman and 1883 to A Star Is Born, Tombstone and The Big Lebowski, with his roles and the Landman season 3 status.",
-      "imageUrl": "./data/news-thumbnails/1q7gy8y.jpg",
-      "imageFallbackUrl": "https://adigitalboom.com/wp-content/uploads/2026/12/sam-elliott-movies.jpg"
+      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
+      "imageUrl": "",
+      "imageFallbackUrl": ""
     },
     {
       "id": "360gip",
       "headline": "Justin Timberlake ‘Definitely Wanted Some Things’ Cut From Docuseries, Director Claims",
       "publisher": "Us Weekly",
       "publisherUrl": "https://www.usmagazine.com",
-      "sourceUrl": "https://www.usmagazine.com/entertainment/news/justin-timberlake-wanted-to-cut-doc-scenes-director-says/",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMipgFBVV95cUxNV3lOV0hkNW1UNHg1LWcwRkMycjhhTmxpUS02VEx4czhaQWp0dGtzU19LS3NrQmdXVzZJbGR2ZzlKMDZOWDFTREdpcGpaeWJHTWdsbEdOUnJ4R3JWYXhrZUhCZGstM0FpeE1vdnY4RDBpQjgwSnBwREdmSlE4QTZjREhKUzdLNlpEOUZaMEhvMUJCNHptb3ZjZldyR1R5LV9vbjZjZ3pB?oc=5",
       "publishedAt": "2026-12-19T21:39:54.000Z",
-      "region": "hollywood",
-      "category": "television",
-      "summary": "Justin Timberlake apparently wasn’t ‘happy’ by an early cut of his namesake Apple TV+ docuseries, according to director Fisher Stevens",
-      "imageUrl": "./data/news-thumbnails/360gip.webp",
-      "imageFallbackUrl": "https://www.usmagazine.com/wp-content/uploads/2026/12/Justin-Timberlake-Timberlake_102_F10144F_f.jpg?w=1200&h=630&crop=1&quality=86&strip=all"
-    },
-    {
-      "id": "1vmj7c1",
-      "headline": "‘Avengers: Doomsday’ Heads for a Box Office Record Despite Poor Reviews",
-      "publisher": "The New York Times",
-      "publisherUrl": "https://www.nytimes.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMioAFBVV95cUxPRlAxRDdLTUZyVFN3WFg3ZEZFQTNTN0hUcW1QZ1VBTHdtcHJfV21XM1ZrbVBxZWk5SUhJQTlXX1h4RnZfOU9ZcGxJZ21XREh3N21yRTU3a0RtTWE2bXVxVFhTNFdJUFgyNlhXQmhweHNkY2R1b2I5aER3TVJCS3dZVXgxeENVTGF0TzFCc2lJRnpaczJod05lOURocHE1dldS?oc=5",
-      "publishedAt": "2026-12-19T21:38:35.000Z",
-      "region": "global",
-      "category": "box-office",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "1fd840g",
-      "headline": "Love Island star left stunned as they win biggest amount ever by celebrity on British TV",
-      "publisher": "The Mirror",
-      "publisherUrl": "https://www.mirror.co.uk",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMif0FVX3lxTFB4akxjN2s3SkR5NWxJOVZtUmNPZGVPd1NUVWN6a29Pc0hTOVRPYTBSNkNjRF96R1NhMEwxVTdlcXd1eGdPMU8wc3lmaG1fQ3EwWGEwcEFuZWg3bUdULW5kclgtaXkzZDkwUFlmYnpJaXpBaGpZVFhyc0lDeUFuM2fSAYQBQVVfeXFMTWZIUTV0aWdGZTRkaDNHQmRwZGZ4SmNjOFkwRUk5Y0Z2VTVDd2dDVDkycmZqRUNFZndwNHQ2aGwycENCajZ5QWtIa1g3RGdiTjU2UlRIZk5US1c1a3E5ZjFFMXFTNFB4MEY0XzFCUHdETVJoWjFrVUR5bVNyalBaUHY0eDNv?oc=5",
-      "publishedAt": "2026-12-19T21:29:00.000Z",
       "region": "hollywood",
       "category": "television",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
@@ -220,8 +233,8 @@
       "publisherUrl": "https://t.co",
       "sourceUrl": "https://news.google.com/rss/articles/CBMiO0FVX3lxTFBxX1VpTm1PeFRtTWlYV2poU0hSR1NJX3NvOWVYSjQwV3Y4TDdPMTBFVjRzemxnNElnTlhJ?oc=5",
       "publishedAt": "2026-12-19T20:42:10.000Z",
-      "region": "hollywood",
-      "category": "film",
+      "region": "global",
+      "category": "business",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
       "imageUrl": "",
       "imageFallbackUrl": ""
@@ -1533,19 +1546,6 @@
       "publisherUrl": "https://www.hollywoodreporter.com",
       "sourceUrl": "https://news.google.com/rss/articles/CBMixAFBVV95cUxNUnVEaEo3NTNXZ2NMaWNVUkM4UDA4SFdmRjlobWVSaE5iZVdDX1JZaE03RFpEZFV1RkNNM2xxNl9DWENzWDFVckJjOF9DM0dOZTBZTDJrLUtUTXN4RlpfTVpacFc0dTNjUE9Zb0c1RkR1WmhCcUx4akhhWWUtM0ZSbVJUdG90WHljMkRuQVM2ZnhMX2dETnlpblh4QUg5R0pnOV9HNW8zenk0UXV0V2NVaTVFQUIzMjc4OHo1M09sUGVaSUs4?oc=5",
       "publishedAt": "2026-12-17T13:00:36.000Z",
-      "region": "global",
-      "category": "business",
-      "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
-      "imageUrl": "",
-      "imageFallbackUrl": ""
-    },
-    {
-      "id": "gxgbnw",
-      "headline": "JioStar targets global expansion over next two years, eyes India's 37-million diaspora and the expanding S",
-      "publisher": "The Economic Times",
-      "publisherUrl": "https://m.economictimes.com",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMi-wFBVV95cUxQNkE4djkxWUh4Mi1WcWZEV09PYkloc0JLMlZrWWhXZFdPNG5XLUY0YkdhUFEtcTFTeHNybEpxbmZnMHQ1NE0tSVdHX2hYSUJvdHF1S2JnNWdQWUdQWnljbmRTbHRrcVpvVDdZOGtwakhlTGVJcHFzLXhSNERLazRTMG9TVzVEd3ZqQ0xhZDhfYzBMTzlyWktBcjdnV3l0TzBnSHhQZWNJQW10emVKZjNkbXpUOHB4dWJ5V2pkTzA3dlRmYXJBN0Z5UnZweklleWJmMzRkV0dFQVRlaVVZVm5ReVBrNTRicGtQQkNLeXRWdzhsZUsxUHdiOExQSdIBgAJBVV95cUxQSDZfR3dudExwUVZMeWVkcXZRVHp4RTBoY1BzNWZmMUZ5clp2blV3cnlZREZPdVJPenk2S0lqS3FNWDFrYXV3Ynp5UEdzVG9kZWw0NFBlT1B3ZnU3TGRpd3JKRlNHWUoyVldkTU05UkxlNXZhMEdsLWJTWmJXU25vYmZ1OTluMUJqNGs1X0Rvb05RNnZySkZ3N0ViakZwOUlXbU81R2hhV2lpbVhsNUZWcVpIYVZMX1lFblY4aFlzRm9TcmZVSkJOQW8yX1QtUWd4MjhwaGJocUNYb0FaYURtTWxBU0NjQS1WSmVLcWRHNUVOaF9Kb2E5OVhBWWRib184?oc=5",
-      "publishedAt": "2026-12-17T11:40:00.000Z",
       "region": "global",
       "category": "business",
       "summary": "Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.",
