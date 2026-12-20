@@ -161,14 +161,17 @@ function createNativePlacement(page, placement, index) {
 
   const load = () => {
     if (!slot.isConnected || slot.dataset.adRequested === "true") return;
+    const surface = slot.querySelector(".vivid-ad-slot__surface");
+    if (!surface) {
+      slot.remove();
+      return;
+    }
     if (!reserveStandardAdRequest(page, placement.key)) {
       slot.remove();
       return;
     }
     slot.dataset.adRequested = "true";
 
-    const surface = slot.querySelector(".vivid-ad-slot__surface");
-    if (!surface) return;
     const container = document.createElement("div");
     container.id = unit.containerId;
     container.className = "vivid-native-ad-container";
@@ -256,6 +259,11 @@ function createSponsoredDisplayPlacement(page) {
 
   const load = () => {
     if (!slot.isConnected || slot.dataset.adRequested === "true") return;
+    const surface = slot.querySelector(".vivid-sponsored-display-slot__surface");
+    if (!surface || document.getElementById(config.containerId)) {
+      slot.remove();
+      return;
+    }
     if (wasStandardAdRequested(page, "sponsored-display") ||
         !reserveStandardAdRequest(page, "sponsored-display", {
           typeCountKey: countKey,
@@ -272,10 +280,6 @@ function createSponsoredDisplayPlacement(page) {
     }
 
     slot.dataset.adRequested = "true";
-    const surface = slot.querySelector(".vivid-sponsored-display-slot__surface");
-    if (!surface) { slot.remove(); return; }
-
-    if (document.getElementById(config.containerId)) { slot.remove(); return; }
     const container = document.createElement("div");
     container.id = config.containerId;
     container.className = "vivid-native-ad-container";
