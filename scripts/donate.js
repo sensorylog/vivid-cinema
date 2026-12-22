@@ -97,6 +97,7 @@ form.addEventListener("submit", async (event) => {
   }
 
   if (!window.PaystackPop) {
+    trackSupportEvent("support_checkout_failed", { provider: "paystack", reason: "unavailable" });
     setStatus("Paystack could not load. Check your connection and try again.", "error");
     return;
   }
@@ -122,12 +123,14 @@ form.addEventListener("submit", async (event) => {
         window.location.assign("donation-success.html" + (reference ? "?reference=" + encodeURIComponent(reference) : ""));
       },
       onCancel: () => {
+        trackSupportEvent("support_checkout_cancelled", { provider: "paystack" });
         setBusy(false);
         setStatus("Checkout closed. No contribution was made.", "info");
       }
     });
     void transaction;
   } catch (error) {
+    trackSupportEvent("support_checkout_failed", { provider: "paystack", reason: "initialization" });
     console.error("Paystack checkout error:", error);
     setBusy(false);
     setStatus("We couldn't open Paystack checkout. Please try again.", "error");
