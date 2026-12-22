@@ -19,6 +19,8 @@ function trackSupportEvent(name, params = {}) {
   try { window.vividAnalytics?.track(name, params); } catch {}
 }
 
+trackSupportEvent("support_page_view");
+
 function config() {
   return CURRENCIES[currency.value] || CURRENCIES.GHS;
 }
@@ -65,6 +67,13 @@ currency.addEventListener("change", renderCurrency);
 
 amount.addEventListener("input", () => {
   syncPresetSelection(amount.value);
+});
+
+amount.addEventListener("change", () => {
+  const value = Number(amount.value);
+  if (Number.isFinite(value) && value > 0) {
+    trackSupportEvent("support_amount_entered", { currency: currency.value, amount_band: value <= 10 ? "small" : value <= 20 ? "medium" : "large" });
+  }
 });
 
 form.addEventListener("submit", async (event) => {
