@@ -59,3 +59,53 @@
 @media(max-width:480px){.vivid-support-feature{width:calc(100% - 24px);padding:23px 18px}.vivid-support-feature-copy h2{font-size:32px}.vivid-support-feature-points{display:grid;gap:8px}.vivid-support-feature-actions>a{width:100%;box-sizing:border-box;justify-content:space-between}.donate-recognition{padding:20px 17px;border-radius:19px}.donate-recognition-heading h2{font-size:28px}.donate-faq-list summary{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.vivid-support-feature-actions>a{transition:none}.vivid-support-feature-actions>a:hover{transform:none}}
 @media(forced-colors:active){.vivid-support-feature,.donate-recognition,.donate-faq-list details{border:1px solid CanvasText}.vivid-support-feature-actions>a,.donate-recognition-form button{border:1px solid ButtonText}}
+
+
+/* Support experience refinement — editorial hierarchy, calmer surfaces, clearer choices. */
+.vivid-donate-page .donate-shell{width:min(1180px,100%);padding-top:26px}
+.vivid-donate-page .donate-header{padding-bottom:22px}
+.vivid-donate-page .donate-intro{min-height:410px;gap:clamp(28px,6vw,82px);padding-top:clamp(58px,7vw,88px)}
+.vivid-donate-page .donate-intro h1{max-width:760px;font-size:clamp(43px,6.4vw,76px);line-height:.96;letter-spacing:-.075em}
+.vivid-donate-page .donate-intro h1 span{color:#b6b0d2}
+.vivid-donate-page .donate-lede{max-width:620px;font-size:15px;line-height:1.9;color:#b0b5c1}
+.vivid-donate-page .donate-reassurance{color:#d2ccef}
+.vivid-donate-page .donate-orbit{width:min(100%,340px)}
+.vivid-donate-page .donate-purpose{padding-top:38px}
+.vivid-donate-page .donate-purpose-heading h2{max-width:560px}
+.vivid-donate-page .donate-purpose-grid{gap:14px;margin-top:28px}
+.vivid-donate-page .donate-purpose-item{position:relative;min-height:190px;padding:24px 23px;border-color:rgba(190,180,255,.11);background:linear-gradient(145deg,rgba(255,255,255,.052),rgba(255,255,255,.012));transition:border-color .2s ease,transform .2s ease,background .2s ease}
+.vivid-donate-page .donate-purpose-item:hover{transform:translateY(-3px);border-color:rgba(190,180,255,.25);background:linear-gradient(145deg,rgba(93,79,151,.13),rgba(255,255,255,.015))}
+.vivid-donate-page .donate-purpose-item h3{font-size:15px}
+.vivid-donate-page .donate-purpose-item p{font-size:12px;line-height:1.8}
+.vivid-donate-page .donate-checkout-section{padding-top:48px}
+.vivid-donate-page .donate-checkout-heading{margin-bottom:28px}
+.vivid-donate-page .donate-payment-card{border-radius:24px;box-shadow:0 24px 70px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.025)}
+.vivid-donate-page .donate-local-card{border-color:rgba(190,180,255,.28);background:radial-gradient(ellipse at 100% 0,rgba(126,108,216,.13),transparent 48%),linear-gradient(150deg,rgba(37,33,57,.72),rgba(12,14,20,.96) 60%)}
+.vivid-donate-page .donate-global-card{background:linear-gradient(150deg,rgba(24,31,37,.78),rgba(12,14,20,.96))}
+.vivid-donate-page .donate-payment-card h3{font-size:24px}
+.vivid-donate-page .donate-payment-description{font-size:12px;line-height:1.85;color:#a5acb9}
+.vivid-donate-page .donate-payment-tag{letter-spacing:.1em}
+.vivid-donate-page .donate-submit,.vivid-donate-page .donate-gumroad-link{min-height:50px;border-radius:13px}
+.vivid-donate-page .donate-submit{box-shadow:0 8px 26px rgba(179,166,255,.12)}
+.vivid-donate-page .donate-submit:hover,.vivid-donate-page .donate-gumroad-link:hover{transform:translateY(-2px)}
+.vivid-donate-page .donate-recognition{margin-top:28px}
+.vivid-donate-page .donate-quiet-note{border-color:rgba(180,170,235,.12);background:linear-gradient(110deg,rgba(55,48,83,.2),rgba(14,17,23,.42))}
+.vivid-donate-page .donate-footer{padding-top:22px}
+.vivid-donate-page a:focus-visible,.vivid-donate-page button:focus-visible,.vivid-donate-page input:focus-visible,.vivid-donate-page select:focus-visible{outline:2px solid #c9bfff;outline-offset:3px}
+@media(max-width:760px){
+ .vivid-donate-page .donate-shell{padding:18px 18px 24px}
+ .vivid-donate-page .donate-intro{min-height:0;padding:56px 0 52px;gap:20px}
+ .vivid-donate-page .donate-intro h1{font-size:clamp(40px,10vw,58px)}
+ .vivid-donate-page .donate-orbit{width:190px;position:absolute;right:-22px;top:38px;opacity:.25;pointer-events:none}
+ .vivid-donate-page .donate-intro-copy{position:relative;z-index:1}
+ .vivid-donate-page .donate-purpose-heading{grid-template-columns:1fr;gap:10px}
+ .vivid-donate-page .donate-purpose-heading .donate-section-kicker{margin-bottom:0}
+ .vivid-donate-page .donate-purpose-grid{grid-template-columns:1fr}
+ .vivid-donate-page .donate-purpose-item{min-height:0;padding:20px}
+ .vivid-donate-page .donate-payment-grid{grid-template-columns:1fr}
+ .vivid-donate-page .donate-payment-description{min-height:0}
+}
+@media(prefers-reduced-motion:reduce){
+ .vivid-donate-page .donate-purpose-item,.vivid-donate-page .donate-submit,.vivid-donate-page .donate-gumroad-link{transition:none}
+ .vivid-donate-page .donate-purpose-item:hover,.vivid-donate-page .donate-submit:hover,.vivid-donate-page .donate-gumroad-link:hover{transform:none}
+}
