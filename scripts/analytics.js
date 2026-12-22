@@ -66,7 +66,7 @@ document.addEventListener("click", event => {
           source: location.pathname,
           placement: supportLink.closest(".vivid-footer") ? "footer" :
             supportLink.closest(".vivid-native-more-menu") ? "mobile_more" :
-            supportLink.closest(".vivid-sidebar,.vivid-desktop-nav") ? "navigation" :
+            supportLink.closest(".vivid-nav,.vivid-navlinks") ? "navigation" :
             supportLink.closest(".vivid-support-feature") ? "home_feature" : "other"
         });
       }
