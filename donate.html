@@ -87,7 +87,7 @@
           <span class="donate-payment-tag">GHANA + INTERNATIONAL CARDS</span>
         </div>
         <h3 id="donate-local-title">Pay with Paystack</h3>
-        <p class="donate-payment-description">Paystack offers Ghana bank transfer, card and mobile money options, plus eligible international Visa or Mastercard payments. Choose an amount in GHS; your card provider may convert it to your local currency.</p>
+        <p class="donate-payment-description">Paystack supports Ghanaian payment methods and eligible international Visa or Mastercard cards. Your contribution is charged in GHS. If your card is issued in another currency, your bank converts the GHS amount to your card currency using its exchange rate and may apply a foreign-currency fee. The final amount on your statement can therefore differ slightly.</p>
 
         <form id="donation-form" novalidate>
           <div class="donate-field">
@@ -101,7 +101,7 @@
               <select id="donation-currency" name="currency" aria-describedby="currency-note">
                 <option value="GHS">GHS · Ghanaian cedi</option>
               </select>
-              <small id="currency-note">Paystack charges in GHS. International card providers may apply their own exchange rate or fees.</small>
+              <small id="currency-note">Your Paystack checkout is charged in GHS. For international cards, your bank converts this amount to your card currency and may apply its own exchange rate or foreign-currency fee.</small>
             </div>
             <div class="donate-field">
               <label for="donation-amount">Your contribution</label>
@@ -170,6 +170,7 @@
     <a href="home.html">Return to the experience <span aria-hidden="true">→</span></a>
   </footer>
 </main>
+<script type="module" src="scripts/analytics.js"></script>
 <script type="module" src="scripts/donate.js"></script>
 <script type="module" src="scripts/google-tag.js"></script>
 </body>
