@@ -322,6 +322,7 @@ function buildPrimaryLinks(page) {
     ...(window.vividDownloads?.available ? [navLink("my-downloads.html", "bi-cloud-download", "Offline", page === "downloads-library" || page === "my-downloads")] : [])
   ];
   const general = [
+    navLink("donate.html", "bi-heart", "Support Vivid", page === "donate"),
     '<a id="auth-link" title="Account" aria-label="Account" href="account.html"' + (["account","profiles"].includes(page) || isParentControls || isAchievements ? ' aria-current="page"' : '') + '><i class="bi bi-gear" aria-hidden="true"></i><span>Settings</span></a>'
   ];
   return navGroup("Explore", explore) + navGroup("Library", library) + navGroup("General", general);
