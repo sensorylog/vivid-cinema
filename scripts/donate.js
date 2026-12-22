@@ -15,6 +15,10 @@ const submit = document.getElementById("donate-submit");
 const submitText = document.getElementById("donate-submit-text");
 const defaultSubmitText = submitText.textContent;
 
+function trackSupportEvent(name, params = {}) {
+  try { window.vividAnalytics?.track(name, params); } catch {}
+}
+
 function config() {
   return CURRENCIES[currency.value] || CURRENCIES.GHS;
 }
@@ -40,6 +44,7 @@ function renderCurrency() {
     button.addEventListener("click", () => {
       amount.value = button.dataset.amount;
       syncPresetSelection(button.dataset.amount);
+      trackSupportEvent("support_amount_selected", { currency: currency.value, amount_band: Number(button.dataset.amount) <= 10 ? "small" : Number(button.dataset.amount) <= 20 ? "medium" : "large" });
       amount.setCustomValidity("");
     });
   });
@@ -87,6 +92,7 @@ form.addEventListener("submit", async (event) => {
     return;
   }
 
+  trackSupportEvent("support_checkout_started", { provider: "paystack", currency: currency.value, amount_band: value <= 10 ? "small" : value <= 20 ? "medium" : "large" });
   setBusy(true);
   setStatus("Preparing secure checkout…");
 
@@ -117,6 +123,14 @@ form.addEventListener("submit", async (event) => {
     setBusy(false);
     setStatus("We couldn't open Paystack checkout. Please try again.", "error");
   }
+});
+
+document.querySelector(".donate-gumroad-link")?.addEventListener("click", () => {
+  trackSupportEvent("support_checkout_started", { provider: "gumroad" });
+});
+
+document.querySelector(".donate-recognition-form")?.addEventListener("submit", () => {
+  trackSupportEvent("supporter_recognition_requested");
 });
 
 renderCurrency();
