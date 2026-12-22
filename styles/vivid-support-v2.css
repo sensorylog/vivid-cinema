@@ -109,3 +109,13 @@
  .vivid-donate-page .donate-purpose-item,.vivid-donate-page .donate-submit,.vivid-donate-page .donate-gumroad-link{transition:none}
  .vivid-donate-page .donate-purpose-item:hover,.vivid-donate-page .donate-submit:hover,.vivid-donate-page .donate-gumroad-link:hover{transform:none}
 }
+
+
+/* Low-friction contribution form: one fixed currency, two required fields. */
+.vivid-donate-page .donate-currency-label{color:#9da5b5;font-size:11px;font-weight:650;letter-spacing:.04em}
+.vivid-donate-page .donate-presets-label{display:flex;align-items:center;gap:10px;margin:1px 0 9px;color:#c6cad3;font-size:11px;font-weight:750}
+.vivid-donate-page .donate-presets-label span{color:#7f8795;font-size:10px;font-weight:450}
+.vivid-donate-page .donate-payment-foot{flex-wrap:wrap;line-height:1.6}
+@media(max-width:480px){
+ .vivid-donate-page .donate-presets-label{align-items:flex-start;flex-direction:column;gap:3px}
+}
