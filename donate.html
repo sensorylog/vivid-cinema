@@ -95,29 +95,23 @@
             <input id="donation-email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required>
           </div>
 
-          <div class="donate-grid">
-            <div class="donate-field">
-              <label for="donation-currency">Currency</label>
-              <select id="donation-currency" name="currency" aria-describedby="currency-note">
-                <option value="GHS">GHS · Ghanaian cedi</option>
-              </select>
-              <small id="currency-note">Your Paystack checkout is charged in GHS. For international cards, your bank converts this amount to your card currency and may apply its own exchange rate or foreign-currency fee.</small>
-            </div>
-            <div class="donate-field">
-              <label for="donation-amount">Your contribution</label>
-              <div class="donate-amount-wrap"><span id="currency-symbol" aria-hidden="true">₵</span><input id="donation-amount" name="amount" type="number" min="0.10" step="0.01" inputmode="decimal" placeholder="10.00" aria-label="Contribution amount in Ghanaian cedis" required></div>
-            </div>
+          <input id="donation-currency" name="currency" type="hidden" value="GHS">
+          <div class="donate-field">
+            <label for="donation-amount">Your contribution <span class="donate-currency-label">· GHS</span></label>
+            <div class="donate-amount-wrap"><span id="currency-symbol" aria-hidden="true">₵</span><input id="donation-amount" name="amount" type="number" min="0.10" step="0.01" inputmode="decimal" placeholder="10.00" aria-label="Contribution amount in Ghanaian cedis" required></div>
+            <small id="currency-note">Charged in GHS. International card issuers convert the amount to your card currency and may apply their own exchange rate or fee.</small>
           </div>
 
-          <div class="donate-presets" id="donation-presets" aria-label="Suggested contribution amounts"></div>
+          <div class="donate-presets-label">Suggested amounts <span>Choose any amount you prefer</span></div>
+          <div class="donate-presets" id="donation-presets" aria-label="Suggested contribution amounts in Ghanaian cedis"></div>
 
           <button class="donate-submit" id="donate-submit" type="submit">
-            <span id="donate-submit-text">Continue to secure checkout</span>
+            <span id="donate-submit-text">Continue with Paystack</span>
             <span aria-hidden="true">↗</span>
           </button>
           <p class="donate-status" id="donate-status" role="status" aria-live="polite"></p>
         </form>
-        <div class="donate-payment-foot"><span aria-hidden="true">◉</span> Checkout handled by Paystack</div>
+        <div class="donate-payment-foot"><span aria-hidden="true">◉</span> One-time payment · Secure checkout by Paystack · No subscription</div>
       </section>
 
       <section class="donate-payment-card donate-global-card" aria-labelledby="donate-global-title">
@@ -141,7 +135,7 @@
   </section>
 
   <section class="donate-recognition" id="donate-recognition" aria-labelledby="donate-recognition-title">
-    <div class="donate-recognition-heading"><span class="donate-section-kicker">A SMALL THANK-YOU</span><h2 id="donate-recognition-title">Be part of the Vivid story.</h2><p>Supporter recognition is completely optional. If you choose to be listed, send us a display name after contributing. We verify contributions before publishing recognition — no payment details or private information are ever displayed.</p></div>
+    <div class="donate-recognition-heading"><span class="donate-section-kicker">A SMALL THANK-YOU</span><h2 id="donate-recognition-title">Would you like a public thank-you?</h2><p>After contributing, you can optionally request supporter recognition. Your name is never published without your explicit permission.</p></div>
     <form class="donate-recognition-form" action="https://formspree.io/f/mwpokaav" method="POST">
       <input type="hidden" name="_subject" value="Vivid Cinema supporter recognition request">
       <input type="hidden" name="reason" value="Supporter recognition request">
