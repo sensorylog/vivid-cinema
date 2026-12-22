@@ -322,6 +322,7 @@ function buildPrimaryLinks(page) {
     ...(window.vividDownloads?.available ? [navLink("my-downloads.html", "bi-cloud-download", "Offline", page === "downloads-library" || page === "my-downloads")] : [])
   ];
   const general = [
+    navLink("donate.html", "bi-heart", "Support Vivid", page === "donate"),
     '<a id="auth-link" title="Account" aria-label="Account" href="account.html"' + (["account","profiles"].includes(page) || isParentControls || isAchievements ? ' aria-current="page"' : '') + '><i class="bi bi-gear" aria-hidden="true"></i><span>Settings</span></a>'
   ];
   return navGroup("Explore", explore) + navGroup("Library", library) + navGroup("General", general);
@@ -408,7 +409,8 @@ function syncMoreNavigation(nav, page) {
     navLink("news.html", "bi-newspaper", "News", page === "news"),
     africanStoriesNavLink(page === "african-stories"),
     navLink("search.html", "bi-search", "Search", page === "search"),
-    navLink("account.html", "bi-person-circle", "Account", page === "account")
+    navLink("account.html", "bi-person-circle", "Account", page === "account"),
+    navLink("donate.html", "bi-heart", "Support Vivid", page === "donate")
   ].join("");
   menu.querySelectorAll("a").forEach(link => {
     link.setAttribute("role", "menuitem");
@@ -417,7 +419,7 @@ function syncMoreNavigation(nav, page) {
 
   const more = nav.querySelector("[data-vivid-more-navigation]");
   if (!more) return;
-  const morePages = ["discover", "awards", "celebrities", "person", "for-you", "anime", "live", "anime-premium", "library", "downloads-library", "african-stories", "account", "news", "search"];
+  const morePages = ["discover", "awards", "celebrities", "person", "for-you", "anime", "live", "anime-premium", "library", "downloads-library", "african-stories", "account", "news", "search", "donate"];
   more.setAttribute("aria-expanded", "false");
   more.setAttribute("aria-haspopup", "menu");
   more.setAttribute("aria-label", "More destinations");

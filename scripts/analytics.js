@@ -57,6 +57,22 @@ async function track(name, params = {}) {
 window.vividAnalytics = Object.freeze({ track, ready });
 
 document.addEventListener("click", event => {
+  const supportLink = event.target.closest?.('a[href]');
+  if (supportLink) {
+    try {
+      const destination = new URL(supportLink.href, location.href);
+      if (destination.pathname.endsWith("/donate.html")) {
+        track("support_entry_click", {
+          source: location.pathname,
+          placement: supportLink.closest(".vivid-footer") ? "footer" :
+            supportLink.closest(".vivid-native-more-menu") ? "mobile_more" :
+            supportLink.closest(".vivid-nav,.vivid-navlinks") ? "navigation" :
+            supportLink.closest(".vivid-support-feature") ? "home_feature" : "other"
+        });
+      }
+    } catch {}
+  }
+
   const card = event.target.closest?.("[data-id][data-type]");
   if (card) {
     track("content_click", {
