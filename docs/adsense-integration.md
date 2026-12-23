@@ -5,7 +5,7 @@
 - Publisher ID: ca-pub-6559393992371691
 - Responsive ad unit: 9430062600
 - Publisher declaration: root ads.txt
-- AdSense is disabled in scripts/advertising.js. No Google ad request is made while the switch is false.
+- AdSense is enabled in scripts/advertising.js for the approved Vivid website host. Requests are limited to the six configured placements and respect Kids-profile and privacy opt-out protections.
 - The planned candidate inventory covers six browsing surfaces: Home, Discover, Collections, For You, Anime and Newsroom.
 - Home waits for at least eight Top 10 titles; Discover and Collections wait for at least twelve catalogue cards; For You waits for at least six recommendations; Anime waits for at least twelve anime cards; Newsroom waits for at least six editorial stories.
 - Each page has at most one AdSense slot. A maximum of three AdSense requests may be made per browser session across the site. Slots are inserted after the relevant content area, not among filters, controls or poster cards.
