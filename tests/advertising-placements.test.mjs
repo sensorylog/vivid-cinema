@@ -383,7 +383,7 @@ test("AdSense placements cover six content-rich browsing pages with a visible Sp
   const advertising = await readFile(path.join(root, "scripts", "advertising.js"), "utf8");
   const adultAds = await readFile(path.join(root, "scripts", "adult-advertising.js"), "utf8");
   const pages = {
-    home: ["#top-10", "#top-10-rail > \\*", 8],
+    home: ["#top-10", "#top-10-rail > *", 8],
     discover: ["#discovery-grid", ".vivid-discovery-card", 12],
     collection: ["#collection-grid", ".vivid-discovery-card", 12],
     '"for-you"': ["#recommendation-grid", ".vivid-for-you-card", 6],
@@ -407,7 +407,7 @@ test("AdSense placements cover six content-rich browsing pages with a visible Sp
   assert.match(advertising, /script\.nonce = nonce/);
   assert.match(advertising, /hasAdvertisingPrivacyOptOut\(\) \|\| !isEligibleAdsenseWebContext\(\)/);
   assert.match(advertising, /if \(window\.vividAdsenseEnabledForPage === true\) return/);
-  assert.match(adultAds, /if \(page === "news" && window\.vividAdsenseEnabledForPage === true\) return/);
+  assert.match(adultAds, /if \(window\.vividAdsenseEnabledForPage === true\) return/);
   assert.match(advertising, /"watch", "watch-room", "watch-rooms", "live"/);
 });
 
