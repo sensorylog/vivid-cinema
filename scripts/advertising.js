@@ -64,19 +64,21 @@ const SPONSORED_DISPLAY = Object.freeze({
 });
 
 const ADSENSE_CONFIG = Object.freeze({
-  // Staged off until Google confirms site approval and the deployment has a
-  // CSP implementation compatible with AdSense. Do not flip this switch alone.
+  // Keep serving off until Ghana data-protection registration and the required
+  // Google-certified consent controls are confirmed for Vivid's real audience.
+  // Approval in AdSense alone does not satisfy those separate launch gates.
   enabled: false,
   publisherId: "ca-pub-6559393992371691",
   slotId: "9430062600",
-  maxLoadsPerSession: 3,
+  maxLoadsPerSession: 1,
   placements: Object.freeze({
-    home: Object.freeze({ selector: "#top-10", position: "after" }),
-    discover: Object.freeze({ selector: ".vivid-discovery-results", position: "after" }),
-    collection: Object.freeze({ selector: "#collection-grid", position: "after-parent" }),
-    "for-you": Object.freeze({ selector: "#recommendation-grid", position: "after-parent" }),
-    anime: Object.freeze({ selector: "#anime-grid", position: "after-parent" }),
-    news: Object.freeze({ selector: "#news-feed", position: "after" })
+    // One restrained unit, after the editorial desk has at least six stories.
+    // Catalogue grids and playback-adjacent surfaces are intentionally excluded.
+    news: Object.freeze({
+      selector: "#vivid-editorial-feed",
+      position: "after",
+      minimumArticles: 6
+    })
   })
 });
 
@@ -240,6 +242,7 @@ function createSponsoredDisplayPlacement(page) {
   const config = SPONSORED_DISPLAY;
   const placement = config.placements[page];
   if (!config.enabled || !placement || EXCLUDED_PAGES.has(page)) return;
+  if (page === "news" && window.vividAdsenseEnabledForPage === true) return;
   if (hasAdvertisingPrivacyOptOut()) return;
 
   // Fail closed if session storage is unavailable: the display tag must never
@@ -410,118 +413,103 @@ function createAdsensePlacement(page) {
   const config = ADSENSE_CONFIG;
   const placement = config.placements[page];
   if (!config.enabled || !placement || EXCLUDED_PAGES.has(page) ||
-      hasAdvertisingPrivacyOptOut() || isEligibleAdsenseWebContext()) return;
-
-  const countKey = "vivid:adsense:session-count";
-  const pageKey = `vivid:adsense:loaded:${page}`;
-  let count = 0;
-  try {
-    count = Number(sessionStorage.getItem(countKey) || 0);
-    if (!Number.isFinite(count) || count < 0 ||
-        count >= config.maxLoadsPerSession ||
-        sessionStorage.getItem(pageKey) === "true") return;
-  } catch {
-    return;
-  }
+      hasAdvertisingPrivacyOptOut() || !isEligibleAdsenseWebContext()) return;
 
   const anchor = document.querySelector(placement.selector);
   if (!anchor) return;
-  const slotId = `vivid-adsense-slot-${page}`;
+  const slotId = "vivid-adsense-slot-" + page;
   if (document.getElementById(slotId)) return;
 
-  const slot = document.createElement("aside");
-  slot.id = slotId;
-  slot.className = "vivid-ad-slot vivid-adsense-slot";
-  slot.setAttribute("aria-label", "Advertisements");
-  slot.dataset.vividAdSlot = "adsense";
-  slot.innerHTML =
-    '<div class="vivid-ad-slot__label">Advertisements</div>' +
-    '<div class="vivid-ad-slot__surface vivid-adsense-slot__surface"></div>';
+  const mount = () => {
+    if (!anchor.isConnected || document.getElementById(slotId)) return true;
+    const minimumArticles = Number(placement.minimumArticles || 0);
+    if (minimumArticles && anchor.querySelectorAll(".vivid-editorial-card").length < minimumArticles) return false;
 
-  if (placement.position === "after-parent") anchor.parentElement?.after(slot);
-  else if (placement.position === "after") anchor.after(slot);
-  else return;
-  if (!slot.isConnected) return;
-
-  const load = () => {
-    if (!slot.isConnected || slot.dataset.adRequested === "true") return;
-    const surface = slot.querySelector(".vivid-adsense-slot__surface");
-    if (!surface || !reserveStandardAdRequest(page, "adsense-primary")) {
-      slot.remove();
-      return;
-    }
-
+    const countKey = "vivid:adsense:session-count";
+    const pageKey = "vivid:adsense:loaded:" + page;
+    let count = 0;
     try {
-      sessionStorage.setItem(pageKey, "true");
-      sessionStorage.setItem(countKey, String(count + 1));
-    } catch {
-      slot.remove();
-      return;
-    }
+      count = Number(sessionStorage.getItem(countKey) || 0);
+      if (!Number.isFinite(count) || count < 0 || count >= config.maxLoadsPerSession || sessionStorage.getItem(pageKey) === "true") return true;
+    } catch { return true; }
 
-    slot.dataset.adRequested = "true";
-    if (!adsenseScriptPromise) {
-      adsenseScriptPromise = new Promise((resolve, reject) => {
-        const existing = document.querySelector('script[data-vivid-adsense-loader="true"]');
-        if (existing) {
-          if (existing.dataset.adState === "loaded") resolve();
-          else {
-            existing.addEventListener("load", resolve, { once: true });
-            existing.addEventListener("error", reject, { once: true });
+    const slot = document.createElement("aside");
+    slot.id = slotId;
+    slot.className = "vivid-ad-slot vivid-adsense-slot";
+    slot.setAttribute("aria-label", "Advertisements");
+    slot.dataset.vividAdSlot = "adsense";
+    slot.innerHTML = '<div class="vivid-ad-slot__label">Advertisements</div><div class="vivid-ad-slot__surface vivid-adsense-slot__surface"></div>';
+    if (placement.position === "after-parent") anchor.parentElement?.after(slot);
+    else if (placement.position === "after") anchor.after(slot);
+    else return true;
+    if (!slot.isConnected) return true;
+
+    const load = () => {
+      if (!slot.isConnected || slot.dataset.adRequested === "true") return;
+      const trustedScript = document.querySelector("script[nonce]");
+      const nonce = trustedScript?.nonce || trustedScript?.getAttribute("nonce") || "";
+      const surface = slot.querySelector(".vivid-adsense-slot__surface");
+      if (!nonce || !surface || !reserveStandardAdRequest(page, "adsense-primary")) { slot.remove(); return; }
+      try {
+        sessionStorage.setItem(pageKey, "true");
+        sessionStorage.setItem(countKey, String(count + 1));
+      } catch { slot.remove(); return; }
+
+      slot.dataset.adRequested = "true";
+      if (!adsenseScriptPromise) {
+        adsenseScriptPromise = new Promise((resolve, reject) => {
+          const existing = document.querySelector('script[data-vivid-adsense-loader="true"]');
+          if (existing) {
+            if (existing.dataset.adState === "loaded") resolve();
+            else { existing.addEventListener("load", resolve, { once: true }); existing.addEventListener("error", reject, { once: true }); }
+            return;
           }
-          return;
-        }
-        const script = document.createElement("script");
-        script.async = true;
-        script.crossOrigin = "anonymous";
-        script.dataset.vividAdsenseLoader = "true";
-        script.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${config.publisherId}`;
-        script.onload = () => {
-          script.dataset.adState = "loaded";
-          resolve();
-        };
-        script.onerror = () => {
-          script.dataset.adState = "unavailable";
-          reject(new Error("AdSense loader failed"));
-        };
-        document.head.append(script);
-      });
-    }
+          const script = document.createElement("script");
+          script.async = true;
+          script.crossOrigin = "anonymous";
+          script.nonce = nonce;
+          script.dataset.vividAdsenseLoader = "true";
+          script.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" + config.publisherId;
+          script.onload = () => { script.dataset.adState = "loaded"; resolve(); };
+          script.onerror = () => { script.dataset.adState = "unavailable"; reject(new Error("AdSense loader failed")); };
+          document.head.append(script);
+        });
+      }
 
-    const unit = document.createElement("ins");
-    unit.className = "adsbygoogle";
-    unit.style.display = "block";
-    unit.setAttribute("data-ad-client", config.publisherId);
-    unit.setAttribute("data-ad-slot", config.slotId);
-    unit.setAttribute("data-ad-format", "auto");
-    unit.setAttribute("data-full-width-responsive", "true");
-    surface.append(unit);
+      const unit = document.createElement("ins");
+      unit.className = "adsbygoogle";
+      unit.style.display = "block";
+      unit.setAttribute("data-ad-client", config.publisherId);
+      unit.setAttribute("data-ad-slot", config.slotId);
+      unit.setAttribute("data-ad-format", "auto");
+      unit.setAttribute("data-full-width-responsive", "true");
+      surface.append(unit);
+      adsenseScriptPromise.then(() => {
+        if (!slot.isConnected || unit.dataset.adsenseRequested === "true") return;
+        unit.dataset.adsenseRequested = "true";
+        (window.adsbygoogle = window.adsbygoogle || []).push({});
+        slot.dataset.adState = "requested";
+      }).catch(() => slot.remove());
+    };
 
-    adsenseScriptPromise.then(() => {
-      if (!slot.isConnected || unit.dataset.adsenseRequested === "true") return;
-      unit.dataset.adsenseRequested = "true";
-      (window.adsbygoogle = window.adsbygoogle || []).push({});
-      slot.dataset.adState = "requested";
-    }).catch(() => {
-      slot.remove();
-    });
+    if ("IntersectionObserver" in window) {
+      const observer = new IntersectionObserver(entries => {
+        if (entries.some(entry => entry.isIntersecting)) { observer.disconnect(); load(); }
+      }, { rootMargin: "420px 0px", threshold: 0.01 });
+      observer.observe(slot);
+    } else { window.setTimeout(load, 1800); }
+    return true;
   };
 
-  if ("IntersectionObserver" in window) {
-    const observer = new IntersectionObserver(entries => {
-      if (entries.some(entry => entry.isIntersecting)) {
-        observer.disconnect();
-        load();
-      }
-    }, { rootMargin: "420px 0px", threshold: 0.01 });
-    observer.observe(slot);
-  } else {
-    window.setTimeout(load, 1800);
-  }
+  if (mount()) return;
+  if ("MutationObserver" in window) {
+    const observer = new MutationObserver(() => { if (mount()) observer.disconnect(); });
+    observer.observe(anchor, { childList: true, subtree: true });
+    window.setTimeout(() => observer.disconnect(), 20000);
+  } else { window.setTimeout(mount, 1800); }
 }
-
 function createAdsensePlacements(page) {
-  if (!ADSENSE_CONFIG.enabled || isEligibleAdsenseWebContext()) return;
+  if (!ADSENSE_CONFIG.enabled || !isEligibleAdsenseWebContext()) return;
   createAdsensePlacement(page);
 }
 
@@ -551,6 +539,8 @@ async function isKidsProfileSession() {
 
 async function initVividAdvertising() {
   const page = currentPage();
+  window.vividAdsenseEnabledForPage = ADSENSE_CONFIG.enabled && page === "news" &&
+    isEligibleAdsenseWebContext() && !hasAdvertisingPrivacyOptOut();
   if (EXCLUDED_PAGES.has(page) || hasAdvertisingPrivacyOptOut()) return;
   // Never initialize an ad provider while the active profile mode is unknown.
   // Kids sessions stay ad-free even if Firebase token refresh is temporarily slow.
