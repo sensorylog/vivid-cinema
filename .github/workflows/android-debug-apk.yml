@@ -6,10 +6,8 @@ on:
       - android/reikai-download-engine-integration
   release:
     types: [published]
-  # The Android app bundles almost the entire static web application. A change to
-  # any page, shared script, stylesheet, asset, or backend contract can affect the
-  # APK, so path-filtering only a handful of files gives misleading green PRs.
-  pull_request:
+  # APK packaging is limited to the Android integration branch, releases, and
+  # explicit manual dispatch. Website-only pull requests do not build Android.
   workflow_dispatch:
 
 concurrency:

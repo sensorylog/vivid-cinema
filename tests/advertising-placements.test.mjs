@@ -71,7 +71,7 @@ test("browsing pages use cache-busted advertising assets", async () => {
   for (const page of ["home.html", "discover.html", "collection.html", "anime.html", "for-you.html"]) {
     const html = await readFile(path.join(root, page), "utf8");
     assert.match(html, /styles\/vivid-advertising\.css\?v=5/);
-    assert.match(html, /scripts\/advertising\.js\?v=13/);
+    assert.match(html, /scripts\/advertising\.js\?v=15/);
   }
 });
 
@@ -155,7 +155,7 @@ test("new sponsored display pages load the shared ad runtime and responsive styl
   for (const page of ["index.html", "news.html", "person.html", "title.html"]) {
     const html = await readFile(path.join(root, page), "utf8");
     assert.ok(html.includes(`vivid-advertising.css?v=${"5"}`), `${page} is missing sponsored ad styling`);
-    assert.ok(html.includes("scripts/advertising.js?v=13"), `${page} is missing the shared ad runtime`);
+    assert.ok(html.includes("scripts/advertising.js?v=16"), `${page} is missing the shared ad runtime`);
   }
 });
 
@@ -165,7 +165,7 @@ test("Adsterra display provider is covered by CSP and current service-worker cac
   assert.ok(headers.includes("https://bancadeltempoidea.org"));
   assert.ok(!headers.includes("https://prizefamily.com"));
   assert.match(worker, /vivid-cinema-shell-v\d+/);
-  assert.ok(worker.includes("scripts/advertising.js?v=13"));
+  assert.ok(worker.includes("scripts/advertising.js?v=16"));
   assert.ok(!worker.includes("hilltopads-vivid-cinema-sponsored"));
 });
 
@@ -234,7 +234,7 @@ test("adult creative is available on approved browsing pages and excluded from W
   assert.match(searchHtml, /scripts\/search-page\.js/);
   assert.match(titleHtml, /scripts\/adult-advertising\.js/);
   assert.doesNotMatch(watchHtml, /scripts\/adult-advertising\.js/);
-  assert.match(adultAds, /"landing", "home", "discover", "collection", "for-you", "anime", "news", "person", "title"/);
+  assert.match(adultAds, /"landing", "home", "discover", "collection", "for-you", "anime", "person", "title"/);
   assert.match(adultAds, /document\.body\?\.dataset\.vividPage === "landing" \|\| window\.vividProfileGateReady === true/);
   assert.doesNotMatch(adultAds, /vivid:watch-title-ready|mountAdultBanner\("watch"\)/);
 });
@@ -291,7 +291,7 @@ test("only explicit sexual searches with adult catalogue matches are unblurred",
 
 
 test("all intended adult-sponsored browsing surfaces load the controller", async () => {
-  const pages = ["index.html", "home.html", "discover.html", "collection.html", "for-you.html", "anime.html", "news.html", "person.html", "title.html"];
+  const pages = ["index.html", "home.html", "discover.html", "collection.html", "for-you.html", "anime.html", "person.html", "title.html"];
   for (const page of pages) {
     const html = await readFile(path.join(root, page), "utf8");
     assert.match(html, /scripts\/adult-advertising\.js/, page + " must load the adult controller");
@@ -354,4 +354,93 @@ test("adult sponsored inventory uses the supplied responsive 300x250 Adsterra un
   assert.match(style, /width: 300px !important/);
   assert.match(style, /height: 250px !important/);
   assert.match(style, /vivid-adult-sponsored__sensitive-action/);
+});
+
+test("Google AdSense integration is staged safely and restricted to approved web content surfaces", async () => {
+  const advertising = await readFile(path.join(root, "scripts", "advertising.js"), "utf8");
+  const adsTxt = await readFile(path.join(root, "ads.txt"), "utf8");
+  const headers = await readFile(path.join(root, "_headers"), "utf8");
+  assert.match(advertising, /const ADSENSE_CONFIG = Object\.freeze\(\{/);
+  assert.match(advertising, /const ADSENSE_CONFIG = Object\.freeze\(\{[\s\S]*?enabled: false/);
+  assert.match(advertising, /publisherId: "ca-pub-6559393992371691"/);
+  assert.match(advertising, /slotId: "9430062600"/);
+  assert.match(advertising, /pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js/);
+  assert.match(advertising, /data-ad-client/);
+  assert.match(advertising, /data-ad-slot/);
+  assert.match(advertising, /isEligibleAdsenseWebContext\(\)/);
+  assert.match(advertising, /createAdsensePlacements\(page\)/);
+  assert.match(adsTxt, /^google\.com, pub-6559393992371691, DIRECT, f08c47fec0942fa0$/m);
+  assert.match(advertising, /hostname === "vivid-cinema\.pages\.dev"/);
+  const scriptSrc = headers.match(/script-src ([^;]+)/)?.[1] || "";
+  assert.doesNotMatch(scriptSrc, /https:\/\/pagead2\.googlesyndication\.com/);
+  assert.doesNotMatch(headers, /script-src[^\n]*'unsafe-eval'/);
+  for (const excluded of ['"watch"', '"watch-room"', '"account"', '"login"']) {
+    assert.ok(advertising.includes(excluded), `missing excluded page ${excluded}`);
+  }
+});
+
+test("AdSense placements cover six content-rich browsing pages with a visible Sponsored links disclosure", async () => {
+  const advertising = await readFile(path.join(root, "scripts", "advertising.js"), "utf8");
+  const adultAds = await readFile(path.join(root, "scripts", "adult-advertising.js"), "utf8");
+  const adsenseConfig = advertising.slice(advertising.indexOf("const ADSENSE_CONFIG"));
+  const pages = {
+    home: ["#top-10", "#top-10-rail > *", 8],
+    discover: ["#discovery-grid", ".vivid-discovery-card", 12],
+    collection: ["#collection-grid", ".vivid-discovery-card", 12],
+    '"for-you"': ["#recommendation-grid", ".vivid-for-you-card", 6],
+    anime: ["#vap-catalogue-grid", ".vap-identity-card", 12],
+    news: ["#vivid-editorial-feed", ".vivid-editorial-card", 6]
+  };
+  for (const [page, [selector, itemSelector, minimum]] of Object.entries(pages)) {
+    const pageStart = adsenseConfig.indexOf(page + ': Object.freeze({');
+    assert.notEqual(pageStart, -1, "missing AdSense page " + page);
+    const pageEnd = adsenseConfig.indexOf("\n    })", pageStart);
+    const config = adsenseConfig.slice(pageStart, pageEnd);
+    assert.ok(config.includes('selector: "' + selector + '"'), "wrong anchor for " + page);
+    assert.ok(config.includes('itemSelector: "' + itemSelector.replaceAll("\\\\", "") + '"') || config.includes(itemSelector), "missing item selector for " + page);
+    assert.ok(config.includes("minimumItems: " + minimum), "wrong content threshold for " + page);
+  }
+  assert.match(advertising, /maxLoadsPerSession: 3/);
+  assert.match(advertising, /anchor\.querySelectorAll\(placement\.itemSelector \|\| "\*"\)\.length < minimumItems/);
+  assert.match(advertising, /Sponsored links/);
+  assert.match(advertising, /aria-label", "Sponsored links"/);
+  assert.match(advertising, /document\.querySelector\("script\[nonce\]"\)/);
+  assert.match(advertising, /script\.nonce = nonce/);
+  assert.match(advertising, /hasAdvertisingPrivacyOptOut\(\) \|\| !isEligibleAdsenseWebContext\(\)/);
+  assert.match(advertising, /window\.vividAdsenseEnabledForPage === true\) return/);
+  assert.match(adultAds, /if \(window\.vividAdsenseEnabledForPage === true\) return/);
+  assert.match(advertising, /"watch", "watch-room", "watch-rooms", "live"/);
+});
+
+test("AdSense nonce middleware protects every eligible browsing page", async () => {
+  const middleware = await readFile(path.join(root, "cloudflare", "functions", "_middleware.js"), "utf8");
+  for (const page of ["/home.html", "/discover.html", "/collection.html", "/for-you.html", "/anime.html", "/news.html"]) {
+    assert.ok(middleware.includes('"' + page + '"'), "missing nonce middleware path " + page);
+  }
+  assert.match(middleware, /const ADSENSE_PAGE_PATHS = new Set/);
+  assert.match(middleware, /ADSENSE_PAGE_PATHS\.has\(url\.pathname\)/);
+  assert.match(middleware, /addNonceToScriptPolicy\(BASE_CSP, nonce\)/);
+  assert.match(middleware, /frame-src/);
+  assert.match(middleware, /'strict-dynamic'/);
+  assert.match(middleware, /setAttribute\("nonce", nonce\)/);
+  assert.match(middleware, /private, no-store/);
+  const scriptSrc = middleware.match(/script-src ([^;]+)/)?.[1] || "";
+  assert.doesNotMatch(scriptSrc, /unsafe-eval|https:\\s*;/);
+});
+
+test("Google advertising disclosures are documented before AdSense activation", async () => {
+  const privacy = await readFile(path.join(root, "privacy.html"), "utf8");
+  const cookies = await readFile(path.join(root, "cookies.html"), "utf8");
+  const docs = await readFile(path.join(root, "docs", "adsense-integration.md"), "utf8");
+  assert.match(privacy, /Google AdSense is being prepared[\s\S]*?not currently active/);
+  assert.match(cookies, /Google AdSense is being prepared[\s\S]*?not currently active/);
+  assert.match(docs, /Data Protection Commission registration/);
+  assert.match(docs, /certified CMP/);
+});
+
+test("Newsroom never loads the adult Adsterra runtime", async () => {
+  const news = await readFile(path.join(root, "news.html"), "utf8");
+  const adultAds = await readFile(path.join(root, "scripts", "adult-advertising.js"), "utf8");
+  assert.doesNotMatch(news, /scripts\/adult-advertising\.js/);
+  assert.doesNotMatch(adultAds.slice(adultAds.indexOf("const ELIGIBLE_BROWSING_PAGES"), adultAds.indexOf("let activePlacement")), /"news"/);
 });

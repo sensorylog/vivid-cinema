@@ -8,7 +8,7 @@ const ADULT_AD = Object.freeze({
 });
 
 const ELIGIBLE_BROWSING_PAGES = new Set([
-  "landing", "home", "discover", "collection", "for-you", "anime", "news", "person", "title"
+  "landing", "home", "discover", "collection", "for-you", "anime", "person", "title"
 ]);
 
 let activePlacement = null;
@@ -89,6 +89,7 @@ function mountAdultBanner(surface, { blurred = true } = {}) {
       document.body?.dataset.vividKids === "true") return;
 
   const page = document.body?.dataset.vividPage || "";
+  if (window.vividAdsenseEnabledForPage === true) return;
   if (page !== "search" && !ELIGIBLE_BROWSING_PAGES.has(page)) return;
 
   const id = page === "search" ? "vivid-adult-sponsored-search" : "vivid-adult-sponsored-" + surface;
