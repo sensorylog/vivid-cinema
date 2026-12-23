@@ -6,10 +6,13 @@
 - Responsive ad unit: 9430062600
 - Publisher declaration: root ads.txt
 - AdSense is disabled in scripts/advertising.js. No Google ad request is made while the switch is false.
-- The initial live candidate is exactly one responsive unit on news.html, after the Vivid editorial feed has at least six story cards.
-- Home, Discover, Collections, For You, Anime, People, Title, Search, Watch, Live, account, authentication and payment surfaces do not receive AdSense placements in this phase.
-- Newsroom never loads the adult Adsterra runtime. Its existing standard Adsterra sponsored display remains as the fallback while AdSense is disabled; that one unit is suppressed when AdSense is enabled. Other Adsterra inventory remains unchanged elsewhere.
-- The unit is labelled Advertisements, lazy-loaded near the viewport, responsive, limited to one request per session, and suppressed for Kids profiles, privacy opt-outs, installed/PWA and desktop-app contexts.
+- The planned candidate inventory covers six browsing surfaces: Home, Discover, Collections, For You, Anime and Newsroom.
+- Home waits for at least eight Top 10 titles; Discover and Collections wait for at least twelve catalogue cards; For You waits for at least six recommendations; Anime waits for at least twelve anime cards; Newsroom waits for at least six editorial stories.
+- Each page has at most one AdSense slot. A maximum of three AdSense requests may be made per browser session across the site. Slots are inserted after the relevant content area, not among filters, controls or poster cards.
+- Every Google unit is visibly labelled **Sponsored links** and exposed to assistive technology with the same disclosure. It must never resemble a movie/show card, navigation item or playback control.
+- Watch/player, Live, downloads, Kids profiles, People, Title, Search, account, authentication and payment surfaces remain excluded.
+- Newsroom never loads the adult Adsterra runtime. On any page where an AdSense placement is eligible, its overlapping standard Adsterra sponsored-display slot is suppressed to prevent stacked advertising. Other existing Adsterra inventory remains unchanged.
+- The unit is lazy-loaded near the viewport, responsive, limited by session frequency, and suppressed for Kids profiles, privacy opt-outs, installed/PWA and desktop-app contexts.
 - The AdSense loader requires a per-response script nonce. If the nonce middleware is absent or CSP is missing, the unit removes itself and does not request Google.
 
 ## Required launch gates
@@ -17,24 +20,25 @@
 1. Production domain: confirm that vivid-cinema.pages.dev is the exact site approved in AdSense. The runtime intentionally rejects every other host.
 2. Ghana data-protection status: the current Privacy Notice says Vivid's Data Protection Commission registration is outstanding. Do not activate advertising data processing until the controller has confirmed and addressed the applicable registration requirements.
 3. Consent platform: configure and test Google's certified CMP / consent messaging for the audience and regions served, including EEA, UK and Switzerland requirements where applicable. A browser DNT/GPC check or a generic consent banner is not a replacement for the required certified CMP.
-4. CSP deployment: deploy the Cloudflare Pages middleware in cloudflare/functions/_middleware.js. It adds a fresh nonce to all script tags on /news.html, sets the complete page-specific copy of Vivid's CSP with nonce and strict-dynamic on script-src (the current _headers CSP line exceeds Cloudflare Pages' 2,000-character line limit), and disables caching of nonce-bearing HTML. Verify the deployed response header and every script tag before enabling the ad switch.
-5. Policy and content review: verify the Newsroom content, source permissions, publisher links and third-party material remain compliant. Do not add AdSense to pages containing framed playback, adult-sponsored inventory, thin/no-content states or controls that could be mistaken for ads.
-6. Real-world validation: test mobile and desktop, Kids profiles, privacy opt-outs, blocked storage, slow networks, ad blockers, CSP violations and actual ad rendering. A script load is not proof of ad fill or revenue.
+4. CSP deployment: deploy the Cloudflare Pages middleware in cloudflare/functions/_middleware.js. It adds a fresh nonce to all script tags on /home.html, /discover.html, /collection.html, /for-you.html, /anime.html and /news.html, sets the complete page-specific copy of Vivid's CSP with nonce and strict-dynamic on script-src (the current _headers CSP line exceeds Cloudflare Pages' 2,000-character line limit), and disables caching of nonce-bearing HTML. Verify deployed response headers and every script tag before enabling ads.
+5. Policy and content review: verify the content and source permissions on each eligible page, publisher links and third-party material remain compliant. Do not add AdSense to pages containing framed playback, adult-sponsored inventory, thin/no-content states or controls that could be mistaken for ads.
+6. Real-world validation: test mobile and desktop, Kids profiles, privacy opt-outs, blocked storage, slow networks, ad blockers, CSP violations and actual ad rendering on every eligible page. A script load is not proof of ad fill or revenue.
 
 ## Placement rationale
 
-Newsroom is the only initial candidate because it is a dedicated editorial/browsing surface. The unit appears after the editorial feed—not above the fold, between filters, beside play controls, or inside the playback flow. It is not inserted until six story cards exist, so empty/loading states do not show a blank ad box.
+The selected surfaces are high-intent browsing areas where visitors are already exploring catalogue, recommendation or editorial content. Ads appear after meaningful content has loaded, rather than above the fold or mixed into the content controls. Each placement has a content threshold to avoid blank ad containers during loading and empty states. Home uses the Top 10 shelf; the other catalogue surfaces use their rendered card grids.
 
 ## Measurement after activation
 
 Review AdSense reports and first-party page performance weekly:
 - Page RPM and earnings per thousand page views
-- Viewability and fill rate
-- Newsroom page engagement and bounce rate
+- Viewability and fill rate by page
+- Page engagement and bounce rate by page
 - Core Web Vitals / LCP and layout shift
 - Ad request errors and CSP violations
+- Frequency and user feedback
 
-Only add a second placement after the first has sufficient traffic and measured performance, and only if it does not reduce content engagement or page speed.
+Keep the three-request session cap until real traffic and performance data justify a change. Remove or reduce placements if they materially reduce content engagement, accessibility or page speed.
 
 ## Official references
 
