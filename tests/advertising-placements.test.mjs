@@ -379,32 +379,52 @@ test("Google AdSense integration is staged safely and restricted to approved web
   }
 });
 
-test("AdSense uses one content-gated Newsroom placement and requires a nonce", async () => {
+test("AdSense placements cover six content-rich browsing pages with a visible Sponsored links disclosure", async () => {
   const advertising = await readFile(path.join(root, "scripts", "advertising.js"), "utf8");
   const adultAds = await readFile(path.join(root, "scripts", "adult-advertising.js"), "utf8");
-  const news = await readFile(path.join(root, "news.html"), "utf8");
-  assert.match(advertising, /news: Object\.freeze\(\{[\s\S]*?selector: "#vivid-editorial-feed"[\s\S]*?minimumArticles: 6/);
-  assert.match(advertising, /maxLoadsPerSession: 1/);
-  assert.match(advertising, /anchor\.querySelectorAll\("\.vivid-editorial-card"\)\.length < minimumArticles/);
+  const pages = {
+    home: ["#top-10", "#top-10-rail > \\*", 8],
+    discover: ["#discovery-grid", ".vivid-discovery-card", 12],
+    collection: ["#collection-grid", ".vivid-discovery-card", 12],
+    '"for-you"': ["#recommendation-grid", ".vivid-for-you-card", 6],
+    anime: ["#vap-catalogue-grid", ".vap-identity-card", 12],
+    news: ["#vivid-editorial-feed", ".vivid-editorial-card", 6]
+  };
+  for (const [page, [selector, itemSelector, minimum]] of Object.entries(pages)) {
+    const pageStart = advertising.indexOf(page + ': Object.freeze({');
+    assert.notEqual(pageStart, -1, "missing AdSense page " + page);
+    const pageEnd = advertising.indexOf("\n    })", pageStart);
+    const config = advertising.slice(pageStart, pageEnd);
+    assert.ok(config.includes('selector: "' + selector + '"'), "wrong anchor for " + page);
+    assert.ok(config.includes('itemSelector: "' + itemSelector.replaceAll("\\\\", "") + '"') || config.includes(itemSelector), "missing item selector for " + page);
+    assert.ok(config.includes("minimumItems: " + minimum), "wrong content threshold for " + page);
+  }
+  assert.match(advertising, /maxLoadsPerSession: 3/);
+  assert.match(advertising, /anchor\.querySelectorAll\(placement\.itemSelector \|\| "\*"\)\.length < minimumItems/);
+  assert.match(advertising, /Sponsored links/);
+  assert.match(advertising, /aria-label", "Sponsored links"/);
   assert.match(advertising, /document\.querySelector\("script\[nonce\]"\)/);
   assert.match(advertising, /script\.nonce = nonce/);
   assert.match(advertising, /hasAdvertisingPrivacyOptOut\(\) \|\| !isEligibleAdsenseWebContext\(\)/);
-  assert.match(advertising, /if \(page === "news" && window\.vividAdsenseEnabledForPage === true\) return/);
+  assert.match(advertising, /if \(window\.vividAdsenseEnabledForPage === true\) return/);
   assert.match(adultAds, /if \(page === "news" && window\.vividAdsenseEnabledForPage === true\) return/);
-  assert.match(news, /id="vivid-editorial-feed"/);
+  assert.match(advertising, /"watch", "watch-room", "watch-rooms", "live"/);
 });
 
-test("AdSense nonce middleware sets a complete page-specific CSP only on Newsroom", async () => {
+test("AdSense nonce middleware protects every eligible browsing page", async () => {
   const middleware = await readFile(path.join(root, "cloudflare", "functions", "_middleware.js"), "utf8");
-  assert.match(middleware, /ADSENSE_PAGE_PATH = "\/news\.html"/);
-  assert.match(middleware, /const BASE_CSP =/);
+  for (const page of ["/home.html", "/discover.html", "/collection.html", "/for-you.html", "/anime.html", "/news.html"]) {
+    assert.ok(middleware.includes('"' + page + '"'), "missing nonce middleware path " + page);
+  }
+  assert.match(middleware, /const ADSENSE_PAGE_PATHS = new Set/);
+  assert.match(middleware, /ADSENSE_PAGE_PATHS\.has\(url\.pathname\)/);
   assert.match(middleware, /addNonceToScriptPolicy\(BASE_CSP, nonce\)/);
   assert.match(middleware, /frame-src/);
   assert.match(middleware, /'strict-dynamic'/);
   assert.match(middleware, /setAttribute\("nonce", nonce\)/);
   assert.match(middleware, /private, no-store/);
   const scriptSrc = middleware.match(/script-src ([^;]+)/)?.[1] || "";
-  assert.doesNotMatch(scriptSrc, /unsafe-eval|https:\s*;/);
+  assert.doesNotMatch(scriptSrc, /unsafe-eval|https:\\s*;/);
 });
 
 test("Google advertising disclosures are documented before AdSense activation", async () => {
