@@ -155,7 +155,7 @@ test("new sponsored display pages load the shared ad runtime and responsive styl
   for (const page of ["index.html", "news.html", "person.html", "title.html"]) {
     const html = await readFile(path.join(root, page), "utf8");
     assert.ok(html.includes(`vivid-advertising.css?v=${"5"}`), `${page} is missing sponsored ad styling`);
-    assert.ok(html.includes("scripts/advertising.js?v=14"), `${page} is missing the shared ad runtime`);
+    assert.ok(html.includes("scripts/advertising.js?v=15"), `${page} is missing the shared ad runtime`);
   }
 });
 
@@ -165,7 +165,7 @@ test("Adsterra display provider is covered by CSP and current service-worker cac
   assert.ok(headers.includes("https://bancadeltempoidea.org"));
   assert.ok(!headers.includes("https://prizefamily.com"));
   assert.match(worker, /vivid-cinema-shell-v\d+/);
-  assert.ok(worker.includes("scripts/advertising.js?v=14"));
+  assert.ok(worker.includes("scripts/advertising.js?v=15"));
   assert.ok(!worker.includes("hilltopads-vivid-cinema-sponsored"));
 });
 
@@ -376,4 +376,39 @@ test("Google AdSense integration is staged safely and restricted to approved web
   for (const excluded of ['"watch"', '"watch-room"', '"account"', '"login"']) {
     assert.ok(advertising.includes(excluded), `missing excluded page ${excluded}`);
   }
+});
+
+test("AdSense uses one content-gated Newsroom placement and requires a nonce", async () => {
+  const advertising = await readFile(path.join(root, "scripts", "advertising.js"), "utf8");
+  const adultAds = await readFile(path.join(root, "scripts", "adult-advertising.js"), "utf8");
+  const news = await readFile(path.join(root, "news.html"), "utf8");
+  assert.match(advertising, /news: Object\.freeze\(\{[\s\S]*?selector: "#vivid-editorial-feed"[\s\S]*?minimumArticles: 6/);
+  assert.match(advertising, /maxLoadsPerSession: 1/);
+  assert.match(advertising, /anchor\.querySelectorAll\("\.vivid-editorial-card"\)\.length < minimumArticles/);
+  assert.match(advertising, /document\.querySelector\("script\[nonce\]"\)/);
+  assert.match(advertising, /script\.nonce = nonce/);
+  assert.match(advertising, /hasAdvertisingPrivacyOptOut\(\) \|\| !isEligibleAdsenseWebContext\(\)/);
+  assert.match(advertising, /if \(page === "news" && window\.vividAdsenseEnabledForPage === true\) return/);
+  assert.match(adultAds, /if \(page === "news" && window\.vividAdsenseEnabledForPage === true\) return/);
+  assert.match(news, /id="vivid-editorial-feed"/);
+});
+
+test("AdSense nonce middleware is restricted to Newsroom and fails closed without CSP", async () => {
+  const middleware = await readFile(path.join(root, "cloudflare", "functions", "_middleware.js"), "utf8");
+  assert.match(middleware, /ADSENSE_PAGE_PATH = "\/news\.html"/);
+  assert.match(middleware, /get\("Content-Security-Policy"\)/);
+  assert.match(middleware, /'strict-dynamic'/);
+  assert.match(middleware, /setAttribute\("nonce", nonce\)/);
+  assert.match(middleware, /private, no-store/);
+  assert.doesNotMatch(middleware, /unsafe-eval|https:\s*;/);
+});
+
+test("Google advertising disclosures are documented before AdSense activation", async () => {
+  const privacy = await readFile(path.join(root, "privacy.html"), "utf8");
+  const cookies = await readFile(path.join(root, "cookies.html"), "utf8");
+  const docs = await readFile(path.join(root, "docs", "adsense-integration.md"), "utf8");
+  assert.match(privacy, /Google AdSense is being prepared[\s\S]*?not currently active/);
+  assert.match(cookies, /Google AdSense is being prepared[\s\S]*?not currently active/);
+  assert.match(docs, /Data Protection Commission registration/);
+  assert.match(docs, /certified CMP/);
 });
