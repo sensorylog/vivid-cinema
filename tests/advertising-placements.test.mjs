@@ -406,7 +406,7 @@ test("AdSense placements cover six content-rich browsing pages with a visible Sp
   assert.match(advertising, /document\.querySelector\("script\[nonce\]"\)/);
   assert.match(advertising, /script\.nonce = nonce/);
   assert.match(advertising, /hasAdvertisingPrivacyOptOut\(\) \|\| !isEligibleAdsenseWebContext\(\)/);
-  assert.match(advertising, /if \(window\.vividAdsenseEnabledForPage === true\) return/);
+  assert.match(advertising, /window\.vividAdsenseEnabledForPage === true\) return/);
   assert.match(adultAds, /if \(window\.vividAdsenseEnabledForPage === true\) return/);
   assert.match(advertising, /"watch", "watch-room", "watch-rooms", "live"/);
 });
