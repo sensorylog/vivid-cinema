@@ -1,42 +1,46 @@
-# Google AdSense integration — activation gate
+# Google AdSense integration — staged launch
 
-## Current state
+## Current implementation
 
-The shared advertising manager contains a staged AdSense display-unit integration using the publisher ID and responsive ad-unit ID supplied for Vivid Cinema.
+- Publisher ID: ca-pub-6559393992371691
+- Responsive ad unit: 9430062600
+- Publisher declaration: root ads.txt
+- AdSense is disabled in scripts/advertising.js. No Google ad request is made while the switch is false.
+- The initial live candidate is exactly one responsive unit on news.html, after the Vivid editorial feed has at least six story cards.
+- Home, Discover, Collections, For You, Anime, People, Title, Search, Watch, Live, account, authentication and payment surfaces do not receive AdSense placements in this phase.
+- When the Newsroom AdSense placement is enabled, the existing Adsterra adult creative and sponsored display are suppressed on that page only. Existing Adsterra inventory remains unchanged elsewhere.
+- The unit is labelled Advertisements, lazy-loaded near the viewport, responsive, limited to one request per session, and suppressed for Kids profiles, privacy opt-outs, installed/PWA and desktop-app contexts.
+- The AdSense loader requires a per-response script nonce. If the nonce middleware is absent or CSP is missing, the unit removes itself and does not request Google.
 
-**AdSense is deliberately disabled** in `scripts/advertising.js` (`ADSENSE_CONFIG.enabled: false`). No Google AdSense script or ad request is made by this integration while the switch is false.
+## Required launch gates
 
-The publisher declaration is present in the root `ads.txt`:
+1. Production domain: confirm that vivid-cinema.pages.dev is the exact site approved in AdSense. The runtime intentionally rejects every other host.
+2. Ghana data-protection status: the current Privacy Notice says Vivid's Data Protection Commission registration is outstanding. Do not activate advertising data processing until the controller has confirmed and addressed the applicable registration requirements.
+3. Consent platform: configure and test Google's certified CMP / consent messaging for the audience and regions served, including EEA, UK and Switzerland requirements where applicable. A browser DNT/GPC check or a generic consent banner is not a replacement for the required certified CMP.
+4. CSP deployment: deploy the Cloudflare Pages middleware in cloudflare/functions/_middleware.js. It adds a fresh nonce to all script tags on /news.html, adds nonce and strict-dynamic to that page's existing script-src directive, and disables caching of nonce-bearing HTML. Verify the deployed response header and every script tag before enabling the ad switch.
+5. Policy and content review: verify the Newsroom content, source permissions, publisher links and third-party material remain compliant. Do not add AdSense to pages containing framed playback, adult-sponsored inventory, thin/no-content states or controls that could be mistaken for ads.
+6. Real-world validation: test mobile and desktop, Kids profiles, privacy opt-outs, blocked storage, slow networks, ad blockers, CSP violations and actual ad rendering. A script load is not proof of ad fill or revenue.
 
-```
-google.com, pub-6559393992371691, DIRECT, f08c47fec0942fa0
-```
+## Placement rationale
 
-## Do not activate until every gate is satisfied
+Newsroom is the only initial candidate because it is a dedicated editorial/browsing surface. The unit appears after the editorial feed—not above the fold, between filters, beside play controls, or inside the playback flow. It is not inserted until six story cards exist, so empty/loading states do not show a blank ad box.
 
-1. **Site approval:** Confirm the exact production domain is added and approved in the AdSense account. The provided publisher/ad-unit identifiers alone do not establish site approval.
-2. **Content and rights review:** Review each candidate page and all content, embedded media, outbound playback links, user-generated content and third-party advertisements. Do not monetize pages containing infringing or otherwise policy-ineligible material. In particular, do not place AdSense on framed/embedded third-party playback pages, Watch/player surfaces, adult inventory surfaces, or pages where the ad could be confused with play, download, navigation or payment controls.
-3. **Standalone-app exclusion:** Keep AdSense limited to eligible browser website sessions. The runtime explicitly suppresses it in installed/PWA standalone display mode. Do not add AdSense to Windows/Android application surfaces or app-embedded software views.
-4. **CSP compatibility:** Vivid currently uses a static allowlist Content-Security-Policy in `_headers`. Google's current AdSense CSP guidance supports strict CSP with per-response nonces and `strict-dynamic`; it warns that domain allowlists are not supported for AdSense and that restrictive policies may disrupt serving. Do not weaken the existing site-wide CSP with broad `https:`, `unsafe-inline` or `unsafe-eval` allowances merely to make ads load. A nonce-capable response/header strategy must be designed and tested first.
-5. **Privacy and consent:** Before activation, update the Privacy Notice and Cookie & Storage Policy to accurately describe Google as an advertising provider and the information it may process. Confirm the consent/choice requirements applicable to the actual audience and regions served. Keep Kids-profile and Global Privacy Control/Do Not Track suppression.
-6. **Placement review:** Re-check the configured candidate anchors and ensure there is adequate separation from controls and other ad formats. The staged candidates are limited to catalogue/editorial pages; they are not approved for automatic activation. The existing adult-sponsored Adsterra module is also eligible on these same browsing surfaces, so AdSense must remain off until those adult creatives are removed from any Google-enabled page or a separate, policy-safe page set is established.
+## Measurement after activation
 
-## Implementation behavior when approved
+Review AdSense reports and first-party page performance weekly:
+- Page RPM and earnings per thousand page views
+- Viewability and fill rate
+- Newsroom page engagement and bounce rate
+- Core Web Vitals / LCP and layout shift
+- Ad request errors and CSP violations
 
-- Uses the supplied publisher ID `ca-pub-6559393992371691` and ad-unit ID `9430062600`.
-- Loads the AdSense library once, asynchronously, only when an eligible slot approaches the viewport.
-- Uses the responsive auto-format unit attributes supplied by Google.
-- Shares Vivid's standard ad-request session budget and fails closed when session storage is unavailable.
-- Honors privacy opt-out signals and excludes installed standalone app experiences.
-- Leaves Adsterra configuration and its existing placement behavior unchanged.
-
-## Activation procedure
-
-Only after all gates above are complete, change `ADSENSE_CONFIG.enabled` to `true`, then run the advertising placement tests, verify CSP reports and browser console/network behavior on the approved production domain, and inspect mobile/desktop rendering. Confirm actual ad serving in the AdSense account; a successful script load is not proof of fill or account approval.
+Only add a second placement after the first has sufficient traffic and measured performance, and only if it does not reduce content engagement or page speed.
 
 ## Official references
 
-- [AdSense Program policies](https://support.google.com/adsense/answer/48182)
-- [Google Publisher Policies and Restrictions](https://support.google.com/adsense/answer/10008391)
-- [AdSense CSP integration guidance](https://support.google.com/adsense/answer/16283098)
-- [ads.txt guide](https://support.google.com/adsense/answer/12171612)
+- AdSense Program policies: https://support.google.com/adsense/answer/48182
+- Google Publisher Policies: https://support.google.com/adsense/answer/10502938
+- AdSense placement best practices: https://support.google.com/adsense/answer/1282097
+- AdSense viewability best practices: https://support.google.com/adsense/answer/6219980
+- AdSense strict CSP integration guidance: https://support.google.com/adsense/answer/16283098
+- How Google uses data on partner sites: https://policies.google.com/technologies/partner-sites
