@@ -8,7 +8,7 @@ const ADULT_AD = Object.freeze({
 });
 
 const ELIGIBLE_BROWSING_PAGES = new Set([
-  "landing", "home", "discover", "collection", "for-you", "anime", "news", "person", "title"
+  "landing", "home", "discover", "collection", "for-you", "anime", "person", "title"
 ]);
 
 let activePlacement = null;
