@@ -371,7 +371,8 @@ test("Google AdSense integration is staged safely and restricted to approved web
   assert.match(advertising, /createAdsensePlacements\(page\)/);
   assert.match(adsTxt, /^google\.com, pub-6559393992371691, DIRECT, f08c47fec0942fa0$/m);
   assert.match(advertising, /hostname === "vivid-cinema\.pages\.dev"/);
-  assert.doesNotMatch(headers, /script-src[^\n]*https:\/\/pagead2\.googlesyndication\.com/);
+  const scriptSrc = headers.match(/script-src ([^;]+)/)?.[1] || "";
+  assert.doesNotMatch(scriptSrc, /https:\/\/pagead2\.googlesyndication\.com/);
   assert.doesNotMatch(headers, /script-src[^\n]*'unsafe-eval'/);
   for (const excluded of ['"watch"', '"watch-room"', '"account"', '"login"']) {
     assert.ok(advertising.includes(excluded), `missing excluded page ${excluded}`);
