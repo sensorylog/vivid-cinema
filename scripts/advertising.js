@@ -70,7 +70,7 @@ const ADSENSE_CONFIG = Object.freeze({
   enabled: false,
   publisherId: "ca-pub-6559393992371691",
   slotId: "9430062600",
-  maxLoadsPerSession: 1,
+  maxLoadsPerSession: 3,
   placements: Object.freeze({
     // One restrained responsive unit on high-intent browsing surfaces only.
     // Each unit waits for real content; playback, account and payment flows stay excluded.
