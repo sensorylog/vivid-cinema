@@ -394,16 +394,23 @@ function loadPopunderAfterEligibleClick() {
   document.addEventListener("click", onEligibleClick, true);
 }
 
-function isStandaloneAppExperience() {
-  return navigator.standalone === true ||
+function isEligibleAdsenseWebContext() {
+  const hostname = String(location.hostname || "").toLowerCase();
+  const isApprovedWebsiteHost = hostname === "vivid-cinema.pages.dev";
+  const isEmbeddedSoftware = /Electron|Capacitor/i.test(navigator.userAgent || "") ||
+    Boolean(window.electronAPI) ||
+    Boolean(window.Capacitor?.isNativePlatform?.());
+  const isStandalone = navigator.standalone === true ||
     Boolean(window.matchMedia?.("(display-mode: standalone)")?.matches);
+  return location.protocol === "https:" && isApprovedWebsiteHost &&
+    !isEmbeddedSoftware && !isStandalone;
 }
 
 function createAdsensePlacement(page) {
   const config = ADSENSE_CONFIG;
   const placement = config.placements[page];
   if (!config.enabled || !placement || EXCLUDED_PAGES.has(page) ||
-      hasAdvertisingPrivacyOptOut() || isStandaloneAppExperience()) return;
+      hasAdvertisingPrivacyOptOut() || isEligibleAdsenseWebContext()) return;
 
   const countKey = "vivid:adsense:session-count";
   const pageKey = `vivid:adsense:loaded:${page}`;
@@ -514,7 +521,7 @@ function createAdsensePlacement(page) {
 }
 
 function createAdsensePlacements(page) {
-  if (!ADSENSE_CONFIG.enabled || isStandaloneAppExperience()) return;
+  if (!ADSENSE_CONFIG.enabled || isEligibleAdsenseWebContext()) return;
   createAdsensePlacement(page);
 }
 
