@@ -382,6 +382,7 @@ test("Google AdSense integration is staged safely and restricted to approved web
 test("AdSense placements cover six content-rich browsing pages with a visible Sponsored links disclosure", async () => {
   const advertising = await readFile(path.join(root, "scripts", "advertising.js"), "utf8");
   const adultAds = await readFile(path.join(root, "scripts", "adult-advertising.js"), "utf8");
+  const adsenseConfig = advertising.slice(advertising.indexOf("const ADSENSE_CONFIG"));
   const pages = {
     home: ["#top-10", "#top-10-rail > *", 8],
     discover: ["#discovery-grid", ".vivid-discovery-card", 12],
@@ -391,10 +392,10 @@ test("AdSense placements cover six content-rich browsing pages with a visible Sp
     news: ["#vivid-editorial-feed", ".vivid-editorial-card", 6]
   };
   for (const [page, [selector, itemSelector, minimum]] of Object.entries(pages)) {
-    const pageStart = advertising.indexOf(page + ': Object.freeze({');
+    const pageStart = adsenseConfig.indexOf(page + ': Object.freeze({');
     assert.notEqual(pageStart, -1, "missing AdSense page " + page);
-    const pageEnd = advertising.indexOf("\n    })", pageStart);
-    const config = advertising.slice(pageStart, pageEnd);
+    const pageEnd = adsenseConfig.indexOf("\n    })", pageStart);
+    const config = adsenseConfig.slice(pageStart, pageEnd);
     assert.ok(config.includes('selector: "' + selector + '"'), "wrong anchor for " + page);
     assert.ok(config.includes('itemSelector: "' + itemSelector.replaceAll("\\\\", "") + '"') || config.includes(itemSelector), "missing item selector for " + page);
     assert.ok(config.includes("minimumItems: " + minimum), "wrong content threshold for " + page);
