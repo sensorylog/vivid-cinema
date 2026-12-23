@@ -264,7 +264,8 @@ function createNativePlacement(page, placement, index) {
 function createNativePlacements() {
   const page = currentPage();
   const placements = PAGE_PLACEMENTS[page];
-  if (!AD_CONFIG.enabled || !AD_CONFIG.nativeBanner || !placements || EXCLUDED_PAGES.has(page)) return;
+  if (!AD_CONFIG.enabled || !AD_CONFIG.nativeBanner || !placements || EXCLUDED_PAGES.has(page) ||
+      window.vividAdsenseEnabledForPage === true) return;
   placements.forEach((placement, index) => createNativePlacement(page, placement, index));
 }
 
