@@ -11,7 +11,7 @@
 - Each page has at most one AdSense slot. A maximum of three AdSense requests may be made per browser session across the site. Slots are inserted after the relevant content area, not among filters, controls or poster cards.
 - Every Google unit is visibly labelled **Sponsored links** and exposed to assistive technology with the same disclosure. It must never resemble a movie/show card, navigation item or playback control.
 - Watch/player, Live, downloads, Kids profiles, People, Title, Search, account, authentication and payment surfaces remain excluded.
-- Newsroom never loads the adult Adsterra runtime. On any page where an AdSense placement is eligible, its overlapping standard Adsterra sponsored-display slot is suppressed to prevent stacked advertising. Other existing Adsterra inventory remains unchanged.
+- Newsroom never loads the adult Adsterra runtime. On any page where an AdSense placement is eligible, Vivid suppresses its native-banner, standard sponsored-display and adult-sponsored Adsterra slots to prevent stacked advertising. Existing Adsterra inventory remains unchanged while AdSense is disabled and on pages outside the six-page AdSense set.
 - The unit is lazy-loaded near the viewport, responsive, limited by session frequency, and suppressed for Kids profiles, privacy opt-outs, installed/PWA and desktop-app contexts.
 - The AdSense loader requires a per-response script nonce. If the nonce middleware is absent or CSP is missing, the unit removes itself and does not request Google.
 
