@@ -234,7 +234,7 @@ test("adult creative is available on approved browsing pages and excluded from W
   assert.match(searchHtml, /scripts\/search-page\.js/);
   assert.match(titleHtml, /scripts\/adult-advertising\.js/);
   assert.doesNotMatch(watchHtml, /scripts\/adult-advertising\.js/);
-  assert.match(adultAds, /"landing", "home", "discover", "collection", "for-you", "anime", "news", "person", "title"/);
+  assert.match(adultAds, /"landing", "home", "discover", "collection", "for-you", "anime", "person", "title"/);
   assert.match(adultAds, /document\.body\?\.dataset\.vividPage === "landing" \|\| window\.vividProfileGateReady === true/);
   assert.doesNotMatch(adultAds, /vivid:watch-title-ready|mountAdultBanner\("watch"\)/);
 });
@@ -291,7 +291,7 @@ test("only explicit sexual searches with adult catalogue matches are unblurred",
 
 
 test("all intended adult-sponsored browsing surfaces load the controller", async () => {
-  const pages = ["index.html", "home.html", "discover.html", "collection.html", "for-you.html", "anime.html", "news.html", "person.html", "title.html"];
+  const pages = ["index.html", "home.html", "discover.html", "collection.html", "for-you.html", "anime.html", "person.html", "title.html"];
   for (const page of pages) {
     const html = await readFile(path.join(root, page), "utf8");
     assert.match(html, /scripts\/adult-advertising\.js/, page + " must load the adult controller");
@@ -411,4 +411,11 @@ test("Google advertising disclosures are documented before AdSense activation", 
   assert.match(cookies, /Google AdSense is being prepared[\s\S]*?not currently active/);
   assert.match(docs, /Data Protection Commission registration/);
   assert.match(docs, /certified CMP/);
+});
+
+test("Newsroom never loads the adult Adsterra runtime", async () => {
+  const news = await readFile(path.join(root, "news.html"), "utf8");
+  const adultAds = await readFile(path.join(root, "scripts", "adult-advertising.js"), "utf8");
+  assert.doesNotMatch(news, /scripts\/adult-advertising\.js/);
+  assert.doesNotMatch(adultAds.slice(adultAds.indexOf("const ELIGIBLE_BROWSING_PAGES"), adultAds.indexOf("let activePlacement")), /"news"/);
 });
