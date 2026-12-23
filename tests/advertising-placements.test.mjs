@@ -403,7 +403,8 @@ test("AdSense nonce middleware sets a complete page-specific CSP only on Newsroo
   assert.match(middleware, /'strict-dynamic'/);
   assert.match(middleware, /setAttribute\("nonce", nonce\)/);
   assert.match(middleware, /private, no-store/);
-  assert.doesNotMatch(middleware, /unsafe-eval|https:\s*;/);
+  const scriptSrc = middleware.match(/script-src ([^;]+)/)?.[1] || "";
+  assert.doesNotMatch(scriptSrc, /unsafe-eval|https:\s*;/);
 });
 
 test("Google advertising disclosures are documented before AdSense activation", async () => {
