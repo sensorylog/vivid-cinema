@@ -89,6 +89,7 @@ function mountAdultBanner(surface, { blurred = true } = {}) {
       document.body?.dataset.vividKids === "true") return;
 
   const page = document.body?.dataset.vividPage || "";
+  if (page === "news" && window.vividAdsenseEnabledForPage === true) return;
   if (page !== "search" && !ELIGIBLE_BROWSING_PAGES.has(page)) return;
 
   const id = page === "search" ? "vivid-adult-sponsored-search" : "vivid-adult-sponsored-" + surface;
