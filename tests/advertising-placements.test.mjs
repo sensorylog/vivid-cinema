@@ -355,3 +355,21 @@ test("adult sponsored inventory uses the supplied responsive 300x250 Adsterra un
   assert.match(style, /height: 250px !important/);
   assert.match(style, /vivid-adult-sponsored__sensitive-action/);
 });
+
+test("Google AdSense integration is staged safely and restricted to approved web content surfaces", async () => {
+  const advertising = await readFile(path.join(root, "scripts", "advertising.js"), "utf8");
+  const adsTxt = await readFile(path.join(root, "ads.txt"), "utf8");
+  assert.match(advertising, /const ADSENSE_CONFIG = Object\.freeze\(\{/);
+  assert.match(advertising, /enabled: false/);
+  assert.match(advertising, /publisherId: "ca-pub-6559393992371691"/);
+  assert.match(advertising, /slotId: "9430062600"/);
+  assert.match(advertising, /pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js/);
+  assert.match(advertising, /data-ad-client/);
+  assert.match(advertising, /data-ad-slot/);
+  assert.match(advertising, /isStandaloneAppExperience\(\)/);
+  assert.match(advertising, /createAdsensePlacements\(page\)/);
+  assert.match(adsTxt, /^google\.com, pub-6559393992371691, DIRECT, f08c47fec0942fa0$/m);
+  for (const excluded of ['"watch"', '"watch-room"', '"account"', '"login"']) {
+    assert.ok(advertising.includes(excluded), `missing excluded page ${excluded}`);
+  }
+});
