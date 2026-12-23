@@ -8,7 +8,7 @@
 - AdSense is disabled in scripts/advertising.js. No Google ad request is made while the switch is false.
 - The initial live candidate is exactly one responsive unit on news.html, after the Vivid editorial feed has at least six story cards.
 - Home, Discover, Collections, For You, Anime, People, Title, Search, Watch, Live, account, authentication and payment surfaces do not receive AdSense placements in this phase.
-- When the Newsroom AdSense placement is enabled, the existing Adsterra adult creative and sponsored display are suppressed on that page only. Existing Adsterra inventory remains unchanged elsewhere.
+- Newsroom never loads the adult Adsterra runtime. Its existing standard Adsterra sponsored display remains as the fallback while AdSense is disabled; that one unit is suppressed when AdSense is enabled. Other Adsterra inventory remains unchanged elsewhere.
 - The unit is labelled Advertisements, lazy-loaded near the viewport, responsive, limited to one request per session, and suppressed for Kids profiles, privacy opt-outs, installed/PWA and desktop-app contexts.
 - The AdSense loader requires a per-response script nonce. If the nonce middleware is absent or CSP is missing, the unit removes itself and does not request Google.
 
