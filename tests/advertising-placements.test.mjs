@@ -361,15 +361,18 @@ test("Google AdSense integration is staged safely and restricted to approved web
   const adsTxt = await readFile(path.join(root, "ads.txt"), "utf8");
   const headers = await readFile(path.join(root, "_headers"), "utf8");
   assert.match(advertising, /const ADSENSE_CONFIG = Object\.freeze\(\{/);
-  assert.match(advertising, /const ADSENSE_CONFIG = Object\\.freeze\\(\\{[\\s\\S]*?enabled: false/);
+  assert.match(advertising, /const ADSENSE_CONFIG = Object\.freeze\(\{[\s\S]*?enabled: false/);
   assert.match(advertising, /publisherId: "ca-pub-6559393992371691"/);
   assert.match(advertising, /slotId: "9430062600"/);
   assert.match(advertising, /pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js/);
   assert.match(advertising, /data-ad-client/);
   assert.match(advertising, /data-ad-slot/);
-  assert.match(advertising, /isEligibleAdsenseWebContext\\(\\)/);
+  assert.match(advertising, /isEligibleAdsenseWebContext\(\)/);
   assert.match(advertising, /createAdsensePlacements\(page\)/);
   assert.match(adsTxt, /^google\.com, pub-6559393992371691, DIRECT, f08c47fec0942fa0$/m);
+  assert.match(advertising, /hostname === "vivid-cinema\.pages\.dev"/);
+  assert.doesNotMatch(headers, /script-src[^\n]*https:\/\/pagead2\.googlesyndication\.com/);
+  assert.doesNotMatch(headers, /script-src[^\n]*'unsafe-eval'/);
   for (const excluded of ['"watch"', '"watch-room"', '"account"', '"login"']) {
     assert.ok(advertising.includes(excluded), `missing excluded page ${excluded}`);
   }
