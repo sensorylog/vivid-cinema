@@ -394,10 +394,12 @@ test("AdSense uses one content-gated Newsroom placement and requires a nonce", a
   assert.match(news, /id="vivid-editorial-feed"/);
 });
 
-test("AdSense nonce middleware is restricted to Newsroom and fails closed without CSP", async () => {
+test("AdSense nonce middleware sets a complete page-specific CSP only on Newsroom", async () => {
   const middleware = await readFile(path.join(root, "cloudflare", "functions", "_middleware.js"), "utf8");
   assert.match(middleware, /ADSENSE_PAGE_PATH = "\/news\.html"/);
-  assert.match(middleware, /get\("Content-Security-Policy"\)/);
+  assert.match(middleware, /const BASE_CSP =/);
+  assert.match(middleware, /addNonceToScriptPolicy\(BASE_CSP, nonce\)/);
+  assert.match(middleware, /frame-src/);
   assert.match(middleware, /'strict-dynamic'/);
   assert.match(middleware, /setAttribute\("nonce", nonce\)/);
   assert.match(middleware, /private, no-store/);
