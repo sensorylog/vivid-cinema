@@ -71,7 +71,7 @@ test("browsing pages use cache-busted advertising assets", async () => {
   for (const page of ["home.html", "discover.html", "collection.html", "anime.html", "for-you.html"]) {
     const html = await readFile(path.join(root, page), "utf8");
     assert.match(html, /styles\/vivid-advertising\.css\?v=5/);
-    assert.match(html, /scripts\/advertising\.js\?v=13/);
+    assert.match(html, /scripts\/advertising\.js\?v=14/);
   }
 });
 
@@ -155,7 +155,7 @@ test("new sponsored display pages load the shared ad runtime and responsive styl
   for (const page of ["index.html", "news.html", "person.html", "title.html"]) {
     const html = await readFile(path.join(root, page), "utf8");
     assert.ok(html.includes(`vivid-advertising.css?v=${"5"}`), `${page} is missing sponsored ad styling`);
-    assert.ok(html.includes("scripts/advertising.js?v=13"), `${page} is missing the shared ad runtime`);
+    assert.ok(html.includes("scripts/advertising.js?v=14"), `${page} is missing the shared ad runtime`);
   }
 });
 
@@ -165,7 +165,7 @@ test("Adsterra display provider is covered by CSP and current service-worker cac
   assert.ok(headers.includes("https://bancadeltempoidea.org"));
   assert.ok(!headers.includes("https://prizefamily.com"));
   assert.match(worker, /vivid-cinema-shell-v\d+/);
-  assert.ok(worker.includes("scripts/advertising.js?v=13"));
+  assert.ok(worker.includes("scripts/advertising.js?v=14"));
   assert.ok(!worker.includes("hilltopads-vivid-cinema-sponsored"));
 });
 
