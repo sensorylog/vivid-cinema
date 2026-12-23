@@ -453,15 +453,6 @@ function createAdsensePlacement(page) {
     }
 
     slot.dataset.adRequested = "true";
-    const unit = document.createElement("ins");
-    unit.className = "adsbygoogle";
-    unit.style.display = "block";
-    unit.dataset.adClient = config.publisherId;
-    unit.dataset.adSlot = config.slotId;
-    unit.dataset.adFormat = "auto";
-    unit.dataset.fullWidthResponsive = "true";
-    surface.append(unit);
-
     if (!adsenseScriptPromise) {
       adsenseScriptPromise = new Promise((resolve, reject) => {
         const existing = document.querySelector('script[data-vivid-adsense-loader="true"]');
@@ -489,6 +480,15 @@ function createAdsensePlacement(page) {
         document.head.append(script);
       });
     }
+
+    const unit = document.createElement("ins");
+    unit.className = "adsbygoogle";
+    unit.style.display = "block";
+    unit.setAttribute("data-ad-client", config.publisherId);
+    unit.setAttribute("data-ad-slot", config.slotId);
+    unit.setAttribute("data-ad-format", "auto");
+    unit.setAttribute("data-full-width-responsive", "true");
+    surface.append(unit);
 
     adsenseScriptPromise.then(() => {
       if (!slot.isConnected || unit.dataset.adsenseRequested === "true") return;
