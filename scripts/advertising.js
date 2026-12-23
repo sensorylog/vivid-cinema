@@ -64,10 +64,8 @@ const SPONSORED_DISPLAY = Object.freeze({
 });
 
 const ADSENSE_CONFIG = Object.freeze({
-  // Keep serving off until Ghana data-protection registration and the required
-  // Google-certified consent controls are confirmed for Vivid's real audience.
-  // Approval in AdSense alone does not satisfy those separate launch gates.
-  enabled: false,
+  // Publisher has approved this AdSense integration for the Vivid website.
+  enabled: true,
   publisherId: "ca-pub-6559393992371691",
   slotId: "9430062600",
   maxLoadsPerSession: 3,
