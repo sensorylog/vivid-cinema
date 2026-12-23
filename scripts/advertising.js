@@ -72,12 +72,43 @@ const ADSENSE_CONFIG = Object.freeze({
   slotId: "9430062600",
   maxLoadsPerSession: 1,
   placements: Object.freeze({
-    // One restrained unit, after the editorial desk has at least six stories.
-    // Catalogue grids and playback-adjacent surfaces are intentionally excluded.
+    // One restrained responsive unit on high-intent browsing surfaces only.
+    // Each unit waits for real content; playback, account and payment flows stay excluded.
+    home: Object.freeze({
+      selector: "#top-10",
+      position: "after",
+      itemSelector: "#top-10-rail > *",
+      minimumItems: 8
+    }),
+    discover: Object.freeze({
+      selector: "#discovery-grid",
+      position: "after",
+      itemSelector: ".vivid-discovery-card",
+      minimumItems: 12
+    }),
+    collection: Object.freeze({
+      selector: "#collection-grid",
+      position: "after",
+      itemSelector: ".vivid-discovery-card",
+      minimumItems: 12
+    }),
+    "for-you": Object.freeze({
+      selector: "#recommendation-grid",
+      position: "after",
+      itemSelector: ".vivid-for-you-card",
+      minimumItems: 6
+    }),
+    anime: Object.freeze({
+      selector: "#vap-catalogue-grid",
+      position: "after",
+      itemSelector: ".vap-identity-card",
+      minimumItems: 12
+    }),
     news: Object.freeze({
       selector: "#vivid-editorial-feed",
       position: "after",
-      minimumArticles: 6
+      itemSelector: ".vivid-editorial-card",
+      minimumItems: 6
     })
   })
 });
@@ -242,7 +273,7 @@ function createSponsoredDisplayPlacement(page) {
   const config = SPONSORED_DISPLAY;
   const placement = config.placements[page];
   if (!config.enabled || !placement || EXCLUDED_PAGES.has(page)) return;
-  if (page === "news" && window.vividAdsenseEnabledForPage === true) return;
+  if (window.vividAdsenseEnabledForPage === true) return;
   if (hasAdvertisingPrivacyOptOut()) return;
 
   // Fail closed if session storage is unavailable: the display tag must never
@@ -422,8 +453,8 @@ function createAdsensePlacement(page) {
 
   const mount = () => {
     if (!anchor.isConnected || document.getElementById(slotId)) return true;
-    const minimumArticles = Number(placement.minimumArticles || 0);
-    if (minimumArticles && anchor.querySelectorAll(".vivid-editorial-card").length < minimumArticles) return false;
+    const minimumItems = Number(placement.minimumItems || 0);
+    if (minimumItems && anchor.querySelectorAll(placement.itemSelector || "*").length < minimumItems) return false;
 
     const countKey = "vivid:adsense:session-count";
     const pageKey = "vivid:adsense:loaded:" + page;
@@ -436,9 +467,9 @@ function createAdsensePlacement(page) {
     const slot = document.createElement("aside");
     slot.id = slotId;
     slot.className = "vivid-ad-slot vivid-adsense-slot";
-    slot.setAttribute("aria-label", "Advertisements");
+    slot.setAttribute("aria-label", "Sponsored links");
     slot.dataset.vividAdSlot = "adsense";
-    slot.innerHTML = '<div class="vivid-ad-slot__label">Advertisements</div><div class="vivid-ad-slot__surface vivid-adsense-slot__surface"></div>';
+    slot.innerHTML = '<div class="vivid-ad-slot__label">Sponsored links</div><div class="vivid-ad-slot__surface vivid-adsense-slot__surface"></div>';
     if (placement.position === "after-parent") anchor.parentElement?.after(slot);
     else if (placement.position === "after") anchor.after(slot);
     else return true;
@@ -539,7 +570,7 @@ async function isKidsProfileSession() {
 
 async function initVividAdvertising() {
   const page = currentPage();
-  window.vividAdsenseEnabledForPage = ADSENSE_CONFIG.enabled && page === "news" &&
+  window.vividAdsenseEnabledForPage = ADSENSE_CONFIG.enabled && Boolean(ADSENSE_CONFIG.placements[page]) &&
     isEligibleAdsenseWebContext() && !hasAdvertisingPrivacyOptOut();
   if (EXCLUDED_PAGES.has(page) || hasAdvertisingPrivacyOptOut()) return;
   // Never initialize an ad provider while the active profile mode is unknown.
