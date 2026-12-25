@@ -10,7 +10,7 @@ test("native advertising supports independent, optional placement units", async 
   const advertising = await readFile(path.join(root, "scripts", "advertising.js"), "utf8");
   assert.match(advertising, /nativeBannerUnits: Object\.freeze/);
   assert.match(advertising, /primary: Object\.freeze/);
-  assert.match(advertising, /secondary: Object\.freeze\(\{\s*enabled: false/);
+  assert.match(advertising, /secondary: Object\.freeze\(\{\s*enabled: true/);
   assert.match(advertising, /maxStandardAdRequestsPerSession: 8/);
   assert.match(advertising, /maxNativePlacementsPerPage: 2/);
   assert.match(advertising, /wasStandardAdRequested/);
@@ -432,7 +432,7 @@ test("Google advertising disclosures are documented before AdSense activation", 
   const privacy = await readFile(path.join(root, "privacy.html"), "utf8");
   const cookies = await readFile(path.join(root, "cookies.html"), "utf8");
   const docs = await readFile(path.join(root, "docs", "adsense-integration.md"), "utf8");
-  assert.match(privacy, /Google AdSense is being prepared[\s\S]*?not currently active/);
+  assert.match(privacy, /Google AdSense is being prepared[\s\S]*?is enabled for labelled responsive placements/);
   assert.match(cookies, /Google AdSense is being prepared[\s\S]*?not currently active/);
   assert.match(docs, /Data Protection Commission registration/);
   assert.match(docs, /certified CMP/);
