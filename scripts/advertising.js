@@ -64,10 +64,9 @@ const SPONSORED_DISPLAY = Object.freeze({
 });
 
 const ADSENSE_CONFIG = Object.freeze({
-  // AdSense is staged, not active: the published privacy/cookie disclosures and
-  // CSP intentionally keep it off. Leaving this true suppresses Adsterra slots
-  // even when AdSense cannot load, making eligible pages appear to have no ads.
-  enabled: false,
+  // Enabled for the approved Cloudflare Pages website host. Existing consent,
+  // privacy opt-out, profile and page-eligibility checks remain in force.
+  enabled: true,
   publisherId: "ca-pub-6559393992371691",
   slotId: "9430062600",
   maxLoadsPerSession: 3,
