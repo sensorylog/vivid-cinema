@@ -64,7 +64,8 @@ const SPONSORED_DISPLAY = Object.freeze({
 });
 
 const ADSENSE_CONFIG = Object.freeze({
-  // Publisher has approved this AdSense integration for the Vivid website.
+  // Enabled for the approved Cloudflare Pages website host. Existing consent,
+  // privacy opt-out, profile and page-eligibility checks remain in force.
   enabled: true,
   publisherId: "ca-pub-6559393992371691",
   slotId: "9430062600",
