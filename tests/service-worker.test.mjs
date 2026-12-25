@@ -96,7 +96,7 @@ function createWorkerHarness(fetchImpl, initialCache = new Map()) {
   const cacheStorage = {
     async open() { return cache; },
     async match(request) { return cache.match(request); },
-    async keys() { return ["vivid-cinema-shell-v250"]; },
+    async keys() { return ["vivid-cinema-shell-v469"]; },
     async delete() { return true; }
   };
   const handlers = {};
@@ -215,7 +215,7 @@ test("app shell includes current versioned assets without dropping existing cach
     "./scripts/app-shell.js?v=nav-fix-1",
     "./scripts/kids-home.js?v=kids-catalogue-6",
     "./script.js?v=home-adult-gate-3",
-    "./scripts/advertising.js?v=17",
+    "./scripts/advertising.js?v=18",
     "./scripts/adult-advertising.js",
     "./scripts/adult-content-policy.js",
     "./scripts/profile-selector.js?v=cartoon-openpeeps-1",
