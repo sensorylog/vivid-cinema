@@ -64,8 +64,10 @@ const SPONSORED_DISPLAY = Object.freeze({
 });
 
 const ADSENSE_CONFIG = Object.freeze({
-  // Publisher has approved this AdSense integration for the Vivid website.
-  enabled: true,
+  // AdSense is staged, not active: the published privacy/cookie disclosures and
+  // CSP intentionally keep it off. Leaving this true suppresses Adsterra slots
+  // even when AdSense cannot load, making eligible pages appear to have no ads.
+  enabled: false,
   publisherId: "ca-pub-6559393992371691",
   slotId: "9430062600",
   maxLoadsPerSession: 3,
