@@ -244,6 +244,10 @@ test("home profile gate does not wait twice for Firebase auth and recovers from 
     "home auth/profile gate must start before navigation enhancements");
   assert.match(shell, /enhanced navigation could not initialize; keeping page navigation available/);
   assert.match(shell, /showAuthBootstrapRecoveryNotice\(\)/);
+  assert.match(shell, /releaseHomeForPublicBrowsing\("Firebase auth bootstrap timed out"\)/);
+  assert.match(shell, /Account services are temporarily unavailable. You can still browse Vivid./);
+  assert.match(shell, /window\.vividAuthUnavailable = true/);
+  assert.match(shell, /if \(!releaseHomeForPublicBrowsing\(error\)\) showAuthBootstrapRecoveryNotice\(\)/);
   assert.match(shell, /Retry connection/);
   assert.match(shell, /}, 9000\)/);
   assert.match(shell, /vivid:profile-gate-blocked/);

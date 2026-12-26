@@ -935,6 +935,35 @@ async function enforceProfileSelectionNow(user) {
 
 let accountNavigationAttempt = 0;
 
+// Public catalogue startup must not depend on Firebase being reachable.
+// On Home only, fall back to public browsing without emitting auth-ready or
+// weakening profile checks on protected routes.
+function releaseHomeForPublicBrowsing(reason) {
+  if (document.body?.dataset?.vividPage !== "home" ||
+      document.documentElement.dataset.vividProfileGate !== "pending") return false;
+  window.vividAuthUnavailable = true;
+  document.getElementById("vivid-auth-bootstrap-recovery")?.remove();
+  finishVividProfileGate();
+  let notice = document.getElementById("vivid-auth-unavailable-notice");
+  if (!notice) {
+    notice = document.createElement("div");
+    notice.id = "vivid-auth-unavailable-notice";
+    notice.setAttribute("role", "status");
+    notice.setAttribute("aria-live", "polite");
+    notice.textContent = "Account services are temporarily unavailable. You can still browse Vivid.";
+    Object.assign(notice.style, {
+      position: "fixed", top: "max(12px, env(safe-area-inset-top))", left: "50%",
+      transform: "translateX(-50%)", zIndex: "2147483003",
+      width: "min(92vw, 520px)", padding: "12px 16px", borderRadius: "14px",
+      background: "rgba(21,25,35,.96)", color: "#fff", textAlign: "center",
+      font: "500 13px/1.45 system-ui,sans-serif", boxShadow: "0 8px 28px rgba(0,0,0,.28)"
+    });
+    document.body.append(notice);
+  }
+  console.warn("Vivid Home entered public browsing while authentication is unavailable:", reason);
+  return true;
+}
+
 function syncAccountNavigation() {
   // Subscribe as soon as Firebase is available. onAuthStateChanged already
   // waits for the persisted user state before its first callback; awaiting
@@ -944,7 +973,9 @@ function syncAccountNavigation() {
   const recoveryTimer = window.setTimeout(() => {
     if (attempt !== accountNavigationAttempt || window.vividAuthResolved === true) return;
     if (document.documentElement.dataset.vividProfileGate === "pending") {
-      showAuthBootstrapRecoveryNotice();
+      if (!releaseHomeForPublicBrowsing("Firebase auth bootstrap timed out")) {
+        showAuthBootstrapRecoveryNotice();
+      }
     }
   }, 9000);
 
@@ -981,6 +1012,8 @@ function syncAccountNavigation() {
         });
         window.vividAuthUser = user || null;
         window.vividAuthResolved = true;
+        window.vividAuthUnavailable = false;
+        document.getElementById("vivid-auth-unavailable-notice")?.remove();
         if (!user) finishVividProfileGate();
         window.dispatchEvent(new CustomEvent("vivid:auth-ready", { detail: user || null }));
         if (user) void enforceProfileSelection(user);
@@ -993,7 +1026,7 @@ function syncAccountNavigation() {
       if (attempt === accountNavigationAttempt &&
           document.documentElement.dataset.vividProfileGate === "pending" &&
           window.vividAuthResolved !== true) {
-        showAuthBootstrapRecoveryNotice();
+        if (!releaseHomeForPublicBrowsing(error)) showAuthBootstrapRecoveryNotice();
       }
     }
   })();
