@@ -13,6 +13,8 @@ let featured=[],activeIndex=0;
 let homeRecommendationRequestId=0;
 let tonightPickRequestId=0;
 let homeRefreshQueued=false;
+let vividEditCandidates=[];
+let vividEditForYou=[];
 
 const rails={};
 let serverReleaseAlerts=[];
@@ -313,6 +315,7 @@ async function loadSectionBatch(keys){
       if(button)button.hidden=data.page>=data.totalPages;
       updateRailControls($(railId));
       if(key==="trending"){initFeatureStrip(data.items);window.dispatchEvent(new CustomEvent("vivid:home-trending-ready",{detail:data.items}));}
+      if(vividEditCandidates.length)void renderVividEdit(vividEditCandidates,vividEditForYou);
     }catch(error){
       console.warn("Vivid home section failed; keeping the loading state and retrying automatically:",key,error);
       // Never make a viewer manually restart catalogue loading. Keep the
@@ -358,6 +361,7 @@ async function loadMoreSection(key,button){
      return;
    }
    renderRail(railId,data.items,{append:true,signal:sectionSignal(key),rankStart:key==="top10"?($(railId)?.querySelectorAll(".vivid-top10-card").length||0)+1:0});
+   if(vividEditCandidates.length)void renderVividEdit(vividEditCandidates,vividEditForYou);
    $(railId)?.classList.add("is-expanded");
    sectionState[key]={page:data.page,totalPages:data.totalPages};
    button.hidden=data.page>=data.totalPages;
@@ -376,10 +380,11 @@ async function loadMoreSection(key,button){
 
 function renderContinueWatching(){
  const section=$("continue-section"),rail=$("continue-rail");
- const progressItems=getContinueWatching(10);
+ const progressItems=getContinueWatching(3);
  if(!progressItems.length){
   if(section)section.hidden=true;
   if(rail)rail.innerHTML="";
+  if(vividEditCandidates.length)void renderVividEdit(vividEditCandidates,vividEditForYou);
   return;
  }
  const library=getLocalLibrary();
@@ -389,23 +394,106 @@ function renderContinueWatching(){
  if(!resolved.length){
   if(section)section.hidden=true;
   if(rail)rail.innerHTML="";
+  if(vividEditCandidates.length)void renderVividEdit(vividEditCandidates,vividEditForYou);
   return;
  }
  const progressMap=Object.fromEntries(progressItems.map(item=>[item.content_id,item]));
  section.hidden=false;
  renderRail("continue-rail",resolved,{progressMap,continueWatching:true});
+ if(vividEditCandidates.length)void renderVividEdit(vividEditCandidates,vividEditForYou);
+}
+
+async function renderVividEdit(items = [], visibleRecommendations = []) {
+ const section=$("vivid-edit-section");
+ const card=$("vivid-edit-card");
+ if(!section||!card)return;
+ const excluded=new Set();
+ const excludedTitles=new Set();
+ const titleKey=value=>String(value||"").normalize("NFKC").toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
+ document.querySelectorAll(".vivid-card[data-id][data-type]").forEach(node=>{
+   excluded.add(node.dataset.type+":"+node.dataset.id);
+   const renderedTitle=node.querySelector(".vivid-card-title")?.textContent;
+   if(renderedTitle)excludedTitles.add(titleKey(renderedTitle));
+ });
+ featured.forEach(item=>{
+   excluded.add((item.media_type||"movie")+":"+item.id);
+   const title=item.title||item.name;if(title)excludedTitles.add(titleKey(title));
+ });
+ visibleRecommendations.forEach(item=>{
+   excluded.add((item.media_type||"movie")+":"+item.id);
+   const title=item.title||item.name;if(title)excludedTitles.add(titleKey(title));
+ });
+ const tonightTitle=titleKey($("tonight-title")?.textContent);
+ const candidates=items.filter(item=>{
+   const type=item.media_type||"movie";
+   const key=type+":"+item.id;
+   const votes=Number(item.vote_count||item.raw?.vote_count||0);
+   const rating=Number(item.vote_average||item.raw?.vote_average||0);
+   const hasArtwork=Boolean(item.backdrop_path||item.poster_path);
+   const title=String(item.title||item.name||"").trim();
+   const normalizedTitle=titleKey(title);
+   return item.id!=null&&!excluded.has(key)&&!excludedTitles.has(normalizedTitle)&&hasArtwork&&votes>=80&&rating>=6.2&&normalizedTitle!==tonightTitle;
+ });
+ const item=candidates[0];
+ if(!item){
+   section.hidden=true;
+   card.removeAttribute("href");
+   card.onclick=null;
+   return;
+ }
+ const type=item.media_type==="tv"?"tv":"movie";
+ const title=String(item.title||item.name||"Untitled");
+ const reason=String(item.recommendationReason||"").toLowerCase();
+ let editorialLine="A considered discovery shaped by the stories you enjoy.";
+ if(reason.includes("cast"))editorialLine="A familiar creative spark, in a different story.";
+ else if(reason.includes("director"))editorialLine="A filmmaker you enjoy, with another world to discover.";
+ else if(reason.includes("discovery"))editorialLine="A little beyond your usual picks, while still close to your taste.";
+ else if(reason.includes("language"))editorialLine="More stories in a language you enjoy.";
+ else if(reason.includes("kind of cinema"))editorialLine="A chance to explore more of the cinema you gravitate toward.";
+ else if(reason.includes("matches your taste"))editorialLine="A story shaped around the genres you return to.";
+ else if(reason.includes("watching this lately"))editorialLine="A fresh direction from the stories you've been enjoying.";
+ const imagePath=item.poster_path||item.backdrop_path;
+ const imageUrl=getImageUrl(imagePath,item.poster_path?"w500":"w780");
+ const year=String(item.year||item.release_date||item.first_air_date||item.date||"").slice(0,4);
+ const voteCount=Number(item.vote_count||item.raw?.vote_count||0);
+ const rating=Number(item.vote_average||item.raw?.vote_average||0);
+ const meta=[year,type==="tv"?"Series":"Film"];
+ if(voteCount>=80&&rating>0)meta.push("★ "+rating.toFixed(1));
+ card.href=getMediaUrl({id:item.id,media_type:type});
+ card.setAttribute("aria-label","The Vivid Edit: "+title+". "+editorialLine+" Explore title.");
+ $("vivid-edit-image").src=imageUrl;
+ $("vivid-edit-image").alt=title+" cinematic artwork";
+ $("vivid-edit-title").textContent=title;
+ $("vivid-edit-reason").textContent=editorialLine;
+ $("vivid-edit-meta").textContent=meta.filter(Boolean).join("  ·  ");
+ section.hidden=false;
+ const impressionKey=type+":"+item.id;
+ if(section.dataset.impressionKey!==impressionKey){
+   recordBehavior("recommendation_impression",item,{surface:"vivid-edit",position:0});
+   section.dataset.impressionKey=impressionKey;
+ }
+ card.onclick=()=>recordBehavior("recommendation_clicked",{id:item.id,media_type:type,title},{surface:"vivid-edit",position:0});
 }
 
 async function renderRecommendations(){
  const requestId=++homeRecommendationRequestId;
  try{
-   const [items,because]=await Promise.all([getPersonalRecommendations(12),getBecauseYouLiked(12)]);
+   const [items,because]=await Promise.all([getPersonalRecommendations(40),getBecauseYouLiked(12)]);
    if(requestId!==homeRecommendationRequestId)return;
+   const forYouItems=[];
+   const forYouTypeCounts={movie:0,tv:0};
+   for(const item of items){
+     if(forYouItems.length>=12)break;
+     const type=item.media_type==="tv"?"tv":"movie";
+     if(forYouItems.length>=5&&forYouTypeCounts[type]>=9)continue;
+     forYouItems.push(item);
+     forYouTypeCounts[type]++;
+   }
    await renderTonightPick(requestId);
    if(requestId!==homeRecommendationRequestId)return;
-   if(items.length){
+   if(forYouItems.length){
      $("recommended-section").hidden=false;
-     renderRail("recommended-rail",items);
+     renderRail("recommended-rail",forYouItems);
    }else{
      $("recommended-section").hidden=true;
      $("recommended-rail").innerHTML="";
@@ -419,6 +507,9 @@ async function renderRecommendations(){
      $("because-section").hidden=true;
      $("because-rail").innerHTML="";
    }
+   vividEditCandidates=items;
+   vividEditForYou=forYouItems;
+   await renderVividEdit(vividEditCandidates,vividEditForYou);
  }catch(error){
    if(requestId===homeRecommendationRequestId)console.warn("Recommendations unavailable:",error);
  }
@@ -427,7 +518,10 @@ async function renderRecommendations(){
 function clearPersonalizedHome(){
  homeRecommendationRequestId++;
  tonightPickRequestId++;
- ["continue-section","recommended-section","because-section","tonight-section"].forEach(id=>{const section=$(id);if(section)section.hidden=true;});
+ ["continue-section","recommended-section","because-section","tonight-section","vivid-edit-section"].forEach(id=>{const section=$(id);if(section)section.hidden=true;});
+  vividEditCandidates=[];
+  vividEditForYou=[];
+  const edit=$("vivid-edit-section");if(edit)delete edit.dataset.impressionKey;
  ["continue-rail","recommended-rail","because-rail"].forEach(id=>{const rail=$(id);if(rail)rail.innerHTML="";});
 }
 
