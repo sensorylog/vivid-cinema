@@ -1,0 +1,124 @@
+name: Vivid Cinema iOS Build
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "capacitor.config.json"
+      - "package.json"
+      - "package-lock.json"
+      - "scripts/**"
+      - "tests/ios-experience.test.mjs"
+      - "styles/**"
+      - "icons/**"
+      - "*.html"
+      - "automation/build-static-dist.mjs"
+      - ".github/workflows/ios-build.yml"
+  push:
+    branches: [main]
+    paths:
+      - "capacitor.config.json"
+      - "package.json"
+      - "package-lock.json"
+      - "scripts/**"
+      - "styles/**"
+      - "icons/**"
+      - "*.html"
+      - "automation/build-static-dist.mjs"
+      - ".github/workflows/ios-build.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vivid-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator-build:
+    name: Build iOS Simulator App (unsigned)
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out Vivid Cinema
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install repository dependencies
+        run: npm ci
+
+      - name: Verify iOS runtime regression tests
+        run: node --test tests/ios-experience.test.mjs
+
+      - name: Install matching Capacitor iOS platform
+        run: npm install --no-save --package-lock=false @capacitor/ios@8.7.1
+
+      - name: Build the existing Vivid web application
+        run: npm run build:static
+
+      - name: Generate the iOS native project
+        run: |
+          if [ ! -d ios ]; then
+            npx cap add ios
+          fi
+
+      - name: Install Firebase iOS configuration
+        env:
+          IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64: ${{ secrets.IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64 }}
+        run: |
+          if [ -n "$IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64" ]; then
+            python3 - <<'PY'
+          import base64, os
+          from pathlib import Path
+          raw = base64.b64decode(os.environ["IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64"], validate=True)
+          target = Path("ios/App/App/GoogleService-Info.plist")
+          target.parent.mkdir(parents=True, exist_ok=True)
+          target.write_bytes(raw)
+          import plistlib
+          config = plistlib.loads(raw)
+          if config.get("BUNDLE_ID") != "com.vividcinema.app":
+              raise SystemExit("Firebase plist BUNDLE_ID does not match com.vividcinema.app")
+          print("Installed matching Firebase iOS configuration.")
+          PY
+          else
+            echo "::warning::IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64 is not configured; Firebase native configuration was not installed."
+          fi
+
+      - name: Synchronize Capacitor iOS project
+        run: npx cap sync ios
+
+      - name: Verify generated Xcode project
+        run: |
+          test -d ios/App/App.xcodeproj
+          xcodebuild -list -project ios/App/App.xcodeproj
+
+      - name: Compile for iOS Simulator without signing
+        run: |
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -sdk iphonesimulator \
+            -configuration Debug \
+            -derivedDataPath build/ios-derived \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package simulator build for inspection
+        run: |
+          mkdir -p build/ios-artifacts
+          ditto -c -k --sequesterRsrc --keepParent \
+            build/ios-derived/Build/Products/Debug-iphonesimulator/App.app \
+            build/ios-artifacts/Vivid-Cinema-iOS-Simulator.zip
+
+      - name: Upload simulator build
+        uses: actions/upload-artifact@v4
+        with:
+          name: vivid-cinema-ios-simulator-${{ github.run_number }}
+          path: build/ios-artifacts/Vivid-Cinema-iOS-Simulator.zip
+          if-no-files-found: error
+          retention-days: 14
